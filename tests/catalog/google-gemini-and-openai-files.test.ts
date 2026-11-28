@@ -63,6 +63,7 @@ describe('The Google Gemini and OpenAI Catalog files', () => {
       commandcode: undefined,
       deepseek: 'deepseek',
       'experiential-labs': undefined,
+      'fireworks-ai': 'fireworks-ai',
       'google-gemini': 'google',
       'kimi-code': undefined,
       'meta-ai': undefined,

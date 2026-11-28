@@ -47,6 +47,7 @@ describe('db:seed script (e2e)', () => {
         'commandcode',
         'deepseek',
         'experiential-labs',
+        'fireworks-ai',
         'google-gemini',
         'kimi-code',
         'meta-ai',
