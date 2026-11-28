@@ -95,10 +95,11 @@ export function servingProviderAccounts({ upstreamModel }: AttemptPath): Snapsho
 
 export function* attemptTargets(
   paths: AttemptPath[],
+  accountsInOrder: (path: AttemptPath) => SnapshotProviderAccount[],
   isSkipped: (target: AttemptTarget) => boolean,
 ): Generator<AttemptTarget> {
   for (const path of paths) {
-    for (const providerAccount of servingProviderAccounts(path)) {
+    for (const providerAccount of accountsInOrder(path)) {
       const target = { ...path, providerAccount };
       if (!isSkipped(target)) {
         yield target;

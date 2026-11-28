@@ -58,3 +58,22 @@ export function textFilterTokens(group: string, text: WritableComputedRef<string
     },
   ];
 }
+
+export function choiceFilterTokens<Value extends string>(
+  group: string,
+  choice: WritableComputedRef<Value | ''>,
+  options: readonly FilterOption<Value>[],
+): ActiveFilter[] {
+  const picked = choice.value;
+  if (picked === '') return [];
+  return [
+    {
+      key: group,
+      group,
+      label: options.find((option) => option.value === picked)?.label ?? picked,
+      remove: () => {
+        choice.value = '';
+      },
+    },
+  ];
+}

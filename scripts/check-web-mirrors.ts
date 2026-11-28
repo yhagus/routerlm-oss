@@ -26,6 +26,7 @@ import {
 } from '@/error-captures/schemas/error-capture-page-query.schema';
 import { REASONING_EFFORTS, SERVICE_TIERS } from '@/inference/models/internal-format';
 import { MAX_UPLOAD_BYTES } from '@/inference/models/media-upload';
+import { AFFINITY_STATES } from '@/inference/schemas/affinity.schema';
 import { WINDOW_PRICES_STATUSES } from '@/pricing-windows/models/pricing-window-activity';
 import { AUDIO_FORMATS } from '@/inference/models/speech-synthesis';
 import { VIDEO_RATIOS, VIDEO_RESOLUTIONS } from '@/inference/models/video-generation';
@@ -174,6 +175,11 @@ const MIRRORS: Mirror[] = [
     name: 'MAX_CONCURRENCY_LIMIT',
     webFile: 'web/app/lib/concurrencyLimit.ts',
     backend: [String(MAX_CONCURRENCY_LIMIT)],
+  },
+  {
+    name: 'AFFINITY_STATES',
+    webFile: 'web/app/lib/affinities.ts',
+    backend: AFFINITY_STATES,
   },
 ];
 

@@ -215,114 +215,142 @@ async function confirmShortening(): Promise<void> {
       description="Gateway behaviour you can change without a restart."
     />
 
-    <section class="panel settings-panel" aria-labelledby="error-captures-heading">
-      <div class="panel-heading">
-        <div>
-          <h2 id="error-captures-heading">Error Captures</h2>
-          <p>How long failed requests are kept before they are deleted.</p>
+    <div class="settings-grid">
+      <section class="panel settings-panel" aria-labelledby="error-captures-heading">
+        <div class="panel-heading">
+          <div>
+            <h2 id="error-captures-heading">Error Captures</h2>
+            <p>How long failed requests are kept before they are deleted.</p>
+          </div>
         </div>
-      </div>
 
-      <AppSpinner v-if="isLoading" label="Loading settings" />
-      <div v-else-if="loadError || !retention" class="settings-panel__body">
-        <p class="form__error" role="alert">Couldn't load the Retention Period.</p>
-        <button class="button" type="button" @click="() => refresh()">Try again</button>
-      </div>
-      <form v-else class="form settings-panel__body" @submit.prevent="handleSave">
-        <label class="field">
-          <span class="field__label">Retention Period</span>
-          <NumberInput
-            v-model="daysInput"
-            class="text-input settings-panel__days"
-            whole
-            :min="retention.min"
-            :max="retention.max"
-            suffix="days"
-            required
-          />
-        </label>
-        <p v-if="saveError" class="form__error" role="alert">{{ saveError }}</p>
-        <div class="settings-panel__actions">
-          <button
-            class="button"
-            type="button"
-            :disabled="isBusy || retention.isDefault"
-            @click="handleReset"
-          >
-            Reset to default
+        <AppSpinner v-if="isLoading" label="Loading settings" />
+        <div v-else-if="loadError || !retention" class="settings-panel__body">
+          <p class="form__error" role="alert">Couldn't load the Retention Period.</p>
+          <button class="button" type="button" @click="() => refresh()">Try again</button>
+        </div>
+        <form v-else class="settings-panel__form" @submit.prevent="handleSave">
+          <div class="settings-panel__body">
+            <label class="field">
+              <span class="field__label">Retention Period</span>
+              <NumberInput
+                v-model="daysInput"
+                class="text-input settings-panel__number"
+                whole
+                :min="retention.min"
+                :max="retention.max"
+                suffix="days"
+                required
+              />
+            </label>
+            <p class="settings-panel__meta">
+              Default {{ formatDays(retention.defaultDays) }} · allowed {{ retention.min }}–{{
+                retention.max
+              }}
+            </p>
+            <p v-if="saveError" class="form__error" role="alert">{{ saveError }}</p>
+          </div>
+          <div class="settings-panel__footer">
+            <button
+              class="button"
+              type="button"
+              :disabled="isBusy || retention.isDefault"
+              @click="handleReset"
+            >
+              Reset to default
+            </button>
+            <button
+              class="button button--primary"
+              type="submit"
+              :disabled="isBusy || !isEnteredDaysValid || isUnchanged"
+            >
+              Save
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <ConcurrencyWaitSetting />
+
+      <AffinityIdleTimeSetting />
+
+      <section class="panel settings-panel" aria-labelledby="terms-risk-heading">
+        <div class="panel-heading">
+          <div>
+            <h2 id="terms-risk-heading">Terms risk</h2>
+            <p>Whether Providers marked Terms risk can be used.</p>
+          </div>
+        </div>
+
+        <AppSpinner v-if="isTermsRiskLoading" label="Loading setting" />
+        <div v-else-if="termsRiskLoadError || !termsRisk" class="settings-panel__body">
+          <p class="form__error" role="alert">Couldn't load the setting.</p>
+          <button class="button" type="button" @click="() => refreshTermsRisk()">Try again</button>
+        </div>
+        <div v-else class="settings-panel__form">
+          <div class="settings-panel__body">
+            <p class="settings-panel__meta">
+              {{ termsRisk.defaultAllowed ? 'Allowed' : 'Blocked' }} by default
+            </p>
+            <p v-if="termsRiskError" class="form__error" role="alert">{{ termsRiskError }}</p>
+          </div>
+          <div class="settings-panel__footer settings-panel__footer--start">
+            <label class="check-field">
+              <input
+                type="checkbox"
+                role="switch"
+                :checked="termsRisk.allowed"
+                :disabled="isTermsRiskBusy"
+                @change="handleTermsRiskToggle"
+              />
+              Allow terms-risk providers
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel settings-panel" aria-labelledby="private-upstreams-heading">
+        <div class="panel-heading">
+          <div>
+            <h2 id="private-upstreams-heading">Private upstreams</h2>
+            <p>Whether Providers can point at http URLs and private hosts.</p>
+          </div>
+        </div>
+
+        <AppSpinner v-if="isPrivateUpstreamsLoading" label="Loading setting" />
+        <div
+          v-else-if="privateUpstreamsLoadError || !privateUpstreams"
+          class="settings-panel__body"
+        >
+          <p class="form__error" role="alert">Couldn't load the setting.</p>
+          <button class="button" type="button" @click="() => refreshPrivateUpstreams()">
+            Try again
           </button>
-          <button
-            class="button button--primary"
-            type="submit"
-            :disabled="isBusy || !isEnteredDaysValid || isUnchanged"
-          >
-            Save
-          </button>
         </div>
-      </form>
-    </section>
-
-    <ConcurrencyWaitSetting />
-
-    <section class="panel settings-panel" aria-labelledby="terms-risk-heading">
-      <div class="panel-heading">
-        <div>
-          <h2 id="terms-risk-heading">Terms risk</h2>
-          <p>Whether Providers marked Terms risk can be used.</p>
+        <div v-else class="settings-panel__form">
+          <div class="settings-panel__body">
+            <p class="settings-panel__meta">
+              {{ privateUpstreams.defaultAllowed ? 'Allowed' : 'Blocked' }} by default
+            </p>
+            <p v-if="privateUpstreamsError" class="form__error" role="alert">
+              {{ privateUpstreamsError }}
+            </p>
+          </div>
+          <div class="settings-panel__footer settings-panel__footer--start">
+            <label class="check-field">
+              <input
+                type="checkbox"
+                role="switch"
+                :checked="privateUpstreams.allowed"
+                :disabled="isPrivateUpstreamsBusy"
+                @change="handlePrivateUpstreamsToggle"
+              />
+              Allow private upstreams
+            </label>
+          </div>
         </div>
-      </div>
-
-      <AppSpinner v-if="isTermsRiskLoading" label="Loading setting" />
-      <div v-else-if="termsRiskLoadError || !termsRisk" class="settings-panel__body">
-        <p class="form__error" role="alert">Couldn't load the setting.</p>
-        <button class="button" type="button" @click="() => refreshTermsRisk()">Try again</button>
-      </div>
-      <div v-else class="settings-panel__body">
-        <label class="check-field">
-          <input
-            type="checkbox"
-            role="switch"
-            :checked="termsRisk.allowed"
-            :disabled="isTermsRiskBusy"
-            @change="handleTermsRiskToggle"
-          />
-          Allow terms-risk providers
-        </label>
-        <p v-if="termsRiskError" class="form__error" role="alert">{{ termsRiskError }}</p>
-      </div>
-    </section>
-
-    <section class="panel settings-panel" aria-labelledby="private-upstreams-heading">
-      <div class="panel-heading">
-        <div>
-          <h2 id="private-upstreams-heading">Private upstreams</h2>
-          <p>Whether Providers can point at http URLs and private hosts.</p>
-        </div>
-      </div>
-
-      <AppSpinner v-if="isPrivateUpstreamsLoading" label="Loading setting" />
-      <div v-else-if="privateUpstreamsLoadError || !privateUpstreams" class="settings-panel__body">
-        <p class="form__error" role="alert">Couldn't load the setting.</p>
-        <button class="button" type="button" @click="() => refreshPrivateUpstreams()">
-          Try again
-        </button>
-      </div>
-      <div v-else class="settings-panel__body">
-        <label class="check-field">
-          <input
-            type="checkbox"
-            role="switch"
-            :checked="privateUpstreams.allowed"
-            :disabled="isPrivateUpstreamsBusy"
-            @change="handlePrivateUpstreamsToggle"
-          />
-          Allow private upstreams
-        </label>
-        <p v-if="privateUpstreamsError" class="form__error" role="alert">
-          {{ privateUpstreamsError }}
-        </p>
-      </div>
-    </section>
+      </section>
+    </div>
 
     <AppDialog
       v-model:open="isPrivateConfirmOpen"

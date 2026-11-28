@@ -28,6 +28,16 @@ export interface ConcurrencyWaitSetting {
 
 export const CONCURRENCY_WAIT_PATH = '/settings/concurrency-wait';
 
+export interface AffinityIdleTimeSetting {
+  minutes: number;
+  defaultMinutes: number;
+  isDefault: boolean;
+  min: number;
+  max: number;
+}
+
+export const AFFINITY_IDLE_TIME_PATH = '/settings/affinity-idle-time';
+
 export const TERMS_RISK_PROVIDERS_PATH = '/settings/terms-risk-providers';
 
 export interface PrivateUpstreamsSetting {
@@ -47,4 +57,8 @@ export function formatDays(days: number): string {
 
 export function formatSeconds(seconds: number): string {
   return seconds === 1 ? '1 second' : `${seconds} seconds`;
+}
+
+export function formatMinutes(minutes: number): string {
+  return minutes === 1 ? '1 minute' : `${minutes} minutes`;
 }

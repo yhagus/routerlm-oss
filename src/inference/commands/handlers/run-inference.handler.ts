@@ -186,13 +186,14 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
       modelName: destination.name,
       createdAt: new Date(),
     };
-    const cacheKey = promptCacheKey(requestOwnerOf(caller), destination.id);
+    const owner = requestOwnerOf(caller);
+    const cacheKey = promptCacheKey(owner, destination.id);
 
     const preferredProtocol =
       destination.kind === 'probe'
         ? undefined
         : UPSTREAM_PROTOCOL_SPOKEN_BY_CLIENT[converter.protocol];
-    return await this.attempts.answer(destination, meter, wait, (target) => {
+    return await this.attempts.answer(destination, owner, meter, wait, (target) => {
       const endpoint = callableEndpointOf(
         target.upstreamModel,
         UPSTREAM_PROTOCOL_CONVERTERS,

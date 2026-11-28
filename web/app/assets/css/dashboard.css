@@ -5864,15 +5864,64 @@ svg.lucide {
     margin-top: 16px;
   }
 }
-.settings-panel__body {
+.settings-grid {
   display: grid;
-  gap: 12px;
-  padding: 0 21px 21px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  grid-auto-rows: 1fr;
+  gap: 18px;
 }
-.settings-panel__days {
-  max-width: 220px;
-}
-.settings-panel__actions {
+.settings-panel {
   display: flex;
+  flex-direction: column;
+}
+.settings-panel > .panel-heading {
+  padding-bottom: 12px;
+}
+.settings-panel__form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.settings-panel__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
+  padding: 0 21px 18px;
+}
+.settings-panel__meta {
+  margin: 0;
+  color: var(--faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.settings-panel__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 63px;
+  padding: 12px 21px;
+  border-top: 1px solid var(--line-soft);
+  background: var(--panel-2);
+}
+.settings-panel__footer--start {
+  justify-content: flex-start;
+}
+.settings-panel .number-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  container-type: normal;
+}
+.settings-panel .number-input--noted > .settings-panel__number {
+  width: 104px;
+  padding-right: 11px;
+}
+.settings-panel .number-input__note {
+  position: static;
+  color: var(--muted);
+  font-size: 12px;
+  transform: none;
 }

@@ -17,6 +17,7 @@ import { CommandHandlers } from './commands/handlers';
 import { InferenceExceptionFilter } from './filters/inference-exception.filter';
 import { INFERENCE_API_PREFIX, InferenceController } from './inference.controller';
 import { QueryHandlers } from './queries/handlers';
+import { AffinityStore } from './providers/affinity-store';
 import { AttemptRunner } from './providers/attempt-runner';
 import { CallerLimits } from './providers/caller-limits';
 import { ConcurrencySlots } from './providers/concurrency-slots';
@@ -42,6 +43,7 @@ import { VideoTaskReader } from './providers/video-task-reader';
     ...CommandHandlers,
     ...QueryHandlers,
     UpstreamClient,
+    AffinityStore,
     AttemptRunner,
     CallerLimits,
     ConcurrencySlots,

@@ -101,6 +101,7 @@ export class RunMediaInferenceHandler implements ICommandHandler<RunMediaInferen
     const createdAt = new Date();
     const { result, servedBy } = await this.attempts.answer(
       destination,
+      requestOwnerOf(caller),
       meter,
       wait,
       (attemptTarget) => {

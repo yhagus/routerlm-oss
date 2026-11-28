@@ -88,21 +88,28 @@ function handleReset(): void {
       <p class="form__error" role="alert">Couldn't load the setting.</p>
       <button class="button" type="button" @click="() => refresh()">Try again</button>
     </div>
-    <form v-else class="form settings-panel__body" @submit.prevent="handleSave">
-      <label class="field">
-        <span class="field__label">Concurrency wait</span>
-        <NumberInput
-          v-model="secondsInput"
-          class="text-input settings-panel__days"
-          whole
-          :min="setting.min"
-          :max="setting.max"
-          suffix="seconds"
-          required
-        />
-      </label>
-      <p v-if="saveError" class="form__error" role="alert">{{ saveError }}</p>
-      <div class="settings-panel__actions">
+    <form v-else class="settings-panel__form" @submit.prevent="handleSave">
+      <div class="settings-panel__body">
+        <label class="field">
+          <span class="field__label">Concurrency wait</span>
+          <NumberInput
+            v-model="secondsInput"
+            class="text-input settings-panel__number"
+            whole
+            :min="setting.min"
+            :max="setting.max"
+            suffix="seconds"
+            required
+          />
+        </label>
+        <p class="settings-panel__meta">
+          Default {{ formatSeconds(setting.defaultSeconds) }} · allowed {{ setting.min }}–{{
+            setting.max
+          }}
+        </p>
+        <p v-if="saveError" class="form__error" role="alert">{{ saveError }}</p>
+      </div>
+      <div class="settings-panel__footer">
         <button
           class="button"
           type="button"

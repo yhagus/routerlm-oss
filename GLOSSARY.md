@@ -63,6 +63,10 @@ _Avoid_: Tested, live-checked, certified
 One credential the gateway holds at one Provider, either an API key or an OAuth Login, with its own Quota Meters when it is a Subscription Provider.
 _Avoid_: Account, credential, upstream key
 
+**Priority Tier**:
+The Provider Accounts of one Provider that share a priority. Clients are spread across the accounts of the highest tier that can serve them, each held to one by Affinity; a lower tier is used only when no account in the tier above can serve. Accounts with distinct priorities form one tier each, so they are tried strictly in order.
+_Avoid_: Pool, group, priority level
+
 **OAuth Login**:
 A sign-in to a Provider that a User grants the gateway, which the gateway keeps valid on its own. It is one of the two credentials a Provider Account can hold, the other being an API key.
 _Avoid_: Token, session, OAuth account
@@ -176,6 +180,10 @@ _Avoid_: Task, video request, generation
 **Fallback**:
 Moving a request to the next Provider Account, and then to the next Route, after the current one fails.
 _Avoid_: Failover, retry
+
+**Affinity**:
+The binding of one API Key, or of a User in the Playground, for one Upstream Model, to one Provider Account in a Priority Tier, so its requests keep reaching the same Provider prompt cache. Each binding starts on a home account the gateway picks so that clients spread evenly over the tier. When its Provider Account goes into Cooldown or becomes Exhausted, the binding moves to the account that served the request and stays there, even after the first one recovers; a request passed over only for a Concurrency Limit is served elsewhere once and leaves the binding where it was. A binding that has moved returns to its home account after it has gone unused for the Affinity idle time, a Setting. Affinity never crosses Routes: Route order always wins over a warm cache.
+_Avoid_: Sticky session, pinning, session affinity
 
 **Attempt**:
 One upstream call made to one Provider Account while serving a request. A request has one or more Attempts.

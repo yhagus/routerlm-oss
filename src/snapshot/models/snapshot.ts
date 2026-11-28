@@ -1,3 +1,4 @@
+import { SETTING_DEFINITIONS } from '@/settings/models/setting-definitions';
 import type { z } from 'zod';
 import type { KeyCustomer } from '@/api-keys/models/api-key';
 import type { StoredProviderQuirks } from '@/catalog/schemas/catalog.schema';
@@ -151,6 +152,7 @@ export interface Snapshot {
   upstreamModelsById: ReadonlyMap<string, SnapshotUpstreamModel>;
   upstreamModelsByProviderSlug: ReadonlyMap<string, ReadonlyMap<string, SnapshotUpstreamModel>>;
   allowsPrivateUpstreams: boolean;
+  affinityIdleMinutes: number;
 }
 
 export const EMPTY_SNAPSHOT: Snapshot = {
@@ -159,4 +161,5 @@ export const EMPTY_SNAPSHOT: Snapshot = {
   upstreamModelsById: new Map(),
   upstreamModelsByProviderSlug: new Map(),
   allowsPrivateUpstreams: false,
+  affinityIdleMinutes: SETTING_DEFINITIONS.affinityIdleMinutes.default,
 };

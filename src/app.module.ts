@@ -35,6 +35,7 @@ import { TimeZoneModule } from '@/time-zone/time-zone.module';
 import { UpstreamModule } from '@/upstream/upstream.module';
 import { UsageModule } from '@/usage/usage.module';
 import { WaitingRequestsModule } from '@/waiting-requests/waiting-requests.module';
+import { AffinitiesModule } from '@/affinities/affinities.module';
 
 type ModuleImport = NonNullable<ModuleMetadata['imports']>[number];
 
@@ -73,6 +74,7 @@ const DASHBOARD_ONLY_IMPORTS: ModuleImport[] = [
   PlaygroundModule,
   CatalogGapsModule,
   WaitingRequestsModule,
+  AffinitiesModule,
 ];
 
 const ROLE_IMPORTS: Record<BackendRole, ModuleImport[]> = {

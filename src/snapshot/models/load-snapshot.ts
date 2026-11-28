@@ -34,11 +34,12 @@ import { providerIsUsable } from './provider-usability';
 export interface SnapshotSettings {
   allowsTermsRiskProviders: boolean;
   allowsPrivateUpstreams: boolean;
+  affinityIdleMinutes: number;
 }
 
 export async function loadSnapshot(
   db: Database,
-  { allowsTermsRiskProviders, allowsPrivateUpstreams }: SnapshotSettings,
+  { allowsTermsRiskProviders, allowsPrivateUpstreams, affinityIdleMinutes }: SnapshotSettings,
 ): Promise<Snapshot> {
   const [
     keyRows,
@@ -234,6 +235,7 @@ export async function loadSnapshot(
     upstreamModelsById,
     upstreamModelsByProviderSlug,
     allowsPrivateUpstreams,
+    affinityIdleMinutes,
   };
 }
 

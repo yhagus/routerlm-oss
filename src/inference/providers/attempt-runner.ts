@@ -31,6 +31,16 @@ import {
   type SlotHolder,
   type SlotWait,
 } from '@/inference/models/concurrency-slot';
+import {
+  accountsInAffinityOrder,
+  affinityAfterAnswer,
+  affinityBindingOf,
+  affinityOwnerOf,
+  hasSharedTopTier,
+  type PathAffinity,
+  pathAffinityOf,
+} from '@/inference/models/affinity';
+import type { PromptCacheKeyOwner } from '@/inference/models/prompt-cache-key';
 import { exhaustedUntilOf } from '@/inference/models/quota-exhausted-error';
 import {
   type AttemptPath,
@@ -41,6 +51,7 @@ import {
 import type { Destination } from '@/inference/models/destination';
 import type { SentServiceTier } from '@/inference/models/service-tier';
 import type { UsageMeter } from '@/inference/models/usage-meter';
+import { AffinityStore } from './affinity-store';
 import { ConcurrencySlots } from './concurrency-slots';
 
 export const MAX_ATTEMPTS_PER_REQUEST = 5;
@@ -59,6 +70,7 @@ export interface PreparedAttempt<Answer> {
 interface FallbackProgress {
   failures: AttemptFailedError[];
   skippedAccountIds: Set<string>;
+  attemptedAccountIds: Set<string>;
 }
 
 @Injectable()
@@ -74,10 +86,12 @@ export class AttemptRunner {
     private readonly backgroundWork: BackgroundWork,
     private readonly slots: ConcurrencySlots,
     private readonly snapshot: SnapshotService,
+    private readonly affinities: AffinityStore,
   ) {}
 
   answer<Answer>(
     destination: Destination,
+    owner: PromptCacheKeyOwner,
     meter: UsageMeter,
     wait: SlotWait,
     prepare: (target: AttemptTarget) => PreparedAttempt<Answer>,
@@ -85,23 +99,30 @@ export class AttemptRunner {
     if (destination.kind === 'probe') {
       return this.probeAnswer(destination.target, meter, wait, prepare);
     }
-    return this.firstAnswer(destination.paths, meter, wait, prepare);
+    return this.firstAnswer(destination.paths, owner, meter, wait, prepare);
   }
 
   async firstAnswer<Answer>(
     paths: AttemptPath[],
+    owner: PromptCacheKeyOwner,
     meter: UsageMeter,
     wait: SlotWait,
     prepare: (target: AttemptTarget) => PreparedAttempt<Answer>,
   ): Promise<Answer> {
     const servingAccountIds = servingProviderAccountIdsOf(paths);
-    const cooldowns = await this.cooldowns.recentCooldowns(servingAccountIds);
+    const [cooldowns, affinities] = await Promise.all([
+      this.cooldowns.recentCooldowns(servingAccountIds),
+      this.pathAffinitiesOf(paths, owner),
+    ]);
     const progress: FallbackProgress = {
       failures: [],
       skippedAccountIds: new Set(cooldowns.keys()),
+      attemptedAccountIds: new Set(),
     };
     const recordedExhaustedAccountIds = new Set<string>();
-    const targets = attemptTargets(paths, (target) => {
+    const accountsInOrder = (path: AttemptPath): SnapshotProviderAccount[] =>
+      accountsInAffinityOrder(path, affinities.get(path.upstreamModel.id) ?? null);
+    const targets = attemptTargets(paths, accountsInOrder, (target) => {
       const accountId = target.providerAccount.id;
       if (!progress.skippedAccountIds.has(accountId)) {
         return false;
@@ -131,6 +152,7 @@ export class AttemptRunner {
       }
       const answered = await this.fallbackAttempt(target, slot, prepare, meter, progress);
       if (answered) {
+        this.recordAffinity(affinities, target, fullAccountIds, progress);
         return answered.answer;
       }
     }
@@ -151,6 +173,7 @@ export class AttemptRunner {
       const [target] = fullTargets.splice(targetIndex, 1);
       const answered = await this.fallbackAttempt(target, slot, prepare, meter, progress);
       if (answered) {
+        this.recordAffinity(affinities, target, fullAccountIds, progress);
         return answered.answer;
       }
     }
@@ -160,13 +183,55 @@ export class AttemptRunner {
     );
   }
 
+  private async pathAffinitiesOf(
+    paths: AttemptPath[],
+    owner: PromptCacheKeyOwner,
+  ): Promise<Map<string, PathAffinity>> {
+    const affinityOwner = affinityOwnerOf(owner);
+    const bindings = paths.map((path) => ({
+      path,
+      binding: affinityBindingOf(affinityOwner, path),
+    }));
+    const movedAccountIds = await this.affinities.movedAccountIds(
+      bindings.filter(({ path }) => hasSharedTopTier(path)).map(({ binding }) => binding),
+    );
+    const affinities = new Map<string, PathAffinity>();
+    for (const { path, binding } of bindings) {
+      const affinity = pathAffinityOf(binding, path, movedAccountIds.get(binding.key));
+      if (affinity) {
+        affinities.set(path.upstreamModel.id, affinity);
+      }
+    }
+    return affinities;
+  }
+
+  private recordAffinity(
+    affinities: Map<string, PathAffinity>,
+    target: AttemptTarget,
+    fullAccountIds: Set<string>,
+    { attemptedAccountIds }: FallbackProgress,
+  ): void {
+    const affinity = affinities.get(target.upstreamModel.id);
+    if (!affinity) {
+      return;
+    }
+    const boundAccountId = affinity.boundAccountId;
+    const isBoundAccountOnlyFull =
+      fullAccountIds.has(boundAccountId) && !attemptedAccountIds.has(boundAccountId);
+    this.affinities.record(
+      affinity.binding,
+      affinityAfterAnswer(affinity, target.providerAccount.id, isBoundAccountOnlyFull),
+    );
+  }
+
   private async fallbackAttempt<Answer>(
     target: AttemptTarget,
     slot: HeldSlot,
     prepare: (target: AttemptTarget) => PreparedAttempt<Answer>,
     meter: UsageMeter,
-    { failures, skippedAccountIds }: FallbackProgress,
+    { failures, skippedAccountIds, attemptedAccountIds }: FallbackProgress,
   ): Promise<{ answer: Answer } | null> {
+    attemptedAccountIds.add(target.providerAccount.id);
     try {
       const answer = await this.attemptWithCredential(
         target,
