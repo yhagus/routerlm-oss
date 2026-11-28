@@ -301,8 +301,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
             :icon="CloudOff"
             tone="error"
           >
-            <strong>Couldn't load Provider Accounts.</strong
-            ><span>Check that the backend is running, then reload the page.</span>
+            <strong>Couldn't load Provider Accounts.</strong>
           </EmptyState>
           <ProviderAccountsPanel
             v-else

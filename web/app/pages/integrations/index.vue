@@ -209,10 +209,7 @@ function handleAction(integration: IntegrationRow, id: IntegrationActionId): voi
       </template>
       <template #empty>
         <EmptyState :icon="Blocks">
-          <strong>No Integrations yet.</strong
-          ><span
-            >Create one for each outside application that issues API Keys to its Customers.</span
-          >
+          <strong>No Integrations yet.</strong>
         </EmptyState>
       </template>
     </DataTable>

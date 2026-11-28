@@ -101,18 +101,6 @@ const accountRows = computed(() =>
     })),
 );
 
-function addAccountHint(provider: Provider): string {
-  const canAddKey = acceptsApiKey(provider);
-  const canSignIn = offersSignIn(provider);
-  if (canAddKey && canSignIn) return 'Add an API key or sign in';
-  if (canSignIn) return 'Sign in';
-  return 'Add an API key';
-}
-
-const emptyStateHint = computed(
-  () => `${addAccountHint(props.provider)} for ${props.provider.name} so the gateway can call it.`,
-);
-
 const {
   dialog,
   isDialogOpen,
@@ -405,7 +393,7 @@ async function handleSignedIn(account: ProviderAccount): Promise<void> {
         </tbody>
       </table>
       <EmptyState v-else :icon="KeyRound">
-        <strong>No accounts yet.</strong><span>{{ emptyStateHint }}</span>
+        <strong>No accounts yet.</strong>
       </EmptyState>
     </div>
   </section>

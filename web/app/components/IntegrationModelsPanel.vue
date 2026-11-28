@@ -62,17 +62,11 @@ const rows = computed(() =>
       It may sell every Model currently in {{ allowedGroupNames }}.
     </p>
     <EmptyState v-if="loadError" :icon="CloudOff" tone="error">
-      <strong>Couldn't load the Models.</strong
-      ><span>Check that the backend is running, then reload the page.</span>
+      <strong>Couldn't load the Models.</strong>
     </EmptyState>
     <div v-else-if="isLoading" class="loading-panel" aria-busy="true"><AppSpinner /></div>
     <EmptyState v-else-if="rows.length === 0" :icon="Boxes">
-      <strong>No Models to sell.</strong
-      ><span>{{
-        sellsEveryModel
-          ? 'The Catalog has no enabled Models yet.'
-          : 'Its allowed Models and Groups were deleted, disabled or are empty.'
-      }}</span>
+      <strong>No Models to sell.</strong>
     </EmptyState>
     <div v-else class="table-wrap">
       <table>

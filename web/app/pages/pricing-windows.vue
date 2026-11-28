@@ -195,7 +195,6 @@ function deleteDescription(pricingWindow: PricingWindow): string {
       <template #empty>
         <EmptyState :icon="CalendarClock">
           <strong>No Pricing Windows yet.</strong>
-          <span>Add one, then attach it to chat Upstream Models with their Window Prices.</span>
           <button class="text-button" type="button" @click="openDialog({ kind: 'create' })">
             <Plus :size="13" /> Add Pricing Window
           </button>

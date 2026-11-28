@@ -146,8 +146,7 @@ async function deleteGroup(group: ModelGroup): Promise<void> {
       </template>
       <template #empty>
         <EmptyState :icon="FolderTree">
-          <strong>No Groups yet.</strong
-          ><span>Create one, then add Models to it so clients can send its slug.</span>
+          <strong>No Groups yet.</strong>
         </EmptyState>
       </template>
     </DataTable>

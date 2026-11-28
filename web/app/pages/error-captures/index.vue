@@ -321,15 +321,10 @@ const columns: DataTableColumn<ErrorCaptureSummary>[] = [
       </template>
       <template #empty>
         <EmptyState v-if="isNarrowed" :icon="SearchX">
-          <strong>No Error Captures match.</strong
-          ><span>Clear the filters or the search, or pick a wider time range.</span>
+          <strong>No Error Captures match.</strong>
         </EmptyState>
         <EmptyState v-else :icon="ShieldCheck">
-          <strong>No Error Captures.</strong
-          ><span
-            >Failed requests with a valid API Key are captured here. Successful requests and
-            requests without a valid key never are.</span
-          >
+          <strong>No Error Captures.</strong>
         </EmptyState>
       </template>
     </DataTable>

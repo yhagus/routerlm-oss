@@ -157,8 +157,7 @@ async function revoke(): Promise<void> {
     </template>
     <template #empty>
       <EmptyState :icon="KeyRound">
-        <strong>No API Keys yet.</strong
-        ><span>The Integration issues them to its Customers through the control plane.</span>
+        <strong>No API Keys yet.</strong>
       </EmptyState>
     </template>
   </DataTable>

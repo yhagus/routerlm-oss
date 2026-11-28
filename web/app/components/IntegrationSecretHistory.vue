@@ -24,8 +24,7 @@ function formatTime(value: string): string {
 <template>
   <section class="panel">
     <EmptyState v-if="loadError" :icon="CloudOff" tone="error">
-      <strong>Couldn't load the rotation history.</strong
-      ><span>Check that the backend is running, then reload the page.</span>
+      <strong>Couldn't load the rotation history.</strong>
     </EmptyState>
     <div v-else-if="isLoading" class="loading-panel" aria-busy="true"><AppSpinner /></div>
     <ol v-else class="rotation-log secret-history">

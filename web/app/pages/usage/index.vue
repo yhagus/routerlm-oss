@@ -349,7 +349,7 @@ const columns: DataTableColumn<UsageLogSummary>[] = [
       </template>
       <template #empty>
         <EmptyState :icon="SearchX">
-          <strong>No requests in this time range.</strong><span>Pick a wider time range.</span>
+          <strong>No requests in this time range.</strong>
         </EmptyState>
       </template>
     </DataTable>

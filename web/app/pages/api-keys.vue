@@ -356,8 +356,7 @@ function handleAction(apiKey: ApiKeyRow, id: ApiKeyActionId): void {
       </template>
       <template #empty>
         <EmptyState :icon="KeyRound">
-          <strong>No API Keys yet.</strong
-          ><span>Create one for each client application that calls the gateway.</span>
+          <strong>No API Keys yet.</strong>
         </EmptyState>
       </template>
     </DataTable>

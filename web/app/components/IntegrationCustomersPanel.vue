@@ -94,8 +94,7 @@ function ownerQuery(customer: IntegrationCustomer): Record<string, string> {
     </template>
     <template #empty>
       <EmptyState :icon="UsersRound">
-        <strong>No Customers yet.</strong
-        ><span>A Customer appears once the Integration issues an API Key naming it.</span>
+        <strong>No Customers yet.</strong>
       </EmptyState>
     </template>
   </DataTable>

@@ -245,7 +245,6 @@ function handleClearAll(): void {
 
     <EmptyState v-if="error" :icon="CloudOff" tone="error">
       <strong>Couldn't load {{ label }}.</strong>
-      <span>Check that the backend is running, then try again.</span>
       <button class="button data-table__retry" type="button" @click="handleRefresh">Retry</button>
     </EmptyState>
     <template v-else-if="!isLoading && !hasRows">

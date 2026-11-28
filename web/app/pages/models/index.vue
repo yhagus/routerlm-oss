@@ -299,8 +299,7 @@ async function toggleModel(model: ModelSummary): Promise<void> {
       </template>
       <template #empty>
         <EmptyState :icon="Boxes">
-          <strong>No Models yet.</strong
-          ><span>Create one with the name clients will send, then add its Routes.</span>
+          <strong>No Models yet.</strong>
         </EmptyState>
       </template>
     </DataTable>

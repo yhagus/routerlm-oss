@@ -1057,10 +1057,6 @@ defineExpose({ openCreate: () => openDialog({ kind: 'create' }) });
     <template #empty>
       <EmptyState :icon="Layers">
         <strong>No Upstream Models here yet.</strong>
-        <span v-if="providers.length"
-          >Add one, or run <code>bun run db:seed</code> to load the Catalog.</span
-        >
-        <span v-else>Add a Provider first, then its models.</span>
         <button
           v-if="providers.length"
           class="text-button"

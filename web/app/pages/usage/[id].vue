@@ -253,8 +253,7 @@ const responseFacts = computed<Fact[]>(() => {
           </div>
           <UsageAttemptsTable v-if="usageLog.attempts.length > 0" :attempts="usageLog.attempts" />
           <EmptyState v-else :icon="Unplug">
-            <strong>No Attempts.</strong
-            ><span>The gateway answered this request before trying any Provider Account.</span>
+            <strong>No Attempts.</strong>
           </EmptyState>
         </section>
       </template>

@@ -485,13 +485,7 @@ async function moveRoute(index: number, offset: -1 | 1): Promise<void> {
             </tbody>
           </table>
           <EmptyState v-if="routes.length === 0" :icon="Route">
-            <strong>No Routes yet.</strong
-            ><span v-if="isLoadingRouteOptions || upstreamModelOptions.length > 0"
-              >Requests for {{ model.name }} fail until you add one.</span
-            ><span v-else
-              >Add a {{ MODEL_KIND_LABELS[model.kind] }} Upstream Model first, on the
-              <NuxtLink to="/upstream-models">Upstream Models</NuxtLink> page.</span
-            >
+            <strong>No Routes yet.</strong>
           </EmptyState>
         </div>
       </section>

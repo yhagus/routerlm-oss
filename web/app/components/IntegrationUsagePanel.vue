@@ -128,8 +128,7 @@ const columns: DataTableColumn<UsageLogSummary>[] = [
     </template>
     <template #empty>
       <EmptyState :icon="SearchX">
-        <strong>No requests yet.</strong
-        ><span>Usage Logs appear once the Integration's Customers send requests.</span>
+        <strong>No requests yet.</strong>
       </EmptyState>
     </template>
   </DataTable>

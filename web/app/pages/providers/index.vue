@@ -447,8 +447,7 @@ async function toggleVerified(provider: Provider): Promise<void> {
       </template>
       <template #empty>
         <EmptyState :icon="Plug">
-          <strong>No Providers yet.</strong
-          ><span>Run <code>bun run db:seed</code> to load the Catalog, or add one by hand.</span>
+          <strong>No Providers yet.</strong>
         </EmptyState>
       </template>
     </DataTable>
