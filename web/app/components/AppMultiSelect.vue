@@ -9,9 +9,14 @@ import {
   PopoverRoot,
   PopoverTrigger,
 } from 'reka-ui';
+import type { ListFilterMode } from '~/lib/activeFilters';
 
 type SelectOption = { label: string; value: Value; note?: string };
 
+const MODE_OPTIONS: { label: string; value: ListFilterMode }[] = [
+  { label: 'is', value: 'is' },
+  { label: 'is not', value: 'isNot' },
+];
 const MAX_NAMED_PICKS = 2;
 const MENU_OFFSET = 5;
 const VIEWPORT_MARGIN = 12;
@@ -29,6 +34,7 @@ const props = withDefaults(
   { match: 'any' },
 );
 const emit = defineEmits<{ 'update:modelValue': [value: Value[]] }>();
+const mode = defineModel<ListFilterMode>('mode');
 
 const open = ref(false);
 const listbox = useTemplateRef('listbox');
@@ -37,11 +43,16 @@ const hasPicks = computed(() => props.modelValue.length > 0);
 const pickedLabels = computed(() =>
   props.options.filter((option) => isPicked(option)).map((option) => option.label),
 );
+const isExcludable = computed(() => mode.value !== undefined);
+const isExcluding = computed(() => mode.value === 'isNot');
 const summary = computed(() => {
   const count = pickedLabels.value.length;
   if (count === 0) return props.placeholder;
-  if (count <= MAX_NAMED_PICKS) return pickedLabels.value.join(', ');
-  return `${count} ${props.noun}`;
+  if (count <= MAX_NAMED_PICKS) {
+    const names = pickedLabels.value.join(', ');
+    return isExcluding.value ? `Not: ${names}` : names;
+  }
+  return isExcluding.value ? `Not ${count} ${props.noun}` : `${count} ${props.noun}`;
 });
 
 function isPicked(option: SelectOption): boolean {
@@ -54,7 +65,8 @@ function handlePicksChange(picked: unknown): void {
     .filter((option) => pickedValues.includes(option.value))
     .map((option) => option.value);
   const isEveryOptionPicked = props.options.length > 1 && next.length === props.options.length;
-  emit('update:modelValue', props.match === 'any' && isEveryOptionPicked ? [] : next);
+  const isNoFilter = props.match === 'any' && !isExcluding.value && isEveryOptionPicked;
+  emit('update:modelValue', isNoFilter ? [] : next);
 }
 
 function clearPicks(): void {
@@ -98,6 +110,23 @@ function handleTriggerArrowKey(event: KeyboardEvent): void {
           :collision-padding="VIEWPORT_MARGIN"
           @open-auto-focus="handleOpenAutoFocus"
         >
+          <div
+            v-if="isExcludable"
+            class="segmented app-select-mode"
+            role="group"
+            :aria-label="`${label} match`"
+          >
+            <button
+              v-for="option in MODE_OPTIONS"
+              :key="option.value"
+              type="button"
+              class="segmented__option"
+              :aria-pressed="mode === option.value"
+              @click="mode = option.value"
+            >
+              {{ option.label }}
+            </button>
+          </div>
           <ListboxRoot
             ref="listbox"
             :model-value="modelValue"

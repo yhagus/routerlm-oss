@@ -42,7 +42,7 @@ import {
   upstreamModelLabel,
   type UpstreamProtocol,
 } from '~/lib/upstream';
-import { type ActiveFilter, listFilterTokens } from '~/lib/activeFilters';
+import { type ActiveFilter, type ListFilterMode, listFilterTokens } from '~/lib/activeFilters';
 import { actionsColumn, type DataTableColumn } from '~/lib/dataTable';
 import { formatNumberInput } from '~/lib/numberInput';
 import { SERVICE_TIER_LABELS, SERVICE_TIERS, type ServiceTier } from '~/lib/parameterPolicy';
@@ -139,7 +139,7 @@ const SORT_ORDERS = [
 const MODEL_STATUSES = ['enabled', 'disabled'] as const;
 
 const providerSlugs = computed(() => props.providers.map((each) => each.slug));
-const providerFilter = useQueryList('provider', {
+const { values: providerFilter, mode: providerFilterMode } = useExcludableQueryList('provider', {
   isValid: anyText,
   order: providerSlugs,
 });
@@ -151,14 +151,17 @@ const releasedFilter = useQueryParam('released', {
   default: '',
   isValid: oneOf(RELEASE_WINDOWS),
 });
-const kindFilter = useQueryList('kind', {
+const { values: kindFilter, mode: kindFilterMode } = useExcludableQueryList('kind', {
   isValid: oneOf(MODEL_KINDS),
   order: MODEL_KINDS,
 });
-const capabilityFilter = useQueryList('capability', {
-  isValid: oneOf(CAPABILITIES),
-  order: CAPABILITIES,
-});
+const { values: capabilityFilter, mode: capabilityFilterMode } = useExcludableQueryList(
+  'capability',
+  {
+    isValid: oneOf(CAPABILITIES),
+    order: CAPABILITIES,
+  },
+);
 const statusFilter = useQueryList('status', {
   isValid: oneOf(MODEL_STATUSES),
   order: MODEL_STATUSES,
@@ -261,16 +264,39 @@ function compareModels(first: UpstreamModel, second: UpstreamModel): number {
   }
 }
 
+function matchesListFilter(
+  picked: readonly string[],
+  mode: ListFilterMode,
+  match: 'any' | 'all',
+  modelValues: readonly string[],
+): boolean {
+  if (picked.length === 0) return true;
+  if (mode === 'isNot') return !picked.some((value) => modelValues.includes(value));
+  if (match === 'all') return picked.every((value) => modelValues.includes(value));
+  return picked.some((value) => modelValues.includes(value));
+}
+
 const filteredModels = computed(() => {
   const minContext = Number(contextFilter.value || 0);
   const releasedSince = releasedFilter.value ? daysAgo(Number(releasedFilter.value)) : null;
   return scopedModels.value.filter((model) => {
-    const slug = providerById.value.get(model.providerId)?.slug ?? '';
-    if (providerFilter.value.length && !providerFilter.value.includes(slug)) return false;
-    if (kindFilter.value.length && !kindFilter.value.includes(model.kind)) return false;
+    const providerSlugs = [providerById.value.get(model.providerId)?.slug ?? ''];
+    if (!matchesListFilter(providerFilter.value, providerFilterMode.value, 'any', providerSlugs)) {
+      return false;
+    }
+    if (!matchesListFilter(kindFilter.value, kindFilterMode.value, 'any', [model.kind])) {
+      return false;
+    }
     if ((model.contextSize ?? 0) < minContext) return false;
     if (releasedSince !== null && (model.releaseDate ?? '') < releasedSince) return false;
-    if (!capabilityFilter.value.every((capability) => model.capabilities.includes(capability))) {
+    if (
+      !matchesListFilter(
+        capabilityFilter.value,
+        capabilityFilterMode.value,
+        'all',
+        model.capabilities,
+      )
+    ) {
       return false;
     }
     const status = model.isEnabled ? 'enabled' : 'disabled';
@@ -364,11 +390,21 @@ function selectFilterTokens(
 }
 
 const activeFilters = computed<ActiveFilter[]>(() => [
-  ...listFilterTokens('Provider', providerFilter, providerFilterOptions.value),
-  ...listFilterTokens('Kind', kindFilter, MODEL_KIND_OPTIONS),
+  ...listFilterTokens(
+    'Provider',
+    providerFilter,
+    providerFilterOptions.value,
+    providerFilterMode.value,
+  ),
+  ...listFilterTokens('Kind', kindFilter, MODEL_KIND_OPTIONS, kindFilterMode.value),
   ...selectFilterTokens('Context', contextFilter, contextFilterOptions),
   ...selectFilterTokens('Released', releasedFilter, releasedFilterOptions),
-  ...listFilterTokens('Capability', capabilityFilter, capabilityFilterOptions),
+  ...listFilterTokens(
+    'Capability',
+    capabilityFilter,
+    capabilityFilterOptions,
+    capabilityFilterMode.value,
+  ),
   ...listFilterTokens('Status', statusFilter, statusFilterOptions),
 ]);
 
@@ -571,7 +607,7 @@ function emptyForm(): UpstreamModelForm {
   return {
     providerId:
       props.provider?.id ||
-      (providerFilter.value.length === 1
+      (providerFilterMode.value === 'is' && providerFilter.value.length === 1
         ? providerBySlug.value.get(providerFilter.value[0] ?? '')?.id
         : undefined) ||
       (providerOptions.value[0]?.value ?? ''),
@@ -780,6 +816,7 @@ defineExpose({ openCreate: () => openDialog({ kind: 'create' }) });
         <span class="data-table-filter__label" aria-hidden="true">Provider</span>
         <AppMultiSelect
           v-model="providerFilter"
+          v-model:mode="providerFilterMode"
           :options="providerFilterOptions"
           label="Filter by Provider"
           placeholder="All Providers"
@@ -790,6 +827,7 @@ defineExpose({ openCreate: () => openDialog({ kind: 'create' }) });
         <span class="data-table-filter__label" aria-hidden="true">Kind</span>
         <AppMultiSelect
           v-model="kindFilter"
+          v-model:mode="kindFilterMode"
           :options="MODEL_KIND_OPTIONS"
           label="Filter by Kind"
           placeholder="All Kinds"
@@ -812,6 +850,7 @@ defineExpose({ openCreate: () => openDialog({ kind: 'create' }) });
         <span class="data-table-filter__label" aria-hidden="true">Capability</span>
         <AppMultiSelect
           v-model="capabilityFilter"
+          v-model:mode="capabilityFilterMode"
           :options="capabilityFilterOptions"
           label="Filter by capability"
           placeholder="Any capability"

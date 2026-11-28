@@ -7,6 +7,7 @@ import {
   type WritableComputedRef,
 } from 'vue';
 import type { LocationQuery, Router } from 'vue-router';
+import type { ListFilterMode } from '~/lib/activeFilters';
 
 let pendingPatch: Record<string, string | undefined> = {};
 let isFlushScheduled = false;
@@ -133,6 +134,49 @@ export function useQueryList<Value extends string>(
   );
 
   return value;
+}
+
+export interface ExcludableQueryList<Value extends string> {
+  values: WritableComputedRef<Value[]>;
+  mode: WritableComputedRef<ListFilterMode>;
+}
+
+const EXCLUDED_KEY_SUFFIX = '_not';
+
+export function useExcludableQueryList<Value extends string>(
+  key: string,
+  options: QueryListOptions<Value>,
+): ExcludableQueryList<Value> {
+  const included = useQueryList(key, options);
+  const excluded = useQueryList(`${key}${EXCLUDED_KEY_SUFFIX}`, options);
+  const modeBeforePicks = shallowRef<ListFilterMode>('is');
+
+  function write(next: Value[], mode: ListFilterMode): void {
+    included.value = mode === 'is' ? next : [];
+    excluded.value = mode === 'isNot' ? next : [];
+    modeBeforePicks.value = 'is';
+  }
+
+  function currentMode(): ListFilterMode {
+    if (included.value.length > 0) return 'is';
+    if (excluded.value.length > 0) return 'isNot';
+    return modeBeforePicks.value;
+  }
+
+  const values = computed<Value[]>({
+    get: () => (included.value.length > 0 ? included.value : excluded.value),
+    set: (next) => write(next, currentMode()),
+  });
+
+  const mode = computed<ListFilterMode>({
+    get: currentMode,
+    set: (next) => {
+      if (values.value.length === 0) modeBeforePicks.value = next;
+      else write(values.value, next);
+    },
+  });
+
+  return { values, mode };
 }
 
 function isPageNumber(value: string): value is string {

@@ -7,6 +7,8 @@ export interface ActiveFilter {
   remove: () => void;
 }
 
+export type ListFilterMode = 'is' | 'isNot';
+
 interface FilterOption<Value extends string> {
   label: string;
   value: Value;
@@ -16,10 +18,11 @@ export function listFilterTokens<Value extends string>(
   group: string,
   list: WritableComputedRef<Value[]>,
   options: readonly FilterOption<Value>[],
+  mode: ListFilterMode = 'is',
 ): ActiveFilter[] {
   return list.value.map((value) => ({
     key: `${group}:${value}`,
-    group,
+    group: mode === 'isNot' ? `${group} is not` : group,
     label: options.find((option) => option.value === value)?.label ?? value,
     remove: () => {
       list.value = list.value.filter((each) => each !== value);
