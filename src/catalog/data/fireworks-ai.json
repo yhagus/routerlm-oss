@@ -12,7 +12,9 @@
     }
   ],
   "authStyle": "bearer",
-  "quirks": {},
+  "quirks": {
+    "acceptsPromptCacheKey": true
+  },
   "modelsDevProviderId": "fireworks-ai",
   "credentialKinds": ["api-key"],
   "source": {

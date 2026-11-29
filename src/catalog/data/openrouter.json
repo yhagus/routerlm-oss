@@ -22,7 +22,9 @@
     }
   ],
   "authStyle": "bearer",
-  "quirks": {},
+  "quirks": {
+    "acceptsPromptCacheKey": true
+  },
   "modelsDevProviderId": "openrouter",
   "credentialKinds": ["api-key"],
   "source": {

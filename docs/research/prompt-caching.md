@@ -1,6 +1,6 @@
 # Prompt caching per Provider
 
-Research date: 2026-11-15, for ticket #18 (spec #2, "Cache behavior"). Sources are each Provider's own documentation. It decides the caching quirks in `src/catalog/data/*.json`: `acceptsPromptCacheKey` and `acceptsCacheControl` (openai-chat) and `cacheMarkerLimit` (anthropic-messages).
+Research date: 2026-11-15, for ticket #18 (spec #2, "Cache behavior"); Google Gemini, Fireworks AI, OpenRouter, Z.ai, OpenAI Codex and Tencent TokenHub added 2026-11-29. Sources are each Provider's own documentation. It decides the caching quirks in `src/catalog/data/*.json`: `acceptsPromptCacheKey` and `acceptsCacheControl` (openai-chat) and `cacheMarkerLimit` (anthropic-messages).
 
 The Catalog seeder never updates existing rows, so an install seeded before this change gets these quirks only through an edit on the Providers page.
 
@@ -16,6 +16,12 @@ The Catalog seeder never updates existing rows, so an install seeded before this
 | Kimi Code | openai-chat | Not documented | n/a | n/a | Not documented | none |
 | MiniMax | anthropic-messages | Automatic prefix matching | `cache_control` not documented | 512 tokens | No | `cacheMarkerLimit: 0` |
 | Xiaomi MiMo | openai-chat | Cache-hit prices exist; mechanism not readable | Unknown | Unknown | Unknown | none |
+| Google Gemini | openai-chat | Implicit (Gemini 2.5+); explicit `cachedContents` only via generateContent | n/a (reference, not a marker) | 4,096 or 2,048 tokens by model | No | none |
+| Fireworks AI | openai-chat | Automatic | `cache_control` not documented | Not documented | Yes, `prompt_cache_key` (or `x-session-affinity`, `user`) | `acceptsPromptCacheKey` |
+| OpenRouter | openai-chat, openai-responses, anthropic-messages | Upstream's mode, passed through | Upstream's (Anthropic 4, Gemini last only) | Upstream's | Falls back to `prompt_cache_key` for sticky routing | `acceptsPromptCacheKey` |
+| Z.ai / GLM (API and Coding Plan) | openai-chat | Implicit automatic | n/a | Not documented | No | none |
+| OpenAI Codex | openai-responses | Not covered by official docs | n/a | Not documented | `prompt_cache_key` plus `session-id`/`thread-id` headers | `acceptsPromptCacheKey` (already set) |
+| Tencent TokenHub | openai-chat | Depends on model, not documented | Unknown | Unknown | Unknown | none |
 
 ## OpenAI
 
@@ -23,6 +29,7 @@ The Catalog seeder never updates existing rows, so an install seeded before this
 - Minimum 1,024 visible input tokens on GPT-5.6+; earlier models vary with tools, images, schema and reasoning effort.
 - Chat Completions accepts `prompt_cache_key` ("Used by OpenAI to cache responses for similar requests to optimize your cache hit rates. Replaces the `user` field."). Before GPT-5.6 it steers cache routing; from GPT-5.6 it is optional and separates cache accounting.
 - TTL: 30 minutes on GPT-5.6+ (`prompt_cache_options.ttl` accepts only `"30m"` on Chat Completions); earlier models use `prompt_cache_retention` (`in_memory` or `24h`).
+- Chat Completions also accepts `prompt_cache_breakpoint` per content part, with a per-breakpoint `ttl` of `"30m"` or `"12h"`; the request-level `prompt_cache_options.ttl` stays `"30m"` only on Chat. `prompt_cache_retention` (`in_memory` or `24h`) is deprecated and applies to models before GPT-5.6.
 - Sources: [Prompt caching guide](https://developers.openai.com/api/docs/guides/prompt-caching), [Chat Completions create](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create).
 
 ## Anthropic
@@ -69,3 +76,46 @@ The Catalog seeder never updates existing rows, so an install seeded before this
 
 - The docs are client-rendered and could not be read. The home page lists "Input (cache hit)" and "Input (cache miss)" prices, so some caching exists; its mechanism, size and any key are unknown. No quirks set.
 - Sources: [MiMo home](https://mimo.mi.com), [API platform](https://platform.xiaomimimo.com/#/docs) (shell only).
+
+## Google Gemini
+
+- Endpoint: openai-chat at `/v1beta/openai`.
+- Implicit caching is on by default for Gemini 2.5 and later.
+- Explicit `cachedContents` exist only on Gemini 3 and 2.5, through generateContent, not on Gemini 4. The OpenAI-compatible endpoint takes `extra_body.google.cached_content`, a reference to a cached content, not a cache marker.
+- Implicit minimum: 4,096 tokens (Gemini 4, 3.8 Flash, 3.6 Flash, 3.1 Pro), 2,048 (2.5 Flash, 2.5 Pro). TTL not documented. No routing key.
+- No quirks.
+- Sources: [Caching](https://aistudio.google.com/docs/caching), [OpenAI compatibility](https://aistudio.google.com/docs/openai).
+
+## Fireworks AI
+
+- Caching is automatic for all models; `cache_control` is not documented.
+- TTL is "at least several minutes", up to hours.
+- Requests are routed to a warm cache by the `x-session-affinity` header or the `prompt_cache_key` or `user` body field; `prompt_cache_isolation_key` separates caches.
+- Quirk: `acceptsPromptCacheKey`, so the gateway sends the Conversation's prompt cache key.
+- Source: [Prompt caching](https://docs.fireworks.ai/guides/prompt-caching).
+
+## OpenRouter
+
+- Passes the upstream Provider's caching mode through, including `cache_control` (Anthropic up to 4 breakpoints; Gemini uses only the last one).
+- Sticky routing by the `session_id` body field or the `x-session-id` header (up to 256 characters, 60 minutes idle), falling back to `prompt_cache_key`. Setting `provider.order` disables stickiness.
+- Quirk: `acceptsPromptCacheKey`, set once for the Provider and so applied to both its openai-chat and openai-responses endpoints.
+- Source: [Prompt caching](https://openrouter.ai/docs/guides/best-practices/prompt-caching).
+
+## Z.ai / GLM (API and Coding Plan)
+
+- Implicit, automatic caching, reported in `usage.prompt_tokens_details.cached_tokens`.
+- No markers and no key. Minimum size and TTL not documented.
+- No quirks.
+- Sources: [Context caching](https://docs.z.ai/guides/capabilities/cache), [Chat completion](https://docs.z.ai/api-reference/llm/chat-completion).
+
+## OpenAI Codex
+
+- openai-responses against the chatgpt.com backend. The official docs don't cover its caching.
+- The Codex CLI sends `prompt_cache_key` with its session key, plus the `session-id` and `thread-id` headers carrying the same value ("ChatGPT derives cache affinity from the Responses session-id header").
+- The gateway sends the Conversation's prompt cache key in both the body field and the two headers; calls outside inference, such as quota reads, keep a random `session-id`.
+- Sources: Codex CLI source, [`codex-rs/core/src/client.rs`](https://github.com/openai/codex/blob/main/codex-rs/core/src/client.rs) and [`codex-rs/codex-api/src/requests/headers.rs`](https://github.com/openai/codex/blob/main/codex-rs/codex-api/src/requests/headers.rs).
+
+## Tencent TokenHub
+
+- Caching depends on the model; nothing is documented.
+- Sources: [TokenHub docs](https://cloud.tencent.com/document/product/1823/130079).

@@ -3,6 +3,8 @@ import { machine, release, type } from 'node:os';
 
 const ORIGINATOR = 'codex_cli_rs';
 
+export const CODEX_SESSION_HEADER_NAMES = ['session-id', 'thread-id'] as const;
+
 export function codexCliHeaders(cliVersion: string): Record<string, string> {
   return {
     originator: ORIGINATOR,
