@@ -1,3 +1,51 @@
+# v6.7.0 (2026-11-29)
+
+#### Notable changes
+
+**Upgrade**
+* Run the new migration `20261129135655_usage_log_served_model`: the one-shot `migrate` service applies it on every `docker compose up`, or run `bun dist/migrate.js` (`bun run migrate:prod`) yourself; the app itself does not migrate on start. It adds a nullable `served_model_name` column to `usage_logs`. Usage Logs written before it have no Served Model and stay empty – [52b2954](https://github.com/yhagus/routerlm-oss/commit/52b2954ae58cb52db6700e3aa7c66befcc027baf)
+* Cost can change for some requests: Cost is now priced by the Served Model when it matches another Upstream Model of the same Provider, so a Provider that answers with a different model ID it also sells is billed at that model's prices, not the requested one's – [52b2954](https://github.com/yhagus/routerlm-oss/commit/52b2954ae58cb52db6700e3aa7c66befcc027baf)
+* The new Fireworks Nexus Provider is added by the Catalog seeder as a new row; nothing existing is changed – [266907f](https://github.com/yhagus/routerlm-oss/commit/266907f13bba684dc52e67c6de84833c1ed2dc53), [e455bf6](https://github.com/yhagus/routerlm-oss/commit/e455bf678eadc26a2b0b59402451b5abacd227bd), [1efae70](https://github.com/yhagus/routerlm-oss/commit/1efae701ec6d6b71667bb77d94e00a6d94f9c93c)
+* The usage list API gains `servedModelName` and `outputSpeed` fields and a `servedModelName` filter; existing fields are unchanged – [52b2954](https://github.com/yhagus/routerlm-oss/commit/52b2954ae58cb52db6700e3aa7c66befcc027baf), [6b1ad70](https://github.com/yhagus/routerlm-oss/commit/6b1ad7076bf3ebdcc56d42b499fdc8f988fae69a)
+
+**Providers and Catalog**
+* New Fireworks Nexus Subscription Provider with the Pro, Team and Enterprise Plans, on the OpenAI chat, Responses and Anthropic Messages endpoints. Every Plan has the Upstream Model `auto` (Nexus Auto, a router); Enterprise also has five pinned models: `kimi-k3`, `glm-5p3`, `glm-5p3-flash`, `deepseek-v4p1-flash` and `minimax-m3` – [266907f](https://github.com/yhagus/routerlm-oss/commit/266907f13bba684dc52e67c6de84833c1ed2dc53), [1efae70](https://github.com/yhagus/routerlm-oss/commit/1efae701ec6d6b71667bb77d94e00a6d94f9c93c)
+* Fireworks Nexus is verified live on a Pro key and sends the prompt cache key. A Pro or Team account refused a pinned model (403 FORBIDDEN) passes the request to the next Provider Account without a Cooldown – [e455bf6](https://github.com/yhagus/routerlm-oss/commit/e455bf678eadc26a2b0b59402451b5abacd227bd), [1efae70](https://github.com/yhagus/routerlm-oss/commit/1efae701ec6d6b71667bb77d94e00a6d94f9c93c)
+* `auto` is priced at kimi-k3's prices as a ceiling, but an `auto` turn is billed at the model that served it when that model is one of the pinned Upstream Models – [266907f](https://github.com/yhagus/routerlm-oss/commit/266907f13bba684dc52e67c6de84833c1ed2dc53), [52b2954](https://github.com/yhagus/routerlm-oss/commit/52b2954ae58cb52db6700e3aa7c66befcc027baf)
+
+**Usage Log**
+* The Usage Log records the Served Model, the model that actually answered as the Provider names it in its response, for every Provider, and Cost is priced by it – [52b2954](https://github.com/yhagus/routerlm-oss/commit/52b2954ae58cb52db6700e3aa7c66befcc027baf)
+* The usage list API reports per-request output speed (`outputSpeed`) – [6b1ad70](https://github.com/yhagus/routerlm-oss/commit/6b1ad7076bf3ebdcc56d42b499fdc8f988fae69a)
+
+**Dashboard**
+* The Usage page shows the Served Model as a second line under the Upstream Model when they differ, and has a Served Model filter – [f9158d0](https://github.com/yhagus/routerlm-oss/commit/f9158d02be14ad03406e63299db1054cf969b56d)
+* The Usage table is more compact: cache read and write sit under Input, the reasoning count under Output, Status shows only the code, Integration sits under Customer, and the API Key column no longer shows the Playground user's email – [f9158d0](https://github.com/yhagus/routerlm-oss/commit/f9158d02be14ad03406e63299db1054cf969b56d)
+* "Time to First Token" is renamed TTFT with the output speed under it, the View button is icon-only, and a long Upstream Model is truncated with a tooltip – [f9158d0](https://github.com/yhagus/routerlm-oss/commit/f9158d02be14ad03406e63299db1054cf969b56d), [3bf86ce](https://github.com/yhagus/routerlm-oss/commit/3bf86ce51c19182f69ec82428c09916aca0d08b8)
+
+**Docs**
+* GLOSSARY defines Served Model and the router-as-Upstream-Model wording; the prompt caching research covers Fireworks Nexus, and the Fireworks Nexus Catalog notes describe Served Model pricing – [52b2954](https://github.com/yhagus/routerlm-oss/commit/52b2954ae58cb52db6700e3aa7c66befcc027baf), [266907f](https://github.com/yhagus/routerlm-oss/commit/266907f13bba684dc52e67c6de84833c1ed2dc53), [e455bf6](https://github.com/yhagus/routerlm-oss/commit/e455bf678eadc26a2b0b59402451b5abacd227bd), [3e3bf07](https://github.com/yhagus/routerlm-oss/commit/3e3bf07d7286e2bdec4f5e4336e8cfdbd724394f)
+
+#### Features
+* `catalog`
+  * [1efae70](https://github.com/yhagus/routerlm-oss/commit/1efae701ec6d6b71667bb77d94e00a6d94f9c93c) feat(catalog): add the fireworks nexus enterprise plan and its pinned models
+  * [e455bf6](https://github.com/yhagus/routerlm-oss/commit/e455bf678eadc26a2b0b59402451b5abacd227bd) feat(catalog): verify fireworks nexus and enable its prompt cache key
+  * [266907f](https://github.com/yhagus/routerlm-oss/commit/266907f13bba684dc52e67c6de84833c1ed2dc53) feat(catalog): add fireworks nexus provider
+* `general`
+  * [6b1ad70](https://github.com/yhagus/routerlm-oss/commit/6b1ad7076bf3ebdcc56d42b499fdc8f988fae69a) feat: report output speed on each usage log
+  * [52b2954](https://github.com/yhagus/routerlm-oss/commit/52b2954ae58cb52db6700e3aa7c66befcc027baf) feat: record the served model and price cost by it
+* `web`
+  * [f9158d0](https://github.com/yhagus/routerlm-oss/commit/f9158d02be14ad03406e63299db1054cf969b56d) feat(web): show the served model and compact the usage table
+
+#### Docs
+* `catalog`
+  * [3e3bf07](https://github.com/yhagus/routerlm-oss/commit/3e3bf07d7286e2bdec4f5e4336e8cfdbd724394f) docs(catalog): describe served model pricing in the fireworks nexus notes
+
+#### Chores
+* `web`
+  * [3bf86ce](https://github.com/yhagus/routerlm-oss/commit/3bf86ce51c19182f69ec82428c09916aca0d08b8) style(web): truncate the upstream model cell and drop the reasoning label
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.6.0...v6.7.0
+
 # v6.6.0 (2026-11-29)
 
 #### Notable changes
