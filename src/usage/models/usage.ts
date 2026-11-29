@@ -45,6 +45,7 @@ export interface UsageLogSummary {
   responseBytes: number;
   cost: number | null;
   timeToFirstTokenMs: number | null;
+  outputSpeed: number | null;
   isReasoningStreamed: boolean;
   finishReason: FinishReason | null;
   maxOutputTokens: number | null;

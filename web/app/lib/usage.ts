@@ -50,6 +50,7 @@ export interface UsageLogSummary extends RecordedIntegration {
   cost: number | null;
   pricingWindowName: string | null;
   timeToFirstTokenMs: number | null;
+  outputSpeed: number | null;
   durationMs: number;
   slotWaitMs: number;
   attemptCount: number;

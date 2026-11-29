@@ -131,4 +131,20 @@ describe('Usage API: Output Speed (e2e)', () => {
       outputSpeedByUpstream: [expect.objectContaining({ outputSpeedP50: 100, outputSpeedP5: 100 })],
     });
   });
+
+  it('gives each listed request its own Output Speed, and none to one that cannot be measured', async () => {
+    await db.insert(usageLogs).values([
+      { ...STREAMED_ANSWER, outputTokens: 201 },
+      { ...STREAMED_ANSWER, outputTokens: 201, isStreamed: false },
+    ]);
+
+    const response = await request(app.getHttpServer())
+      .get('/api/usage')
+      .set('Cookie', adaCookie)
+      .expect(200);
+
+    expect(
+      response.body.items.map((item: { outputSpeed: number | null }) => item.outputSpeed).sort(),
+    ).toEqual([200, null]);
+  });
 });

@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { attempts, usageLogs } from '@/db/schemas';
+import { hasOutputSpeed, outputSpeed } from './output-speed';
 
 const servedProviderName = sql<string | null>`(
   select ${attempts.providerName} from ${attempts}
@@ -7,6 +8,12 @@ const servedProviderName = sql<string | null>`(
   order by ${attempts.startedAt} desc, ${attempts.id} desc
   limit 1
 )`;
+
+const rowOutputSpeed = sql<
+  number | null
+>`case when ${hasOutputSpeed} then ${outputSpeed} end`.mapWith((value: string | number | null) =>
+  value === null ? null : Number(value),
+);
 
 export const usageLogSummaryColumns = {
   id: usageLogs.id,
@@ -45,6 +52,7 @@ export const usageLogSummaryColumns = {
   responseBytes: usageLogs.responseBytes,
   cost: usageLogs.cost,
   timeToFirstTokenMs: usageLogs.timeToFirstTokenMs,
+  outputSpeed: rowOutputSpeed,
   isReasoningStreamed: usageLogs.isReasoningStreamed,
   finishReason: usageLogs.finishReason,
   maxOutputTokens: usageLogs.maxOutputTokens,
