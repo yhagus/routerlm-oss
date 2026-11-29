@@ -18,6 +18,7 @@ export const OUTPUT_SPEED_HINT =
 export interface UsageLogSummary extends RecordedIntegration {
   id: string;
   createdAt: string;
+  isServedFromResponseCache: boolean;
   modelId: string | null;
   modelName: string | null;
   apiKeyId: string | null;

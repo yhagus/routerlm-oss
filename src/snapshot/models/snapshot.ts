@@ -27,6 +27,7 @@ export interface SnapshotApiKey {
   spendLimit: number | null;
   requestRate: number | null;
   concurrencyLimit: number | null;
+  hasResponseCache: boolean;
 }
 
 export type SnapshotCredential =
@@ -154,6 +155,7 @@ export interface Snapshot {
   allowsPrivateUpstreams: boolean;
   affinityIdleMinutes: number;
   affinityGraceSeconds: number;
+  responseCacheTtlSeconds: number;
 }
 
 export const EMPTY_SNAPSHOT: Snapshot = {
@@ -164,4 +166,5 @@ export const EMPTY_SNAPSHOT: Snapshot = {
   allowsPrivateUpstreams: false,
   affinityIdleMinutes: SETTING_DEFINITIONS.affinityIdleMinutes.default,
   affinityGraceSeconds: SETTING_DEFINITIONS.affinityGraceSeconds.default,
+  responseCacheTtlSeconds: SETTING_DEFINITIONS.responseCacheTtlSeconds.default,
 };

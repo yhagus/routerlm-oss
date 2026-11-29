@@ -24,6 +24,7 @@ export const SETTING_DEFINITIONS = {
   concurrencyWaitSeconds: integerSetting({ default: 60, min: 1, max: 600 }),
   affinityIdleMinutes: integerSetting({ default: 60, min: 5, max: 10_080 }),
   affinityGraceSeconds: integerSetting({ default: 0, min: 0, max: 600 }),
+  responseCacheTtlSeconds: integerSetting({ default: 86_400, min: 60, max: 2_592_000 }),
   allowTermsRiskProviders: booleanSetting(false),
   allowPrivateUpstreams: booleanSetting(false),
 } as const satisfies Record<string, SettingDefinition<number> | SettingDefinition<boolean>>;

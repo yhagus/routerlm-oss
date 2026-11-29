@@ -35,6 +35,10 @@ export function usageMeasurementsOf(
   return { ...reported, cost: costOf(pricedCounts, usage !== null), isIncomplete };
 }
 
+export function responseCacheMeasurementsOf(usage: TokenUsage | null): UsageMeasurements {
+  return { ...(usage ?? NOT_REPORTED), cost: 0, isIncomplete: false };
+}
+
 interface PricedCount {
   tokens: number | null;
   pricePerMillion: number | null;

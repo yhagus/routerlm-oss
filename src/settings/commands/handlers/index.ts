@@ -5,6 +5,8 @@ import { ChangeErrorCaptureRetentionHandler } from './change-error-capture-reten
 import { ChangePrivateUpstreamsHandler } from './change-private-upstreams.handler';
 import { ChangeTermsRiskProvidersHandler } from './change-terms-risk-providers.handler';
 import { ResetAffinityGraceHandler } from './reset-affinity-grace.handler';
+import { ChangeResponseCacheTtlHandler } from './change-response-cache-ttl.handler';
+import { ResetResponseCacheTtlHandler } from './reset-response-cache-ttl.handler';
 import { ResetAffinityIdleTimeHandler } from './reset-affinity-idle-time.handler';
 import { ResetConcurrencyWaitHandler } from './reset-concurrency-wait.handler';
 import { ResetErrorCaptureRetentionHandler } from './reset-error-capture-retention.handler';
@@ -24,4 +26,6 @@ export const CommandHandlers = [
   ResetAffinityIdleTimeHandler,
   ChangeAffinityGraceHandler,
   ResetAffinityGraceHandler,
+  ChangeResponseCacheTtlHandler,
+  ResetResponseCacheTtlHandler,
 ];

@@ -1,8 +1,9 @@
 import type { ApiKeyPrincipal } from '@/api-keys/models/api-key';
+import type { ResponseCacheOutcome } from '@/response-cache/models/response-cache-question';
 import type { UsageJob } from '@/usage/models/usage-job';
 
 export type InferenceResult =
-  | { kind: 'response'; json: Uint8Array }
+  | { kind: 'response'; json: Uint8Array; responseCache: ResponseCacheOutcome | null }
   | { kind: 'stream'; chunks: AsyncIterable<Uint8Array> };
 
 export type InferenceCaller =

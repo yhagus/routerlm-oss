@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { DashboardController } from '@/auth/decorators/dashboard-controller.decorator';
+import { ClearResponseCacheCommand } from '@/response-cache/commands/impl/clear-response-cache.command';
 import type { User } from '@/users/models/user';
 import { CreateApiKeyCommand } from './commands/impl/create-api-key.command';
 import { RevokeApiKeyCommand } from './commands/impl/revoke-api-key.command';
@@ -88,5 +89,11 @@ export class ApiKeysController {
   @HttpCode(HttpStatus.NO_CONTENT)
   revokeApiKey(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.commandBus.execute(new RevokeApiKeyCommand(id));
+  }
+
+  @Post(':id/response-cache/clear')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  clearResponseCache(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    return this.commandBus.execute(new ClearResponseCacheCommand(id));
   }
 }

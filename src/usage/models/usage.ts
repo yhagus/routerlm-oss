@@ -57,6 +57,7 @@ export interface UsageLogSummary {
   attemptCount: number;
   isCancelled: boolean;
   isIncomplete: boolean;
+  isServedFromResponseCache: boolean;
 }
 
 export interface UsageLogAttempt {

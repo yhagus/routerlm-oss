@@ -36,6 +36,7 @@ export interface SnapshotSettings {
   allowsPrivateUpstreams: boolean;
   affinityIdleMinutes: number;
   affinityGraceSeconds: number;
+  responseCacheTtlSeconds: number;
 }
 
 export async function loadSnapshot(
@@ -45,6 +46,7 @@ export async function loadSnapshot(
     allowsPrivateUpstreams,
     affinityIdleMinutes,
     affinityGraceSeconds,
+    responseCacheTtlSeconds,
   }: SnapshotSettings,
 ): Promise<Snapshot> {
   const [
@@ -71,6 +73,7 @@ export async function loadSnapshot(
         spendLimit: apiKeys.spendLimit,
         requestRate: apiKeys.requestRate,
         concurrencyLimit: apiKeys.concurrencyLimit,
+        hasResponseCache: apiKeys.responseCache,
         customerId: apiKeys.customerId,
         integrationId: integrations.id,
         integrationName: integrations.name,
@@ -243,6 +246,7 @@ export async function loadSnapshot(
     allowsPrivateUpstreams,
     affinityIdleMinutes,
     affinityGraceSeconds,
+    responseCacheTtlSeconds,
   };
 }
 
@@ -257,6 +261,7 @@ function snapshotApiKeyOf(row: {
   spendLimit: number | null;
   requestRate: number | null;
   concurrencyLimit: number | null;
+  hasResponseCache: boolean;
   customerId: string | null;
   integrationId: string | null;
   integrationName: string | null;

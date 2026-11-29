@@ -64,6 +64,7 @@ describe('API Keys (e2e)', () => {
         spent: 0,
         requestRate: null,
         concurrencyLimit: null,
+        responseCache: false,
       },
     ]);
   });

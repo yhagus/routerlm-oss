@@ -1,0 +1,2 @@
+ALTER TABLE "api_keys" ADD COLUMN "response_cache" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "usage_logs" ADD COLUMN "served_from_response_cache" boolean DEFAULT false NOT NULL;

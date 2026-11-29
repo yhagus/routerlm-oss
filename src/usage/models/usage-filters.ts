@@ -19,6 +19,9 @@ export function whereFilter(filter: UsageFilter): SQL | undefined {
     filter.serviceTier === undefined
       ? undefined
       : inArray(usageLogs.serviceTier, filter.serviceTier),
+    filter.isServedFromResponseCache === undefined
+      ? undefined
+      : eq(usageLogs.isServedFromResponseCache, filter.isServedFromResponseCache),
     filter.q === undefined ? undefined : searchCondition(filter.q),
   );
 }

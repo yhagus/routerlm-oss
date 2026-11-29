@@ -135,6 +135,7 @@ export interface UsageJob {
   durationMs: number;
   slotWaitMs: number;
   isCancelled: boolean;
+  isServedFromResponseCache: boolean;
   attempts: AttemptRecord[];
   errorCapture: ErrorCaptureRecord | null;
 }

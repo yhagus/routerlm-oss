@@ -48,6 +48,7 @@ function servedUsageJob(units: UsageJob['units']): UsageJob {
     durationMs: 1,
     slotWaitMs: 0,
     isCancelled: false,
+    isServedFromResponseCache: false,
     attempts: [],
     errorCapture: null,
   };
