@@ -20,7 +20,7 @@ describe('The Fireworks AI Catalog file', () => {
       credentialKinds: ['api-key'],
       termsRisk: false,
       verified: false,
-      quirks: {},
+      quirks: { acceptsPromptCacheKey: true },
     });
     expect(provider.plans).toBeUndefined();
   });

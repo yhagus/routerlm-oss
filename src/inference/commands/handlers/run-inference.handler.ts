@@ -10,7 +10,10 @@ import {
 } from '@/snapshot/models/snapshot';
 import type { ClientConnection } from '@/libs/models/client-connection';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
-import type { ProviderAccountCredential } from '@/upstream/models/provider-account-credential';
+import {
+  type ProviderAccountCredential,
+  promptCacheKeyHeadersOf,
+} from '@/upstream/models/provider-account-credential';
 import type { UsageJob } from '@/usage/models/usage-job';
 import { UsageProducer } from '@/usage/jobs/usage.producer';
 import {
@@ -357,6 +360,7 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
       },
       authHeaders: {
         ...credential.identityHeaders,
+        ...promptCacheKeyHeadersOf(credential, cacheKey),
         ...upstreamAuthHeaders(provider.authStyle, credential.secret),
       },
       forwardedHeaders: forwardedClientHeadersOf(quirks, clientHeaders),

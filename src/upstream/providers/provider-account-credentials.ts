@@ -4,7 +4,10 @@ import { eq } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { providerAccounts, providers } from '@/db/schemas';
 import { cliIdentityHeaders } from '@/upstream/models/cli-identity';
-import { codexInferenceHeaders } from '@/upstream/models/codex-cli-identity';
+import {
+  CODEX_SESSION_HEADER_NAMES,
+  codexInferenceHeaders,
+} from '@/upstream/models/codex-cli-identity';
 import {
   type OauthLoginEndpoint,
   oauthLoginEndpointOf,
@@ -216,7 +219,20 @@ function loginCredential({
   endpoint,
   accountId,
 }: StoredLogin): ProviderAccountCredential {
-  return { secret: accessToken, identityHeaders: identityHeadersOf(endpoint, accountId) };
+  return {
+    secret: accessToken,
+    identityHeaders: identityHeadersOf(endpoint, accountId),
+    promptCacheKeyHeaderNames: promptCacheKeyHeaderNamesOf(endpoint),
+  };
+}
+
+function promptCacheKeyHeaderNamesOf(endpoint: OauthLoginEndpoint): readonly string[] {
+  switch (endpoint.flow) {
+    case 'kimi-code':
+      return [];
+    case 'openai-codex':
+      return CODEX_SESSION_HEADER_NAMES;
+  }
 }
 
 function identityHeadersOf(

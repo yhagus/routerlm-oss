@@ -31,6 +31,7 @@ const RESPONSES_PATH = '/v1/responses';
 const HOUR_SECONDS = 3600;
 const SHORT_LIFETIME_SECONDS = 60;
 const REFRESH_TOKEN = 'codex-refresh-token-0123';
+const PROMPT_CACHE_KEY = /^[\w-]{43}$/;
 
 const RESPONSE: FakeReply = {
   kind: 'json',
@@ -74,11 +75,11 @@ describe('Inference from an OpenAI Codex OAuth Login (e2e)', () => {
     await app.close();
   });
 
-  function chat() {
+  function chat(content = 'Hi') {
     return request(app.getHttpServer())
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
-      .send(TEXT_REQUEST);
+      .send({ ...TEXT_REQUEST, messages: [{ role: 'user', content }] });
   }
 
   async function listedAccount(providerAccountId: string): Promise<Record<string, unknown>> {
@@ -103,29 +104,47 @@ describe('Inference from an OpenAI Codex OAuth Login (e2e)', () => {
     return openAi.requests.filter((received) => received.path === TOKEN_PATH);
   }
 
-  it('serves as the Codex CLI with the account id and a fresh session id per request', async () => {
+  it('serves as the Codex CLI with the account id and the session headers of the Conversation', async () => {
     const granted = accessToken('granted', HOUR_SECONDS);
     await addCodexLoginAccount(app, db, providerId, {
       accessToken: granted,
       refreshToken: REFRESH_TOKEN,
     });
     openAi.reply(RESPONSE);
-    openAi.reply(RESPONSE);
 
     await chat().expect(200);
-    await chat().expect(200);
 
-    const [first, second] = responsesCalls();
-    expect(first.headers).toMatchObject({
+    const [call] = responsesCalls();
+    expect(call.headers).toMatchObject({
       authorization: `Bearer ${granted}`,
       'chatgpt-account-id': ACCOUNT_ID,
       originator: 'codex_cli_rs',
       'user-agent': expect.stringMatching(new RegExp(`^codex_cli_rs/${CLI_VERSION} \\(.+; .+\\)$`)),
       version: CLI_VERSION,
-      'session-id': expect.stringMatching(/^[0-9a-f-]{36}$/),
+      'session-id': expect.stringMatching(PROMPT_CACHE_KEY),
     });
-    expect(second.headers['session-id']).not.toBe(first.headers['session-id']);
-    expect(first.headers).not.toHaveProperty('thread-id');
+    expect(call.headers['thread-id']).toBe(call.headers['session-id']);
+  });
+
+  it('sends the same session id on every request of one Conversation, and another for another Conversation', async () => {
+    await addCodexLoginAccount(app, db, providerId, {
+      accessToken: accessToken('granted', HOUR_SECONDS),
+      refreshToken: REFRESH_TOKEN,
+    });
+    openAi.reply(RESPONSE);
+    openAi.reply(RESPONSE);
+    openAi.reply(RESPONSE);
+
+    await chat('Hi').expect(200);
+    await chat('Hi').expect(200);
+    await chat('Hi again').expect(200);
+
+    const [first, sameConversation, otherConversation] = responsesCalls().map(
+      (call) => call.headers['session-id'],
+    );
+    expect(first).toEqual(expect.any(String));
+    expect(sameConversation).toBe(first);
+    expect(otherConversation).not.toBe(first);
   });
 
   it("refreshes with a JSON body when the access token's exp is near, and stores the rotated tokens", async () => {
