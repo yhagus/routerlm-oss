@@ -3,7 +3,6 @@
   "name": "Fireworks Nexus",
   "logo": "fireworks",
   "termsRisk": false,
-  "verified": false,
   "endpoints": [
     {
       "kind": "chat",
@@ -22,7 +21,9 @@
     }
   ],
   "authStyle": "bearer",
-  "quirks": {},
+  "quirks": {
+    "acceptsPromptCacheKey": true
+  },
   "plans": [
     { "value": "Pro", "name": "Pro" },
     { "value": "Team", "name": "Team" }
@@ -41,13 +42,13 @@
     ],
     "retrievedOn": "2026-11-29"
   },
-  "notes": "Subscription for coding agents, separate from the Fireworks AI inference API: a Nexus account has its own billing and its own fw_ API key, created at nexus.fireworks.ai, though it calls the same api.fireworks.ai hosts. Pro is $8 a month and Team $10 a seat a month; Enterprise is usage-based through sales and is left out. Included usage resets on a rolling window and monthly, with no amounts documented, and counts only turns served by Fireworks. Pro and Team accept only the Nexus Auto model ID auto, which picks the serving model for each user turn; naming an open model directly (glm-latest, kimi-k3) is refused with 403, so only auto ships. The response's model field names the model that served the turn, but the gateway records and prices the request as auto. Nexus Auto can also send a turn to Anthropic or OpenAI models when the request carries x-anthropic-api-key or x-openai-api-key, or the Nexus account holds Provider Keys; the gateway forwards neither header, so turns run on Fireworks open models unless the operator stored Provider Keys on the Nexus account. The Anthropic Messages surface is the one Fireworks documents for Claude Code; the Fireworks serverless docs say it ignores cache_control, document blocks and server tools, untested for Nexus. Prompt caching is not documented beyond cached input billing at the serving model's cached-input rate, so acceptsPromptCacheKey is not set. Effort is set in the coding harness (Claude Code and Codex /model) with no documented request field, so no quirk maps it. No quota endpoint is documented, so there is no quota reader; once the allowance is used up Fireworks turns pause until the window resets, with no documented status or code, so there are no exhaustedErrorCodes and a paused account falls into a Cooldown until a real Error Capture shows the code. Global endpoints only; US residency is served from us.api.fireworks.ai, which an operator can add by editing the Provider. Not Terms Risk: Fireworks publishes the endpoints and documents Nexus use through LLM gateways such as LiteLLM. The terms of service (fireworks.ai/terms-of-service, a PDF) could not be read when checked. Fire Pass is a separate Fireworks product and is not this Provider.",
+  "notes": "Subscription for coding agents, separate from the Fireworks AI inference API: a Nexus account has its own billing and its own fw_ API key, created at nexus.fireworks.ai, though it calls the same api.fireworks.ai hosts. Pro is $8 a month and Team $10 a seat a month; Enterprise is usage-based through sales and is left out. Included usage resets on a rolling window and monthly, with no amounts documented, and counts only turns served by Fireworks. Pro and Team accept only the Nexus Auto model ID auto, which picks the serving model for each user turn; naming an open model directly is refused with 403 FORBIDDEN (live: \"Your Nexus plan includes the Nexus router (firerouter, nexus or auto) and Claude and GPT models. Model \"glm-latest\" is not included.\"), so only auto ships. The response's model field names the model that served the turn, but the gateway records and prices the request as auto. Nexus Auto can also send a turn to Anthropic or OpenAI models when the request carries x-anthropic-api-key or x-openai-api-key, or the Nexus account holds Provider Keys; the gateway forwards neither header, so turns run on Fireworks open models unless the operator stored Provider Keys on the Nexus account. The Anthropic Messages surface is the one Fireworks documents for Claude Code; the Fireworks serverless docs say it ignores cache_control, document blocks and server tools, untested for Nexus. Prompt caching is not documented beyond cached input billing at the serving model's cached-input rate; a live test on 2026-11-29 hit the cache on the second identical request with prompt_cache_key and only on the third without it, so acceptsPromptCacheKey is set. Effort is set in the coding harness (Claude Code and Codex /model) with no documented request field, so no quirk maps it. No quota endpoint is documented, so there is no quota reader; once the allowance is used up Fireworks turns pause until the window resets, with no documented status or code, so there are no exhaustedErrorCodes and a paused account falls into a Cooldown until a real Error Capture shows the code. Global endpoints only; US residency is served from us.api.fireworks.ai, which an operator can add by editing the Provider. Not Terms Risk: Fireworks publishes the endpoints and documents Nexus use through LLM gateways such as LiteLLM. The terms of service (fireworks.ai/terms-of-service, a PDF) could not be read when checked. Fire Pass is a separate Fireworks product and is not this Provider. Verified live on 2026-11-29 with a Pro key: auto answered on all three endpoints, streamed, called tools, read an image and served every turn from glm-5p3-flash; the allowance-exhausted response was not seen.",
   "upstreamModels": [
     {
       "upstreamModelId": "auto",
       "name": "Nexus Auto",
       "releaseDate": "2026-07-26",
-      "capabilities": ["tools", "reasoning"],
+      "capabilities": ["vision", "tools", "reasoning"],
       "contextSize": 512000,
       "maxOutputTokens": 131072,
       "inputPrice": 3,
@@ -63,7 +64,7 @@
         ],
         "retrievedOn": "2026-11-29"
       },
-      "notes": "A router, not one model: it picks among kimi-k3, glm-5p3, glm-5p3-flash, deepseek-v4p1-flash and, per the open-models page only, minimax-m3. It claims only what all of them share, using their fireworks-ai Catalog entries: tools and reasoning (glm-5p3 and minimax-m3 take no images, and structured output is not documented for Nexus), the smallest context (minimax-m3, 512,000) and the smallest max output (glm-5p3-flash, 131,072). Prices are kimi-k3's Fireworks serverless Standard prices, the highest of the routed models, so Cost is never understated; Fireworks charges no cache write fee. Release date is the day Fireworks announced Nexus with FireRouter, which became Nexus Auto."
+      "notes": "A router, not one model: it picks among kimi-k3, glm-5p3, glm-5p3-flash, deepseek-v4p1-flash and, per the open-models page only, minimax-m3. It claims what all of them share, using their fireworks-ai Catalog entries, plus vision: glm-5p3 and minimax-m3 take no images, but live image requests were served by glm-5p3-flash and read correctly. Structured output is left out: a live json_schema request returned the right shape with empty values. It takes the smallest context (minimax-m3, 512,000) and the smallest max output (glm-5p3-flash, 131,072). Prices are kimi-k3's Fireworks serverless Standard prices, the highest of the routed models, so Cost is never understated; Fireworks charges no cache write fee. Release date is the day Fireworks announced Nexus with FireRouter, which became Nexus Auto."
     }
   ]
 }

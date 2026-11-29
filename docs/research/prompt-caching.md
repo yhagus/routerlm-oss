@@ -18,7 +18,7 @@ The Catalog seeder never updates existing rows, so an install seeded before this
 | Xiaomi MiMo | openai-chat | Cache-hit prices exist; mechanism not readable | Unknown | Unknown | Unknown | none |
 | Google Gemini | openai-chat | Implicit (Gemini 2.5+); explicit `cachedContents` only via generateContent | n/a (reference, not a marker) | 4,096 or 2,048 tokens by model | No | none |
 | Fireworks AI | openai-chat | Automatic | `cache_control` not documented | Not documented | Yes, `prompt_cache_key` (or `x-session-affinity`, `user`) | `acceptsPromptCacheKey` |
-| Fireworks Nexus | openai-chat, openai-responses, anthropic-messages | Not documented; cached input bills at the serving model's cached-input rate | `cache_control` not documented | Not documented | Not documented | none |
+| Fireworks Nexus | openai-chat, openai-responses, anthropic-messages | Automatic (seen live); cached input bills at the serving model's cached-input rate | `cache_control` not documented | Not documented | Yes, `prompt_cache_key` (seen live) | `acceptsPromptCacheKey` |
 | OpenRouter | openai-chat, openai-responses, anthropic-messages | Upstream's mode, passed through | Upstream's (Anthropic 4, Gemini last only) | Upstream's | Falls back to `prompt_cache_key` for sticky routing | `acceptsPromptCacheKey` |
 | Z.ai / GLM (API and Coding Plan) | openai-chat | Implicit automatic | n/a | Not documented | No | none |
 | OpenAI Codex | openai-responses | Not covered by official docs | n/a | Not documented | `prompt_cache_key` plus `session-id`/`thread-id` headers | `acceptsPromptCacheKey` (already set) |
@@ -99,7 +99,7 @@ The Catalog seeder never updates existing rows, so an install seeded before this
 
 - Nexus Auto (`auto`) picks the serving model for each user turn and keeps it until the next user turn; the docs describe no cache routing or cache controls.
 - Cached input bills at the serving model's cached-input rate.
-- No quirk is set: the serverless `prompt_cache_key` routing may not carry over to a router that changes model per turn. Set `acceptsPromptCacheKey` once a live test shows cache hits.
+- Live test, 2026-11-29: three identical ~6,000-token requests hit the cache from the second request with `prompt_cache_key` and only on the third without it, so `acceptsPromptCacheKey` is set.
 - Source: [Nexus Auto](https://docs.fireworks.ai/nexus/auto.md), [APIs and SDKs](https://docs.fireworks.ai/nexus/apis-and-sdks.md).
 
 ## OpenRouter

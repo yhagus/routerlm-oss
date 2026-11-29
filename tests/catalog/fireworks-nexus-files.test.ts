@@ -8,7 +8,7 @@ describe('The Fireworks Nexus Catalog file', () => {
     return provider;
   }
 
-  it('ships Fireworks Nexus unverified on three global bearer-key endpoints with the Pro and Team Plans', async () => {
+  it('ships Fireworks Nexus verified on three global bearer-key endpoints with the Pro and Team Plans', async () => {
     const provider = await shipped();
 
     expect(provider).toMatchObject({
@@ -29,24 +29,24 @@ describe('The Fireworks Nexus Catalog file', () => {
       authStyle: 'bearer',
       credentialKinds: ['api-key'],
       termsRisk: false,
-      verified: false,
-      quirks: {},
+      quirks: { acceptsPromptCacheKey: true },
       plans: [
         { value: 'Pro', name: 'Pro' },
         { value: 'Team', name: 'Team' },
       ],
     });
+    expect(provider.verified).toBeUndefined();
     expect(provider.quotaReader).toBeUndefined();
   });
 
-  it('ships only Nexus Auto, claiming what every model it routes to shares, at the priciest one', async () => {
+  it('ships only Nexus Auto, claiming tools, reasoning and vision at the priciest routed model', async () => {
     const { upstreamModels } = await shipped();
 
     expect(upstreamModels).toHaveLength(1);
     expect(upstreamModels[0]).toMatchObject({
       upstreamModelId: 'auto',
       name: 'Nexus Auto',
-      capabilities: ['tools', 'reasoning'],
+      capabilities: ['vision', 'tools', 'reasoning'],
       contextSize: 512000,
       maxOutputTokens: 131072,
       inputPrice: 3,
