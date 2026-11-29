@@ -8,6 +8,11 @@
 #   4. create the GitHub Release from the CHANGELOG section, with compose.yaml,
 #      stack.yaml and swarm-deploy.sh pinned to this version, and Caddyfile and
 #      env.example attached
+#   5. for a final release, when the repository variable SWARM_DEPLOY_ENABLED
+#      is true, roll it out to the Swarm server of the `production`
+#      environment over SSH (its secrets: DEPLOY_SSH_HOST, DEPLOY_SSH_PORT,
+#      DEPLOY_SSH_USER, DEPLOY_SSH_KEY, DEPLOY_SSH_KNOWN_HOSTS). The key is
+#      expected to be locked to a forced command that accepts "deploy X.Y.Z".
 # See ADR 0018.
 name: Release
 
@@ -242,3 +247,33 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ needs.version.outputs.version }}
           PRERELEASE: ${{ needs.version.outputs.prerelease }}
+
+  deploy:
+    needs: [version, release]
+    if: needs.version.outputs.prerelease == 'false' && vars.SWARM_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    timeout-minutes: 30
+    steps:
+      - name: Deploy the release to the Swarm server
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o LogLevel=ERROR \
+            "$SSH_USER@$SSH_HOST" "deploy $VERSION"
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
+          SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+      - name: Remove the deploy key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
