@@ -94,6 +94,7 @@ export class UsageMeter {
   private clientRequest: ClientRequest | null = null;
   private readonly failedAttempts: FailedAttempt[] = [];
   private readonly credentialSecrets: string[] = [];
+  private readonly finishListeners: ((job: UsageJob) => void)[] = [];
 
   constructor(
     private readonly caller: UsageCaller,
@@ -287,12 +288,16 @@ export class UsageMeter {
     this.responseBytes += byteLength;
   }
 
+  whenFinished(listener: (job: UsageJob) => void): void {
+    this.finishListeners.push(listener);
+  }
+
   finish(httpStatus: number, isCancelled: boolean): UsageJob {
     if (this.openAttempt) {
       this.closeAttempt(isCancelled ? 'cancelled' : null);
     }
     const hasSucceeded = !isCancelled && this.errorCode === null && httpStatus < FIRST_ERROR_STATUS;
-    return {
+    const job: UsageJob = {
       usageLogId: this.usageLogId,
       receivedAt: this.receivedAt.toISOString(),
       caller: this.caller,
@@ -323,6 +328,10 @@ export class UsageMeter {
       attempts: this.attempts,
       errorCapture: this.errorCaptureOf(httpStatus, isCancelled),
     };
+    for (const listener of this.finishListeners) {
+      listener(job);
+    }
+    return job;
   }
 
   private errorCaptureOf(httpStatus: number, isCancelled: boolean): ErrorCaptureRecord | null {

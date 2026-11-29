@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { SnapshotProviderAccount } from '@/snapshot/models/snapshot';
 import type { AffinityOwner, AffinityState } from '@/inference/schemas/affinity.schema';
+import type { TokenUsage } from './internal-format';
 import type { PromptCacheKeyOwner } from './prompt-cache-key';
 import { type AttemptPath, servingProviderAccounts } from './route-selection';
 
@@ -22,6 +23,22 @@ export interface PathAffinity {
 export interface AffinityChoice {
   providerAccountId: string;
   state: AffinityState;
+}
+
+export interface PromptCacheReading {
+  inputTokens: number;
+  cacheReadTokens: number | null;
+}
+
+export function promptCacheReadingOf(usage: TokenUsage | null): PromptCacheReading | null {
+  if (usage === null || usage.inputTokens === null) {
+    return null;
+  }
+  const { inputTokens, cacheReadTokens, cacheWriteTokens } = usage;
+  return {
+    inputTokens: inputTokens + (cacheReadTokens ?? 0) + (cacheWriteTokens ?? 0),
+    cacheReadTokens,
+  };
 }
 
 export function affinityOwnerOf(owner: PromptCacheKeyOwner): AffinityOwner {

@@ -1,4 +1,4 @@
-import type { StoredAffinity } from '@/inference/schemas/affinity.schema';
+import type { PromptCacheTotals, StoredAffinity } from '@/inference/schemas/affinity.schema';
 import type { AffinityListQuery } from '@/affinities/schemas/affinity-list-query.schema';
 import type { AffinityRow, AffinityRowOwner } from './affinities';
 
@@ -46,7 +46,16 @@ function affinityRowOf(affinity: StoredAffinity, directory: AffinityDirectory): 
     state: affinity.state,
     lastUsedAt: affinity.lastUsedAt,
     expiresAt: affinity.expiresAt,
+    cacheHitRatio: cacheHitRatioOf(affinity.promptCache),
+    cacheBroken: affinity.promptCache?.isBroken ?? false,
   };
+}
+
+function cacheHitRatioOf(totals: PromptCacheTotals | null): number | null {
+  if (totals === null || totals.inputTokens === 0) {
+    return null;
+  }
+  return totals.cacheReadTokens / totals.inputTokens;
 }
 
 function namedOwnerOf(
