@@ -34,6 +34,23 @@ const SECOND_TURN = [
   },
   { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_01', content: '14:05' }] },
 ];
+const THIRD_TURN = [
+  ...SECOND_TURN,
+  {
+    role: 'assistant',
+    content: [
+      { type: 'tool_use', id: 'toolu_02', name: 'get_time', input: { city: 'Tokyo' } },
+      { type: 'tool_use', id: 'toolu_03', name: 'get_time', input: { city: 'Lima' } },
+    ],
+  },
+  {
+    role: 'user',
+    content: [
+      { type: 'tool_result', tool_use_id: 'toolu_02', content: '22:05' },
+      { type: 'tool_result', tool_use_id: 'toolu_03', content: '08:05' },
+    ],
+  },
+];
 
 function sharedPrefixOf(first: string, second: string): string {
   let length = 0;
@@ -131,7 +148,7 @@ describe('Prompt caching (e2e)', () => {
     return modelId;
   }
 
-  it('marks tools, system and the latest turn, keeping the prefix of consecutive turns byte-identical', async () => {
+  it('marks tools, system, the previous turn and the latest turn, keeping the prefix of consecutive turns byte-identical', async () => {
     await insertAnthropicMessagesModel(app, db, {
       modelName: 'claude',
       baseUrl: new URL(upstream.baseUrl).origin,
@@ -139,12 +156,13 @@ describe('Prompt caching (e2e)', () => {
     replyWithAnthropicMessage();
     replyWithAnthropicMessage();
 
-    await sendMessages([FIRST_TURN]);
     await sendMessages(SECOND_TURN);
+    await sendMessages(THIRD_TURN);
 
-    const [first, second] = upstream.requests;
-    expect(second.body).toMatchObject({
-      system: [{ type: 'text', text: 'You are terse.', cache_control: { type: 'ephemeral' } }],
+    const [second, third] = upstream.requests;
+    expect(third.rawBody.match(/cache_control/g)).toHaveLength(4);
+    expect(third.body).toMatchObject({
+      system: [{ type: 'text', text: 'You are terse.', cache_control: EPHEMERAL }],
       messages: [
         { role: 'user', content: [{ type: 'text', text: 'What time is it in Paris?' }] },
         { role: 'assistant' },
@@ -153,16 +171,65 @@ describe('Prompt caching (e2e)', () => {
           content: [
             {
               type: 'tool_result',
-              content: [{ type: 'text', text: '14:05', cache_control: { type: 'ephemeral' } }],
+              content: [{ type: 'text', text: '14:05', cache_control: EPHEMERAL }],
+            },
+          ],
+        },
+        { role: 'assistant' },
+        {
+          role: 'user',
+          content: [
+            { type: 'tool_result', content: [{ type: 'text', text: '22:05' }] },
+            {
+              type: 'tool_result',
+              content: [{ type: 'text', text: '08:05', cache_control: EPHEMERAL }],
             },
           ],
         },
       ],
-      tools: [{ name: 'get_time', cache_control: { type: 'ephemeral' } }],
+      tools: [{ name: 'get_time', cache_control: EPHEMERAL }],
     });
-    expect(sharedPrefixOf(first.rawBody, second.rawBody)).toMatch(
+    expect(sharedPrefixOf(second.rawBody, third.rawBody)).toMatch(
       /"messages":\[\{"role":"user","content":\[\{"type":"text","text":"What time is it in Paris\?"$/,
     );
+  });
+
+  it('marks no previous turn on the first turn of a Conversation', async () => {
+    await insertAnthropicMessagesModel(app, db, {
+      modelName: 'claude',
+      baseUrl: new URL(upstream.baseUrl).origin,
+    });
+    replyWithAnthropicMessage();
+
+    await sendMessages([FIRST_TURN]);
+
+    expect(upstream.lastRequest.rawBody.match(/cache_control/g)).toHaveLength(3);
+    expect(upstream.lastRequest.body).toHaveProperty(
+      ['messages', 0, 'content'],
+      [{ type: 'text', text: 'What time is it in Paris?', cache_control: EPHEMERAL }],
+    );
+  });
+
+  it('marks only the latest and the previous turn when the Provider accepts two markers', async () => {
+    const { providerId } = await insertAnthropicMessagesModel(app, db, {
+      modelName: 'claude',
+      baseUrl: new URL(upstream.baseUrl).origin,
+    });
+    await setProviderQuirks(app, db, providerId, { cacheMarkerLimit: 2 });
+    replyWithAnthropicMessage();
+
+    await sendMessages(THIRD_TURN);
+
+    expect(upstream.lastRequest.rawBody.match(/cache_control/g)).toHaveLength(2);
+    expect(upstream.lastRequest.body).toMatchObject({
+      messages: [
+        {},
+        {},
+        { content: [{ content: [{ text: '14:05', cache_control: EPHEMERAL }] }] },
+        {},
+        { content: [{}, { content: [{ text: '08:05', cache_control: EPHEMERAL }] }] },
+      ],
+    });
   });
 
   it("adds no markers when the Model's switch is off", async () => {
@@ -200,6 +267,7 @@ describe('Prompt caching (e2e)', () => {
           },
         ],
       },
+      ...SECOND_TURN.slice(1),
     ]);
 
     expect(upstream.lastRequest.rawBody.match(/cache_control/g)).toHaveLength(1);
@@ -210,6 +278,8 @@ describe('Prompt caching (e2e)', () => {
             { text: 'What time is it in Paris?', cache_control: { type: 'ephemeral', ttl: '1h' } },
           ],
         },
+        {},
+        {},
       ],
     });
   });

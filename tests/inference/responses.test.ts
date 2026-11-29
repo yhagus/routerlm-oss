@@ -350,7 +350,11 @@ describe('Responses (e2e)', () => {
               type: 'image',
               source: { type: 'base64', media_type: 'image/png', data: 'iVBORw0KGgo=' },
             },
-            { type: 'image', source: { type: 'url', url: 'https://images.example/cat.jpg' } },
+            {
+              type: 'image',
+              source: { type: 'url', url: 'https://images.example/cat.jpg' },
+              cache_control: { type: 'ephemeral' },
+            },
           ],
         },
         {

@@ -11,7 +11,12 @@ export function withAutomaticCacheBreakpoints(
   if (hasCacheMarkers(request)) {
     return request;
   }
-  const breakpoints: AddBreakpoint[] = [markLatestTurn, markSystemPrompt, markTools];
+  const breakpoints: AddBreakpoint[] = [
+    markLatestTurn,
+    markPreviousTurn,
+    markSystemPrompt,
+    markTools,
+  ];
   return breakpoints
     .slice(0, markerLimit)
     .reduce((marked, addBreakpoint) => addBreakpoint(marked), request);
@@ -44,6 +49,27 @@ function markLatestTurn(request: InferenceRequest): InferenceRequest {
     return request;
   }
   return { ...request, messages: [...request.messages.slice(0, -1), withTurnMarked(latest)] };
+}
+
+function markPreviousTurn(request: InferenceRequest): InferenceRequest {
+  const previous = previousTurnIndex(request.messages);
+  if (previous === -1) {
+    return request;
+  }
+  return {
+    ...request,
+    messages: request.messages.map((message, index) =>
+      index === previous ? withTurnMarked(message) : message,
+    ),
+  };
+}
+
+function previousTurnIndex(messages: InferenceMessage[]): number {
+  const lastAssistant = messages.findLastIndex((message) => message.role === 'assistant');
+  if (lastAssistant === -1) {
+    return -1;
+  }
+  return messages.slice(0, lastAssistant).findLastIndex((message) => message.role !== 'assistant');
 }
 
 function withTurnMarked(message: InferenceMessage): InferenceMessage {
