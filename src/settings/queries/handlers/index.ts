@@ -1,5 +1,6 @@
 import { CountCapturesExpiredByHandler } from './count-captures-expired-by.handler';
 import { ShowAffinityGraceHandler } from './show-affinity-grace.handler';
+import { ShowResponseCacheTtlHandler } from './show-response-cache-ttl.handler';
 import { ShowAffinityIdleTimeHandler } from './show-affinity-idle-time.handler';
 import { ShowConcurrencyWaitHandler } from './show-concurrency-wait.handler';
 import { ShowErrorCaptureRetentionHandler } from './show-error-capture-retention.handler';
@@ -14,4 +15,5 @@ export const QueryHandlers = [
   ShowConcurrencyWaitHandler,
   ShowAffinityIdleTimeHandler,
   ShowAffinityGraceHandler,
+  ShowResponseCacheTtlHandler,
 ];

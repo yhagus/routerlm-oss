@@ -97,6 +97,7 @@ export const apiKeys = pgTable(
     spent: numeric('spent', { precision: 18, scale: 10, mode: 'number' }).notNull().default(0),
     requestRate: integer('request_rate'),
     concurrencyLimit: integer('concurrency_limit'),
+    responseCache: boolean('response_cache').notNull().default(false),
   },
   (table) => [
     index('api_keys_integration_id_customer_id_idx').on(table.integrationId, table.customerId),

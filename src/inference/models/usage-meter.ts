@@ -12,6 +12,7 @@ import {
   type RawHeaders,
 } from '@/error-captures/models/captured-content';
 import type { RequestSender } from '@/libs/models/client-connection';
+import type { CachedAnswer } from '@/response-cache/schemas/cached-answer.schema';
 import type {
   AttemptRecord,
   CapturedMessage,
@@ -91,6 +92,7 @@ export class UsageMeter {
   private toolCallCount = 0;
   private responseBytes = 0;
   private slotWaitMs = 0;
+  private isServedFromResponseCache = false;
   private clientRequest: ClientRequest | null = null;
   private readonly failedAttempts: FailedAttempt[] = [];
   private readonly credentialSecrets: string[] = [];
@@ -181,6 +183,13 @@ export class UsageMeter {
     this.usageReported(response.usage, response.servedTierValue);
     this.finishReason = FINISH_REASONS[response.stopReason];
     this.toolCallCount = response.content.filter((part) => part.type === 'tool-call').length;
+  }
+
+  answeredFromResponseCache({ usage, finishReason, toolCallCount }: CachedAnswer): void {
+    this.isServedFromResponseCache = true;
+    this.usage = usage;
+    this.finishReason = finishReason;
+    this.toolCallCount = toolCallCount;
   }
 
   streamEventRelayed(event: InferenceStreamEvent): void {
@@ -325,6 +334,7 @@ export class UsageMeter {
       durationMs: elapsedSince(this.receivedMs),
       slotWaitMs: Math.round(this.slotWaitMs),
       isCancelled,
+      isServedFromResponseCache: this.isServedFromResponseCache,
       attempts: this.attempts,
       errorCapture: this.errorCaptureOf(httpStatus, isCancelled),
     };

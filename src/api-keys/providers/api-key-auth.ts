@@ -35,6 +35,7 @@ export class ApiKeyAuth extends ApiKeyProvider<ApiKeyPrincipal> {
         spendLimit: found.spendLimit,
         requestRate: found.requestRate,
         concurrencyLimit: found.concurrencyLimit,
+        hasResponseCache: found.hasResponseCache,
       },
     };
   }

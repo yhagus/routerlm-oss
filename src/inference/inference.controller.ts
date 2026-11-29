@@ -50,6 +50,7 @@ import { openAiTranscriptionClientContract } from './protocols/openai-transcript
 import { openAiResponsesClientConverter } from './protocols/openai-responses/openai-responses-client-converter';
 
 const JSON_CONTENT_TYPE = 'application/json; charset=utf-8';
+const RESPONSE_CACHE_HEADER = 'x-routerlm-response-cache';
 
 export const INFERENCE_API_PREFIX = 'v1';
 
@@ -261,6 +262,9 @@ function replyWith(result: InferenceResult, response: ServerResponse): Uint8Arra
     return eventStreamResponse(result.chunks);
   }
   response.setHeader('Content-Type', JSON_CONTENT_TYPE);
+  if (result.responseCache !== null) {
+    response.setHeader(RESPONSE_CACHE_HEADER, result.responseCache);
+  }
   return result.json;
 }
 

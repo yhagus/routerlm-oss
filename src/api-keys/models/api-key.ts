@@ -42,6 +42,7 @@ export interface ApiKeySummary {
   spent: number;
   requestRate: number | null;
   concurrencyLimit: number | null;
+  responseCache: boolean;
 }
 
 export interface ApiKeyRotation {
@@ -72,6 +73,7 @@ export interface ApiKeyPrincipal extends ModelAllowance {
   spendLimit: number | null;
   requestRate: number | null;
   concurrencyLimit: number | null;
+  hasResponseCache: boolean;
 }
 
 export function mayUseModel(principal: ApiKeyPrincipal, model: GroupedModel): boolean {

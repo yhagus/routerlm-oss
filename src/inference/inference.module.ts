@@ -8,6 +8,7 @@ import { APP_FILTER } from '@nestjs/core';
 import { HttpClientModule } from '@nestjs/http-client';
 import { OutboundFetch } from '@/libs/providers/outbound-fetch';
 import { RedisModule } from '@/redis/redis.module';
+import { ResponseCacheModule } from '@/response-cache/response-cache.module';
 import { SnapshotModule } from '@/snapshot/snapshot.module';
 import { SpendLimitsModule } from '@/spend-limits/spend-limits.module';
 import { UpstreamModule } from '@/upstream/upstream.module';
@@ -34,6 +35,7 @@ import { VideoTaskReader } from './providers/video-task-reader';
       useFactory: (outbound: OutboundFetch) => ({ retry: false, fetch: outbound.fetch }),
     }),
     RedisModule,
+    ResponseCacheModule,
     SnapshotModule,
     SpendLimitsModule,
     UpstreamModule,

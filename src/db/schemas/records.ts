@@ -147,6 +147,7 @@ export const usageLogs = pgTable(
     attemptCount: integer('attempt_count').notNull(),
     isCancelled: boolean('is_cancelled').notNull().default(false),
     isIncomplete: boolean('is_incomplete').notNull().default(false),
+    isServedFromResponseCache: boolean('served_from_response_cache').notNull().default(false),
   },
   (table) => [
     index('usage_logs_created_at_idx').on(table.createdAt),

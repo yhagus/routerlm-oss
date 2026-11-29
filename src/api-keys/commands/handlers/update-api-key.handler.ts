@@ -1,9 +1,10 @@
 import { ConflictException } from '@nestjs/common';
-import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
+import { CommandBus, CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { apiKeys } from '@/db/schemas';
+import { ClearResponseCacheCommand } from '@/response-cache/commands/impl/clear-response-cache.command';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { SpendLimitFlags } from '@/spend-limits/providers/spend-limit-flags';
 import type { ApiKeySummary } from '@/api-keys/models/api-key';
@@ -20,6 +21,7 @@ export class UpdateApiKeyHandler implements ICommandHandler<UpdateApiKeyCommand>
     @InjectDrizzle() private readonly db: Database,
     private readonly snapshot: SnapshotService,
     private readonly spendLimitFlags: SpendLimitFlags,
+    private readonly commandBus: CommandBus,
   ) {}
 
   async execute({ id, changes }: UpdateApiKeyCommand): Promise<ApiKeySummary> {
@@ -42,6 +44,9 @@ export class UpdateApiKeyHandler implements ICommandHandler<UpdateApiKeyCommand>
       await this.spendLimitFlags.recompute(id);
     }
     await this.snapshot.changed();
+    if (changes.responseCache === false) {
+      await this.commandBus.execute(new ClearResponseCacheCommand(id));
+    }
     const [summary] = await selectApiKeySummaries(this.db, eq(apiKeys.id, id));
     return summary;
   }

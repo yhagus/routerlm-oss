@@ -8,12 +8,15 @@ import { ChangeErrorCaptureRetentionCommand } from './commands/impl/change-error
 import { ChangePrivateUpstreamsCommand } from './commands/impl/change-private-upstreams.command';
 import { ChangeTermsRiskProvidersCommand } from './commands/impl/change-terms-risk-providers.command';
 import { ResetAffinityGraceCommand } from './commands/impl/reset-affinity-grace.command';
+import { ChangeResponseCacheTtlCommand } from './commands/impl/change-response-cache-ttl.command';
+import { ResetResponseCacheTtlCommand } from './commands/impl/reset-response-cache-ttl.command';
 import { ResetAffinityIdleTimeCommand } from './commands/impl/reset-affinity-idle-time.command';
 import { ResetConcurrencyWaitCommand } from './commands/impl/reset-concurrency-wait.command';
 import { ResetErrorCaptureRetentionCommand } from './commands/impl/reset-error-capture-retention.command';
 import { ResetPrivateUpstreamsCommand } from './commands/impl/reset-private-upstreams.command';
 import { ResetTermsRiskProvidersCommand } from './commands/impl/reset-terms-risk-providers.command';
 import type { AffinityGraceSetting } from './models/affinity-grace';
+import type { ResponseCacheTtlSetting } from './models/response-cache-ttl';
 import type { AffinityIdleTimeSetting } from './models/affinity-idle-time';
 import type { ConcurrencyWaitSetting } from './models/concurrency-wait';
 import type {
@@ -23,6 +26,7 @@ import type {
 import type { PrivateUpstreamsSetting } from './models/private-upstreams';
 import type { TermsRiskProvidersSetting } from './models/terms-risk-providers';
 import { ShowAffinityGraceQuery } from './queries/impl/show-affinity-grace.query';
+import { ShowResponseCacheTtlQuery } from './queries/impl/show-response-cache-ttl.query';
 import { ShowAffinityIdleTimeQuery } from './queries/impl/show-affinity-idle-time.query';
 import { CountCapturesExpiredByQuery } from './queries/impl/count-captures-expired-by.query';
 import { ShowConcurrencyWaitQuery } from './queries/impl/show-concurrency-wait.query';
@@ -30,6 +34,10 @@ import { ShowErrorCaptureRetentionQuery } from './queries/impl/show-error-captur
 import { ShowPrivateUpstreamsQuery } from './queries/impl/show-private-upstreams.query';
 import { ShowTermsRiskProvidersQuery } from './queries/impl/show-terms-risk-providers.query';
 import { type NewAffinityGrace, newAffinityGraceSchema } from './schemas/affinity-grace.schema';
+import {
+  type NewResponseCacheTtl,
+  newResponseCacheTtlSchema,
+} from './schemas/response-cache-ttl.schema';
 import {
   type NewAffinityIdleTime,
   newAffinityIdleTimeSchema,
@@ -167,5 +175,22 @@ export class SettingsController {
   @Delete('affinity-grace')
   resetAffinityGrace(): Promise<AffinityGraceSetting> {
     return this.commandBus.execute(new ResetAffinityGraceCommand());
+  }
+
+  @Get('response-cache-ttl')
+  showResponseCacheTtl(): Promise<ResponseCacheTtlSetting> {
+    return this.queryBus.execute(new ShowResponseCacheTtlQuery());
+  }
+
+  @Put('response-cache-ttl')
+  changeResponseCacheTtl(
+    @Body({ schema: newResponseCacheTtlSchema }) { seconds }: NewResponseCacheTtl,
+  ): Promise<ResponseCacheTtlSetting> {
+    return this.commandBus.execute(new ChangeResponseCacheTtlCommand(seconds));
+  }
+
+  @Delete('response-cache-ttl')
+  resetResponseCacheTtl(): Promise<ResponseCacheTtlSetting> {
+    return this.commandBus.execute(new ResetResponseCacheTtlCommand());
   }
 }

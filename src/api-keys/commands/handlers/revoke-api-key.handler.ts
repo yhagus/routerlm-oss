@@ -1,9 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
-import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
+import { CommandBus, CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { eq, sql } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { apiKeys } from '@/db/schemas';
+import { ClearResponseCacheCommand } from '@/response-cache/commands/impl/clear-response-cache.command';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { RevokeApiKeyCommand } from '@/api-keys/commands/impl/revoke-api-key.command';
 
@@ -12,6 +13,7 @@ export class RevokeApiKeyHandler implements ICommandHandler<RevokeApiKeyCommand>
   constructor(
     @InjectDrizzle() private readonly db: Database,
     private readonly snapshot: SnapshotService,
+    private readonly commandBus: CommandBus,
   ) {}
 
   async execute({ id }: RevokeApiKeyCommand): Promise<void> {
@@ -24,5 +26,6 @@ export class RevokeApiKeyHandler implements ICommandHandler<RevokeApiKeyCommand>
       throw new NotFoundException('API Key not found');
     }
     await this.snapshot.changed();
+    await this.commandBus.execute(new ClearResponseCacheCommand(id));
   }
 }

@@ -39,6 +39,7 @@ export class CreateApiKeyHandler implements ICommandHandler<CreateApiKeyCommand>
         spendLimit: newKey.spendLimit,
         requestRate: newKey.requestRate,
         concurrencyLimit: newKey.concurrencyLimit,
+        responseCache: newKey.responseCache,
       })
       .returning({ id: apiKeys.id });
     await this.snapshot.changed();

@@ -35,6 +35,7 @@ export async function selectApiKeySummaries(db: Database, where?: SQL): Promise<
       spent: apiKeys.spent,
       requestRate: apiKeys.requestRate,
       concurrencyLimit: apiKeys.concurrencyLimit,
+      responseCache: apiKeys.responseCache,
     })
     .from(apiKeys)
     .leftJoin(users, eq(apiKeys.createdById, users.id))

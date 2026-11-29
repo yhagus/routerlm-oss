@@ -45,6 +45,7 @@ function unwritableUsageJob(): UsageJob {
     durationMs: 1,
     slotWaitMs: 0,
     isCancelled: false,
+    isServedFromResponseCache: false,
     attempts: [],
     errorCapture: {
       requestCaptureId: randomUUID(),

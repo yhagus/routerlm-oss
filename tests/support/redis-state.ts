@@ -4,6 +4,10 @@ import { AFFINITY_KEY_PREFIX, storedAffinityOf } from '@/inference/models/affini
 import { CONCURRENCY_KEY_PREFIX } from '@/inference/models/concurrency-keys';
 import type { StoredAffinity } from '@/inference/schemas/affinity.schema';
 import { RedisConnection } from '@/redis/providers/redis-connection';
+import {
+  RESPONSE_CACHE_KEY_PREFIX,
+  responseCacheKeyPatternOf,
+} from '@/response-cache/models/response-cache-keys';
 import { COOLDOWN_KEY_PREFIX, COOLDOWN_VALUE_SEPARATOR } from '@/upstream/providers/cooldown-store';
 
 export async function forgetThrottleCounts(app: INestApplicationContext): Promise<void> {
@@ -52,4 +56,29 @@ export async function storedAffinities(app: INestApplicationContext): Promise<St
   if (keys.length === 0) return [];
   const values = await client.mget(keys);
   return values.flatMap((value) => storedAffinityOf(value) ?? []);
+}
+
+export async function forgetResponseCacheEntries(app: INestApplicationContext): Promise<void> {
+  const { client } = app.get(RedisConnection);
+  const keys = await client.keys(`${RESPONSE_CACHE_KEY_PREFIX}*`);
+  if (keys.length > 0) await client.del(...keys);
+}
+
+export async function storedResponseCacheEntries(
+  app: INestApplicationContext,
+  apiKeyId: string,
+): Promise<Buffer[]> {
+  const { client } = app.get(RedisConnection);
+  const keys = await client.keys(responseCacheKeyPatternOf(apiKeyId));
+  const values = await Promise.all(keys.map((key) => client.getBuffer(key)));
+  return values.flatMap((value) => value ?? []);
+}
+
+export async function responseCacheEntryTtlSeconds(
+  app: INestApplicationContext,
+  apiKeyId: string,
+): Promise<number[]> {
+  const { client } = app.get(RedisConnection);
+  const keys = await client.keys(responseCacheKeyPatternOf(apiKeyId));
+  return Promise.all(keys.map((key) => client.ttl(key)));
 }

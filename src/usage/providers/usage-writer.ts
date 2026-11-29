@@ -13,7 +13,11 @@ import type {
   UsageCaller,
   UsageJob,
 } from '@/usage/models/usage-job';
-import { unitCostOf, usageMeasurementsOf } from '@/usage/models/usage-measurements';
+import {
+  responseCacheMeasurementsOf,
+  unitCostOf,
+  usageMeasurementsOf,
+} from '@/usage/models/usage-measurements';
 
 type NewErrorCapture = typeof errorCaptures.$inferInsert;
 type StoredServingTarget = { [Field in keyof ServingTarget]: ServingTarget[Field] | null };
@@ -74,6 +78,7 @@ export class UsageWriter {
           slotWaitMs: job.slotWaitMs,
           attemptCount: job.attempts.length,
           isCancelled: job.isCancelled,
+          isServedFromResponseCache: job.isServedFromResponseCache,
         })
         .onConflictDoNothing({ target: usageLogs.id })
         .returning({ id: usageLogs.id });
@@ -162,6 +167,9 @@ function errorCaptureRowsOf(
 }
 
 function measurementsOf(job: UsageJob) {
+  if (job.isServedFromResponseCache) {
+    return responseCacheMeasurementsOf(job.usage);
+  }
   const measurements = usageMeasurementsOf(job.servedBy, job.usage);
   if (!job.units) {
     return measurements;

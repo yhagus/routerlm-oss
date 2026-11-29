@@ -15,6 +15,14 @@ import {
   promptCacheKeyHeadersOf,
 } from '@/upstream/models/provider-account-credential';
 import type { UsageJob } from '@/usage/models/usage-job';
+import { BackgroundWork } from '@/libs/providers/background-work';
+import { ResponseCache } from '@/response-cache/providers/response-cache';
+import {
+  isLookupSkipped,
+  type ResponseCacheOutcome,
+  type ResponseCacheQuestion,
+  responseCacheQuestionOf,
+} from '@/response-cache/models/response-cache-question';
 import { UsageProducer } from '@/usage/jobs/usage.producer';
 import {
   AttemptFailedError,
@@ -95,6 +103,12 @@ interface AttemptOptions {
 
 type AttemptEndpoint = CallableEndpoint<UpstreamProtocolConverter>;
 
+type ResponseCacheUse =
+  | { kind: 'ineligible' }
+  | { kind: 'eligible'; question: ResponseCacheQuestion; isLookupSkipped: boolean };
+
+const INELIGIBLE: ResponseCacheUse = { kind: 'ineligible' };
+
 type AttemptResult =
   | { kind: 'response'; body: unknown }
   | {
@@ -115,6 +129,8 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
     private readonly attempts: AttemptRunner,
     private readonly usage: UsageProducer,
     private readonly callerLimits: CallerLimits,
+    private readonly responseCache: ResponseCache,
+    private readonly background: BackgroundWork,
   ) {}
 
   async execute({
@@ -144,6 +160,24 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
       meter.requestParsed(clientRequest.stream !== null);
       meter.toolsDefined(clientRequest.tools.length);
       const destination = this.resolve(target, clientRequest, converter, caller, meter);
+      const cacheUse = responseCacheUseOf(
+        target,
+        caller,
+        converter,
+        clientRequest,
+        destination,
+        connection,
+      );
+      const cached =
+        cacheUse.kind === 'eligible' && !cacheUse.isLookupSkipped
+          ? await this.responseCache.lookup(cacheUse.question)
+          : null;
+      if (cached) {
+        meter.answeredFromResponseCache(cached);
+        const json = encodedFor(meter, cached.body);
+        record(meter.finish(HTTP_OK, false));
+        return { kind: 'response', json, responseCache: 'hit' };
+      }
       apiKeySlot = await this.callerLimits.waitForSlot(caller, wait);
       const result = await this.serve(
         converter,
@@ -163,10 +197,27 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
           }),
         };
       }
-      const json = encodedFor(meter, JSON.stringify(result.body));
-      record(meter.finish(HTTP_OK, false));
+      const text = JSON.stringify(result.body);
+      const json = encodedFor(meter, text);
+      const job = meter.finish(HTTP_OK, false);
+      record(job);
       apiKeySlot.release();
-      return { kind: 'response', json };
+      if (cacheUse.kind === 'ineligible') {
+        return { kind: 'response', json, responseCache: null };
+      }
+      this.background.run(
+        this.responseCache.keep(
+          cacheUse.question,
+          {
+            body: text,
+            usage: job.usage,
+            finishReason: job.finishReason,
+            toolCallCount: job.toolCallCount,
+          },
+          this.snapshot.current.responseCacheTtlSeconds,
+        ),
+      );
+      return { kind: 'response', json, responseCache: outcomeOf(cacheUse) };
     } catch (error) {
       apiKeySlot.release();
       if (!(error instanceof SlotWaitAbandonedError)) {
@@ -455,4 +506,43 @@ function withCacheBreakpointsFor(
   }
   const { cacheMarkerLimit } = validQuirksOf(upstreamModel.provider);
   return withAutomaticCacheBreakpoints(request, cacheMarkerLimit ?? DEFAULT_CACHE_MARKER_LIMIT);
+}
+
+function responseCacheUseOf(
+  target: RunInferenceTarget,
+  caller: InferenceCaller,
+  converter: ClientProtocolConverter,
+  clientRequest: InferenceRequest,
+  destination: Destination,
+  connection: ClientConnection,
+): ResponseCacheUse {
+  if (
+    target.kind !== 'named-model' ||
+    caller.kind !== 'api-key' ||
+    !caller.principal.hasResponseCache ||
+    CLIENT_PROTOCOL_KINDS[converter.protocol] !== 'chat' ||
+    clientRequest.stream !== null
+  ) {
+    return INELIGIBLE;
+  }
+  const question = responseCacheQuestionOf({
+    clientProtocol: converter.protocol,
+    apiKeyId: caller.principal.apiKeyId,
+    modelId: destination.id,
+    modelName: destination.name,
+    request: destination.model
+      ? applyParameterPolicy(clientRequest, destination.model.parameterPolicy)
+      : clientRequest,
+  });
+  return {
+    kind: 'eligible',
+    question,
+    isLookupSkipped: isLookupSkipped(connection.requestHeaders),
+  };
+}
+
+function outcomeOf(
+  cacheUse: Extract<ResponseCacheUse, { kind: 'eligible' }>,
+): ResponseCacheOutcome {
+  return cacheUse.isLookupSkipped ? 'bypass' : 'miss';
 }

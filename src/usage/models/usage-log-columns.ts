@@ -57,4 +57,5 @@ export const usageLogSummaryColumns = {
   attemptCount: usageLogs.attemptCount,
   isCancelled: usageLogs.isCancelled,
   isIncomplete: usageLogs.isIncomplete,
+  isServedFromResponseCache: usageLogs.isServedFromResponseCache,
 };

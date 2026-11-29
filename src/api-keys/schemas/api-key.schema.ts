@@ -54,6 +54,7 @@ const apiKeyFieldsSchema = z.object({
   spendLimit: spendLimitSchema,
   requestRate: requestRateSchema,
   concurrencyLimit: concurrencyLimitSchema,
+  responseCache: z.boolean(),
 });
 
 export const newApiKeySchema = apiKeyFieldsSchema.extend({
@@ -64,6 +65,7 @@ export const newApiKeySchema = apiKeyFieldsSchema.extend({
   spendLimit: spendLimitSchema.default(null),
   requestRate: requestRateSchema.default(null),
   concurrencyLimit: concurrencyLimitSchema.default(null),
+  responseCache: z.boolean().default(false),
 });
 export type NewApiKey = z.infer<typeof newApiKeySchema>;
 

@@ -39,6 +39,7 @@ export const usageFilterSchema = z.object({
   errorOrigin: commaSeparated(z.enum(ERROR_ORIGINS)).optional(),
   serviceTier: commaSeparated(z.enum(SERVICE_TIERS)).optional(),
   isPlayground: z.stringbool().optional(),
+  isServedFromResponseCache: z.stringbool().optional(),
   q: searchTextSchema.optional(),
 });
 export type UsageFilter = z.infer<typeof usageFilterSchema>;
