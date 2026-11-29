@@ -214,3 +214,7 @@ export function formatOutputSpeed(tokensPerSecond: number | null): string {
 export function playgroundUserLabel(log: UsageLogSummary): string {
   return log.userEmail ?? 'deleted user';
 }
+
+export function differingServedModelName(log: UsageLogSummary): string | null {
+  return log.servedModelName === log.upstreamModelName ? null : log.servedModelName;
+}

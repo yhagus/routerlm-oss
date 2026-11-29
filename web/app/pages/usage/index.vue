@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { SearchX } from '@lucide/vue';
+import { Eye, SearchX } from '@lucide/vue';
 import { computed, nextTick, ref, watch } from 'vue';
 import type { ApiKeySummary, ModelChoice } from '~/lib/api-keys';
 import {
+  differingServedModelName,
   formatCost,
   formatCount,
   formatDuration,
+  formatOutputSpeed,
   hasErrorCaptures,
   isServedFromResponseCacheParam,
   isTimeRange,
-  playgroundUserLabel,
+  OUTPUT_SPEED_HINT,
   RESPONSE_CACHE_CHOICE_LABELS,
   RESPONSE_CACHE_CHOICES,
   type ResponseCacheChoice,
@@ -24,7 +26,12 @@ import {
   type UsageSummary,
   USAGE_STATUSES,
 } from '~/lib/usage';
-import { type ActiveFilter, choiceFilterTokens, listFilterTokens } from '~/lib/activeFilters';
+import {
+  type ActiveFilter,
+  choiceFilterTokens,
+  listFilterTokens,
+  textFilterTokens,
+} from '~/lib/activeFilters';
 import { actionsColumn, DATA_TABLE_PAGE_SIZE, type DataTableColumn } from '~/lib/dataTable';
 import { dateTimeFormat } from '~/lib/dateFormats';
 import { ERROR_ORIGIN_LABELS, ERROR_ORIGINS } from '~/lib/errorOrigins';
@@ -60,6 +67,7 @@ const {
   ownerFilterTokens,
   clearOwnerFilters,
 } = useOwnerFilters(() => usagePage.value?.items ?? []);
+const servedModelFilter = useQueryParam('servedModel', { default: '', isValid: anyText });
 const search = useQuerySearch();
 const page = useQueryPage();
 const from = ref(timeRangeStart(timeRange.value, Date.now()));
@@ -79,6 +87,7 @@ function clearFilters(): void {
   errorOriginFilter.value = [];
   serviceTierFilter.value = [];
   responseCacheFilter.value = '';
+  servedModelFilter.value = '';
   clearOwnerFilters();
 }
 
@@ -95,6 +104,17 @@ const modelChoiceById = computed(
 
 function modelCellOf(log: UsageLogSummary): ModelLabel {
   return recordedModelLabelOf(log, modelChoiceById.value, '—');
+}
+
+function isPositiveCount(count: number | null): count is number {
+  return count !== null && count > 0;
+}
+
+function cacheNoteOf(log: UsageLogSummary): string | null {
+  if (!isPositiveCount(log.cacheReadTokens) && !isPositiveCount(log.cacheWriteTokens)) return null;
+  const cached = `${formatCount(log.cacheReadTokens ?? 0)} cached`;
+  if (!isPositiveCount(log.cacheWriteTokens)) return cached;
+  return `${cached} · ${formatCount(log.cacheWriteTokens)} written`;
 }
 
 const timeRangeOptions = Object.entries(TIME_RANGES).map(([value, { label }]) => ({
@@ -134,6 +154,7 @@ const activeFilters = computed<ActiveFilter[]>(() => [
   ...listFilterTokens('Error Origin', errorOriginFilter, errorOriginOptions),
   ...listFilterTokens('Tier', serviceTierFilter, serviceTierOptions),
   ...choiceFilterTokens('Response Cache', responseCacheFilter, responseCacheOptions),
+  ...textFilterTokens('Served Model', servedModelFilter),
   ...ownerFilterTokens.value,
 ]);
 
@@ -148,6 +169,7 @@ const filterQuery = computed(() => ({
   isServedFromResponseCache: isServedFromResponseCacheParam(responseCacheFilter.value),
   integrationId: listParam(integrationFilter.value),
   customerId: customerFilter.value || undefined,
+  servedModelName: servedModelFilter.value || undefined,
   q: search.value.trim() || undefined,
 }));
 
@@ -183,16 +205,13 @@ const columns: DataTableColumn<UsageLogSummary>[] = [
   { id: 'apiKey', header: 'API Key' },
   { id: 'upstreamModel', header: 'Upstream Model' },
   { id: 'provider', header: 'Provider' },
-  { id: 'integration', header: 'Integration' },
   { id: 'customer', header: 'Customer' },
   { id: 'status', header: 'Status' },
   { id: 'serviceTier', header: 'Tier' },
   { id: 'inputTokens', header: 'Input' },
   { id: 'outputTokens', header: 'Output' },
-  { id: 'cacheReadTokens', header: 'Cache read' },
-  { id: 'cacheWriteTokens', header: 'Cache write' },
   { id: 'cost', header: 'Cost' },
-  { id: 'timeToFirstToken', header: 'Time to First Token' },
+  { id: 'timeToFirstToken', header: 'TTFT' },
   { id: 'duration', header: 'Duration' },
   { id: 'attempts', header: 'Attempts' },
   actionsColumn(),
@@ -299,6 +318,11 @@ const columns: DataTableColumn<UsageLogSummary>[] = [
             label="Filter by Response Cache"
           />
         </div>
+        <TextFilterField
+          v-model="servedModelFilter"
+          label="Served Model"
+          placeholder="Any Served Model"
+        />
         <OwnerFilterFields
           v-model:integration-ids="integrationFilter"
           v-model:customer-id="customerFilter"
@@ -313,22 +337,30 @@ const columns: DataTableColumn<UsageLogSummary>[] = [
         <code v-if="modelCellOf(log).note" class="cell-note">{{ modelCellOf(log).note }}</code>
       </template>
       <template #cell-apiKey="{ row: log }">
-        <template v-if="log.isPlayground">
-          Playground
-          <span class="cell-note">{{ playgroundUserLabel(log) }}</span>
-        </template>
+        <template v-if="log.isPlayground">Playground</template>
         <template v-else>{{ log.apiKeyName ?? (log.apiKeyId ? 'Deleted API Key' : '—') }}</template>
       </template>
-      <template #cell-upstreamModel="{ row: log }">{{ log.upstreamModelName ?? '—' }}</template>
+      <template #cell-upstreamModel="{ row: log }">
+        {{ log.upstreamModelName ?? '—' }}
+        <span v-if="differingServedModelName(log)" class="cell-note">
+          {{ differingServedModelName(log) }}
+        </span>
+      </template>
       <template #cell-provider="{ row: log }">
         {{ log.providerName ?? log.providerSlug ?? '—' }}
         <span v-if="log.providerAccountName" class="cell-note">{{ log.providerAccountName }}</span>
       </template>
-      <template #cell-integration="{ row: log }">{{ log.integrationName ?? '—' }}</template>
-      <template #cell-customer="{ row: log }">{{ log.customerId ?? '—' }}</template>
+      <template #cell-customer="{ row: log }">
+        {{ log.customerId ?? '—' }}
+        <span v-if="log.integrationName" class="cell-note">{{ log.integrationName }}</span>
+      </template>
       <template #cell-status="{ row: log }">
-        <span class="status-badge" :class="USAGE_STATUS_BADGES[usageStatusOf(log)]">
-          {{ USAGE_STATUS_LABELS[usageStatusOf(log)] }} · {{ log.errorCode ?? log.httpStatus }}
+        <span
+          class="status-badge"
+          :class="USAGE_STATUS_BADGES[usageStatusOf(log)]"
+          :title="USAGE_STATUS_LABELS[usageStatusOf(log)]"
+        >
+          {{ log.errorCode ?? log.httpStatus }}
         </span>
         <span v-if="log.errorOrigin" class="status-badge status-badge--origin">
           {{ ERROR_ORIGIN_LABELS[log.errorOrigin] }} error
@@ -347,21 +379,22 @@ const columns: DataTableColumn<UsageLogSummary>[] = [
       </template>
       <template #cell-inputTokens="{ row: log }">
         <span class="tabular">{{ formatCount(log.inputTokens) }}</span>
+        <span v-if="cacheNoteOf(log)" class="cell-note tabular">{{ cacheNoteOf(log) }}</span>
       </template>
       <template #cell-outputTokens="{ row: log }">
         <span class="tabular">{{ formatCount(log.outputTokens) }}</span>
-      </template>
-      <template #cell-cacheReadTokens="{ row: log }">
-        <span class="tabular">{{ formatCount(log.cacheReadTokens) }}</span>
-      </template>
-      <template #cell-cacheWriteTokens="{ row: log }">
-        <span class="tabular">{{ formatCount(log.cacheWriteTokens) }}</span>
+        <span v-if="isPositiveCount(log.reasoningTokens)" class="cell-note tabular">
+          {{ formatCount(log.reasoningTokens) }} reasoning
+        </span>
       </template>
       <template #cell-cost="{ row: log }">
         <span class="tabular">{{ formatCost(log.cost) }}</span>
       </template>
       <template #cell-timeToFirstToken="{ row: log }">
         <span class="tabular">{{ formatDuration(log.timeToFirstTokenMs) }}</span>
+        <span v-if="log.outputSpeed !== null" class="cell-note tabular" :title="OUTPUT_SPEED_HINT">
+          {{ formatOutputSpeed(log.outputSpeed) }}
+        </span>
       </template>
       <template #cell-duration="{ row: log }">
         <span class="tabular">{{ formatDuration(log.durationMs) }}</span>
@@ -370,7 +403,14 @@ const columns: DataTableColumn<UsageLogSummary>[] = [
         <span class="tabular">{{ log.attemptCount }}</span>
       </template>
       <template #cell-actions="{ row: log }">
-        <NuxtLink class="row-action" :to="`/usage/${log.id}`">View</NuxtLink>
+        <NuxtLink
+          class="icon-button"
+          :to="`/usage/${log.id}`"
+          aria-label="View request"
+          title="View"
+        >
+          <Eye :size="15" aria-hidden="true" />
+        </NuxtLink>
       </template>
       <template #empty>
         <EmptyState :icon="SearchX">

@@ -6,6 +6,7 @@ import { isNotFound } from '~/lib/errors';
 import { SERVICE_TIER_LABELS } from '~/lib/parameterPolicy';
 import { recordedModelLabelOf } from '~/lib/routing';
 import {
+  differingServedModelName,
   FINISH_REASON_LABELS,
   formatCost,
   formatCount,
@@ -131,7 +132,12 @@ const responseFacts = computed<Fact[]>(() => {
             </div>
             <div>
               <dt>Upstream Model</dt>
-              <dd>{{ usageLog.upstreamModelName ?? '—' }}</dd>
+              <dd>
+                {{ usageLog.upstreamModelName ?? '—' }}
+                <span v-if="differingServedModelName(usageLog)" class="cell-note">
+                  {{ differingServedModelName(usageLog) }}
+                </span>
+              </dd>
             </div>
             <div>
               <dt>Provider</dt>
