@@ -1,3 +1,88 @@
+# v6.6.0 (2026-11-29)
+
+#### Notable changes
+
+**Upgrade**
+* Run the 2 new migrations; they apply on start: `20261128132550_concurrency_limits` and `20261129025218_response_cache` – [64c9131](https://github.com/yhagus/routerlm-oss/commit/64c91319b0bd85f4046f8de187414b745727a791), [3af736d](https://github.com/yhagus/routerlm-oss/commit/3af736d1faab4744e04090eceed858287b223862)
+* `concurrency_limits` adds a nullable `concurrency_limit` to `api_keys` and `provider_accounts` (empty means no limit) and `usage_logs.slot_wait_ms` (default 0). Nothing is limited and nothing waits until an operator sets a limit – [64c9131](https://github.com/yhagus/routerlm-oss/commit/64c91319b0bd85f4046f8de187414b745727a791)
+* `response_cache` adds `api_keys.response_cache` (default false) and `usage_logs.served_from_response_cache` (default false). Existing API Keys and Usage Logs stay off and unmarked – [3af736d](https://github.com/yhagus/routerlm-oss/commit/3af736d1faab4744e04090eceed858287b223862)
+* Three new Settings: Affinity idle time (5 minutes to 7 days, 1 hour by default), Affinity grace (defaults to 0, so a full Provider Account is passed over at once as before) and Response Cache lifetime (60 seconds to 30 days, 24 hours by default). The Concurrency wait Setting (1 to 600 seconds, 60 by default) only matters once a Concurrency Limit is set – [64c9131](https://github.com/yhagus/routerlm-oss/commit/64c91319b0bd85f4046f8de187414b745727a791), [2d8e80c](https://github.com/yhagus/routerlm-oss/commit/2d8e80c103ad5eaed3632ee2476e4e55de5dc969), [4ffe8f3](https://github.com/yhagus/routerlm-oss/commit/4ffe8f34c37795a46decb8ada4eb0a82fa4bc9eb), [3af736d](https://github.com/yhagus/routerlm-oss/commit/3af736d1faab4744e04090eceed858287b223862)
+* The Response Cache is off for every API Key until an operator turns it on for that key, so default behaviour does not change – [3af736d](https://github.com/yhagus/routerlm-oss/commit/3af736d1faab4744e04090eceed858287b223862), [bffd8f7](https://github.com/yhagus/routerlm-oss/commit/bffd8f7f4f6980cf55c8a0f5ff0fb7c87957a9d2)
+* New content kept: with the Response Cache on, the gateway keeps encrypted answers in Redis (never in Postgres or its backups). It cannot read them without the same request sent again, and nothing is kept for API Keys without it. ADR 0107 amends ADR 0004: the gateway never stores content it can read, outside Error Captures – [3af736d](https://github.com/yhagus/routerlm-oss/commit/3af736d1faab4744e04090eceed858287b223862), [939d187](https://github.com/yhagus/routerlm-oss/commit/939d1876341be30bf6f4091955cbea15636ee284), [102d74f](https://github.com/yhagus/routerlm-oss/commit/102d74f2cffac5d8e29642536beaacc0ac7fd3b8)
+* Fireworks AI and OpenRouter now send the per-Conversation prompt cache key (`acceptsPromptCacheKey` in their Catalog files). The Catalog seeder never updates existing Provider rows, so an existing install gets it only by editing the Provider on the Providers page; new installs get it from the Catalog – [faa06c2](https://github.com/yhagus/routerlm-oss/commit/faa06c273936de9b63cb6be7f289a68776362947), [19038e1](https://github.com/yhagus/routerlm-oss/commit/19038e19b5ebdea1c04a2576c38a13050293b660), [bdd7b16](https://github.com/yhagus/routerlm-oss/commit/bdd7b16d593a4574f5a431362e642a9717c40ce7)
+* Provider Accounts that share a priority now form a Priority Tier and share clients by Affinity. Installs whose accounts all have distinct priorities see no change; if some already share a priority, their traffic starts spreading over them. Every request also makes one small Redis write to record its Affinity binding. Because the prompt cache key now follows the Conversation, not the API Key, every client's upstream cache key changes once on upgrade and caches start cold (inferred from ADR 0105 and the diff) – [2d8e80c](https://github.com/yhagus/routerlm-oss/commit/2d8e80c103ad5eaed3632ee2476e4e55de5dc969), [6bfa38e](https://github.com/yhagus/routerlm-oss/commit/6bfa38edd573bf76dde54de823f52b728def30b0)
+* The control-plane API (proto and JSON) gains a Concurrency Limit field on Customer API Keys – [64c9131](https://github.com/yhagus/routerlm-oss/commit/64c91319b0bd85f4046f8de187414b745727a791)
+
+**Concurrency Limits**
+* An API Key or a Provider Account can have a Concurrency Limit, counted across all backend processes. A request past a limit waits for a slot, first come first served, and is refused with 429 and `Retry-After` only when the wait budget runs out. A Provider Account at its limit is passed over like one in Cooldown. While Redis is unreachable nothing waits and nothing is refused – [64c9131](https://github.com/yhagus/routerlm-oss/commit/64c91319b0bd85f4046f8de187414b745727a791)
+* A new Waiting requests page lists requests waiting for a slot and who holds the slots; the Usage Log records the time spent waiting apart from upstream latency – [64c9131](https://github.com/yhagus/routerlm-oss/commit/64c91319b0bd85f4046f8de187414b745727a791)
+
+**Affinity and prompt caching**
+* Equal-priority Provider Accounts share clients by Affinity: each client stays on one account of its tier so it keeps hitting the same Provider prompt cache, and moves only on Cooldown or Exhausted. The read-only Affinities page lists the bindings – [2d8e80c](https://github.com/yhagus/routerlm-oss/commit/2d8e80c103ad5eaed3632ee2476e4e55de5dc969)
+* Affinity and the prompt cache key now follow the Conversation rather than the API Key, recognised by a fingerprint of the system prompt, tools and first user message. Parallel subagents on one key spread over the tier, and the Affinities page shows one row per Conversation with a filter by API Key and Upstream Model – [6bfa38e](https://github.com/yhagus/routerlm-oss/commit/6bfa38edd573bf76dde54de823f52b728def30b0)
+* Affinity grace: a request whose Affinity account is full waits up to the grace for a slot there before spilling to a cold account. The Settings page has a field for it – [4ffe8f3](https://github.com/yhagus/routerlm-oss/commit/4ffe8f34c37795a46decb8ada4eb0a82fa4bc9eb), [62a57d5](https://github.com/yhagus/routerlm-oss/commit/62a57d5ce2076f81f4606ce837154e06e261556d)
+* The Affinities page and the usage summary show the Cache hit ratio, and the Affinities API exposes it per Conversation with a Broken cache flag. The ratio now counts all input (fresh, cache read and cache write) – [c2ed5a4](https://github.com/yhagus/routerlm-oss/commit/c2ed5a4fe1f95cd1fe9c1a0ba5811e28e58481c9), [62a57d5](https://github.com/yhagus/routerlm-oss/commit/62a57d5ce2076f81f4606ce837154e06e261556d), [102d74f](https://github.com/yhagus/routerlm-oss/commit/102d74f2cffac5d8e29642536beaacc0ac7fd3b8)
+* Automatic cache breakpoints add a rolling marker on the previous turn, so each request reads the cache written by the one before it – [ec57d7d](https://github.com/yhagus/routerlm-oss/commit/ec57d7da03f079e8bcb7f2486f5f77eb965b90f6)
+* OpenAI Codex sign-in accounts now receive the Conversation's prompt cache key as the `session-id` and `thread-id` headers, so Codex caching works across requests – [faa06c2](https://github.com/yhagus/routerlm-oss/commit/faa06c273936de9b63cb6be7f289a68776362947)
+
+**Response Cache**
+* An operator can turn on an opt-in Response Cache per API Key. It keeps complete non-streamed chat answers (never streams, other Model Kinds, errors or Playground requests), never crosses API Keys, and skips the lookup for `Cache-Control: no-cache`. Eligible requests get an `x-routerlm-response-cache` header of `hit`, `miss` or `bypass`. A hit costs 0, is marked on its Usage Log and takes no Provider Account slot or Quota Meter, but counts toward Request Rate and the Spend Limit check. Entries are cleared when the cache is turned off for the key, when the key is deleted and on request from the dashboard – [3af736d](https://github.com/yhagus/routerlm-oss/commit/3af736d1faab4744e04090eceed858287b223862), [9f32387](https://github.com/yhagus/routerlm-oss/commit/9f32387ca7e837c322bb428a1535129f7de754b4)
+* The dashboard has the key switch, a clear button, a mark on Usage Logs served from the cache and the Response Cache lifetime Setting – [bffd8f7](https://github.com/yhagus/routerlm-oss/commit/bffd8f7f4f6980cf55c8a0f5ff0fb7c87957a9d2)
+* Content keys are salted with the server secret, so Redis alone is not enough to test guessed prompts – [102d74f](https://github.com/yhagus/routerlm-oss/commit/102d74f2cffac5d8e29642536beaacc0ac7fd3b8)
+
+**Providers and Catalog**
+* The Catalog adds the Fireworks AI, OpenRouter, OrcaRouter, Experiential Labs and Bitdeer AI Providers, and the dashboard shows logos for Bitdeer, OrcaRouter and Experiential Labs. The seeder adds them on new installs and never changes existing rows – [19038e1](https://github.com/yhagus/routerlm-oss/commit/19038e19b5ebdea1c04a2576c38a13050293b660), [bdd7b16](https://github.com/yhagus/routerlm-oss/commit/bdd7b16d593a4574f5a431362e642a9717c40ce7), [e2fc48d](https://github.com/yhagus/routerlm-oss/commit/e2fc48d729cba913fa1064e385447473a522abdb), [fb19455](https://github.com/yhagus/routerlm-oss/commit/fb194556417c204d6c6340f1c518b2c5a522c31e), [35f1db2](https://github.com/yhagus/routerlm-oss/commit/35f1db22c8b5eaad41d972ebc6c310740764e906), [32b1098](https://github.com/yhagus/routerlm-oss/commit/32b10985f4e62cd71ca35d2721a36d5c726aa017)
+* The Provider form is more compact and picks its logo inline – [def8fe5](https://github.com/yhagus/routerlm-oss/commit/def8fe5389f036fdcf05ad47fc0b12d0e99074d1)
+
+**Dashboard**
+* Multi-select filters can exclude values, and the choice is kept in the URL query – [4c188dc](https://github.com/yhagus/routerlm-oss/commit/4c188dcc3742a6659a1e178213f72a5fd43f3c67)
+* Forms and empty states lose their helper and description text – [4b6af42](https://github.com/yhagus/routerlm-oss/commit/4b6af42284611b33e0c60680767e38fd40170294), [389acdf](https://github.com/yhagus/routerlm-oss/commit/389acdfb67f2f36cc0b7e4110279896804afd3d9)
+
+**Other improvements**
+* Docs: ADRs 0103 to 0107 and the caching and Affinity terms in GLOSSARY.md record these decisions – [401e900](https://github.com/yhagus/routerlm-oss/commit/401e90087b682176cae12c812f9757f64b38166d), [939d187](https://github.com/yhagus/routerlm-oss/commit/939d1876341be30bf6f4091955cbea15636ee284)
+
+#### Features
+* `affinities`
+  * [c2ed5a4](https://github.com/yhagus/routerlm-oss/commit/c2ed5a4fe1f95cd1fe9c1a0ba5811e28e58481c9) feat(affinities): expose cache hit ratio and broken cache per conversation
+* `catalog`
+  * [19038e1](https://github.com/yhagus/routerlm-oss/commit/19038e19b5ebdea1c04a2576c38a13050293b660) feat(catalog): add fireworks ai provider
+  * [bdd7b16](https://github.com/yhagus/routerlm-oss/commit/bdd7b16d593a4574f5a431362e642a9717c40ce7) feat(catalog): add openrouter provider
+  * [e2fc48d](https://github.com/yhagus/routerlm-oss/commit/e2fc48d729cba913fa1064e385447473a522abdb) feat(catalog): add orcarouter provider
+  * [fb19455](https://github.com/yhagus/routerlm-oss/commit/fb194556417c204d6c6340f1c518b2c5a522c31e) feat(catalog): add experiential labs provider
+  * [35f1db2](https://github.com/yhagus/routerlm-oss/commit/35f1db22c8b5eaad41d972ebc6c310740764e906) feat(catalog): add bitdeer ai provider
+* `general`
+  * [3af736d](https://github.com/yhagus/routerlm-oss/commit/3af736d1faab4744e04090eceed858287b223862) feat: add an opt-in encrypted response cache per api key
+  * [4ffe8f3](https://github.com/yhagus/routerlm-oss/commit/4ffe8f34c37795a46decb8ada4eb0a82fa4bc9eb) feat: wait the affinity grace for a full bound provider account
+  * [6bfa38e](https://github.com/yhagus/routerlm-oss/commit/6bfa38edd573bf76dde54de823f52b728def30b0) feat: bind affinity and prompt cache key per conversation
+  * [2d8e80c](https://github.com/yhagus/routerlm-oss/commit/2d8e80c103ad5eaed3632ee2476e4e55de5dc969) feat: share equal-priority provider accounts by client affinity
+  * [64c9131](https://github.com/yhagus/routerlm-oss/commit/64c91319b0bd85f4046f8de187414b745727a791) feat: add concurrency limits and a waiting requests page
+* `inference`
+  * [ec57d7d](https://github.com/yhagus/routerlm-oss/commit/ec57d7da03f079e8bcb7f2486f5f77eb965b90f6) feat(inference): add a rolling cache breakpoint on the previous turn
+* `web`
+  * [bffd8f7](https://github.com/yhagus/routerlm-oss/commit/bffd8f7f4f6980cf55c8a0f5ff0fb7c87957a9d2) feat(web): add response cache controls, usage marks and lifetime setting
+  * [62a57d5](https://github.com/yhagus/routerlm-oss/commit/62a57d5ce2076f81f4606ce837154e06e261556d) feat(web): show cache hit ratio, broken cache and affinity grace
+  * [4c188dc](https://github.com/yhagus/routerlm-oss/commit/4c188dcc3742a6659a1e178213f72a5fd43f3c67) feat(web): let multi-select filters exclude values
+  * [def8fe5](https://github.com/yhagus/routerlm-oss/commit/def8fe5389f036fdcf05ad47fc0b12d0e99074d1) feat(web): compact provider form with inline logo picker
+  * [32b1098](https://github.com/yhagus/routerlm-oss/commit/32b10985f4e62cd71ca35d2721a36d5c726aa017) feat(web): add bitdeer, orcarouter and experiential labs provider logos
+
+#### Bug fixes
+* `general`
+  * [102d74f](https://github.com/yhagus/routerlm-oss/commit/102d74f2cffac5d8e29642536beaacc0ac7fd3b8) fix: salt response cache content keys and count all input in the hit ratio
+  * [faa06c2](https://github.com/yhagus/routerlm-oss/commit/faa06c273936de9b63cb6be7f289a68776362947) fix: send the conversation's prompt cache key as the codex session id
+
+#### Docs
+* `general`
+  * [9f32387](https://github.com/yhagus/routerlm-oss/commit/9f32387ca7e837c322bb428a1535129f7de754b4) docs: scope the response cache to non-streamed chat
+  * [939d187](https://github.com/yhagus/routerlm-oss/commit/939d1876341be30bf6f4091955cbea15636ee284) docs: add response cache adr
+  * [401e900](https://github.com/yhagus/routerlm-oss/commit/401e90087b682176cae12c812f9757f64b38166d) docs: add affinity grace adr and caching glossary terms
+
+#### Chores
+* `web`
+  * [389acdf](https://github.com/yhagus/routerlm-oss/commit/389acdfb67f2f36cc0b7e4110279896804afd3d9) style(web): remove helper text from empty states
+  * [4b6af42](https://github.com/yhagus/routerlm-oss/commit/4b6af42284611b33e0c60680767e38fd40170294) style(web): remove helper and description text from forms
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.5.0...v6.6.0
+
 # v6.5.0 (2026-11-28)
 
 #### Notable changes
