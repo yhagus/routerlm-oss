@@ -8,7 +8,7 @@ describe('The Fireworks Nexus Catalog file', () => {
     return provider;
   }
 
-  it('ships Fireworks Nexus verified on three global bearer-key endpoints with the Pro and Team Plans', async () => {
+  it('ships Fireworks Nexus verified on three global bearer-key endpoints with the Pro, Team and Enterprise Plans', async () => {
     const provider = await shipped();
 
     expect(provider).toMatchObject({
@@ -29,29 +29,49 @@ describe('The Fireworks Nexus Catalog file', () => {
       authStyle: 'bearer',
       credentialKinds: ['api-key'],
       termsRisk: false,
-      quirks: { acceptsPromptCacheKey: true },
+      quirks: { acceptsPromptCacheKey: true, notInPlanErrorCodes: ['FORBIDDEN'] },
       plans: [
         { value: 'Pro', name: 'Pro' },
         { value: 'Team', name: 'Team' },
+        { value: 'Enterprise', name: 'Enterprise' },
       ],
     });
     expect(provider.verified).toBeUndefined();
     expect(provider.quotaReader).toBeUndefined();
   });
 
-  it('ships only Nexus Auto, claiming tools, reasoning and vision at the priciest routed model', async () => {
+  it('ships Nexus Auto claiming only what every routed model shares, at the priciest one', async () => {
     const { upstreamModels } = await shipped();
+    const auto = upstreamModels.find((model) => model.upstreamModelId === 'auto');
 
-    expect(upstreamModels).toHaveLength(1);
-    expect(upstreamModels[0]).toMatchObject({
+    expect(auto).toMatchObject({
       upstreamModelId: 'auto',
       name: 'Nexus Auto',
-      capabilities: ['vision', 'tools', 'reasoning'],
+      capabilities: ['tools', 'reasoning'],
       contextSize: 512000,
       maxOutputTokens: 131072,
       inputPrice: 3,
       outputPrice: 15,
       cacheReadPrice: 0.3,
+      cacheWritePrice: null,
+    });
+  });
+
+  it('ships the five pinned Enterprise coding models at their Fireworks AI serverless prices', async () => {
+    const { upstreamModels } = await shipped();
+    const pinned = upstreamModels.filter((model) => model.upstreamModelId !== 'auto');
+
+    expect(pinned.map((model) => model.upstreamModelId)).toEqual([
+      'kimi-k3',
+      'glm-5p3',
+      'glm-5p3-flash',
+      'deepseek-v4p1-flash',
+      'minimax-m3',
+    ]);
+    expect(pinned.find((model) => model.upstreamModelId === 'glm-5p3')).toMatchObject({
+      inputPrice: 1.4,
+      outputPrice: 4.4,
+      cacheReadPrice: 0.26,
       cacheWritePrice: null,
     });
   });
