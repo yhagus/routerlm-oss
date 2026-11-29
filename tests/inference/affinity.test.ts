@@ -1,5 +1,6 @@
 import type { NestNodeApplication } from '@nestjs/platform-node';
 import { eq } from 'drizzle-orm';
+import request from 'supertest';
 import { providerAccounts } from '@/db/schemas';
 import { BackgroundWork } from '@/libs/providers/background-work';
 import type { Database } from '@/db/schemas/relations';
@@ -21,7 +22,7 @@ import {
   startCooldownElsewhere,
   storedAffinities,
 } from '@tests/support/redis-state';
-import { createTestApp } from '@tests/support/test-app';
+import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
 
 const SECOND_KEY = 'sk-second-secret-1234567890';
@@ -32,6 +33,12 @@ const SUCCESS: FakeReply = { kind: 'json', status: 200, body: SUCCESS_BODY };
 const SPREAD_API_KEY_COUNT = 16;
 const SPREAD_CONVERSATION_COUNT = 16;
 const COOLDOWN_MS = 60_000;
+const GRACE_SECONDS = 1;
+const GRACE_MS = GRACE_SECONDS * 1000;
+const GRACE_TOLERANCE_MS = 100;
+const LONG_GRACE_SECONDS = 30;
+const WHILE_IN_GRACE_MS = 300;
+const ADA = { email: 'ada@example.com', password: "ada's password" };
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -79,6 +86,7 @@ describe('Affinity (e2e)', () => {
   let baseUrl: string;
   let providerId: string;
   let primaryAccountId: string;
+  let adaCookie: string;
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
@@ -95,6 +103,12 @@ describe('Affinity (e2e)', () => {
       modelName: 'smart',
       baseUrl: upstream.baseUrl,
     }));
+    await deleteAllUsers(app);
+    adaCookie = await setUpFirstUser(app, ADA);
+    await request(app.getHttpServer())
+      .delete('/api/settings/affinity-grace')
+      .set('Cookie', adaCookie)
+      .expect(200);
   });
 
   afterAll(async () => {
@@ -161,6 +175,14 @@ describe('Affinity (e2e)', () => {
   async function limitProviderAccount(id: string, concurrencyLimit: number): Promise<void> {
     await db.update(providerAccounts).set({ concurrencyLimit }).where(eq(providerAccounts.id, id));
     await app.get(SnapshotService).changed();
+  }
+
+  async function setAffinityGrace(seconds: number): Promise<void> {
+    await request(app.getHttpServer())
+      .put('/api/settings/affinity-grace')
+      .set('Cookie', adaCookie)
+      .send({ seconds })
+      .expect(200);
   }
 
   async function startCooldownsElsewhere(...accountIds: string[]): Promise<void> {
@@ -279,6 +301,70 @@ describe('Affinity (e2e)', () => {
 
     expect(spilled.status).toBe(200);
     expect(spilledCredential).toBe(otherCredential);
+    expect(bindingsAfterSpill).toMatchObject([
+      { owner: { kind: 'api-key', apiKeyId }, providerAccountId: homeAccountId, state: 'home' },
+    ]);
+  });
+
+  it('waits for the bound Provider Account during the Affinity grace when its slot frees in time', async () => {
+    const secondAccountId = await addProviderAccount(app, db, providerId, {
+      key: SECOND_KEY,
+      priority: 0,
+    });
+    await limitProviderAccount(primaryAccountId, 1);
+    await limitProviderAccount(secondAccountId, 1);
+    await setAffinityGrace(LONG_GRACE_SECONDS);
+    const [apiKey] = await insertApiKeys(1);
+    const homeCredential = await servingCredential(apiKey);
+    const otherCredential = homeCredential === UPSTREAM_KEY ? SECOND_KEY : UPSTREAM_KEY;
+    const held = heldReply();
+    upstream.replyWithCredential(homeCredential, held.reply);
+    upstream.replyWithCredential(homeCredential, SUCCESS);
+    upstream.replyWithCredential(otherCredential, SUCCESS);
+
+    const heldResponse = chat(apiKey);
+    await untilUpstreamReceived(2);
+    const waitingResponse = chat(apiKey);
+    await sleep(WHILE_IN_GRACE_MS);
+    const receivedDuringGrace = upstream.requests.length;
+    held.answer();
+    await heldResponse;
+    const waited = await waitingResponse;
+
+    expect(receivedDuringGrace).toBe(2);
+    expect(waited.status).toBe(200);
+    expect(lastCredentialSentUpstream()).toBe(homeCredential);
+  });
+
+  it('serves a request elsewhere once the Affinity grace runs out, without moving the binding', async () => {
+    const secondAccountId = await addProviderAccount(app, db, providerId, {
+      key: SECOND_KEY,
+      priority: 0,
+    });
+    await limitProviderAccount(primaryAccountId, 1);
+    await limitProviderAccount(secondAccountId, 1);
+    await setAffinityGrace(GRACE_SECONDS);
+    const { key: apiKey, id: apiKeyId } = await insertApiKey(app, db);
+    const homeCredential = await servingCredential(apiKey);
+    const homeAccountId = homeCredential === UPSTREAM_KEY ? primaryAccountId : secondAccountId;
+    const otherCredential = homeCredential === UPSTREAM_KEY ? SECOND_KEY : UPSTREAM_KEY;
+    const held = heldReply();
+    upstream.replyWithCredential(homeCredential, held.reply);
+    upstream.replyWithCredential(otherCredential, SUCCESS);
+
+    const heldResponse = chat(apiKey);
+    await untilUpstreamReceived(2);
+    const spillStartedMs = performance.now();
+    const spilled = await chat(apiKey);
+    const spillTookMs = performance.now() - spillStartedMs;
+    const spilledCredential = lastCredentialSentUpstream();
+    const bindingsAfterSpill = await storedAffinities(app);
+    held.answer();
+    await heldResponse;
+
+    expect(spilled.status).toBe(200);
+    expect(spilledCredential).toBe(otherCredential);
+    expect(spillTookMs).toBeGreaterThanOrEqual(GRACE_MS - GRACE_TOLERANCE_MS);
     expect(bindingsAfterSpill).toMatchObject([
       { owner: { kind: 'api-key', apiKeyId }, providerAccountId: homeAccountId, state: 'home' },
     ]);

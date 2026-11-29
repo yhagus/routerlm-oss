@@ -147,6 +147,27 @@ export class ConcurrencySlots implements OnApplicationBootstrap {
   }
 
   async takeFirstFree(holders: SlotHolder[], wait: SlotWait): Promise<TakenSlot> {
+    const taken = await this.waitInLine(holders, wait, Number.POSITIVE_INFINITY);
+    if (!taken) {
+      throw slotWaitExceededError(holders[0].kind);
+    }
+    return taken;
+  }
+
+  async takeWithinGrace(
+    holder: SlotHolder,
+    wait: SlotWait,
+    graceMs: number,
+  ): Promise<HeldSlot | null> {
+    const taken = await this.waitInLine([holder], wait, performance.now() + graceMs);
+    return taken?.slot ?? null;
+  }
+
+  private async waitInLine(
+    holders: SlotHolder[],
+    wait: SlotWait,
+    givesUpAtMs: number,
+  ): Promise<TakenSlot | null> {
     const ticket = randomUUID();
     const startedMs = performance.now();
     const holdersAsked = new Set<SlotHolder>();
@@ -159,7 +180,10 @@ export class ConcurrencySlots implements OnApplicationBootstrap {
         if (!taken) {
           description ??= await this.descriptionOf(holders, wait);
           await this.describeWaiter(ticket, description);
-          await this.waitForTurn(holders, wait);
+          const isStillWaiting = await this.waitForTurn(holders, wait, givesUpAtMs);
+          if (!isStillWaiting) {
+            return null;
+          }
         }
       }
       return taken;
@@ -201,12 +225,18 @@ export class ConcurrencySlots implements OnApplicationBootstrap {
     return null;
   }
 
-  private async waitForTurn(holders: SlotHolder[], wait: SlotWait): Promise<void> {
-    const remainingMs = (await wait.deadline(() => this.waitBudgetMs())) - performance.now();
+  private async waitForTurn(
+    holders: SlotHolder[],
+    wait: SlotWait,
+    givesUpAtMs: number,
+  ): Promise<boolean> {
+    const deadlineMs = await wait.deadline(() => this.waitBudgetMs());
+    const remainingMs = Math.min(deadlineMs, givesUpAtMs) - performance.now();
     if (remainingMs <= 0) {
-      throw slotWaitExceededError(holders[0].kind);
+      return false;
     }
     await this.nextWakeUp(holders, Math.min(remainingMs, WAKE_UP_POLL_MS), wait.clientSignal);
+    return true;
   }
 
   private nextWakeUp(
