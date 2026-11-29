@@ -100,7 +100,7 @@ A one-time grant on a Provider Account that its Subscription Provider honours by
 _Avoid_: Reset credit, banked reset, credits
 
 **Upstream Model**:
-A model as one Provider names and sells it. It is served through the Provider Endpoints it supports, or through its Provider's first Provider Endpoint of its Model Kind when it names none.
+A model as one Provider names and sells it. A Provider's router name, under which the Provider picks the model for each request, such as Nexus Auto, is one Upstream Model. It is served through the Provider Endpoints it supports, or through its Provider's first Provider Endpoint of its Model Kind when it names none.
 _Avoid_: Provider model, backend model
 
 **Provider Endpoint**:

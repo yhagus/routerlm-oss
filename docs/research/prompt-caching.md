@@ -1,6 +1,6 @@
 # Prompt caching per Provider
 
-Research date: 2026-11-15, for ticket #18 (spec #2, "Cache behavior"); Google Gemini, Fireworks AI, OpenRouter, Z.ai, OpenAI Codex and Tencent TokenHub added 2026-11-29. Sources are each Provider's own documentation. It decides the caching quirks in `src/catalog/data/*.json`: `acceptsPromptCacheKey` and `acceptsCacheControl` (openai-chat) and `cacheMarkerLimit` (anthropic-messages).
+Research date: 2026-11-15, for ticket #18 (spec #2, "Cache behavior"); Google Gemini, Fireworks AI, Fireworks Nexus, OpenRouter, Z.ai, OpenAI Codex and Tencent TokenHub added 2026-11-29. Sources are each Provider's own documentation. It decides the caching quirks in `src/catalog/data/*.json`: `acceptsPromptCacheKey` and `acceptsCacheControl` (openai-chat) and `cacheMarkerLimit` (anthropic-messages).
 
 The Catalog seeder never updates existing rows, so an install seeded before this change gets these quirks only through an edit on the Providers page.
 
@@ -18,6 +18,7 @@ The Catalog seeder never updates existing rows, so an install seeded before this
 | Xiaomi MiMo | openai-chat | Cache-hit prices exist; mechanism not readable | Unknown | Unknown | Unknown | none |
 | Google Gemini | openai-chat | Implicit (Gemini 2.5+); explicit `cachedContents` only via generateContent | n/a (reference, not a marker) | 4,096 or 2,048 tokens by model | No | none |
 | Fireworks AI | openai-chat | Automatic | `cache_control` not documented | Not documented | Yes, `prompt_cache_key` (or `x-session-affinity`, `user`) | `acceptsPromptCacheKey` |
+| Fireworks Nexus | openai-chat, openai-responses, anthropic-messages | Not documented; cached input bills at the serving model's cached-input rate | `cache_control` not documented | Not documented | Not documented | none |
 | OpenRouter | openai-chat, openai-responses, anthropic-messages | Upstream's mode, passed through | Upstream's (Anthropic 4, Gemini last only) | Upstream's | Falls back to `prompt_cache_key` for sticky routing | `acceptsPromptCacheKey` |
 | Z.ai / GLM (API and Coding Plan) | openai-chat | Implicit automatic | n/a | Not documented | No | none |
 | OpenAI Codex | openai-responses | Not covered by official docs | n/a | Not documented | `prompt_cache_key` plus `session-id`/`thread-id` headers | `acceptsPromptCacheKey` (already set) |
@@ -93,6 +94,13 @@ The Catalog seeder never updates existing rows, so an install seeded before this
 - Requests are routed to a warm cache by the `x-session-affinity` header or the `prompt_cache_key` or `user` body field; `prompt_cache_isolation_key` separates caches.
 - Quirk: `acceptsPromptCacheKey`, so the gateway sends the Conversation's prompt cache key.
 - Source: [Prompt caching](https://docs.fireworks.ai/guides/prompt-caching).
+
+## Fireworks Nexus
+
+- Nexus Auto (`auto`) picks the serving model for each user turn and keeps it until the next user turn; the docs describe no cache routing or cache controls.
+- Cached input bills at the serving model's cached-input rate.
+- No quirk is set: the serverless `prompt_cache_key` routing may not carry over to a router that changes model per turn. Set `acceptsPromptCacheKey` once a live test shows cache hits.
+- Source: [Nexus Auto](https://docs.fireworks.ai/nexus/auto.md), [APIs and SDKs](https://docs.fireworks.ai/nexus/apis-and-sdks.md).
 
 ## OpenRouter
 
