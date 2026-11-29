@@ -3394,6 +3394,28 @@ tbody tr:hover {
   font-size: 11px;
   white-space: normal;
 }
+.affinity-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.affinity-counts li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--chip-ink);
+  font-size: 11px;
+}
+.affinity-counts__count {
+  color: var(--ink);
+  font-weight: 700;
+}
 .usage-summary {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));

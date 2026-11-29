@@ -182,8 +182,12 @@ Moving a request to the next Provider Account, and then to the next Route, after
 _Avoid_: Failover, retry
 
 **Affinity**:
-The binding of one API Key, or of a User in the Playground, for one Upstream Model, to one Provider Account in a Priority Tier, so its requests keep reaching the same Provider prompt cache. Each binding starts on a home account the gateway picks so that clients spread evenly over the tier. When its Provider Account goes into Cooldown or becomes Exhausted, the binding moves to the account that served the request and stays there, even after the first one recovers; a request passed over only for a Concurrency Limit is served elsewhere once and leaves the binding where it was. A binding that has moved returns to its home account after it has gone unused for the Affinity idle time, a Setting. Affinity never crosses Routes: Route order always wins over a warm cache.
+The binding of one Conversation of an API Key, or of a User in the Playground, for one Upstream Model, to one Provider Account in a Priority Tier, so its requests keep reaching the same Provider prompt cache. Conversations of the same API Key are bound separately, so one key used by many agents, sessions or harnesses at once spreads over the tier. Each binding starts on a home account the gateway picks so that clients spread evenly over the tier. When its Provider Account goes into Cooldown or becomes Exhausted, the binding moves to the account that served the request and stays there, even after the first one recovers; a request passed over only for a Concurrency Limit is served elsewhere once and leaves the binding where it was. A binding that has moved returns to its home account after it has gone unused for the Affinity idle time, a Setting. Affinity never crosses Routes: Route order always wins over a warm cache.
 _Avoid_: Sticky session, pinning, session affinity
+
+**Conversation**:
+The requests a client sends while one exchange grows turn by turn, recognised by what stays the same through it: the system prompt, the tools and the first user message. The gateway tells Conversations apart from the requests alone, without help from the client. Each subagent a client spawns is its own Conversation, and a client that rewrites the history it sends, as compaction does, starts a new one.
+_Avoid_: Session, thread, chat
 
 **Attempt**:
 One upstream call made to one Provider Account while serving a request. A request has one or more Attempts.

@@ -40,6 +40,7 @@ function affinityRowOf(affinity: StoredAffinity, directory: AffinityDirectory): 
   return {
     owner,
     upstreamModel: { id: affinity.upstreamModelId, name: upstreamModelName },
+    conversationId: affinity.conversationId,
     provider: account.provider,
     providerAccount: { id: affinity.providerAccountId, name: account.name },
     state: affinity.state,

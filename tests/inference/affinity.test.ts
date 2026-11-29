@@ -1,6 +1,7 @@
 import type { NestNodeApplication } from '@nestjs/platform-node';
 import { eq } from 'drizzle-orm';
 import { providerAccounts } from '@/db/schemas';
+import { BackgroundWork } from '@/libs/providers/background-work';
 import type { Database } from '@/db/schemas/relations';
 import { RedisConnection } from '@/redis/providers/redis-connection';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
@@ -25,11 +26,31 @@ import { deleteAllUpstreamData } from '@tests/support/upstream';
 
 const SECOND_KEY = 'sk-second-secret-1234567890';
 const LOWER_TIER_KEY = 'sk-lower-tier-secret-1234567890';
-const TEXT_REQUEST = { model: 'smart', messages: [{ role: 'user', content: 'Hi' }] };
+const OPENING: ChatMessage[] = [{ role: 'user', content: 'Hi' }];
 const SUCCESS_BODY: unknown = JSON.parse(openAiChatFixture('upstream-response-tool-call.json'));
 const SUCCESS: FakeReply = { kind: 'json', status: 200, body: SUCCESS_BODY };
 const SPREAD_API_KEY_COUNT = 16;
+const SPREAD_CONVERSATION_COUNT = 16;
 const COOLDOWN_MS = 60_000;
+
+interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+function conversationOpenings(count: number): ChatMessage[][] {
+  return Array.from({ length: count }, (_, index) => [
+    { role: 'user', content: `Task ${index}: fix the failing build` },
+  ]);
+}
+
+function laterTurnOf(opening: ChatMessage[]): ChatMessage[] {
+  return [
+    ...opening,
+    { role: 'assistant', content: 'Which build?' },
+    { role: 'user', content: 'The nightly one' },
+  ];
+}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -81,11 +102,11 @@ describe('Affinity (e2e)', () => {
     await app.close();
   });
 
-  function chat(apiKey: string, gateway = baseUrl): Promise<Response> {
+  function chat(apiKey: string, messages = OPENING, gateway = baseUrl): Promise<Response> {
     return fetch(`${gateway}/v1/chat/completions`, {
       method: 'POST',
       headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
-      body: JSON.stringify(TEXT_REQUEST),
+      body: JSON.stringify({ model: 'smart', messages }),
     });
   }
 
@@ -99,9 +120,13 @@ describe('Affinity (e2e)', () => {
     return String(upstream.lastRequest.headers.authorization).replace('Bearer ', '');
   }
 
-  async function servingCredential(apiKey: string, gateway = baseUrl): Promise<string> {
+  async function servingCredential(
+    apiKey: string,
+    messages = OPENING,
+    gateway = baseUrl,
+  ): Promise<string> {
     upstream.reply(SUCCESS);
-    const response = await chat(apiKey, gateway);
+    const response = await chat(apiKey, messages, gateway);
     expect(response.status).toBe(200);
     return lastCredentialSentUpstream();
   }
@@ -109,7 +134,18 @@ describe('Affinity (e2e)', () => {
   async function servingCredentials(apiKeys: string[], gateway = baseUrl): Promise<string[]> {
     const credentials: string[] = [];
     for (const apiKey of apiKeys) {
-      credentials.push(await servingCredential(apiKey, gateway));
+      credentials.push(await servingCredential(apiKey, OPENING, gateway));
+    }
+    return credentials;
+  }
+
+  async function credentialsServingConversations(
+    apiKey: string,
+    conversations: ChatMessage[][],
+  ): Promise<string[]> {
+    const credentials: string[] = [];
+    for (const messages of conversations) {
+      credentials.push(await servingCredential(apiKey, messages));
     }
     return credentials;
   }
@@ -150,6 +186,44 @@ describe('Affinity (e2e)', () => {
 
     expect(new Set(first)).toEqual(new Set([UPSTREAM_KEY, SECOND_KEY]));
     expect(second).toEqual(first);
+  });
+
+  it('spreads the Conversations of one API Key across equal-priority Provider Accounts', async () => {
+    await addProviderAccount(app, db, providerId, { key: SECOND_KEY, priority: 0 });
+    const [apiKey] = await insertApiKeys(1);
+    const openings = conversationOpenings(SPREAD_CONVERSATION_COUNT);
+
+    const credentials = await credentialsServingConversations(apiKey, openings);
+
+    expect(new Set(credentials)).toEqual(new Set([UPSTREAM_KEY, SECOND_KEY]));
+  });
+
+  it('keeps the later turns of each Conversation on the Provider Account its first turn reached', async () => {
+    await addProviderAccount(app, db, providerId, { key: SECOND_KEY, priority: 0 });
+    const [apiKey] = await insertApiKeys(1);
+    const openings = conversationOpenings(SPREAD_CONVERSATION_COUNT);
+
+    const firstTurns = await credentialsServingConversations(apiKey, openings);
+    const laterTurns = await credentialsServingConversations(apiKey, openings.map(laterTurnOf));
+
+    expect(laterTurns).toEqual(firstTurns);
+  });
+
+  it('binds a Conversation whose history the client rewrote as a new Conversation', async () => {
+    await addProviderAccount(app, db, providerId, { key: SECOND_KEY, priority: 0 });
+    const [apiKey] = await insertApiKeys(1);
+    const [opening] = conversationOpenings(1);
+    const compacted: ChatMessage[] = [
+      { role: 'user', content: 'Summary of the work so far: the nightly build fails' },
+      { role: 'user', content: 'Carry on' },
+    ];
+
+    await servingCredential(apiKey, laterTurnOf(opening));
+    await servingCredential(apiKey, compacted);
+    await app.get(BackgroundWork).settle();
+
+    const conversationIds = (await storedAffinities(app)).map((stored) => stored.conversationId);
+    expect(new Set(conversationIds).size).toBe(2);
   });
 
   it('keeps sending every API Key to the first Provider Account when priorities differ', async () => {

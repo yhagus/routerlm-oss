@@ -17,3 +17,4 @@ We decided that the gateway writes the same request as the same bytes, and sends
 
 - A converter change that reorders keys, or a policy step that depends on time or randomness, silently raises every Customer's Cost.
 - The gateway's own cache breakpoints are decided after the policy, never before it.
+- Amended by ADR 0105: the prompt cache key is the same for every request of one Conversation to one destination, not of one owner.

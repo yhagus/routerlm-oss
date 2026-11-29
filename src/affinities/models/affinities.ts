@@ -16,6 +16,7 @@ export type AffinityRowOwner =
 export interface AffinityRow {
   owner: AffinityRowOwner;
   upstreamModel: { id: string; name: string };
+  conversationId: string | null;
   provider: { id: string; name: string; slug: string };
   providerAccount: { id: string; name: string };
   state: AffinityState;

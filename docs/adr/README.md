@@ -108,6 +108,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0102 API Keys may be granted Direct Upstream Access as `upstream/<provider>/<name>`](0102-api-keys-may-be-granted-direct-upstream-access-as-upstream-provider-name.md)
 - [0103 A request past a Concurrency Limit waits for a slot instead of being refused](0103-a-request-past-a-concurrency-limit-waits-for-a-slot-instead-of-being-refused.md)
 - [0104 Equal-priority Provider Accounts share clients by Affinity](0104-equal-priority-provider-accounts-share-clients-by-affinity.md)
+- [0105 Affinity and the prompt cache key follow the Conversation, not the API Key](0105-affinity-and-the-prompt-cache-key-follow-the-conversation.md)
 
 ## integrations
 
@@ -218,6 +219,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0100 Operators choose a Plan from the Plans the Catalog lists for each Provider](0100-operators-choose-a-plan-from-the-plans-the-catalog-lists-for-each.md)
 - [0103 A request past a Concurrency Limit waits for a slot instead of being refused](0103-a-request-past-a-concurrency-limit-waits-for-a-slot-instead-of-being-refused.md)
 - [0104 Equal-priority Provider Accounts share clients by Affinity](0104-equal-priority-provider-accounts-share-clients-by-affinity.md)
+- [0105 Affinity and the prompt cache key follow the Conversation, not the API Key](0105-affinity-and-the-prompt-cache-key-follow-the-conversation.md)
 
 ## usage
 

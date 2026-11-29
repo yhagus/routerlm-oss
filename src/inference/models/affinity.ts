@@ -8,6 +8,7 @@ export interface AffinityBinding {
   key: string;
   owner: AffinityOwner;
   upstreamModelId: string;
+  conversationFingerprint: string | null;
 }
 
 export interface PathAffinity {
@@ -36,12 +37,18 @@ export function affinityOwnerOf(owner: PromptCacheKeyOwner): AffinityOwner {
   };
 }
 
-export function affinityBindingOf(owner: AffinityOwner, path: AttemptPath): AffinityBinding {
+export function affinityBindingOf(
+  owner: AffinityOwner,
+  path: AttemptPath,
+  conversationFingerprint: string | null,
+): AffinityBinding {
   const ownerId = owner.kind === 'api-key' ? owner.apiKeyId : owner.userId;
+  const ownerKey = `${owner.kind}:${ownerId}:${path.upstreamModel.id}`;
   return {
-    key: `${owner.kind}:${ownerId}:${path.upstreamModel.id}`,
+    key: conversationFingerprint === null ? ownerKey : `${ownerKey}:${conversationFingerprint}`,
     owner,
     upstreamModelId: path.upstreamModel.id,
+    conversationFingerprint,
   };
 }
 

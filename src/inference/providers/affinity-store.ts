@@ -5,6 +5,7 @@ import { RedisConnection } from '@/redis/providers/redis-connection';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import type { AffinityBinding, AffinityChoice } from '@/inference/models/affinity';
 import { affinityRedisKeyOf, storedAffinityOf } from '@/inference/models/affinity-keys';
+import { conversationIdOf } from '@/inference/models/conversation-fingerprint';
 import type { StoredAffinity } from '@/inference/schemas/affinity.schema';
 
 const MS_PER_MINUTE = 60_000;
@@ -53,6 +54,10 @@ export class AffinityStore {
     const stored: StoredAffinity = {
       owner: binding.owner,
       upstreamModelId: binding.upstreamModelId,
+      conversationId:
+        binding.conversationFingerprint === null
+          ? null
+          : conversationIdOf(binding.conversationFingerprint),
       providerAccountId: choice.providerAccountId,
       state: choice.state,
       lastUsedAt: new Date(now).toISOString(),

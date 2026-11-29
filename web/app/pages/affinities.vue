@@ -12,6 +12,7 @@ import {
   affinityId,
   type AffinityList,
   type AffinityState,
+  conversationCountsByOwner,
   ownerSearchText,
 } from '~/lib/affinities';
 import type { DataTableColumn } from '~/lib/dataTable';
@@ -33,6 +34,7 @@ function isStateOrNone(value: string): value is AffinityState | '' {
 const apiKeyFilter = useQueryParam('key', { default: '', isValid: isUuidOrNone });
 const providerFilter = useQueryParam('provider', { default: '', isValid: isUuidOrNone });
 const providerAccountFilter = useQueryParam('account', { default: '', isValid: isUuidOrNone });
+const upstreamModelFilter = useQueryParam('model', { default: '', isValid: isUuidOrNone });
 const stateFilter = useQueryParam<AffinityState | ''>('state', {
   default: '',
   isValid: isStateOrNone,
@@ -42,6 +44,7 @@ function clearFilters(): void {
   apiKeyFilter.value = '';
   providerFilter.value = '';
   providerAccountFilter.value = '';
+  upstreamModelFilter.value = '';
   stateFilter.value = '';
 }
 
@@ -83,13 +86,6 @@ const stateOptions = AFFINITY_STATES.map((value) => ({
   label: AFFINITY_STATE_LABELS[value],
 }));
 
-const activeFilters = computed<ActiveFilter[]>(() => [
-  ...choiceFilterTokens('API Key', apiKeyFilter, apiKeyOptions.value),
-  ...choiceFilterTokens('Provider', providerFilter, providerOptions.value),
-  ...choiceFilterTokens('Provider Account', providerAccountFilter, providerAccountOptions.value),
-  ...choiceFilterTokens('State', stateFilter, stateOptions),
-]);
-
 const {
   data: affinityList,
   error: loadError,
@@ -103,6 +99,41 @@ const {
     state: stateFilter.value || undefined,
   })),
 });
+
+const loadedAffinities = computed(() => affinityList.value?.affinities ?? []);
+
+const upstreamModelOptions = computed(() => {
+  const namesById = new Map(
+    loadedAffinities.value.map((affinity) => [
+      affinity.upstreamModel.id,
+      affinity.upstreamModel.name,
+    ]),
+  );
+  const known = [...namesById]
+    .map(([value, label]) => ({ value, label }))
+    .sort((left, right) => left.label.localeCompare(right.label));
+  return withPicked(upstreamModelFilter.value, known);
+});
+
+const affinitiesOfPickedUpstreamModel = computed(() =>
+  upstreamModelFilter.value === ''
+    ? loadedAffinities.value
+    : loadedAffinities.value.filter(
+        (affinity) => affinity.upstreamModel.id === upstreamModelFilter.value,
+      ),
+);
+
+const conversationCounts = computed(() =>
+  conversationCountsByOwner(affinitiesOfPickedUpstreamModel.value),
+);
+
+const activeFilters = computed<ActiveFilter[]>(() => [
+  ...choiceFilterTokens('API Key', apiKeyFilter, apiKeyOptions.value),
+  ...choiceFilterTokens('Provider', providerFilter, providerOptions.value),
+  ...choiceFilterTokens('Provider Account', providerAccountFilter, providerAccountOptions.value),
+  ...choiceFilterTokens('Upstream Model', upstreamModelFilter, upstreamModelOptions.value),
+  ...choiceFilterTokens('State', stateFilter, stateOptions),
+]);
 
 function refreshAffinities(): Promise<void> {
   return refresh({ dedupe: 'defer' });
@@ -127,6 +158,11 @@ const columns: DataTableColumn<Affinity>[] = [
     accessorFn: (affinity) => ownerSearchText(affinity.owner),
   },
   {
+    id: 'conversation',
+    header: 'Conversation',
+    accessorFn: (affinity) => affinity.conversationId ?? '',
+  },
+  {
     id: 'upstreamModel',
     header: 'Upstream Model',
     accessorFn: (affinity) => affinity.upstreamModel.name,
@@ -147,104 +183,131 @@ const columns: DataTableColumn<Affinity>[] = [
   <div class="page-view">
     <PageHeading
       title="Affinities"
-      description="Bindings of an API Key, or a User in the Playground, for one Upstream Model to one Provider Account in a Priority Tier, so its requests keep reaching the same prompt cache."
+      description="Bindings of one Conversation of an API Key, or of a User in the Playground, for one Upstream Model to one Provider Account in a Priority Tier, so its requests keep reaching the same prompt cache."
     />
 
     <EmptyState v-if="isUnavailable" :icon="CloudOff" tone="error">
       <strong>Affinities can't be shown because Redis is unreachable.</strong>
     </EmptyState>
 
-    <DataTable
-      v-else
-      table-id="affinities"
-      label="Affinities"
-      search-placeholder="Search API Key, customer, model, Provider or account"
-      :columns="columns"
-      :rows="affinityList?.affinities ?? []"
-      :get-row-id="affinityId"
-      :is-loading="isLoading"
-      :error="loadError"
-      :refresh="refreshAffinities"
-      :filters="activeFilters"
-      @clear-filters="clearFilters"
-    >
-      <template #filters>
-        <div class="data-table-filter">
-          <span class="data-table-filter__label" aria-hidden="true">API Key</span>
-          <AppSelect
-            v-model="apiKeyFilter"
-            :options="[{ value: '', label: 'All API Keys' }, ...apiKeyOptions]"
-            label="Filter by API Key"
-            searchable
-          />
-        </div>
-        <div class="data-table-filter">
-          <span class="data-table-filter__label" aria-hidden="true">Provider</span>
-          <AppSelect
-            v-model="providerFilter"
-            :options="[{ value: '', label: 'All Providers' }, ...providerOptions]"
-            label="Filter by Provider"
-            searchable
-          />
-        </div>
-        <div class="data-table-filter">
-          <span class="data-table-filter__label" aria-hidden="true">Provider Account</span>
-          <AppSelect
-            v-model="providerAccountFilter"
-            :options="[{ value: '', label: 'All Provider Accounts' }, ...providerAccountOptions]"
-            label="Filter by Provider Account"
-            searchable
-          />
-        </div>
-        <div class="data-table-filter">
-          <span class="data-table-filter__label" aria-hidden="true">State</span>
-          <AppSelect
-            v-model="stateFilter"
-            :options="[{ value: '', label: 'Any state' }, ...stateOptions]"
-            label="Filter by state"
-          />
-        </div>
-      </template>
-      <template #cell-apiKey="{ row: { owner } }">
-        <template v-if="owner.kind === 'api-key'">
-          <NuxtLink :to="apiKeyLink(owner.apiKeyName)">{{ owner.apiKeyName }}</NuxtLink>
-          <span v-if="owner.customer" class="cell-note">{{ customerLabel(owner.customer) }}</span>
+    <template v-else>
+      <ul
+        v-if="conversationCounts.length"
+        class="affinity-counts"
+        aria-label="Conversations per API Key"
+      >
+        <li v-for="owner in conversationCounts" :key="owner.key">
+          <span class="affinity-counts__owner">{{ owner.label }}</span>
+          <span class="affinity-counts__count tabular">{{ owner.count }}</span>
+        </li>
+      </ul>
+
+      <DataTable
+        table-id="affinities"
+        label="Affinities"
+        search-placeholder="Search API Key, customer, Conversation, model, Provider or account"
+        :columns="columns"
+        :rows="affinitiesOfPickedUpstreamModel"
+        :get-row-id="affinityId"
+        :is-loading="isLoading"
+        :error="loadError"
+        :refresh="refreshAffinities"
+        :filters="activeFilters"
+        @clear-filters="clearFilters"
+      >
+        <template #filters>
+          <div class="data-table-filter">
+            <span class="data-table-filter__label" aria-hidden="true">API Key</span>
+            <AppSelect
+              v-model="apiKeyFilter"
+              :options="[{ value: '', label: 'All API Keys' }, ...apiKeyOptions]"
+              label="Filter by API Key"
+              searchable
+            />
+          </div>
+          <div class="data-table-filter">
+            <span class="data-table-filter__label" aria-hidden="true">Provider</span>
+            <AppSelect
+              v-model="providerFilter"
+              :options="[{ value: '', label: 'All Providers' }, ...providerOptions]"
+              label="Filter by Provider"
+              searchable
+            />
+          </div>
+          <div class="data-table-filter">
+            <span class="data-table-filter__label" aria-hidden="true">Provider Account</span>
+            <AppSelect
+              v-model="providerAccountFilter"
+              :options="[{ value: '', label: 'All Provider Accounts' }, ...providerAccountOptions]"
+              label="Filter by Provider Account"
+              searchable
+            />
+          </div>
+          <div class="data-table-filter">
+            <span class="data-table-filter__label" aria-hidden="true">Upstream Model</span>
+            <AppSelect
+              v-model="upstreamModelFilter"
+              :options="[{ value: '', label: 'All Upstream Models' }, ...upstreamModelOptions]"
+              label="Filter by Upstream Model"
+              searchable
+            />
+          </div>
+          <div class="data-table-filter">
+            <span class="data-table-filter__label" aria-hidden="true">State</span>
+            <AppSelect
+              v-model="stateFilter"
+              :options="[{ value: '', label: 'Any state' }, ...stateOptions]"
+              label="Filter by state"
+            />
+          </div>
         </template>
-        <template v-else>{{ playgroundCallerLabel(owner.userEmail) }}</template>
-      </template>
-      <template #cell-upstreamModel="{ row: affinity }">{{ affinity.upstreamModel.name }}</template>
-      <template #cell-provider="{ row: affinity }">
-        <span class="table-entity">
-          <ProviderLogo
-            :logo="providerLogoOf(affinity).logo"
-            :name="affinity.provider.name"
-            :base-url="providerLogoOf(affinity).baseUrl"
-          />
-          {{ affinity.provider.name }}
-        </span>
-      </template>
-      <template #cell-providerAccount="{ row: affinity }">{{
-        affinity.providerAccount.name
-      }}</template>
-      <template #cell-state="{ row: affinity }">
-        <span :class="['status-badge', AFFINITY_STATE_BADGES[affinity.state]]">{{
-          AFFINITY_STATE_LABELS[affinity.state]
-        }}</span>
-      </template>
-      <template #cell-lastUsedAt="{ row: affinity }">
-        <span class="tabular">{{ dateTimeFormat.format(new Date(affinity.lastUsedAt)) }}</span>
-      </template>
-      <template #cell-expiresAt="{ row: affinity }">
-        <span class="tabular">{{ dateTimeFormat.format(new Date(affinity.expiresAt)) }}</span>
-      </template>
-      <template #empty>
-        <EmptyState v-if="isNarrowed" :icon="SearchX">
-          <strong>No Affinities match.</strong>
-        </EmptyState>
-        <EmptyState v-else :icon="Magnet">
-          <strong>No client is bound to a Provider Account right now.</strong>
-        </EmptyState>
-      </template>
-    </DataTable>
+        <template #cell-apiKey="{ row: { owner } }">
+          <template v-if="owner.kind === 'api-key'">
+            <NuxtLink :to="apiKeyLink(owner.apiKeyName)">{{ owner.apiKeyName }}</NuxtLink>
+            <span v-if="owner.customer" class="cell-note">{{ customerLabel(owner.customer) }}</span>
+          </template>
+          <template v-else>{{ playgroundCallerLabel(owner.userEmail) }}</template>
+        </template>
+        <template #cell-conversation="{ row: affinity }">
+          <code v-if="affinity.conversationId">{{ affinity.conversationId }}</code>
+          <template v-else>—</template>
+        </template>
+        <template #cell-upstreamModel="{ row: affinity }">{{
+          affinity.upstreamModel.name
+        }}</template>
+        <template #cell-provider="{ row: affinity }">
+          <span class="table-entity">
+            <ProviderLogo
+              :logo="providerLogoOf(affinity).logo"
+              :name="affinity.provider.name"
+              :base-url="providerLogoOf(affinity).baseUrl"
+            />
+            {{ affinity.provider.name }}
+          </span>
+        </template>
+        <template #cell-providerAccount="{ row: affinity }">{{
+          affinity.providerAccount.name
+        }}</template>
+        <template #cell-state="{ row: affinity }">
+          <span :class="['status-badge', AFFINITY_STATE_BADGES[affinity.state]]">{{
+            AFFINITY_STATE_LABELS[affinity.state]
+          }}</span>
+        </template>
+        <template #cell-lastUsedAt="{ row: affinity }">
+          <span class="tabular">{{ dateTimeFormat.format(new Date(affinity.lastUsedAt)) }}</span>
+        </template>
+        <template #cell-expiresAt="{ row: affinity }">
+          <span class="tabular">{{ dateTimeFormat.format(new Date(affinity.expiresAt)) }}</span>
+        </template>
+        <template #empty>
+          <EmptyState v-if="isNarrowed" :icon="SearchX">
+            <strong>No Affinities match.</strong>
+          </EmptyState>
+          <EmptyState v-else :icon="Magnet">
+            <strong>No client is bound to a Provider Account right now.</strong>
+          </EmptyState>
+        </template>
+      </DataTable>
+    </template>
   </div>
 </template>

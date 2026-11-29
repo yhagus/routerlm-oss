@@ -43,6 +43,7 @@ import { DEFAULT_TIMEOUTS, totalTimeoutMsOf } from '@/inference/providers/upstre
 import { RunMediaInferenceCommand } from '@/inference/commands/impl/run-media-inference.command';
 
 const HTTP_OK = 200;
+const NO_CONVERSATION = null;
 
 type MediaEndpoint = CallableEndpoint<MediaUpstreamProtocol<MediaRequest, unknown>>;
 
@@ -102,6 +103,7 @@ export class RunMediaInferenceHandler implements ICommandHandler<RunMediaInferen
     const { result, servedBy } = await this.attempts.answer(
       destination,
       requestOwnerOf(caller),
+      NO_CONVERSATION,
       meter,
       wait,
       (attemptTarget) => {

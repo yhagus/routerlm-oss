@@ -99,6 +99,14 @@ describe('Prompt caching (e2e)', () => {
       .expect(200);
   }
 
+  function sendChatTurns(messages: unknown[]): Promise<unknown> {
+    return request(app.getHttpServer())
+      .post('/v1/chat/completions')
+      .set('Authorization', `Bearer ${key}`)
+      .send({ model: 'smart', messages })
+      .expect(200);
+  }
+
   function sendMessages(messages: unknown[], fields: object = {}): Promise<unknown> {
     return request(app.getHttpServer())
       .post('/v1/messages')
@@ -206,18 +214,32 @@ describe('Prompt caching (e2e)', () => {
     });
   });
 
-  it('sends the same prompt cache key on every request of one API Key to an openai-chat Provider that accepts it', async () => {
+  it('sends the same prompt cache key on every turn of one Conversation to an openai-chat Provider that accepts it', async () => {
     await insertCacheKeyModel('smart');
-    const chatResponse = JSON.parse(openAiChatFixture('upstream-response-tool-call.json'));
-    upstream.reply({ kind: 'json', status: 200, body: chatResponse });
-    upstream.reply({ kind: 'json', status: 200, body: chatResponse });
+    replyWithChatCompletion();
+    replyWithChatCompletion();
+    const opening = { role: 'user', content: 'Hi' };
+    const followUp = { role: 'user', content: 'What time is it?' };
+
+    await sendChatTurns([opening]);
+    await sendChatTurns([opening, { role: 'assistant', content: 'Hello' }, followUp]);
+
+    const [firstTurn, secondTurn] = upstream.requests.map(promptCacheKeyOf);
+    expect(firstTurn).toEqual(expect.any(String));
+    expect(secondTurn).toBe(firstTurn);
+  });
+
+  it('sends another prompt cache key for another Conversation of the same API Key', async () => {
+    await insertCacheKeyModel('smart');
+    replyWithChatCompletion();
+    replyWithChatCompletion();
 
     await sendChat('Hi');
     await sendChat('Hi again');
 
-    const [first, second] = upstream.requests;
-    expect(promptCacheKeyOf(first)).toEqual(expect.any(String));
-    expect(promptCacheKeyOf(second)).toBe(promptCacheKeyOf(first));
+    const [firstConversation, secondConversation] = upstream.requests.map(promptCacheKeyOf);
+    expect(firstConversation).toEqual(expect.any(String));
+    expect(secondConversation).not.toBe(firstConversation);
   });
 
   it('sends no prompt cache key to an openai-chat Provider without the quirk', async () => {

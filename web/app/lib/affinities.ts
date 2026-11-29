@@ -28,6 +28,7 @@ export type AffinityOwner =
 
 export interface Affinity {
   owner: AffinityOwner;
+  conversationId: string | null;
   upstreamModel: { id: string; name: string };
   provider: { id: string; name: string; slug: string };
   providerAccount: { id: string; name: string };
@@ -43,12 +44,36 @@ export interface AffinityList {
 
 export const AFFINITIES_PATH = '/affinities';
 
+function ownerKey(owner: AffinityOwner): string {
+  return owner.kind === 'api-key' ? `api-key:${owner.apiKeyId}` : `playground:${owner.userId}`;
+}
+
 export function affinityId(affinity: Affinity): string {
-  const owner =
-    affinity.owner.kind === 'api-key'
-      ? `api-key:${affinity.owner.apiKeyId}`
-      : `playground:${affinity.owner.userId}`;
-  return `${owner}:${affinity.upstreamModel.id}`;
+  return `${ownerKey(affinity.owner)}:${affinity.upstreamModel.id}:${affinity.conversationId ?? 'media'}`;
+}
+
+export function ownerLabel(owner: AffinityOwner): string {
+  return owner.kind === 'api-key' ? owner.apiKeyName : playgroundCallerLabel(owner.userEmail);
+}
+
+export interface OwnerConversationCount {
+  key: string;
+  label: string;
+  count: number;
+}
+
+export function conversationCountsByOwner(affinities: Affinity[]): OwnerConversationCount[] {
+  const counts = new Map<string, OwnerConversationCount>();
+  for (const affinity of affinities) {
+    if (affinity.conversationId === null) continue;
+    const key = ownerKey(affinity.owner);
+    const entry = counts.get(key) ?? { key, label: ownerLabel(affinity.owner), count: 0 };
+    entry.count += 1;
+    counts.set(key, entry);
+  }
+  return [...counts.values()].sort(
+    (left, right) => right.count - left.count || left.label.localeCompare(right.label),
+  );
 }
 
 export function ownerSearchText(owner: AffinityOwner): string {

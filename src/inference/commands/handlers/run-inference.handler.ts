@@ -41,6 +41,7 @@ import {
   applyParameterPolicy,
   effectiveParameterPolicy,
 } from '@/inference/models/parameter-policy';
+import { conversationFingerprintOf } from '@/inference/models/conversation-fingerprint';
 import { promptCacheKey } from '@/inference/models/prompt-cache-key';
 import { encodedFor, failedRequestUsage, requestOwnerOf } from '@/inference/models/request-usage';
 import type {
@@ -187,37 +188,45 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
       createdAt: new Date(),
     };
     const owner = requestOwnerOf(caller);
-    const cacheKey = promptCacheKey(owner, destination.id);
+    const conversationFingerprint = conversationFingerprintOf(clientRequest);
+    const cacheKey = promptCacheKey(owner, destination.id, conversationFingerprint);
 
     const preferredProtocol =
       destination.kind === 'probe'
         ? undefined
         : UPSTREAM_PROTOCOL_SPOKEN_BY_CLIENT[converter.protocol];
-    return await this.attempts.answer(destination, owner, meter, wait, (target) => {
-      const endpoint = callableEndpointOf(
-        target.upstreamModel,
-        UPSTREAM_PROTOCOL_CONVERTERS,
-        preferredProtocol,
-      );
-      const request = upstreamRequestFor(clientRequest, destination.model, target, endpoint);
-      return {
-        upstreamProtocol: endpoint.protocol,
-        sentServiceTier: serviceTierSentTo(
-          request.serviceTier,
+    return await this.attempts.answer(
+      destination,
+      owner,
+      conversationFingerprint,
+      meter,
+      wait,
+      (target) => {
+        const endpoint = callableEndpointOf(
           target.upstreamModel,
-          endpoint.protocol,
-        ),
-        send: (credential, providerAccountSlot) =>
-          this.attempt(converter, request, context, target, endpoint, credential, {
-            providerAccountSlot,
-            cacheKey,
-            clientSignal: connection.signal,
-            clientHeaders: connection.requestHeaders,
-            destination,
-            meter,
-          }),
-      };
-    });
+          UPSTREAM_PROTOCOL_CONVERTERS,
+          preferredProtocol,
+        );
+        const request = upstreamRequestFor(clientRequest, destination.model, target, endpoint);
+        return {
+          upstreamProtocol: endpoint.protocol,
+          sentServiceTier: serviceTierSentTo(
+            request.serviceTier,
+            target.upstreamModel,
+            endpoint.protocol,
+          ),
+          send: (credential, providerAccountSlot) =>
+            this.attempt(converter, request, context, target, endpoint, credential, {
+              providerAccountSlot,
+              cacheKey,
+              clientSignal: connection.signal,
+              clientHeaders: connection.requestHeaders,
+              destination,
+              meter,
+            }),
+        };
+      },
+    );
   }
 
   private resolve(

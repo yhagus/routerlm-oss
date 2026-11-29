@@ -92,6 +92,7 @@ export class AttemptRunner {
   answer<Answer>(
     destination: Destination,
     owner: PromptCacheKeyOwner,
+    conversationFingerprint: string | null,
     meter: UsageMeter,
     wait: SlotWait,
     prepare: (target: AttemptTarget) => PreparedAttempt<Answer>,
@@ -99,12 +100,20 @@ export class AttemptRunner {
     if (destination.kind === 'probe') {
       return this.probeAnswer(destination.target, meter, wait, prepare);
     }
-    return this.firstAnswer(destination.paths, owner, meter, wait, prepare);
+    return this.firstAnswer(
+      destination.paths,
+      owner,
+      conversationFingerprint,
+      meter,
+      wait,
+      prepare,
+    );
   }
 
   async firstAnswer<Answer>(
     paths: AttemptPath[],
     owner: PromptCacheKeyOwner,
+    conversationFingerprint: string | null,
     meter: UsageMeter,
     wait: SlotWait,
     prepare: (target: AttemptTarget) => PreparedAttempt<Answer>,
@@ -112,7 +121,7 @@ export class AttemptRunner {
     const servingAccountIds = servingProviderAccountIdsOf(paths);
     const [cooldowns, affinities] = await Promise.all([
       this.cooldowns.recentCooldowns(servingAccountIds),
-      this.pathAffinitiesOf(paths, owner),
+      this.pathAffinitiesOf(paths, owner, conversationFingerprint),
     ]);
     const progress: FallbackProgress = {
       failures: [],
@@ -186,11 +195,12 @@ export class AttemptRunner {
   private async pathAffinitiesOf(
     paths: AttemptPath[],
     owner: PromptCacheKeyOwner,
+    conversationFingerprint: string | null,
   ): Promise<Map<string, PathAffinity>> {
     const affinityOwner = affinityOwnerOf(owner);
     const bindings = paths.map((path) => ({
       path,
-      binding: affinityBindingOf(affinityOwner, path),
+      binding: affinityBindingOf(affinityOwner, path, conversationFingerprint),
     }));
     const movedAccountIds = await this.affinities.movedAccountIds(
       bindings.filter(({ path }) => hasSharedTopTier(path)).map(({ binding }) => binding),

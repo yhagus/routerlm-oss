@@ -28,6 +28,7 @@ const SUCCESS: FakeReply = {
 };
 const RATE_LIMITED: FakeReply = { kind: 'json', status: 429, body: { error: 'slow down' } };
 const MS_PER_MINUTE = 60_000;
+const CONVERSATION_ID = /^[0-9a-f]{8}$/;
 
 interface Served {
   apiKeyId: string;
@@ -139,6 +140,7 @@ describe('Affinities API (e2e)', () => {
       upstreamModel: { id: upstreamModelId, name: UPSTREAM_MODEL_ID },
       provider: { id: providerId, name: 'Acme', slug: 'acme-smart' },
       providerAccount: { id: second.providerAccountId },
+      conversationId: expect.stringMatching(CONVERSATION_ID),
       state: 'home',
     });
     expect(Date.parse(latest.expiresAt) - Date.parse(latest.lastUsedAt)).toBe(60 * MS_PER_MINUTE);

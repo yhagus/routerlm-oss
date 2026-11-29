@@ -19,3 +19,4 @@ ADR 0044 sends every request to the first healthy Provider Account, so all clien
 - Spread is by number of bindings, not traffic. A heavy key can still swamp its home account and is corrected only when that account fails and the binding moves.
 - Every request makes one small Redis write to record its binding. When Redis is down, the Affinities page reports itself unavailable and moved bindings fall back to their home accounts.
 - This amends ADR 0044 for equal priorities; its rule of trying healthy accounts in order still holds between Priority Tiers.
+- Amended by ADR 0105: the binding is per Conversation of an API Key, not per API Key.

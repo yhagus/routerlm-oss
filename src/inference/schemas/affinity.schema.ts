@@ -16,6 +16,7 @@ export type AffinityOwner = z.infer<typeof affinityOwnerSchema>;
 export const storedAffinitySchema = z.object({
   owner: affinityOwnerSchema,
   upstreamModelId: z.string(),
+  conversationId: z.string().nullable(),
   providerAccountId: z.string(),
   state: z.enum(AFFINITY_STATES),
   lastUsedAt: z.iso.datetime(),
