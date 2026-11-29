@@ -341,8 +341,14 @@ const columns: DataTableColumn<UsageLogSummary>[] = [
         <template v-else>{{ log.apiKeyName ?? (log.apiKeyId ? 'Deleted API Key' : '—') }}</template>
       </template>
       <template #cell-upstreamModel="{ row: log }">
-        {{ log.upstreamModelName ?? '—' }}
-        <span v-if="differingServedModelName(log)" class="cell-note">
+        <span class="cell-truncate" :title="log.upstreamModelName ?? undefined">
+          {{ log.upstreamModelName ?? '—' }}
+        </span>
+        <span
+          v-if="differingServedModelName(log)"
+          class="cell-note cell-truncate"
+          :title="differingServedModelName(log) ?? undefined"
+        >
           {{ differingServedModelName(log) }}
         </span>
       </template>
@@ -383,8 +389,12 @@ const columns: DataTableColumn<UsageLogSummary>[] = [
       </template>
       <template #cell-outputTokens="{ row: log }">
         <span class="tabular">{{ formatCount(log.outputTokens) }}</span>
-        <span v-if="isPositiveCount(log.reasoningTokens)" class="cell-note tabular">
-          {{ formatCount(log.reasoningTokens) }} reasoning
+        <span
+          v-if="isPositiveCount(log.reasoningTokens)"
+          class="cell-note tabular"
+          title="Reasoning tokens"
+        >
+          {{ formatCount(log.reasoningTokens) }}
         </span>
       </template>
       <template #cell-cost="{ row: log }">

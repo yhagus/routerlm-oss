@@ -3394,6 +3394,13 @@ tbody tr:hover {
   font-size: 11px;
   white-space: normal;
 }
+.cell-truncate {
+  display: block;
+  width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .affinity-counts {
   display: flex;
   flex-wrap: wrap;
