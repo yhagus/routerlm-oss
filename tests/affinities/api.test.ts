@@ -21,11 +21,11 @@ import { deleteAllUpstreamData } from '@tests/support/upstream';
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 const SECOND_KEY = 'sk-second-secret-1234567890';
 const TEXT_REQUEST = { model: 'smart', messages: [{ role: 'user', content: 'Hi' }] };
-const SUCCESS: FakeReply = {
-  kind: 'json',
-  status: 200,
-  body: JSON.parse(openAiChatFixture('upstream-response-tool-call.json')),
-};
+const ANSWER: Record<string, unknown> = JSON.parse(
+  openAiChatFixture('upstream-response-tool-call.json'),
+);
+const SUCCESS: FakeReply = { kind: 'json', status: 200, body: ANSWER };
+const PROMPT_TOKENS = 100;
 const RATE_LIMITED: FakeReply = { kind: 'json', status: 429, body: { error: 'slow down' } };
 const MS_PER_MINUTE = 60_000;
 const CONVERSATION_ID = /^[0-9a-f]{8}$/;
@@ -93,6 +93,21 @@ describe('Affinities API (e2e)', () => {
       .set('Authorization', `Bearer ${apiKey}`)
       .send(TEXT_REQUEST)
       .expect(200);
+  }
+
+  function replyReadingCache(cachedTokens: number): void {
+    upstream.reply({
+      kind: 'json',
+      status: 200,
+      body: {
+        ...ANSWER,
+        usage: {
+          prompt_tokens: PROMPT_TOKENS,
+          completion_tokens: 10,
+          prompt_tokens_details: { cached_tokens: cachedTokens },
+        },
+      },
+    });
   }
 
   async function servedApiKey(): Promise<Served> {
@@ -182,6 +197,44 @@ describe('Affinities API (e2e)', () => {
 
     expect(unchanged.expiresAt).toBe(before.expiresAt);
     expect(Date.parse(renewed.expiresAt) - Date.parse(renewed.lastUsedAt)).toBe(5 * MS_PER_MINUTE);
+  });
+
+  it('flags a Conversation whose cache reads stopped as a Broken cache, with its Cache hit ratio', async () => {
+    const { key: apiKey } = await insertApiKey(app, db);
+    replyReadingCache(90);
+    await chat(apiKey);
+    replyReadingCache(90);
+    await chat(apiKey);
+    replyReadingCache(0);
+    await chat(apiKey);
+
+    const [row] = (await affinities()).affinities;
+
+    expect(row).toMatchObject({ cacheHitRatio: 0.6, cacheBroken: true });
+  });
+
+  it('clears the Broken cache flag once a later request reads the cache again', async () => {
+    const { key: apiKey } = await insertApiKey(app, db);
+    replyReadingCache(50);
+    await chat(apiKey);
+    replyReadingCache(0);
+    await chat(apiKey);
+    replyReadingCache(100);
+    await chat(apiKey);
+
+    const [row] = (await affinities()).affinities;
+
+    expect(row).toMatchObject({ cacheHitRatio: 0.5, cacheBroken: false });
+  });
+
+  it('has no Cache hit ratio and no Broken cache while the upstream reports no token counts', async () => {
+    const { key: apiKey } = await insertApiKey(app, db);
+    upstream.reply({ kind: 'json', status: 200, body: { ...ANSWER, usage: undefined } });
+    await chat(apiKey);
+
+    const [row] = (await affinities()).affinities;
+
+    expect(row).toMatchObject({ cacheHitRatio: null, cacheBroken: false });
   });
 
   it('says Affinities are unavailable while Redis is unreachable', async () => {

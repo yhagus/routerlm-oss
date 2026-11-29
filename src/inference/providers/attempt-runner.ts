@@ -161,7 +161,7 @@ export class AttemptRunner {
       }
       const answered = await this.fallbackAttempt(target, slot, prepare, meter, progress);
       if (answered) {
-        this.recordAffinity(affinities, target, fullAccountIds, progress);
+        this.recordAffinity(affinities, target, fullAccountIds, progress, meter);
         return answered.answer;
       }
     }
@@ -182,7 +182,7 @@ export class AttemptRunner {
       const [target] = fullTargets.splice(targetIndex, 1);
       const answered = await this.fallbackAttempt(target, slot, prepare, meter, progress);
       if (answered) {
-        this.recordAffinity(affinities, target, fullAccountIds, progress);
+        this.recordAffinity(affinities, target, fullAccountIds, progress, meter);
         return answered.answer;
       }
     }
@@ -220,6 +220,7 @@ export class AttemptRunner {
     target: AttemptTarget,
     fullAccountIds: Set<string>,
     { attemptedAccountIds }: FallbackProgress,
+    meter: UsageMeter,
   ): void {
     const affinity = affinities.get(target.upstreamModel.id);
     if (!affinity) {
@@ -228,10 +229,8 @@ export class AttemptRunner {
     const boundAccountId = affinity.boundAccountId;
     const isBoundAccountOnlyFull =
       fullAccountIds.has(boundAccountId) && !attemptedAccountIds.has(boundAccountId);
-    this.affinities.record(
-      affinity.binding,
-      affinityAfterAnswer(affinity, target.providerAccount.id, isBoundAccountOnlyFull),
-    );
+    const choice = affinityAfterAnswer(affinity, target.providerAccount.id, isBoundAccountOnlyFull);
+    meter.whenFinished((job) => this.affinities.record(affinity.binding, choice, job.usage));
   }
 
   private async fallbackAttempt<Answer>(

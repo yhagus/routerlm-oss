@@ -22,6 +22,8 @@ export interface AffinityRow {
   state: AffinityState;
   lastUsedAt: string;
   expiresAt: string;
+  cacheHitRatio: number | null;
+  cacheBroken: boolean;
 }
 
 export interface AffinityList {

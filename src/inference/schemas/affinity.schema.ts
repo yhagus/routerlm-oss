@@ -13,6 +13,13 @@ export const affinityOwnerSchema = z.discriminatedUnion('kind', [
 ]);
 export type AffinityOwner = z.infer<typeof affinityOwnerSchema>;
 
+export const promptCacheTotalsSchema = z.object({
+  inputTokens: z.number(),
+  cacheReadTokens: z.number(),
+  isBroken: z.boolean(),
+});
+export type PromptCacheTotals = z.infer<typeof promptCacheTotalsSchema>;
+
 export const storedAffinitySchema = z.object({
   owner: affinityOwnerSchema,
   upstreamModelId: z.string(),
@@ -21,5 +28,6 @@ export const storedAffinitySchema = z.object({
   state: z.enum(AFFINITY_STATES),
   lastUsedAt: z.iso.datetime(),
   expiresAt: z.iso.datetime(),
+  promptCache: promptCacheTotalsSchema.nullable().default(null),
 });
 export type StoredAffinity = z.infer<typeof storedAffinitySchema>;
