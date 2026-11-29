@@ -14,3 +14,5 @@ An Error Capture's content lives only in Postgres and only for the Retention Per
 - There is no gateway response cache and no stored conversations (see ADR 0002).
 - The Playground keeps its conversation in the browser only.
 - A successful request can't be replayed or inspected afterwards. Debugging one means reproducing it.
+
+- Amended by ADR 0107: an opt-in Response Cache keeps answers encrypted under a key only the same request can derive; the gateway never stores content it can read.

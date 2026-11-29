@@ -14,6 +14,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0078 API Keys sign in from the snapshot, Integration Secrets from PostgreSQL](0078-api-keys-sign-in-from-the-snapshot-integration-secrets-from-postgresql.md)
 - [0102 API Keys may be granted Direct Upstream Access as `upstream/<provider>/<name>`](0102-api-keys-may-be-granted-direct-upstream-access-as-upstream-provider-name.md)
 - [0103 A request past a Concurrency Limit waits for a slot instead of being refused](0103-a-request-past-a-concurrency-limit-waits-for-a-slot-instead-of-being-refused.md)
+- [0107 An opt-in Response Cache keeps answers that only the same request can read](0107-an-opt-in-response-cache-keeps-answers-only-the-same-request-can-read.md)
 
 ## app
 
@@ -110,6 +111,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0104 Equal-priority Provider Accounts share clients by Affinity](0104-equal-priority-provider-accounts-share-clients-by-affinity.md)
 - [0105 Affinity and the prompt cache key follow the Conversation, not the API Key](0105-affinity-and-the-prompt-cache-key-follow-the-conversation.md)
 - [0106 A Conversation waits briefly for its Affinity account before spilling](0106-a-conversation-waits-briefly-for-its-affinity-account-before-spilling.md)
+- [0107 An opt-in Response Cache keeps answers that only the same request can read](0107-an-opt-in-response-cache-keeps-answers-only-the-same-request-can-read.md)
 
 ## integrations
 
@@ -159,6 +161,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 ## redis
 
 - [0058 Redis is optional to every request, so its commands fail fast instead of waiting](0058-redis-is-optional-to-every-request-so-its-commands-fail-fast-instead.md)
+- [0107 An opt-in Response Cache keeps answers that only the same request can read](0107-an-opt-in-response-cache-keeps-answers-only-the-same-request-can-read.md)
 
 ## routing
 
@@ -233,6 +236,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0035 What an API Key has spent is counted with its Usage Log, and Redis only holds a flag](0035-spend-is-counted-with-the-usage-log-and-flagged-in-redis.md)
 - [0047 Token counts are what the upstream reported; a missing count is null and flags the Usage Log](0047-token-counts-are-what-the-upstream-reported-a-missing-count-is-null.md)
 - [0064 Integrations pull Usage Logs after a (transaction id, sequence) cursor, only past finished transactions](0064-integrations-pull-usage-logs-after-a-transaction-id-sequence-cursor-only-past.md)
+- [0107 An opt-in Response Cache keeps answers that only the same request can read](0107-an-opt-in-response-cache-keeps-answers-only-the-same-request-can-read.md)
 
 ## users
 
