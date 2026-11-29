@@ -19,13 +19,17 @@ export class ResponseCacheCipher {
     this.lookupSecret = derivedKey(Buffer.from(encryptionKeyBase64, 'base64'), LOOKUP_LABEL);
   }
 
+  private contentKeyOf(material: Buffer): Buffer {
+    return derivedKey(material, CONTENT_LABEL, this.lookupSecret);
+  }
+
   entryIdOf(material: Buffer): string {
     return createHmac(HASH, this.lookupSecret).update(material).digest('base64url');
   }
 
   seal(material: Buffer, plaintext: Buffer): Buffer {
     const iv = randomBytes(IV_BYTES);
-    const cipher = createCipheriv(ALGORITHM, derivedKey(material, CONTENT_LABEL), iv, {
+    const cipher = createCipheriv(ALGORITHM, this.contentKeyOf(material), iv, {
       authTagLength: AUTH_TAG_BYTES,
     });
     const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
@@ -39,7 +43,7 @@ export class ResponseCacheCipher {
     const iv = sealed.subarray(0, IV_BYTES);
     const authTag = sealed.subarray(IV_BYTES, IV_BYTES + AUTH_TAG_BYTES);
     const ciphertext = sealed.subarray(IV_BYTES + AUTH_TAG_BYTES);
-    const decipher = createDecipheriv(ALGORITHM, derivedKey(material, CONTENT_LABEL), iv, {
+    const decipher = createDecipheriv(ALGORITHM, this.contentKeyOf(material), iv, {
       authTagLength: AUTH_TAG_BYTES,
     });
     decipher.setAuthTag(authTag);
@@ -51,8 +55,8 @@ export class ResponseCacheCipher {
   }
 }
 
-function derivedKey(inputKey: Buffer, label: string): Buffer {
-  return Buffer.from(hkdfSync(HASH, inputKey, NO_SALT, label, KEY_BYTES));
+function derivedKey(inputKey: Buffer, label: string, salt: Buffer = NO_SALT): Buffer {
+  return Buffer.from(hkdfSync(HASH, inputKey, salt, label, KEY_BYTES));
 }
 
 export const responseCacheCipherProvider: FactoryProvider<ResponseCacheCipher> = {

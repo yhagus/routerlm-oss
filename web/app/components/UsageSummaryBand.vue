@@ -44,8 +44,9 @@ const failedByOriginNote = computed(() => {
 
 const cacheHitRatio = computed(() => {
   const summary = described.value;
-  if (!summary || summary.inputTokens === 0) return null;
-  return summary.cacheReadTokens / summary.inputTokens;
+  if (!summary) return null;
+  const totalInput = summary.inputTokens + summary.cacheReadTokens + summary.cacheWriteTokens;
+  return totalInput === 0 ? null : summary.cacheReadTokens / totalInput;
 });
 
 const hasMedianDuration = computed(() => (props.summary?.durationMsP50 ?? null) !== null);
