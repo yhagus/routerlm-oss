@@ -36,6 +36,10 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0042 No code comments: decisions live in ADRs, the code explains itself](0042-no-code-comments-decisions-live-in-adrs.md)
 - [0096 Imports carry no file extension or /index, and quotes are single](0096-imports-carry-no-extension-or-index-and-quotes-are-single.md)
 
+## backend-roles
+
+- [0108 Swarm deploys roll start-first, and migrations stay compatible within a major version](0108-swarm-deploys-roll-start-first-and-migrations-stay-compatible-within-a-major.md)
+
 ## catalog
 
 - [0003 Providers are data, Protocols are code](0003-providers-are-data-protocols-are-code.md)
@@ -65,6 +69,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0063 Allowed Models are an array on the API Key, not a join table](0063-allowed-models-are-an-array-on-the-api-key-not-a-join.md)
 - [0065 The Customer rollup is served from one index whose summed columns trail as key columns](0065-the-customer-rollup-is-served-from-one-index-whose-summed-columns-trail.md)
 - [0101 A Model is published once per Model Group, and its bare name still resolves](0101-a-model-is-published-once-per-model-group-and-its-bare-name-still-resolves.md)
+- [0108 Swarm deploys roll start-first, and migrations stay compatible within a major version](0108-swarm-deploys-roll-start-first-and-migrations-stay-compatible-within-a-major.md)
 
 ## error-captures
 
@@ -205,6 +210,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0042 No code comments: decisions live in ADRs, the code explains itself](0042-no-code-comments-decisions-live-in-adrs.md)
 - [0094 Backend roles split inference from admin behind an edge proxy](0094-backend-roles-split-inference-from-admin-behind-an-edge-proxy.md)
 - [0096 Imports carry no file extension or /index, and quotes are single](0096-imports-carry-no-extension-or-index-and-quotes-are-single.md)
+- [0108 Swarm deploys roll start-first, and migrations stay compatible within a major version](0108-swarm-deploys-roll-start-first-and-migrations-stay-compatible-within-a-major.md)
 
 ## upstream
 

@@ -87,6 +87,33 @@ The web app serves the full client docs at http://localhost:3001/docs.
 
 ---
 
+## Docker Swarm (several machines)
+
+For inference spread over more than one machine and upgrades without downtime, each release (6.0.0 and later) also attaches `stack.yaml`, its `Caddyfile` and `swarm-deploy.sh`. Postgres stays outside the stack: bring your own and set `DATABASE_URL`. Redis runs in the stack. See [ADR 0108](docs/adr/0108-swarm-deploys-roll-start-first-and-migrations-stay-compatible-within-a-major.md).
+
+**1. Join the machines into a swarm** over their private network (TCP 2377, TCP and UDP 7946, UDP 4789 open between them), with the machine that has the public IP as the manager:
+
+```bash
+docker swarm init --advertise-addr <manager private IP>     # on the public machine
+docker swarm join --token <token> <manager private IP>:2377 # on each other machine
+docker node update --label-add routerlm.edge=true <public machine>  # Caddy, host ports
+docker node update --label-add routerlm.data=true <public machine>  # Redis and its volume
+```
+
+**2. Download, configure and deploy** on the manager:
+
+```bash
+mkdir routerlm && cd routerlm
+for f in stack.yaml Caddyfile swarm-deploy.sh; do
+  curl -LO https://github.com/yhagus/routerlm-oss/releases/latest/download/$f
+done
+curl -L -o .env https://github.com/yhagus/routerlm-oss/releases/latest/download/env.example
+# set ENCRYPTION_KEY and DATABASE_URL in .env
+sh swarm-deploy.sh
+```
+
+The script runs the migrations against `DATABASE_URL` first, then deploys the stack and waits for it. Upgrade by raising `ROUTERLM_VERSION` in `.env`, or by downloading the newer files, and running the script again. Every service except Caddy and Redis updates one task at a time, starting the new task before stopping the old one, and rolls back if the new one fails its healthcheck. Inference runs two replicas by default (`INFERENCE_REPLICAS`), so the gateway keeps answering during an upgrade.
+
 ## Endpoints
 
 One API Key calls every endpoint. A media endpoint answers only for Models of its Kind.

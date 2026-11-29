@@ -4,7 +4,7 @@ A release is a `chore(release): vX.Y.Z` commit on `main` and a pushed `vX.Y.Z` t
 
 ## Steps
 
-1. Pick the version from the Conventional Commits since the last tag (`git describe --tags --abbrev=0`): a `BREAKING CHANGE` footer or `!` means major, any `feat` means minor, otherwise patch.
+1. Pick the version from the Conventional Commits since the last tag (`git describe --tags --abbrev=0`): a `BREAKING CHANGE` footer or `!` means major, any `feat` means minor, otherwise patch. A migration that the previous release's code cannot run against (a dropped or renamed column or table) is a breaking change: Swarm deploys roll one task at a time, so the previous release runs on the new schema for a while (ADR 0108).
 2. Set `version` in both `package.json` and `web/package.json`.
 3. Add the section at the top of `CHANGELOG.md` in the format below.
 4. Run `bun run check`, commit `chore(release): vX.Y.Z`, and push `main`.

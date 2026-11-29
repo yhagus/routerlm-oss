@@ -5,8 +5,9 @@
 #      push them by digest
 #   3. merge the digests into multi-arch tags (2.1.0, 2.1, 2, latest) and
 #      attest their provenance
-#   4. create the GitHub Release from the CHANGELOG section, with compose.yaml
-#      pinned to this version and env.example attached
+#   4. create the GitHub Release from the CHANGELOG section, with compose.yaml,
+#      stack.yaml and swarm-deploy.sh pinned to this version, and Caddyfile and
+#      env.example attached
 # See ADR 0018.
 name: Release
 
@@ -213,6 +214,14 @@ jobs:
           if grep -q 'ROUTERLM_VERSION:-latest' release/compose.yaml; then
             echo "::error::compose.yaml still points at latest"; exit 1
           fi
+          # The Swarm stack and its deploy script, pinned the same way (ADR 0108).
+          for file in stack.yaml swarm-deploy.sh; do
+            sed "s/ROUTERLM_VERSION:-latest}/ROUTERLM_VERSION:-$VERSION}/g" "deploy/$file" > "release/$file"
+            if grep -q 'ROUTERLM_VERSION:-latest' "release/$file"; then
+              echo "::error::$file still points at latest"; exit 1
+            fi
+          done
+          cp deploy/Caddyfile release/Caddyfile
           cp deploy/.env.example release/env.example
           # The CHANGELOG section of this version, without its heading.
           awk -v heading="# v$VERSION" '
@@ -227,7 +236,8 @@ jobs:
             --notes-file release/notes.md \
             --verify-tag \
             "${prerelease_flag[@]}" \
-            release/compose.yaml release/env.example
+            release/compose.yaml release/env.example \
+            release/stack.yaml release/Caddyfile release/swarm-deploy.sh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ needs.version.outputs.version }}
