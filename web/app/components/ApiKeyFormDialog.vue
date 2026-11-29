@@ -53,6 +53,7 @@ const expiryDate = ref('');
 const allowedModelIds = ref<string[]>([]);
 const allowedModelGroupIds = ref<string[]>([]);
 const directUpstreamAccess = ref(false);
+const responseCache = ref(false);
 const spendLimit = ref('');
 const requestRate = ref('');
 const concurrencyLimit = ref('');
@@ -71,6 +72,7 @@ watch(
     allowedModelIds.value = props.apiKey?.allowedModels.map((model) => model.id) ?? [];
     allowedModelGroupIds.value = props.apiKey?.allowedModelGroups.map((group) => group.id) ?? [];
     directUpstreamAccess.value = props.apiKey?.directUpstreamAccess ?? false;
+    responseCache.value = props.apiKey?.responseCache ?? false;
     spendLimit.value = limitText(props.apiKey?.spendLimit ?? null);
     requestRate.value = limitText(props.apiKey?.requestRate ?? null);
     concurrencyLimit.value = limitText(props.apiKey?.concurrencyLimit ?? null);
@@ -116,6 +118,7 @@ const changes = computed(() => {
     allowedModelIds?: string[];
     allowedModelGroupIds?: string[];
     directUpstreamAccess?: boolean;
+    responseCache?: boolean;
     spendLimit?: number | null;
     requestRate?: number | null;
     concurrencyLimit?: number | null;
@@ -133,6 +136,7 @@ const changes = computed(() => {
   if (directUpstreamAccess.value !== original.directUpstreamAccess) {
     fields.directUpstreamAccess = directUpstreamAccess.value;
   }
+  if (responseCache.value !== original.responseCache) fields.responseCache = responseCache.value;
   if (spendLimit.value !== limitText(original.spendLimit)) {
     fields.spendLimit = limitValue(spendLimit.value);
   }
@@ -145,6 +149,7 @@ const changes = computed(() => {
   return fields;
 });
 const hasChanges = computed(() => Object.keys(changes.value).length > 0);
+const isTurningResponseCacheOff = computed(() => changes.value.responseCache === false);
 
 async function submit(): Promise<void> {
   isSaving.value = true;
@@ -165,6 +170,7 @@ async function submit(): Promise<void> {
           allowedModelIds: allowedModelIds.value,
           allowedModelGroupIds: allowedModelGroupIds.value,
           directUpstreamAccess: directUpstreamAccess.value,
+          responseCache: responseCache.value,
           spendLimit: limitValue(spendLimit.value),
           requestRate: limitValue(requestRate.value),
           concurrencyLimit: limitValue(concurrencyLimit.value),
@@ -292,6 +298,24 @@ async function submit(): Promise<void> {
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
+      </div>
+      <div class="field">
+        <label class="check-field justify-self-start"
+          ><input
+            v-model="responseCache"
+            type="checkbox"
+            role="switch"
+            aria-describedby="response-cache-help"
+          />
+          Response Cache</label
+        >
+        <p id="response-cache-help" class="form__hint">
+          Answers exact repeats of a non-streamed chat request from a cache the gateway can't read.
+          Useful for evals and retries; leave off for agents and chat.
+        </p>
+        <p v-if="isTurningResponseCacheOff" class="form__hint" role="status">
+          Saving clears every answer kept for this key.
+        </p>
       </div>
       <p v-if="error" class="form__error" role="alert">{{ error }}</p>
       <div class="dialog__actions">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, CloudOff, Unplug } from '@lucide/vue';
+import { ArrowLeft, CloudOff, DatabaseZap, Unplug } from '@lucide/vue';
 import type { ModelChoice } from '~/lib/api-keys';
 import { ERROR_ORIGIN_LABELS } from '~/lib/errorOrigins';
 import { isNotFound } from '~/lib/errors';
@@ -119,6 +119,8 @@ const responseFacts = computed<Fact[]>(() => {
               <span :class="['status-badge', USAGE_STATUS_BADGES[status]]"
                 >{{ USAGE_STATUS_LABELS[status] }} ·
                 {{ usageLog.errorCode ?? usageLog.httpStatus }}</span
+              ><span v-if="usageLog.isServedFromResponseCache" class="status-badge"
+                >Response Cache</span
               >
             </p>
           </header>
@@ -252,6 +254,12 @@ const responseFacts = computed<Fact[]>(() => {
             </div>
           </div>
           <UsageAttemptsTable v-if="usageLog.attempts.length > 0" :attempts="usageLog.attempts" />
+          <EmptyState v-else-if="usageLog.isServedFromResponseCache" :icon="DatabaseZap">
+            <strong>Served from the Response Cache.</strong
+            ><span
+              >The answer was already kept for this API Key, so no Provider Account was tried.</span
+            >
+          </EmptyState>
           <EmptyState v-else :icon="Unplug">
             <strong>No Attempts.</strong>
           </EmptyState>

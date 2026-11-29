@@ -22,6 +22,7 @@ export interface ApiKeySummary {
   allowedModels: { id: string; name: string | null }[];
   allowedModelGroups: AllowedModelGroup[];
   directUpstreamAccess: boolean;
+  responseCache: boolean;
   isCopyable: boolean;
   lastRotatedAt: string | null;
   integration: { id: string; name: string } | null;
@@ -115,4 +116,13 @@ export const API_KEY_CONFIRM_COPY = {
     action: 'Revoke API Key',
     failed: "Couldn't revoke the API Key.",
   },
+  clearResponseCache: {
+    title: 'Clear Response Cache',
+    description: (name: string) =>
+      `Every answer kept for ${name} is dropped, so its next requests reach a Provider again. The Response Cache stays on.`,
+    action: 'Clear Response Cache',
+    failed: "Couldn't clear the Response Cache.",
+  },
 } as const;
+
+export type ApiKeyConfirmKind = keyof typeof API_KEY_CONFIRM_COPY;

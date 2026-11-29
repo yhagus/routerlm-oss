@@ -7,8 +7,12 @@ import {
   formatCount,
   formatDuration,
   hasErrorCaptures,
+  isServedFromResponseCacheParam,
   isTimeRange,
   playgroundUserLabel,
+  RESPONSE_CACHE_CHOICE_LABELS,
+  RESPONSE_CACHE_CHOICES,
+  type ResponseCacheChoice,
   TIME_RANGES,
   type TimeRange,
   timeRangeStart,
@@ -20,7 +24,7 @@ import {
   type UsageSummary,
   USAGE_STATUSES,
 } from '~/lib/usage';
-import { type ActiveFilter, listFilterTokens } from '~/lib/activeFilters';
+import { type ActiveFilter, choiceFilterTokens, listFilterTokens } from '~/lib/activeFilters';
 import { actionsColumn, DATA_TABLE_PAGE_SIZE, type DataTableColumn } from '~/lib/dataTable';
 import { dateTimeFormat } from '~/lib/dateFormats';
 import { ERROR_ORIGIN_LABELS, ERROR_ORIGINS } from '~/lib/errorOrigins';
@@ -44,6 +48,10 @@ const errorOriginFilter = useQueryList('errorOrigin', {
 const serviceTierFilter = useQueryList('serviceTier', {
   isValid: oneOf(SERVICE_TIERS),
   order: SERVICE_TIERS,
+});
+const responseCacheFilter = useQueryParam<ResponseCacheChoice | ''>('responseCache', {
+  default: '',
+  isValid: oneOf(['', ...RESPONSE_CACHE_CHOICES]),
 });
 const {
   integrationFilter,
@@ -70,6 +78,7 @@ function clearFilters(): void {
   statusFilter.value = [];
   errorOriginFilter.value = [];
   serviceTierFilter.value = [];
+  responseCacheFilter.value = '';
   clearOwnerFilters();
 }
 
@@ -113,12 +122,18 @@ const serviceTierOptions = SERVICE_TIERS.map((value) => ({
   label: SERVICE_TIER_LABELS[value],
 }));
 
+const responseCacheOptions = RESPONSE_CACHE_CHOICES.map((value) => ({
+  value,
+  label: RESPONSE_CACHE_CHOICE_LABELS[value],
+}));
+
 const activeFilters = computed<ActiveFilter[]>(() => [
   ...listFilterTokens('Model', modelFilter, modelOptions.value),
   ...listFilterTokens('API Key', apiKeyFilter, apiKeyOptions.value),
   ...listFilterTokens('Status', statusFilter, statusOptions),
   ...listFilterTokens('Error Origin', errorOriginFilter, errorOriginOptions),
   ...listFilterTokens('Tier', serviceTierFilter, serviceTierOptions),
+  ...choiceFilterTokens('Response Cache', responseCacheFilter, responseCacheOptions),
   ...ownerFilterTokens.value,
 ]);
 
@@ -130,6 +145,7 @@ const filterQuery = computed(() => ({
   status: listParam(statusFilter.value),
   errorOrigin: listParam(errorOriginFilter.value),
   serviceTier: listParam(serviceTierFilter.value),
+  isServedFromResponseCache: isServedFromResponseCacheParam(responseCacheFilter.value),
   integrationId: listParam(integrationFilter.value),
   customerId: customerFilter.value || undefined,
   q: search.value.trim() || undefined,
@@ -275,6 +291,14 @@ const columns: DataTableColumn<UsageLogSummary>[] = [
             noun="tiers"
           />
         </div>
+        <div class="data-table-filter">
+          <span class="data-table-filter__label" aria-hidden="true">Response Cache</span>
+          <AppSelect
+            v-model="responseCacheFilter"
+            :options="[{ value: '', label: 'Any source' }, ...responseCacheOptions]"
+            label="Filter by Response Cache"
+          />
+        </div>
         <OwnerFilterFields
           v-model:integration-ids="integrationFilter"
           v-model:customer-id="customerFilter"
@@ -309,6 +333,7 @@ const columns: DataTableColumn<UsageLogSummary>[] = [
         <span v-if="log.errorOrigin" class="status-badge status-badge--origin">
           {{ ERROR_ORIGIN_LABELS[log.errorOrigin] }} error
         </span>
+        <span v-if="log.isServedFromResponseCache" class="status-badge">Response Cache</span>
         <span v-if="log.isIncomplete" class="cell-note">Incomplete usage</span>
         <NuxtLink
           v-if="hasErrorCaptures(log)"

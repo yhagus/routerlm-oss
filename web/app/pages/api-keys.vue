@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Ban, Copy, KeyRound, Pencil, Plus, RefreshCw } from '@lucide/vue';
+import { Ban, Copy, DatabaseZap, KeyRound, Pencil, Plus, RefreshCw } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import type { RowAction } from '~/components/RowActionsMenu.vue';
 import { type ActiveFilter, listFilterTokens } from '~/lib/activeFilters';
@@ -8,6 +8,7 @@ import {
   allowedAccessLabel,
   API_KEY_CONFIRM_COPY,
   API_KEY_STATUS_LABELS,
+  type ApiKeyConfirmKind,
   type ApiKeyStatus,
   type ApiKeySummary,
   apiKeyStatus,
@@ -171,7 +172,7 @@ async function copyApiKey(apiKey: ApiKeySummary): Promise<void> {
   }
 }
 
-type Confirmation = { kind: 'rotate' | 'revoke'; apiKey: ApiKeySummary };
+type Confirmation = { kind: ApiKeyConfirmKind; apiKey: ApiKeySummary };
 const confirming = ref<Confirmation | null>(null);
 const isConfirming = ref(false);
 const confirmError = ref('');
@@ -194,12 +195,19 @@ async function confirmAction(): Promise<void> {
       });
       confirming.value = null;
       revealed.value = { apiKey: rotated, verb: 'rotated' };
-    } else {
+      await refresh();
+    } else if (current.kind === 'revoke') {
       await $dashboardApi(`/api-keys/${current.apiKey.id}/revoke`, { method: 'POST' });
       showToast(`Revoked ${current.apiKey.name}`);
       confirming.value = null;
+      await refresh();
+    } else {
+      await $dashboardApi(`/api-keys/${current.apiKey.id}/response-cache/clear`, {
+        method: 'POST',
+      });
+      showToast(`Cleared the Response Cache of ${current.apiKey.name}`);
+      confirming.value = null;
     }
-    await refresh();
   } catch (error) {
     confirmError.value = apiErrorMessage(error, API_KEY_CONFIRM_COPY[current.kind].failed);
   } finally {
@@ -207,7 +215,7 @@ async function confirmAction(): Promise<void> {
   }
 }
 
-type ApiKeyActionId = 'copy' | 'edit' | 'rotate' | 'revoke';
+type ApiKeyActionId = 'copy' | 'edit' | ApiKeyConfirmKind;
 
 const REVOKE_ACTION: RowAction<ApiKeyActionId> = {
   id: 'revoke',
@@ -216,8 +224,15 @@ const REVOKE_ACTION: RowAction<ApiKeyActionId> = {
   isDestructive: true,
 };
 
+const CLEAR_RESPONSE_CACHE_ACTION: RowAction<ApiKeyActionId> = {
+  id: 'clearResponseCache',
+  label: 'Clear Response Cache',
+  icon: DatabaseZap,
+};
+
 function actionsFor(apiKey: ApiKeyRow): RowAction<ApiKeyActionId>[] {
-  if (isIntegrationOwned(apiKey)) return [REVOKE_ACTION];
+  const responseCacheActions = apiKey.responseCache ? [CLEAR_RESPONSE_CACHE_ACTION] : [];
+  if (isIntegrationOwned(apiKey)) return [...responseCacheActions, REVOKE_ACTION];
   return [
     {
       id: 'copy',
@@ -228,6 +243,7 @@ function actionsFor(apiKey: ApiKeyRow): RowAction<ApiKeyActionId>[] {
     },
     { id: 'edit', label: 'Edit', icon: Pencil },
     { id: 'rotate', label: 'Rotate key', icon: RefreshCw },
+    ...responseCacheActions,
     REVOKE_ACTION,
   ];
 }
@@ -294,6 +310,11 @@ function handleAction(apiKey: ApiKeyRow, id: ApiKeyActionId): void {
             class="status-badge"
             title="Can call Upstream Models directly as upstream/<provider>/<model>"
             >Upstream</span
+          ><span
+            v-if="apiKey.responseCache"
+            class="status-badge"
+            title="Answers exact repeats of a non-streamed chat request from the Response Cache"
+            >Response Cache</span
           >
         </div>
       </template>

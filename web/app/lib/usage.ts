@@ -141,6 +141,21 @@ export function usageStatusOf(log: UsageLogSummary): UsageStatus {
   return 'succeeded';
 }
 
+export const RESPONSE_CACHE_CHOICES = ['served', 'notServed'] as const;
+export type ResponseCacheChoice = (typeof RESPONSE_CACHE_CHOICES)[number];
+
+export const RESPONSE_CACHE_CHOICE_LABELS = {
+  served: 'Served from Response Cache',
+  notServed: 'Not served from Response Cache',
+} as const satisfies Record<ResponseCacheChoice, string>;
+
+export function isServedFromResponseCacheParam(
+  choice: ResponseCacheChoice | '',
+): boolean | undefined {
+  if (choice === '') return undefined;
+  return choice === 'served';
+}
+
 export function hasErrorCaptures(log: UsageLogSummary): boolean {
   return usageStatusOf(log) === 'failed' && (log.apiKeyId !== null || log.isPlayground);
 }
