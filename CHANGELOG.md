@@ -1,3 +1,37 @@
+# v6.8.0 (2026-11-30)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do on Docker Compose installs: there are no new migrations since v6.7.0, and no new environment variables or config keys for Compose – [896e263](https://github.com/yhagus/routerlm-oss/commit/896e263666259a05a4673dee080c220d0d52d133)
+* The Caddy image in `docker-compose.yml` and `deploy/compose.yaml` moves from `caddy:2.10-alpine` to `caddy:2.11-alpine`; `docker compose pull && docker compose up -d` picks it up – [c3faa0d](https://github.com/yhagus/routerlm-oss/commit/c3faa0da53c4d40643832dd022c8eb694ee4faa4)
+* Docker Swarm is new and optional. `stack.yaml` runs no Postgres, so set `DATABASE_URL` to your own server (it is required there); it needs images 6.0.0 or later – [896e263](https://github.com/yhagus/routerlm-oss/commit/896e263666259a05a4673dee080c220d0d52d133)
+* This is the first release whose GitHub Release attaches `stack.yaml`, `Caddyfile` and `swarm-deploy.sh` (the v6.7.0 release lacked them) – [896e263](https://github.com/yhagus/routerlm-oss/commit/896e263666259a05a4673dee080c220d0d52d133), [f49a041](https://github.com/yhagus/routerlm-oss/commit/f49a041759f4f1cc178726ce106f5565350eaffc)
+
+**Deployment**
+* New Docker Swarm stack: `deploy/stack.yaml`, a `Caddyfile` and `swarm-deploy.sh` run RouterLM with zero-downtime rolling updates, replacing inference tasks one at a time. `deploy/.env.example` gains `DATABASE_URL`, `INFERENCE_REPLICAS` (use two or more to keep the gateway up during an upgrade) and `STACK_NAME`. Because the previous release runs on the new schema during a roll, migrations must stay compatible within a major (ADR 0108); the README has a Swarm section – [896e263](https://github.com/yhagus/routerlm-oss/commit/896e263666259a05a4673dee080c220d0d52d133)
+* The Release workflow gains an optional `deploy` job that, for final releases and only when the repository variable `SWARM_DEPLOY_ENABLED` is `true`, connects over SSH to the maintainer's Swarm server and runs the forced command `deploy X.Y.Z`. It is off by default and forks and self-hosters are unaffected – [f49a041](https://github.com/yhagus/routerlm-oss/commit/f49a041759f4f1cc178726ce106f5565350eaffc)
+
+**Dependencies**
+* Dependencies are updated to the latest stable releases, including NestJS 12.6, BullMQ, ioredis 6.1, the OpenAI and Anthropic SDKs, and Bun 1.4.5 in CI, along with Caddy 2.11 – [c3faa0d](https://github.com/yhagus/routerlm-oss/commit/c3faa0da53c4d40643832dd022c8eb694ee4faa4)
+
+**Other improvements**
+* `bun run check` now fails when a migration folder that is part of a released tag changed, enforcing that released migrations are immutable (ADR 0109); contributors fix a released migration with a new one – [06c1dd0](https://github.com/yhagus/routerlm-oss/commit/06c1dd0a029e839da440dc17ccb8dd81c5069726)
+
+#### Features
+* `deploy`
+  * [896e263](https://github.com/yhagus/routerlm-oss/commit/896e263666259a05a4673dee080c220d0d52d133) feat(deploy): add a docker swarm stack with zero-downtime rolling updates
+
+#### Build and CI
+* `deps`
+  * [c3faa0d](https://github.com/yhagus/routerlm-oss/commit/c3faa0da53c4d40643832dd022c8eb694ee4faa4) build(deps): update dependencies, caddy and bun to the latest stable releases
+* `general`
+  * [06c1dd0](https://github.com/yhagus/routerlm-oss/commit/06c1dd0a029e839da440dc17ccb8dd81c5069726) ci: fail the check when a released migration changes
+* `release`
+  * [f49a041](https://github.com/yhagus/routerlm-oss/commit/f49a041759f4f1cc178726ce106f5565350eaffc) ci(release): deploy final releases to the swarm server over ssh
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.7.0...v6.8.0
+
 # v6.7.0 (2026-11-29)
 
 #### Notable changes
