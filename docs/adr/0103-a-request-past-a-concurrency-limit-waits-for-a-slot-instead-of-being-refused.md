@@ -15,3 +15,5 @@ Like Request Rate (ADR 0051, ADR 0058), the limits let requests through while Re
 - Requests from one conversation can land on different Provider Accounts once the first one is full, and they lose the prompt cache when they do.
 - Playground requests and Direct Upstream Model tests take Provider Account slots like client requests. Quota Meter reads and OAuth refreshes do not.
 - The Usage Log records time spent waiting for slots separately from upstream latency, and a request refused after waiting too long gets an Error Capture.
+
+- Amended by ADR 0106: a request whose Affinity account is full first waits up to the Affinity grace for it.

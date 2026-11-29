@@ -182,7 +182,7 @@ Moving a request to the next Provider Account, and then to the next Route, after
 _Avoid_: Failover, retry
 
 **Affinity**:
-The binding of one Conversation of an API Key, or of a User in the Playground, for one Upstream Model, to one Provider Account in a Priority Tier, so its requests keep reaching the same Provider prompt cache. Conversations of the same API Key are bound separately, so one key used by many agents, sessions or harnesses at once spreads over the tier. Each binding starts on a home account the gateway picks so that clients spread evenly over the tier. When its Provider Account goes into Cooldown or becomes Exhausted, the binding moves to the account that served the request and stays there, even after the first one recovers; a request passed over only for a Concurrency Limit is served elsewhere once and leaves the binding where it was. A binding that has moved returns to its home account after it has gone unused for the Affinity idle time, a Setting. Affinity never crosses Routes: Route order always wins over a warm cache.
+The binding of one Conversation of an API Key, or of a User in the Playground, for one Upstream Model, to one Provider Account in a Priority Tier, so its requests keep reaching the same Provider prompt cache. Conversations of the same API Key are bound separately, so one key used by many agents, sessions or harnesses at once spreads over the tier. Each binding starts on a home account the gateway picks so that clients spread evenly over the tier. When its Provider Account goes into Cooldown or becomes Exhausted, the binding moves to the account that served the request and stays there, even after the first one recovers; a request that finds its account at its Concurrency Limit first waits up to the Affinity grace, a Setting, for a slot there, and is then served elsewhere once and leaves the binding where it was. A binding that has moved returns to its home account after it has gone unused for the Affinity idle time, a Setting. Affinity never crosses Routes: Route order always wins over a warm cache.
 _Avoid_: Sticky session, pinning, session affinity
 
 **Conversation**:
@@ -214,6 +214,18 @@ _Avoid_: Cache hit, cached input
 **Cache write**:
 Tokens a Provider stores in its prompt cache, at their own price. Grouped with Output: Output = Write.
 _Avoid_: Cache creation, cache miss
+
+**Cache hit ratio**:
+The share of a request's, or a group of requests', input tokens that were Cache reads.
+_Avoid_: Hit rate, cache efficiency
+
+**Broken cache**:
+A Conversation whose requests had Cache reads and then a request with none, which usually means the client changed the start of what it sends.
+_Avoid_: Cache miss, cold cache
+
+**Response Cache**:
+Answers the gateway keeps for an API Key whose operator turned it on, so the exact same request sent again to the same Model is answered without reaching a Provider. Only the API Key that made a request can be answered from it, and only by sending that request again: the gateway cannot read what it keeps. It holds embeddings and complete non-streamed answers, never streams, errors or Playground requests, and a client can skip it for one request. An answer served from it has a Cost of 0.
+_Avoid_: Semantic cache, cache hit, response replay
 
 **Usage Log**:
 The record of one inference request's measurements: tokens or, for Model Kinds priced otherwise, the counted units (images, seconds, characters), cache counts, sizes, cost and timing, who sent it and from where (User-Agent and IP address), and what served it as it was at that moment. Editing or deleting a Model, Route, Upstream Model, Provider Account, API Key or User afterwards never changes it. It never holds prompt or response content.

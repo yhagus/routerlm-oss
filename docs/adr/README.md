@@ -109,6 +109,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0103 A request past a Concurrency Limit waits for a slot instead of being refused](0103-a-request-past-a-concurrency-limit-waits-for-a-slot-instead-of-being-refused.md)
 - [0104 Equal-priority Provider Accounts share clients by Affinity](0104-equal-priority-provider-accounts-share-clients-by-affinity.md)
 - [0105 Affinity and the prompt cache key follow the Conversation, not the API Key](0105-affinity-and-the-prompt-cache-key-follow-the-conversation.md)
+- [0106 A Conversation waits briefly for its Affinity account before spilling](0106-a-conversation-waits-briefly-for-its-affinity-account-before-spilling.md)
 
 ## integrations
 
@@ -172,6 +173,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0030 Private upstreams are allowed by a Setting, not an env variable](0030-private-upstreams-are-allowed-by-a-setting.md)
 - [0099 Terms Risk flags only Providers the gateway uses by posing as their own client](0099-terms-risk-flags-only-providers-the-gateway-uses-by-posing-as-their-own.md)
 - [0104 Equal-priority Provider Accounts share clients by Affinity](0104-equal-priority-provider-accounts-share-clients-by-affinity.md)
+- [0106 A Conversation waits briefly for its Affinity account before spilling](0106-a-conversation-waits-briefly-for-its-affinity-account-before-spilling.md)
 
 ## snapshot
 
@@ -220,6 +222,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0103 A request past a Concurrency Limit waits for a slot instead of being refused](0103-a-request-past-a-concurrency-limit-waits-for-a-slot-instead-of-being-refused.md)
 - [0104 Equal-priority Provider Accounts share clients by Affinity](0104-equal-priority-provider-accounts-share-clients-by-affinity.md)
 - [0105 Affinity and the prompt cache key follow the Conversation, not the API Key](0105-affinity-and-the-prompt-cache-key-follow-the-conversation.md)
+- [0106 A Conversation waits briefly for its Affinity account before spilling](0106-a-conversation-waits-briefly-for-its-affinity-account-before-spilling.md)
 
 ## usage
 
