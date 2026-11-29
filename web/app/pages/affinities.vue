@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CloudOff, Magnet, SearchX } from '@lucide/vue';
 import { computed } from 'vue';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { ApiKeySummary } from '~/lib/api-keys';
 import { type ActiveFilter, choiceFilterTokens } from '~/lib/activeFilters';
 import {
@@ -10,11 +11,13 @@ import {
   AFFINITY_STATES,
   type Affinity,
   affinityId,
+  BROKEN_CACHE_HINT,
   type AffinityList,
   type AffinityState,
   conversationCountsByOwner,
   ownerSearchText,
 } from '~/lib/affinities';
+import { percent } from '~/lib/chart';
 import type { DataTableColumn } from '~/lib/dataTable';
 import { dateTimeFormat } from '~/lib/dateFormats';
 import { type FilterOption, isUuid, missingOptions } from '~/lib/queryFilters';
@@ -174,6 +177,7 @@ const columns: DataTableColumn<Affinity>[] = [
     accessorFn: (affinity) => affinity.providerAccount.name,
   },
   { id: 'state', header: 'State' },
+  { id: 'cacheHitRatio', header: 'Cache hit ratio' },
   { id: 'lastUsedAt', header: 'Last used' },
   { id: 'expiresAt', header: 'Expires at' },
 ];
@@ -292,6 +296,23 @@ const columns: DataTableColumn<Affinity>[] = [
           <span :class="['status-badge', AFFINITY_STATE_BADGES[affinity.state]]">{{
             AFFINITY_STATE_LABELS[affinity.state]
           }}</span>
+        </template>
+        <template #cell-cacheHitRatio="{ row: affinity }">
+          <span class="affinity-cache">
+            <span class="tabular">{{
+              affinity.cacheHitRatio === null ? '—' : percent(affinity.cacheHitRatio)
+            }}</span>
+            <TooltipProvider v-if="affinity.cacheBroken" :delay-duration="100">
+              <Tooltip>
+                <TooltipTrigger as-child>
+                  <span class="status-badge status-badge--warn" tabindex="0">Broken cache</span>
+                </TooltipTrigger>
+                <TooltipContent class="affinity-cache__tooltip">{{
+                  BROKEN_CACHE_HINT
+                }}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </span>
         </template>
         <template #cell-lastUsedAt="{ row: affinity }">
           <span class="tabular">{{ dateTimeFormat.format(new Date(affinity.lastUsedAt)) }}</span>

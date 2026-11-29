@@ -3416,6 +3416,15 @@ tbody tr:hover {
   color: var(--ink);
   font-weight: 700;
 }
+.affinity-cache {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.affinity-cache__tooltip {
+  max-width: 280px;
+  white-space: normal;
+}
 .usage-summary {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));

@@ -274,6 +274,8 @@ async function confirmShortening(): Promise<void> {
 
       <AffinityIdleTimeSetting />
 
+      <AffinityGraceSetting />
+
       <section class="panel settings-panel" aria-labelledby="terms-risk-heading">
         <div class="panel-heading">
           <div>

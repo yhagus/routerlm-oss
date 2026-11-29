@@ -38,6 +38,16 @@ export interface AffinityIdleTimeSetting {
 
 export const AFFINITY_IDLE_TIME_PATH = '/settings/affinity-idle-time';
 
+export interface AffinityGraceSetting {
+  seconds: number;
+  defaultSeconds: number;
+  isDefault: boolean;
+  min: number;
+  max: number;
+}
+
+export const AFFINITY_GRACE_PATH = '/settings/affinity-grace';
+
 export const TERMS_RISK_PROVIDERS_PATH = '/settings/terms-risk-providers';
 
 export interface PrivateUpstreamsSetting {

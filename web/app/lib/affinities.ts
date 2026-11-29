@@ -35,12 +35,17 @@ export interface Affinity {
   state: AffinityState;
   lastUsedAt: string;
   expiresAt: string;
+  cacheHitRatio: number | null;
+  cacheBroken: boolean;
 }
 
 export interface AffinityList {
   available: boolean;
   affinities: Affinity[];
 }
+
+export const BROKEN_CACHE_HINT =
+  'Cache reads stopped after the Conversation was warm. The client likely changed the start of what it sends.';
 
 export const AFFINITIES_PATH = '/affinities';
 

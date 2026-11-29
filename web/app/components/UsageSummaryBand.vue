@@ -42,6 +42,12 @@ const failedByOriginNote = computed(() => {
   return parts.length > 0 ? parts.join(' · ') : null;
 });
 
+const cacheHitRatio = computed(() => {
+  const summary = described.value;
+  if (!summary || summary.inputTokens === 0) return null;
+  return summary.cacheReadTokens / summary.inputTokens;
+});
+
 const hasMedianDuration = computed(() => (props.summary?.durationMsP50 ?? null) !== null);
 const hasMedianOutputSpeed = computed(() => (props.summary?.outputSpeedP50 ?? null) !== null);
 
@@ -107,8 +113,8 @@ function formatTokens(count: number | null | undefined): string {
       <strong class="tabular">{{ formatTokens(summary?.cacheReadTokens) }}</strong>
       <p class="usage-summary__note tabular">
         <template v-if="described">
-          <template v-if="described.inputTokens > 0">
-            {{ percent(described.cacheReadTokens / described.inputTokens, 0) }} of input ·
+          <template v-if="cacheHitRatio !== null">
+            Cache hit ratio {{ percent(cacheHitRatio, 0) }} ·
           </template>
           {{ compactNumber(described.cacheWriteTokens) }} written
         </template>
