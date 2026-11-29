@@ -224,7 +224,7 @@ A Conversation whose requests had Cache reads and then a request with none, whic
 _Avoid_: Cache miss, cold cache
 
 **Response Cache**:
-Answers the gateway keeps for an API Key whose operator turned it on, so the exact same request sent again to the same Model is answered without reaching a Provider. Only the API Key that made a request can be answered from it, and only by sending that request again: the gateway cannot read what it keeps. It holds embeddings and complete non-streamed answers, never streams, errors or Playground requests, and a client can skip it for one request. An answer served from it has a Cost of 0.
+Answers the gateway keeps for an API Key whose operator turned it on, so the exact same request sent again to the same Model is answered without reaching a Provider. Only the API Key that made a request can be answered from it, and only by sending that request again: the gateway cannot read what it keeps. It holds complete non-streamed chat answers, never streams, other Model Kinds, errors or Playground requests, and a client can skip it for one request. An answer served from it has a Cost of 0.
 _Avoid_: Semantic cache, cache hit, response replay
 
 **Usage Log**:
