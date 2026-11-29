@@ -81,7 +81,7 @@ x-backend-image: &backend-image ghcr.io/yhagus/routerlm-backend:${ROUTERLM_VERSI
 
 services:
   caddy:
-    image: caddy:2.10-alpine
+    image: caddy:2.11-alpine
     ports:
       - "${BACKEND_PORT:-3000}:3000"
       - "${WEB_PORT:-3001}:3001"
