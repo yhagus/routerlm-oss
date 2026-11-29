@@ -153,6 +153,7 @@ export interface Snapshot {
   upstreamModelsByProviderSlug: ReadonlyMap<string, ReadonlyMap<string, SnapshotUpstreamModel>>;
   allowsPrivateUpstreams: boolean;
   affinityIdleMinutes: number;
+  affinityGraceSeconds: number;
 }
 
 export const EMPTY_SNAPSHOT: Snapshot = {
@@ -162,4 +163,5 @@ export const EMPTY_SNAPSHOT: Snapshot = {
   upstreamModelsByProviderSlug: new Map(),
   allowsPrivateUpstreams: false,
   affinityIdleMinutes: SETTING_DEFINITIONS.affinityIdleMinutes.default,
+  affinityGraceSeconds: SETTING_DEFINITIONS.affinityGraceSeconds.default,
 };

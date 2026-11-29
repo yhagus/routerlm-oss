@@ -1,16 +1,19 @@
 import { Body, Delete, Get, Put, Query } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { DashboardController } from '@/auth/decorators/dashboard-controller.decorator';
+import { ChangeAffinityGraceCommand } from './commands/impl/change-affinity-grace.command';
 import { ChangeAffinityIdleTimeCommand } from './commands/impl/change-affinity-idle-time.command';
 import { ChangeConcurrencyWaitCommand } from './commands/impl/change-concurrency-wait.command';
 import { ChangeErrorCaptureRetentionCommand } from './commands/impl/change-error-capture-retention.command';
 import { ChangePrivateUpstreamsCommand } from './commands/impl/change-private-upstreams.command';
 import { ChangeTermsRiskProvidersCommand } from './commands/impl/change-terms-risk-providers.command';
+import { ResetAffinityGraceCommand } from './commands/impl/reset-affinity-grace.command';
 import { ResetAffinityIdleTimeCommand } from './commands/impl/reset-affinity-idle-time.command';
 import { ResetConcurrencyWaitCommand } from './commands/impl/reset-concurrency-wait.command';
 import { ResetErrorCaptureRetentionCommand } from './commands/impl/reset-error-capture-retention.command';
 import { ResetPrivateUpstreamsCommand } from './commands/impl/reset-private-upstreams.command';
 import { ResetTermsRiskProvidersCommand } from './commands/impl/reset-terms-risk-providers.command';
+import type { AffinityGraceSetting } from './models/affinity-grace';
 import type { AffinityIdleTimeSetting } from './models/affinity-idle-time';
 import type { ConcurrencyWaitSetting } from './models/concurrency-wait';
 import type {
@@ -19,12 +22,14 @@ import type {
 } from './models/error-capture-retention';
 import type { PrivateUpstreamsSetting } from './models/private-upstreams';
 import type { TermsRiskProvidersSetting } from './models/terms-risk-providers';
+import { ShowAffinityGraceQuery } from './queries/impl/show-affinity-grace.query';
 import { ShowAffinityIdleTimeQuery } from './queries/impl/show-affinity-idle-time.query';
 import { CountCapturesExpiredByQuery } from './queries/impl/count-captures-expired-by.query';
 import { ShowConcurrencyWaitQuery } from './queries/impl/show-concurrency-wait.query';
 import { ShowErrorCaptureRetentionQuery } from './queries/impl/show-error-capture-retention.query';
 import { ShowPrivateUpstreamsQuery } from './queries/impl/show-private-upstreams.query';
 import { ShowTermsRiskProvidersQuery } from './queries/impl/show-terms-risk-providers.query';
+import { type NewAffinityGrace, newAffinityGraceSchema } from './schemas/affinity-grace.schema';
 import {
   type NewAffinityIdleTime,
   newAffinityIdleTimeSchema,
@@ -145,5 +150,22 @@ export class SettingsController {
   @Delete('affinity-idle-time')
   resetAffinityIdleTime(): Promise<AffinityIdleTimeSetting> {
     return this.commandBus.execute(new ResetAffinityIdleTimeCommand());
+  }
+
+  @Get('affinity-grace')
+  showAffinityGrace(): Promise<AffinityGraceSetting> {
+    return this.queryBus.execute(new ShowAffinityGraceQuery());
+  }
+
+  @Put('affinity-grace')
+  changeAffinityGrace(
+    @Body({ schema: newAffinityGraceSchema }) { seconds }: NewAffinityGrace,
+  ): Promise<AffinityGraceSetting> {
+    return this.commandBus.execute(new ChangeAffinityGraceCommand(seconds));
+  }
+
+  @Delete('affinity-grace')
+  resetAffinityGrace(): Promise<AffinityGraceSetting> {
+    return this.commandBus.execute(new ResetAffinityGraceCommand());
   }
 }

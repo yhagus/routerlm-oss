@@ -15,6 +15,7 @@ import type { Database } from '@/db/schemas/relations';
 import { BackgroundWork } from '@/libs/providers/background-work';
 import { publishPrivateUpstreamsAllowed } from '@/libs/models/private-upstreams-policy';
 import { RedisConnection } from '@/redis/providers/redis-connection';
+import { ShowAffinityGraceQuery } from '@/settings/queries/impl/show-affinity-grace.query';
 import { ShowAffinityIdleTimeQuery } from '@/settings/queries/impl/show-affinity-idle-time.query';
 import { ShowPrivateUpstreamsQuery } from '@/settings/queries/impl/show-private-upstreams.query';
 import { ShowTermsRiskProvidersQuery } from '@/settings/queries/impl/show-terms-risk-providers.query';
@@ -119,15 +120,18 @@ export class SnapshotService implements OnApplicationBootstrap, OnApplicationShu
   }
 
   private async readSettings(): Promise<SnapshotSettings> {
-    const [termsRiskProviders, privateUpstreams, affinityIdleTime] = await Promise.all([
-      this.queryBus.execute(new ShowTermsRiskProvidersQuery()),
-      this.queryBus.execute(new ShowPrivateUpstreamsQuery()),
-      this.queryBus.execute(new ShowAffinityIdleTimeQuery()),
-    ]);
+    const [termsRiskProviders, privateUpstreams, affinityIdleTime, affinityGrace] =
+      await Promise.all([
+        this.queryBus.execute(new ShowTermsRiskProvidersQuery()),
+        this.queryBus.execute(new ShowPrivateUpstreamsQuery()),
+        this.queryBus.execute(new ShowAffinityIdleTimeQuery()),
+        this.queryBus.execute(new ShowAffinityGraceQuery()),
+      ]);
     return {
       allowsTermsRiskProviders: termsRiskProviders.allowed,
       allowsPrivateUpstreams: privateUpstreams.allowed,
       affinityIdleMinutes: affinityIdleTime.minutes,
+      affinityGraceSeconds: affinityGrace.seconds,
     };
   }
 }

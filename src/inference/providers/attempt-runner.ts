@@ -56,6 +56,8 @@ import { ConcurrencySlots } from './concurrency-slots';
 
 export const MAX_ATTEMPTS_PER_REQUEST = 5;
 
+const MS_PER_SECOND = 1000;
+
 const DISABLING_REFUSAL_COUNT = 3;
 
 const DISABLES_REFUSED_LOGIN: CredentialReadOptions = { disablesRefusedLogin: true };
@@ -153,7 +155,7 @@ export class AttemptRunner {
       }
       const slot = fullAccountIds.has(target.providerAccount.id)
         ? null
-        : await this.slots.takeIfFree(this.slotHolderOf(target), wait);
+        : await this.slotWithinAffinityGrace(target, affinities, wait);
       if (!slot) {
         fullAccountIds.add(target.providerAccount.id);
         fullTargets.push(target);
@@ -190,6 +192,22 @@ export class AttemptRunner {
       progress.failures,
       servingAccountIds.map((id) => cooldowns.get(id)?.cause ?? null),
     );
+  }
+
+  private async slotWithinAffinityGrace(
+    target: AttemptTarget,
+    affinities: Map<string, PathAffinity>,
+    wait: SlotWait,
+  ): Promise<HeldSlot | null> {
+    const holder = this.slotHolderOf(target);
+    const slot = await this.slots.takeIfFree(holder, wait);
+    const isBoundAccount =
+      affinities.get(target.upstreamModel.id)?.boundAccountId === target.providerAccount.id;
+    const graceMs = this.snapshot.current.affinityGraceSeconds * MS_PER_SECOND;
+    if (slot || !isBoundAccount || graceMs === 0) {
+      return slot;
+    }
+    return this.slots.takeWithinGrace(holder, wait, graceMs);
   }
 
   private async pathAffinitiesOf(

@@ -35,11 +35,17 @@ export interface SnapshotSettings {
   allowsTermsRiskProviders: boolean;
   allowsPrivateUpstreams: boolean;
   affinityIdleMinutes: number;
+  affinityGraceSeconds: number;
 }
 
 export async function loadSnapshot(
   db: Database,
-  { allowsTermsRiskProviders, allowsPrivateUpstreams, affinityIdleMinutes }: SnapshotSettings,
+  {
+    allowsTermsRiskProviders,
+    allowsPrivateUpstreams,
+    affinityIdleMinutes,
+    affinityGraceSeconds,
+  }: SnapshotSettings,
 ): Promise<Snapshot> {
   const [
     keyRows,
@@ -236,6 +242,7 @@ export async function loadSnapshot(
     upstreamModelsByProviderSlug,
     allowsPrivateUpstreams,
     affinityIdleMinutes,
+    affinityGraceSeconds,
   };
 }
 
