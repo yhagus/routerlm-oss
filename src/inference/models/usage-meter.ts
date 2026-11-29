@@ -13,6 +13,7 @@ import {
 } from '@/error-captures/models/captured-content';
 import type { RequestSender } from '@/libs/models/client-connection';
 import type { CachedAnswer } from '@/response-cache/schemas/cached-answer.schema';
+import type { Snapshot } from '@/snapshot/models/snapshot';
 import type {
   AttemptRecord,
   CapturedMessage,
@@ -34,7 +35,7 @@ import type {
   TokenUsage,
 } from './internal-format';
 import type { AttemptTarget } from './route-selection';
-import { pricesForRequest } from './request-prices';
+import { pricedUpstreamModelOf, pricesForRequest } from './request-prices';
 import { type SentServiceTier, serviceTierOfWireValue } from './service-tier';
 
 const FIRST_ERROR_STATUS = 400;
@@ -48,10 +49,13 @@ const FINISH_REASONS = {
   other: 'other',
 } as const satisfies Record<StopReason, FinishReason>;
 
+type UsageReport = Pick<InferenceResponse, 'usage' | 'servedTierValue' | 'servedModelName'>;
+
 interface OpenAttempt {
   target: AttemptTarget;
   upstreamProtocol: UpstreamProtocol;
   sentServiceTier: SentServiceTier | null;
+  snapshot: Snapshot;
   startedAt: Date;
   startedMs: number;
   answeredStatus: number | null;
@@ -130,11 +134,13 @@ export class UsageMeter {
     target: AttemptTarget,
     upstreamProtocol: UpstreamProtocol,
     sentServiceTier: SentServiceTier | null,
+    snapshot: Snapshot,
   ): void {
     this.openAttempt = {
       target,
       upstreamProtocol,
       sentServiceTier,
+      snapshot,
       startedAt: new Date(),
       startedMs: performance.now(),
       answeredStatus: null,
@@ -168,6 +174,7 @@ export class UsageMeter {
     const serviceTier = this.openAttempt.sentServiceTier?.tier ?? null;
     this.servedBy = {
       ...servingTargetOf(target),
+      servedModelName: null,
       upstreamProtocol,
       serviceTier,
       ...pricesForRequest(target.upstreamModel, serviceTier, this.receivedAt),
@@ -180,7 +187,7 @@ export class UsageMeter {
   }
 
   responseReceived(response: InferenceResponse): void {
-    this.usageReported(response.usage, response.servedTierValue);
+    this.usageReported(response);
     this.finishReason = FINISH_REASONS[response.stopReason];
     this.toolCallCount = response.content.filter((part) => part.type === 'tool-call').length;
   }
@@ -210,7 +217,7 @@ export class UsageMeter {
         this.finishReason = FINISH_REASONS[event.stopReason];
         break;
       case 'usage':
-        this.usageReported(event.usage, event.servedTierValue);
+        this.usageReported(event);
         break;
       case 'reasoning-signature':
         break;
@@ -221,20 +228,23 @@ export class UsageMeter {
     this.timeToFirstTokenMs ??= elapsedSince(this.receivedMs);
   }
 
-  usageReported(usage: TokenUsage, servedTierValue: string | undefined): void {
+  private usageReported({ usage, servedTierValue, servedModelName }: UsageReport): void {
     this.usage = usage;
-    if (servedTierValue === undefined || !this.servedBy || !this.openAttempt) {
+    if (!this.servedBy || !this.openAttempt) {
       return;
     }
-    const { upstreamModel } = this.openAttempt.target;
-    const serviceTier = serviceTierOfWireValue(
-      servedTierValue,
-      upstreamModel.provider.serviceTierValues,
-    );
+    const { target, snapshot } = this.openAttempt;
+    const serviceTier =
+      servedTierValue === undefined
+        ? this.servedBy.serviceTier
+        : serviceTierOfWireValue(servedTierValue, target.upstreamModel.provider.serviceTierValues);
+    const servedModel = servedModelName ?? this.servedBy.servedModelName;
+    const pricedUpstreamModel = pricedUpstreamModelOf(snapshot, target.upstreamModel, servedModel);
     this.servedBy = {
       ...this.servedBy,
+      servedModelName: servedModel,
       serviceTier,
-      ...pricesForRequest(upstreamModel, serviceTier, this.receivedAt),
+      ...pricesForRequest(pricedUpstreamModel, serviceTier, this.receivedAt),
     };
   }
 

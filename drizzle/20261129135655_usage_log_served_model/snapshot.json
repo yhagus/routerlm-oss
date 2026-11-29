@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "778dfc5d-54ab-4691-b370-000395bc4eac",
+  "prevIds": [
+    "36df41df-6114-464b-8711-19c5b57d0cb6"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "usage_logs",
+        "served_model_name"
+      ],
+      "writes": [
+        "s|col|public.usage_logs.served_model_name",
+        "n|col|public.usage_logs.served_model_name",
+        "e|col|public.usage_logs.served_model_name"
+      ],
+      "reads": [
+        "n|tbl|public.usage_logs",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_logs",
+        "name": "served_model_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

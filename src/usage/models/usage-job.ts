@@ -74,6 +74,7 @@ export interface RequestNames {
 }
 
 export interface ServedBy extends ServingTarget {
+  servedModelName: string | null;
   upstreamProtocol: UpstreamProtocol;
   serviceTier: ServiceTier | null;
   prices: UpstreamModelPrices;

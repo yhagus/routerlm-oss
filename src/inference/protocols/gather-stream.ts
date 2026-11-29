@@ -14,6 +14,7 @@ export async function gatherStream(
   let stopReason: StopReason = 'end';
   let usage = UNREPORTED_USAGE;
   let servedTierValue: string | undefined;
+  let servedModelName: string | undefined;
   for await (const event of events) {
     const last = content.at(-1);
     switch (event.type) {
@@ -57,8 +58,15 @@ export async function gatherStream(
       case 'usage':
         usage = event.usage;
         servedTierValue = event.servedTierValue;
+        servedModelName = event.servedModelName;
         break;
     }
   }
-  return { content, stopReason, usage, ...(servedTierValue && { servedTierValue }) };
+  return {
+    content,
+    stopReason,
+    usage,
+    ...(servedTierValue && { servedTierValue }),
+    ...(servedModelName && { servedModelName }),
+  };
 }

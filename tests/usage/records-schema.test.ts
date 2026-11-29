@@ -21,6 +21,7 @@ const REQUEST_METADATA_COLUMNS = [
   'client_ip',
   'upstream_request_id',
   'requested_model_name',
+  'served_model_name',
 ];
 
 function columnsThatCouldHoldContent(columns: Record<string, PgColumn>): string[] {

@@ -55,6 +55,7 @@ export class UsageWriter {
           ...customerNames,
           modelId: job.modelId,
           ...servingTargetColumnsOf(job.servedBy ?? NOT_SERVED),
+          servedModelName: job.servedBy?.servedModelName ?? null,
           requestedModelName: job.requestedModelName,
           upstreamProtocol: job.servedBy?.upstreamProtocol ?? null,
           kind,

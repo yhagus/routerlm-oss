@@ -19,6 +19,9 @@ export function whereFilter(filter: UsageFilter): SQL | undefined {
     filter.serviceTier === undefined
       ? undefined
       : inArray(usageLogs.serviceTier, filter.serviceTier),
+    filter.servedModelName === undefined
+      ? undefined
+      : eq(usageLogs.servedModelName, filter.servedModelName),
     filter.isServedFromResponseCache === undefined
       ? undefined
       : eq(usageLogs.isServedFromResponseCache, filter.isServedFromResponseCache),

@@ -99,6 +99,7 @@ export interface InferenceResponse {
   stopReason: StopReason;
   usage: TokenUsage;
   servedTierValue?: string;
+  servedModelName?: string;
 }
 
 export type InferenceStreamEvent =
@@ -108,7 +109,7 @@ export type InferenceStreamEvent =
   | { type: 'tool-call-start'; index: number; id: string; name: string }
   | { type: 'tool-call-delta'; index: number; argumentsDelta: string }
   | { type: 'finish'; stopReason: StopReason }
-  | { type: 'usage'; usage: TokenUsage; servedTierValue?: string };
+  | { type: 'usage'; usage: TokenUsage; servedTierValue?: string; servedModelName?: string };
 
 export const UNREPORTED_USAGE: TokenUsage = {
   inputTokens: null,

@@ -391,7 +391,12 @@ export class AttemptRunner {
     credentialOptions: CredentialReadOptions,
   ): Promise<Answer> {
     const account = target.providerAccount;
-    meter.attemptStarted(target, attempt.upstreamProtocol, attempt.sentServiceTier);
+    meter.attemptStarted(
+      target,
+      attempt.upstreamProtocol,
+      attempt.sentServiceTier,
+      this.snapshot.current,
+    );
     const credential = await this.credentialOf(account, credentialOptions);
     meter.credentialUsed(credential.secret);
     try {
@@ -405,7 +410,12 @@ export class AttemptRunner {
           'refreshing it and trying once more',
       );
       meter.attemptFailed(error);
-      meter.attemptStarted(target, attempt.upstreamProtocol, attempt.sentServiceTier);
+      meter.attemptStarted(
+        target,
+        attempt.upstreamProtocol,
+        attempt.sentServiceTier,
+        this.snapshot.current,
+      );
       const renewed = await asAttemptFailure(() =>
         this.credentials.credentialAfterRejection(account.id, credential, credentialOptions),
       );

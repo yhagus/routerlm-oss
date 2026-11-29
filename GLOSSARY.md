@@ -103,6 +103,10 @@ _Avoid_: Reset credit, banked reset, credits
 A model as one Provider names and sells it. A Provider's router name, under which the Provider picks the model for each request, such as Nexus Auto, is one Upstream Model. It is served through the Provider Endpoints it supports, or through its Provider's first Provider Endpoint of its Model Kind when it names none.
 _Avoid_: Provider model, backend model
 
+**Served Model**:
+The model that actually answered an Attempt, as the Provider names it in its response. It differs from the routed Upstream Model when that is a router name, such as Nexus Auto answering with GLM 5.3 Flash.
+_Avoid_: Actual model, response model, real model
+
 **Provider Endpoint**:
 One Protocol at one address that a Provider serves, for one Model Kind. Every Provider Endpoint of a Provider is reached with the same Provider Account.
 _Avoid_: Endpoint, channel, route, base URL

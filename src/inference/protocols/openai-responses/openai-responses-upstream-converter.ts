@@ -256,6 +256,7 @@ const responseSchema = z.object({
   output: lenientOutputSchema,
   usage: usageSchema.nullish(),
   service_tier: z.string().nullish(),
+  model: z.string().nullish(),
 });
 type UpstreamResponse = z.infer<typeof responseSchema>;
 
@@ -272,6 +273,7 @@ function parseResponse(body: unknown): InferenceResponse {
     ),
     usage: tokenUsageOf(parsed.data.usage ?? undefined),
     ...(parsed.data.service_tier && { servedTierValue: parsed.data.service_tier }),
+    ...(parsed.data.model && { servedModelName: parsed.data.model }),
   };
 }
 
@@ -480,6 +482,7 @@ class ResponseStreamReader {
           type: 'usage',
           usage: tokenUsageOf(event.response.usage ?? undefined),
           ...(event.response.service_tier && { servedTierValue: event.response.service_tier }),
+          ...(event.response.model && { servedModelName: event.response.model }),
         };
         return;
       case 'response.failed':

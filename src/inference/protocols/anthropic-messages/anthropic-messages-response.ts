@@ -66,6 +66,7 @@ const messageSchema = z.object({
   content: z.array(z.object({ type: z.string() }).loose()),
   stop_reason: stopReasonSchema,
   usage: usageSchema,
+  model: z.string().nullish(),
 });
 
 export function parseMessagesResponse(body: unknown): InferenceResponse {
@@ -104,6 +105,7 @@ export function parseMessagesResponse(body: unknown): InferenceResponse {
     content,
     stopReason: stopReasonOf(parsed.data.stop_reason),
     usage: tokenUsageOf(parsed.data.usage),
+    ...(parsed.data.model && { servedModelName: parsed.data.model }),
   };
 }
 
@@ -123,7 +125,10 @@ const deltaSchema = z.union([readDeltaSchema, ignoredDeltaSchema]);
 type Delta = z.infer<typeof deltaSchema>;
 
 const streamEventSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('message_start'), message: z.object({ usage: usageSchema }) }),
+  z.object({
+    type: z.literal('message_start'),
+    message: z.object({ usage: usageSchema, model: z.string().nullish() }),
+  }),
   z.object({
     type: z.literal('content_block_start'),
     index: z.number(),
@@ -157,6 +162,7 @@ const toolUseStartSchema = z.object({
 
 class StreamState {
   usage: MessagesUsage = {};
+  servedModelName: string | undefined;
   private readonly toolCallIndexByBlock = new Map<number, number>();
 
   startToolCall(blockIndex: number): number {
@@ -191,7 +197,14 @@ class MessagesStreamParser implements UpstreamStreamParser {
     }
     if (event.type === 'message_stop') {
       this.isDone = true;
-      return [{ type: 'usage', usage: tokenUsageOf(this.state.usage) }];
+      const { servedModelName } = this.state;
+      return [
+        {
+          type: 'usage',
+          usage: tokenUsageOf(this.state.usage),
+          ...(servedModelName && { servedModelName }),
+        },
+      ];
     }
     if (event.type === 'content_block_delta') {
       return eventsOfDelta(event.index, event.delta, this.state);
@@ -239,6 +252,7 @@ function* eventsOf(
   switch (event.type) {
     case 'message_start':
       state.updateUsage(event.message.usage);
+      state.servedModelName = event.message.model ?? undefined;
       return;
     case 'content_block_start': {
       const toolUse = toolUseStartSchema.safeParse(event.content_block);

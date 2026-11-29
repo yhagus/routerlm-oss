@@ -105,6 +105,7 @@ export const usageLogs = pgTable(
     routeId: uuid('route_id'),
     upstreamModelId: uuid('upstream_model_id'),
     upstreamModelName: text('upstream_model_name'),
+    servedModelName: text('served_model_name'),
     providerSlug: text('provider_slug'),
     providerAccountId: uuid('provider_account_id'),
     providerAccountName: text('provider_account_name'),

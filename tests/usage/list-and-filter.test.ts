@@ -318,6 +318,29 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
     expect(summary.body).toEqual(expect.objectContaining({ requestCount: 2 }));
   });
 
+  it('filters on the Served Model, in the list and its totals', async () => {
+    const createdAt = new Date('2026-11-02T10:00:00Z');
+    await db.insert(usageLogs).values([
+      {
+        ...SERVED_REQUEST,
+        createdAt,
+        ...smart,
+        upstreamModelName: 'auto',
+        servedModelName: 'flash',
+      },
+      { ...SERVED_REQUEST, createdAt, ...smart, upstreamModelName: 'auto', servedModelName: 'pro' },
+      { ...SERVED_REQUEST, createdAt, ...smart, upstreamModelName: 'auto' },
+    ]);
+
+    const response = await getUsage('?servedModelName=flash').expect(200);
+    const summary = await getUsage('/totals?servedModelName=flash').expect(200);
+
+    expect(response.body.items).toEqual([
+      expect.objectContaining({ upstreamModelName: 'auto', servedModelName: 'flash' }),
+    ]);
+    expect(summary.body).toEqual(expect.objectContaining({ requestCount: 1 }));
+  });
+
   it('matches any of several Models and any of several statuses', async () => {
     const [{ id: cheapId }] = await db
       .insert(models)

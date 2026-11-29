@@ -27,6 +27,7 @@ export interface UsageLogSummary extends RecordedIntegration {
   userId: string | null;
   userEmail: string | null;
   upstreamModelName: string | null;
+  servedModelName: string | null;
   providerSlug: string | null;
   providerName: string | null;
   providerAccountName: string | null;

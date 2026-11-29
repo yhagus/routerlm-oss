@@ -22,6 +22,7 @@ export const usageLogSummaryColumns = {
   userId: usageLogs.userId,
   userEmail: usageLogs.userEmail,
   upstreamModelName: usageLogs.upstreamModelName,
+  servedModelName: usageLogs.servedModelName,
   providerSlug: usageLogs.providerSlug,
   providerName: servedProviderName,
   providerAccountName: usageLogs.providerAccountName,

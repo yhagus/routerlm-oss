@@ -284,6 +284,7 @@ const completionSchema = z.object({
     .min(1),
   usage: usageSchema.nullish(),
   service_tier: z.string().nullish(),
+  model: z.string().nullish(),
 });
 
 function parseResponse(body: unknown): InferenceResponse {
@@ -312,6 +313,7 @@ function parseResponse(body: unknown): InferenceResponse {
     stopReason: stopReasonOf(finish_reason),
     usage: tokenUsageOf(parsed.data.usage ?? usageInChoice ?? undefined),
     ...(parsed.data.service_tier && { servedTierValue: parsed.data.service_tier }),
+    ...(parsed.data.model && { servedModelName: parsed.data.model }),
   };
 }
 
@@ -341,6 +343,7 @@ const chunkSchema = z.object({
   ),
   usage: usageSchema.nullish(),
   service_tier: z.string().nullish(),
+  model: z.string().nullish(),
 });
 
 const streamErrorSchema = z.object({ error: z.unknown() });
@@ -456,6 +459,7 @@ function* eventsOfChunk(json: unknown): Iterable<InferenceStreamEvent> {
       type: 'usage',
       usage: tokenUsageOf(usage),
       ...(chunk.data.service_tier && { servedTierValue: chunk.data.service_tier }),
+      ...(chunk.data.model && { servedModelName: chunk.data.model }),
     };
   }
 }

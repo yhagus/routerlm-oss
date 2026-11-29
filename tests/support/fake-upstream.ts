@@ -139,6 +139,12 @@ export function openAiResponsesFixture(name: string): string {
   );
 }
 
+const MODEL_FIELD = /"model":\s*"[^"]*"/g;
+
+export function answeredByModel(fixture: string, servedModelName: string): string {
+  return fixture.replaceAll(MODEL_FIELD, `"model":${JSON.stringify(servedModelName)}`);
+}
+
 export class FakeUpstream {
   readonly requests: ReceivedRequest[] = [];
   private readonly replies: FakeReply[] = [];

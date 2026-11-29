@@ -28,6 +28,8 @@ const MAX_CUSTOMER_ID_LENGTH = 200;
 
 export const customerIdFilterSchema = z.string().trim().min(1).max(MAX_CUSTOMER_ID_LENGTH);
 
+const MAX_SERVED_MODEL_NAME_LENGTH = 200;
+
 export const usageFilterSchema = z.object({
   from: instant.optional(),
   to: instant.optional(),
@@ -38,6 +40,7 @@ export const usageFilterSchema = z.object({
   status: commaSeparated(z.enum(USAGE_STATUSES)).optional(),
   errorOrigin: commaSeparated(z.enum(ERROR_ORIGINS)).optional(),
   serviceTier: commaSeparated(z.enum(SERVICE_TIERS)).optional(),
+  servedModelName: z.string().trim().min(1).max(MAX_SERVED_MODEL_NAME_LENGTH).optional(),
   isPlayground: z.stringbool().optional(),
   isServedFromResponseCache: z.stringbool().optional(),
   q: searchTextSchema.optional(),
