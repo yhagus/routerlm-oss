@@ -326,7 +326,7 @@ async function handleSignedIn(account: ProviderAccount): Promise<void> {
                 >Continues on Credits when exhausted</span
               >
               <span v-if="hasPlanReader && account.paysBeyondPlan" class="cell-note"
-                >Pays beyond its Plan</span
+                >Out-of-plan usage billed per token</span
               >
               <button
                 v-if="needsNewSignIn(account)"
@@ -473,7 +473,8 @@ async function handleSignedIn(account: ProviderAccount): Promise<void> {
       </div>
       <template v-if="hasPlanReader">
         <label class="check-field"
-          ><input v-model="form.paysBeyondPlan" type="checkbox" /> Pays beyond plan</label
+          ><input v-model="form.paysBeyondPlan" type="checkbox" /> Allow out-of-plan usage (billed
+          per token)</label
         >
       </template>
       <p v-if="dialogError" class="form__error" role="alert">{{ dialogError }}</p>

@@ -84,7 +84,7 @@ An operator's setting on a Provider Account: Auto, which takes the Plan the gate
 _Avoid_: Plan override, plan type, plan setting
 
 **Plan Coverage**:
-The Plans whose allowance pays for one Upstream Model, as its Provider reports it. A Provider Account with a Plan serves only the Upstream Models its Plan covers, unless an operator lets it pay per token beyond its Plan; an Upstream Model whose coverage is unknown is served by every Provider Account.
+The Plans whose allowance pays for one Upstream Model, as its Provider reports it. A Provider Account with a Plan serves only the Upstream Models its Plan covers, unless an operator allows out-of-plan usage, billed per token; an Upstream Model whose coverage is unknown is served by every Provider Account.
 _Avoid_: Plan models, included models, allowlist
 
 **Quota Meter**:

@@ -46,7 +46,7 @@ const results = computed(() =>
           <span
             v-if="result.notInPlan"
             class="status-badge status-badge--warn"
-            title="Routing skips this account for this model unless it pays beyond its Plan."
+            title="Routing skips this account for this model unless out-of-plan usage is allowed on this account."
             >Not in plan</span
           >
         </p>
