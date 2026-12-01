@@ -28,7 +28,7 @@ import {
   verifiedHint,
 } from '~/lib/upstream';
 import { TERMS_RISK_BLOCKED_HINT } from '~/lib/settings';
-import { type ActiveFilter, listFilterTokens } from '~/lib/activeFilters';
+import { choiceFilterTokens, type ActiveFilter, listFilterTokens } from '~/lib/activeFilters';
 import { actionsColumn, type DataTableColumn } from '~/lib/dataTable';
 
 useHead({ title: 'Providers' });
@@ -119,15 +119,32 @@ const statusFilterOptions = [
   { label: 'Needs attention', value: 'attention' },
 ] satisfies { label: string; value: ProviderStatus }[];
 
+const ACCOUNT_AVAILABILITIES = ['available', 'unavailable'] as const;
+type AccountAvailability = (typeof ACCOUNT_AVAILABILITIES)[number];
+const accountAvailabilityFilter = useQueryParam<AccountAvailability | ''>('availability', {
+  default: '',
+  isValid: oneOf(['', ...ACCOUNT_AVAILABILITIES]),
+});
+const accountAvailabilityOptions = [
+  { label: 'Available only', value: 'available' },
+  { label: 'Unavailable only', value: 'unavailable' },
+] satisfies { label: string; value: AccountAvailability }[];
+
 function hasStatus(provider: Provider, stats: ProviderStats, status: ProviderStatus): boolean {
   if (status === 'enabled') return provider.isEnabled;
   if (status === 'disabled') return !provider.isEnabled;
   return stats.isUnroutable;
 }
 
+function hasAvailability(stats: ProviderStats, availability: AccountAvailability): boolean {
+  const isAvailable = stats.accounts.ready > 0;
+  return availability === 'available' ? isAvailable : !isAvailable;
+}
+
 const activeFilters = computed<ActiveFilter[]>(() => [
   ...listFilterTokens('Protocol', protocolFilter, PROTOCOL_OPTIONS),
   ...listFilterTokens('Status', statusFilter, statusFilterOptions),
+  ...choiceFilterTokens('Accounts', accountAvailabilityFilter, accountAvailabilityOptions),
 ]);
 
 const filteredRows = computed(() =>
@@ -136,6 +153,12 @@ const filteredRows = computed(() =>
     if (
       protocolFilter.value.length &&
       !protocolFilter.value.some((protocol) => protocols.includes(protocol))
+    ) {
+      return false;
+    }
+    if (
+      accountAvailabilityFilter.value !== '' &&
+      !hasAvailability(stats, accountAvailabilityFilter.value)
     ) {
       return false;
     }
@@ -149,6 +172,7 @@ const filteredRows = computed(() =>
 function clearFilters(): void {
   protocolFilter.value = [];
   statusFilter.value = [];
+  accountAvailabilityFilter.value = '';
 }
 
 const columns: DataTableColumn<ProviderRow>[] = [
@@ -323,6 +347,14 @@ async function toggleVerified(provider: Provider): Promise<void> {
             label="Filter by status"
             placeholder="Any status"
             noun="statuses"
+          />
+        </div>
+        <div class="data-table-filter">
+          <span class="data-table-filter__label" aria-hidden="true">Accounts</span>
+          <AppSelect
+            v-model="accountAvailabilityFilter"
+            :options="[{ label: 'All accounts', value: '' }, ...accountAvailabilityOptions]"
+            label="Filter by account availability"
           />
         </div>
       </template>
