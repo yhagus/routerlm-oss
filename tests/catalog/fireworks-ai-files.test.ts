@@ -8,7 +8,7 @@ describe('The Fireworks AI Catalog file', () => {
     return provider;
   }
 
-  it('ships pay-as-you-go Fireworks AI unverified on one bearer-key chat completions endpoint', async () => {
+  it('ships pay-as-you-go Fireworks AI verified on one bearer-key chat completions endpoint', async () => {
     const provider = await shipped();
 
     expect(provider).toMatchObject({
@@ -19,9 +19,9 @@ describe('The Fireworks AI Catalog file', () => {
       authStyle: 'bearer',
       credentialKinds: ['api-key'],
       termsRisk: false,
-      verified: false,
       quirks: { acceptsPromptCacheKey: true },
     });
+    expect(provider.verified).toBeUndefined();
     expect(provider.plans).toBeUndefined();
   });
 

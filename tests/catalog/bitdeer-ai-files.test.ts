@@ -15,7 +15,7 @@ describe('The Bitdeer AI Catalog file', () => {
     return upstreamModels.find((model) => model.upstreamModelId === upstreamModelId);
   }
 
-  it('ships pay-as-you-go Bitdeer AI unverified on three bearer-key chat endpoints', async () => {
+  it('ships pay-as-you-go Bitdeer AI verified on three bearer-key chat endpoints', async () => {
     const provider = await shipped();
 
     expect(provider).toMatchObject({
@@ -28,9 +28,9 @@ describe('The Bitdeer AI Catalog file', () => {
       authStyle: 'bearer',
       credentialKinds: ['api-key'],
       termsRisk: false,
-      verified: false,
       quirks: { exhaustedErrorCodes: ['insufficient_balance', 'insufficient_quota'] },
     });
+    expect(provider.verified).toBeUndefined();
     expect(provider.plans).toBeUndefined();
   });
 

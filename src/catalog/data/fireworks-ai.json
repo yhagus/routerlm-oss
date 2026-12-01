@@ -3,7 +3,6 @@
   "name": "Fireworks AI",
   "logo": "fireworks",
   "termsRisk": false,
-  "verified": false,
   "endpoints": [
     {
       "kind": "chat",

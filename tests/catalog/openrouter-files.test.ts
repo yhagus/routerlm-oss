@@ -15,7 +15,7 @@ describe('The OpenRouter Catalog file', () => {
     return upstreamModels.find((model) => model.upstreamModelId === upstreamModelId);
   }
 
-  it('ships pay-as-you-go OpenRouter unverified on three bearer-key chat endpoints', async () => {
+  it('ships pay-as-you-go OpenRouter verified on three bearer-key chat endpoints', async () => {
     const provider = await shipped();
 
     expect(provider).toMatchObject({
@@ -28,10 +28,10 @@ describe('The OpenRouter Catalog file', () => {
       authStyle: 'bearer',
       credentialKinds: ['api-key'],
       termsRisk: false,
-      verified: false,
       quirks: {},
       modelsDevProviderId: 'openrouter',
     });
+    expect(provider.verified).toBeUndefined();
     expect(provider.plans).toBeUndefined();
   });
 
