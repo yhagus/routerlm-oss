@@ -1,3 +1,19 @@
+# v6.9.1 (2026-12-02)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: there are no new migrations, environment variables or config keys since v6.9.0 – [4047c97](https://github.com/yhagus/routerlm-oss/commit/4047c97dc0bba04349c106636d6eb2f9185f1797)
+
+**Dashboard**
+* The Provider page no longer shows a stale "No enabled Upstream Model: enable one before routing here." alert when it is opened after a Models tab was viewed earlier in the same session. Each visit starts with no tab data, so the alert and the tab counts wait for the tab that loads them – [4047c97](https://github.com/yhagus/routerlm-oss/commit/4047c97dc0bba04349c106636d6eb2f9185f1797)
+
+#### Bug fixes
+* `web`
+  * [4047c97](https://github.com/yhagus/routerlm-oss/commit/4047c97dc0bba04349c106636d6eb2f9185f1797) fix(web): start the Provider page visit without stale tab data
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.9.0...v6.9.1
+
 # v6.9.0 (2026-12-02)
 
 #### Notable changes
