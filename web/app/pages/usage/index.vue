@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Eye, SearchX } from '@lucide/vue';
 import { computed, nextTick, ref, watch } from 'vue';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { ApiKeySummary, ModelChoice } from '~/lib/api-keys';
 import {
   differingServedModelName,
@@ -216,6 +217,21 @@ const columns: DataTableColumn<UsageLogSummary>[] = [
   { id: 'attempts', header: 'Attempts' },
   actionsColumn(),
 ];
+
+const CENTERED_COLUMNS = new Set([
+  'status',
+  'serviceTier',
+  'inputTokens',
+  'outputTokens',
+  'cost',
+  'timeToFirstToken',
+  'duration',
+  'attempts',
+]);
+
+function columnClass(columnId: string): Record<string, boolean> {
+  return { 'cell-center': CENTERED_COLUMNS.has(columnId) };
+}
 </script>
 
 <template>
@@ -245,6 +261,7 @@ const columns: DataTableColumn<UsageLogSummary>[] = [
       :rows="usagePage?.items ?? []"
       :row-count="usagePage?.total ?? 0"
       :get-row-id="(log) => log.id"
+      :column-class="columnClass"
       :is-loading="isLoadingLogs"
       :error="loadError"
       :refresh="refresh"
@@ -341,20 +358,28 @@ const columns: DataTableColumn<UsageLogSummary>[] = [
         <template v-else>{{ log.apiKeyName ?? (log.apiKeyId ? 'Deleted API Key' : '—') }}</template>
       </template>
       <template #cell-upstreamModel="{ row: log }">
-        <span class="cell-truncate" :title="log.upstreamModelName ?? undefined">
+        <TooltipProvider v-if="differingServedModelName(log)" :delay-duration="100">
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <span class="cell-truncate" tabindex="0">{{ log.upstreamModelName ?? '—' }}</span>
+            </TooltipTrigger>
+            <TooltipContent>Served model: {{ differingServedModelName(log) }}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+        <span v-else class="cell-truncate" :title="log.upstreamModelName ?? undefined">
           {{ log.upstreamModelName ?? '—' }}
-        </span>
-        <span
-          v-if="differingServedModelName(log)"
-          class="cell-note cell-truncate"
-          :title="differingServedModelName(log) ?? undefined"
-        >
-          {{ differingServedModelName(log) }}
         </span>
       </template>
       <template #cell-provider="{ row: log }">
-        {{ log.providerName ?? log.providerSlug ?? '—' }}
-        <span v-if="log.providerAccountName" class="cell-note">{{ log.providerAccountName }}</span>
+        <TooltipProvider v-if="log.providerAccountName" :delay-duration="100">
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <span tabindex="0">{{ log.providerName ?? log.providerSlug ?? '—' }}</span>
+            </TooltipTrigger>
+            <TooltipContent>Account: {{ log.providerAccountName }}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+        <template v-else>{{ log.providerName ?? log.providerSlug ?? '—' }}</template>
       </template>
       <template #cell-customer="{ row: log }">
         {{ log.customerId ?? '—' }}

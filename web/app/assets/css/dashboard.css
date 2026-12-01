@@ -3401,6 +3401,9 @@ tbody tr:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.cell-center {
+  text-align: center;
+}
 .affinity-counts {
   display: flex;
   flex-wrap: wrap;
