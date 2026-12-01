@@ -1,3 +1,35 @@
+# v6.9.0 (2026-12-02)
+
+#### Notable changes
+
+**Upgrade**
+* Run the new migration `20261201172804_mark_more_catalog_providers_verified`: the one-shot `migrate` service applies it on every `docker compose up`, or run `bun dist/migrate.js` (`bun run migrate:prod`) yourself; the app itself does not migrate on start. It marks the Catalog Providers Bitdeer AI, Experiential Labs, Fireworks AI, OpenRouter and OrcaRouter Verified, dated 2026-11-28. A Provider already Verified keeps its date, and one an operator created stays as it is – [c312128](https://github.com/yhagus/routerlm-oss/commit/c3121287dfc314fb3fbe05400335945c18fe6c29)
+* Nothing else to do: no new environment variables, config keys or API changes – [c312128](https://github.com/yhagus/routerlm-oss/commit/c3121287dfc314fb3fbe05400335945c18fe6c29)
+
+**Catalog**
+* Bitdeer AI, Experiential Labs, Fireworks AI, OpenRouter and OrcaRouter now ship Verified, and their Catalog notes no longer say they ship Unverified – [c312128](https://github.com/yhagus/routerlm-oss/commit/c3121287dfc314fb3fbe05400335945c18fe6c29)
+
+**Dashboard**
+* The Providers page gains an Accounts filter beside Protocol and Status: All accounts (default), Available only (at least one ready Provider Account) and Unavailable only. It lives in the URL as `availability`, and a Provider with a mix of accounts counts as Available – [baf603c](https://github.com/yhagus/routerlm-oss/commit/baf603c3046c5485389a1add1f0f01b401c73a00)
+* The Provider page's tabs now render lazily and fetch their own data on every navigation, in place of a Refresh button: Accounts fetches the Provider and its Provider Accounts, Models also fetches the Upstream Models, and Configuration just the Provider. The tab counts and the "can't take traffic" alert show only what is loaded – [63e94eb](https://github.com/yhagus/routerlm-oss/commit/63e94eb8fe1cc4f96972ce9c35691c3884faf2e4)
+* The probe buttons on a Provider's Models tab now follow its Provider Accounts live: adding an account enables them without reloading the page. The Upstream Models page gets the same fix, and its Refresh also refreshes the Provider Accounts – [63e94eb](https://github.com/yhagus/routerlm-oss/commit/63e94eb8fe1cc4f96972ce9c35691c3884faf2e4)
+* The Usage page moves the Served Model and Provider Account notes into hover tooltips on the Upstream Model and Provider cells ("Served model: …", "Account: …"), and the columns from Status to Attempts are centered – [7000f89](https://github.com/yhagus/routerlm-oss/commit/7000f89874791cf7ef8a09165d21eb05d7327adb)
+* The setting that lets a Provider Account serve models outside its Plan is now worded "Allow out-of-plan usage (billed per token)" on the form, the account table and the probe dialog – [7a58d9c](https://github.com/yhagus/routerlm-oss/commit/7a58d9c2488e9a379f4bcf5438bd0f83446c453d)
+
+#### Features
+* `catalog`
+  * [c312128](https://github.com/yhagus/routerlm-oss/commit/c3121287dfc314fb3fbe05400335945c18fe6c29) feat(catalog): mark Bitdeer AI, Experiential Labs, Fireworks AI, OpenRouter and OrcaRouter Verified
+* `web`
+  * [63e94eb](https://github.com/yhagus/routerlm-oss/commit/63e94eb8fe1cc4f96972ce9c35691c3884faf2e4) feat(web): render the Provider tabs lazily and fetch each tab fresh
+  * [baf603c](https://github.com/yhagus/routerlm-oss/commit/baf603c3046c5485389a1add1f0f01b401c73a00) feat(web): filter Providers by account availability
+  * [7000f89](https://github.com/yhagus/routerlm-oss/commit/7000f89874791cf7ef8a09165d21eb05d7327adb) feat(web): move the Usage notes into tooltips and center the metric columns
+
+#### Chores
+* `web`
+  * [7a58d9c](https://github.com/yhagus/routerlm-oss/commit/7a58d9c2488e9a379f4bcf5438bd0f83446c453d) style(web): word out-of-plan usage on Provider Accounts
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.8.0...v6.9.0
+
 # v6.8.0 (2026-11-30)
 
 #### Notable changes
