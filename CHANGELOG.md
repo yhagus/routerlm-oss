@@ -1,3 +1,25 @@
+# v6.10.0 (2026-12-02)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: there are no new migrations, environment variables, config keys or API changes since v6.9.1; the release only changes the dashboard – [9fcfa14](https://github.com/yhagus/routerlm-oss/commit/9fcfa143513edfade2f6571d488135f8de5be941)
+
+**Dashboard**
+* The Model page is reshaped around use, traffic and Routes. The header shows a status line with Edit and a ⋯ menu (Disable, Delete). A "Use this model" panel lists the Model's published names, each copyable. A Traffic section shows per-Model usage totals with a range picker and a View in Usage link – [9fcfa14](https://github.com/yhagus/routerlm-oss/commit/9fcfa143513edfade2f6571d488135f8de5be941)
+* Routes on the Model page are an ordered list with provider marks, account counts and capability chips, and one actions menu per Route. A blocked Route is dimmed and shows its reason – [9fcfa14](https://github.com/yhagus/routerlm-oss/commit/9fcfa143513edfade2f6571d488135f8de5be941)
+* Parameter Policy and Prompt caching move into a collapsed Advanced section. Its summary says when no policy is set (requests pass through unchanged), and a one-line explanation covers Default, Forced and Cap – [9fcfa14](https://github.com/yhagus/routerlm-oss/commit/9fcfa143513edfade2f6571d488135f8de5be941)
+* The usage summary band on the Usage, Integration and Model pages has shorter stat notes. The cancelled count, failed-by-origin, cache written and Time to First Token move to hover tooltips – [9fcfa14](https://github.com/yhagus/routerlm-oss/commit/9fcfa143513edfade2f6571d488135f8de5be941)
+* The Integration Overview shows "No requests in this range yet." instead of a row of zeros when the range has no traffic – [9fcfa14](https://github.com/yhagus/routerlm-oss/commit/9fcfa143513edfade2f6571d488135f8de5be941)
+* Fixed small provider marks rendering at the full 40px size, which made them overlap the text in Route lists – [9fcfa14](https://github.com/yhagus/routerlm-oss/commit/9fcfa143513edfade2f6571d488135f8de5be941)
+* Fixed the "No group" badge, whose text was invisible – [9fcfa14](https://github.com/yhagus/routerlm-oss/commit/9fcfa143513edfade2f6571d488135f8de5be941)
+
+#### Features
+* `web`
+  * [9fcfa14](https://github.com/yhagus/routerlm-oss/commit/9fcfa143513edfade2f6571d488135f8de5be941) feat(web): reshape the Model page around use, traffic and Routes
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.9.1...v6.10.0
+
 # v6.9.1 (2026-12-02)
 
 #### Notable changes
