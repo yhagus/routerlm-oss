@@ -43,19 +43,19 @@ const {
   status: providersStatus,
   error: loadError,
   refresh: refreshProviders,
-} = useDashboardApi<Provider[]>('/providers');
+} = useDashboardApi<Provider[]>('/providers', { immediate: false });
 const {
   data: accounts,
   status: accountsStatus,
   error: accountsError,
   refresh: refreshAccounts,
-} = useDashboardApi<ProviderAccount[]>('/provider-accounts');
+} = useDashboardApi<ProviderAccount[]>('/provider-accounts', { immediate: false });
 const {
   data: models,
   status: modelsStatus,
   error: modelsError,
   refresh: refreshModels,
-} = useDashboardApi<UpstreamModel[]>('/upstream-models');
+} = useDashboardApi<UpstreamModel[]>('/upstream-models', { immediate: false });
 
 const isLoadingAccounts = computed(() => accountsStatus.value === 'pending' && !accounts.value);
 const isLoadingModels = computed(() => modelsStatus.value === 'pending' && !models.value);
@@ -90,8 +90,24 @@ const readyAccounts = computed(
       .length,
 );
 const enabledModels = computed(() => ownModels.value.filter((model) => model.isEnabled).length);
+const showsUnroutableAlert = computed(() => {
+  if (stats.value?.isUnroutable !== true) return false;
+  if (accounts.value === null || accountsError.value) return false;
+  if (stats.value.accounts.ready === 0) return true;
+  return models.value !== null && !modelsError.value;
+});
 
 const activeTab = useQueryParam<Tab>('tab', { default: 'accounts', isValid: oneOf(TABS) });
+
+async function refreshTabData(tab: Tab): Promise<void> {
+  const jobs: Promise<unknown>[] = [refreshProviders()];
+  if (tab === 'accounts' || tab === 'models') jobs.push(refreshAccounts());
+  if (tab === 'models') jobs.push(refreshModels());
+  await Promise.all(jobs);
+  loadedAt.value = Date.now();
+}
+
+watch(activeTab, (tab) => void refreshTabData(tab), { immediate: true });
 
 const isEditOpen = ref(false);
 const isDeleteOpen = ref(false);
@@ -262,32 +278,23 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
         </div>
       </section>
 
-      <p
-        v-if="
-          stats?.isUnroutable &&
-          !isLoadingAccounts &&
-          !isLoadingModels &&
-          !accountsError &&
-          !modelsError
-        "
-        class="provider-hero__alert"
-      >
+      <p v-if="showsUnroutableAlert && stats" class="provider-hero__alert">
         <CircleAlert :size="13" /> {{ unroutableReason(stats) }}
       </p>
 
-      <TabsRoot v-model="activeTab" class="tabs" :unmount-on-hide="false">
+      <TabsRoot v-model="activeTab" class="tabs">
         <TabsList class="tabs__list" aria-label="Provider sections">
           <TabsTrigger class="tabs__trigger" value="accounts">
             Accounts
             <AppSpinner v-if="isLoadingAccounts" label="" />
-            <span v-else class="tabs__count tabular"
+            <span v-else-if="accounts" class="tabs__count tabular"
               >{{ readyAccounts }}/{{ ownAccounts.length }}</span
             >
           </TabsTrigger>
           <TabsTrigger class="tabs__trigger" value="models">
             Models
             <AppSpinner v-if="isLoadingModels" label="" />
-            <span v-else class="tabs__count tabular"
+            <span v-else-if="models" class="tabs__count tabular"
               >{{ enabledModels }}/{{ ownModels.length }}</span
             >
           </TabsTrigger>
@@ -316,6 +323,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
           <UpstreamModelBrowser
             :provider="provider"
             :providers="providers ?? []"
+            :provider-accounts="accounts"
             :upstream-models="models ?? []"
             :refresh="refresh"
             :is-loading="isLoadingModels"

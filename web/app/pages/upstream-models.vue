@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Plus } from '@lucide/vue';
-import type { Provider, UpstreamModel } from '~/lib/upstream';
+import type { Provider, ProviderAccount, UpstreamModel } from '~/lib/upstream';
 
 useHead({ title: 'Upstream Models' });
 
@@ -16,9 +16,11 @@ const {
   error: providersError,
   refresh: refreshProviders,
 } = useDashboardApi<Provider[]>('/providers');
+const { data: providerAccounts, refresh: refreshProviderAccounts } =
+  useDashboardApi<ProviderAccount[]>('/provider-accounts');
 
 async function refresh(): Promise<void> {
-  await Promise.all([refreshUpstreamModels(), refreshProviders()]);
+  await Promise.all([refreshUpstreamModels(), refreshProviders(), refreshProviderAccounts()]);
 }
 
 const isLoading = computed(
@@ -49,6 +51,7 @@ const browser = useTemplateRef<{ openCreate: () => void }>('browser');
     <UpstreamModelBrowser
       ref="browser"
       :providers="providers ?? []"
+      :provider-accounts="providerAccounts"
       :upstream-models="upstreamModels ?? []"
       :refresh="refresh"
       :is-loading="isLoading"

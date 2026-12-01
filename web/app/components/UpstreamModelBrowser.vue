@@ -72,6 +72,7 @@ const props = defineProps<{
   upstreamModels: UpstreamModel[];
   refresh: () => Promise<unknown>;
   provider?: Provider;
+  providerAccounts?: ProviderAccount[] | null;
   isLoading?: boolean;
   error?: unknown;
 }>();
@@ -747,7 +748,6 @@ function toggleUpstreamModel(upstreamModel: UpstreamModel): Promise<void> {
   return toggleRow(upstreamModel, upstreamModelLabel(upstreamModel));
 }
 
-const { data: providerAccounts } = useDashboardApi<ProviderAccount[]>('/provider-accounts');
 const {
   shownProbe,
   isDialogOpen: isProbeDialogOpen,
@@ -757,7 +757,7 @@ const {
 
 function probeUnavailableReason(upstreamModel: UpstreamModel): string | null {
   if (isProbing(upstreamModel)) return 'Probing…';
-  return probeBlockReason(upstreamModel, providerAccounts.value);
+  return probeBlockReason(upstreamModel, props.providerAccounts ?? undefined);
 }
 
 function handleProbeClick(upstreamModel: UpstreamModel): void {
