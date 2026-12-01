@@ -42,6 +42,16 @@ const failedByOriginNote = computed(() => {
   return parts.length > 0 ? parts.join(' · ') : null;
 });
 
+const requestsDetail = computed(() => {
+  const summary = described.value;
+  if (!summary) return undefined;
+  const parts = [
+    summary.cancelledCount > 0 ? `${formatCount(summary.cancelledCount)} cancelled` : null,
+    failedByOriginNote.value ? `Failed by origin: ${failedByOriginNote.value}` : null,
+  ].filter((part) => part !== null);
+  return parts.length > 0 ? parts.join('\n') : undefined;
+});
+
 const cacheHitRatio = computed(() => {
   const summary = described.value;
   if (!summary) return null;
@@ -67,24 +77,14 @@ function formatTokens(count: number | null | undefined): string {
     <div class="usage-summary__stat">
       <span class="usage-summary__label">Requests</span>
       <strong class="tabular">{{ summary ? formatCount(summary.requestCount) : NO_DATA }}</strong>
-      <p class="usage-summary__note tabular">
+      <p class="usage-summary__note tabular" :title="requestsDetail">
         <template v-if="described">
-          {{ percent(described.succeededCount / described.requestCount) }} succeeded
+          {{ percent(described.succeededCount / described.requestCount) }} ok
           <template v-if="described.failedCount > 0">
             · <span class="usage-summary__failed">{{ formatCount(described.failedCount) }}</span>
             failed
           </template>
-          <template v-if="described.cancelledCount > 0">
-            ·
-            <span class="usage-summary__cancelled">{{
-              formatCount(described.cancelledCount)
-            }}</span>
-            cancelled
-          </template>
         </template>
-      </p>
-      <p v-if="failedByOriginNote" class="usage-summary__note tabular">
-        Failed by origin: {{ failedByOriginNote }}
       </p>
     </div>
 
@@ -112,12 +112,15 @@ function formatTokens(count: number | null | undefined): string {
     <div class="usage-summary__stat">
       <span class="usage-summary__label">Cache read</span>
       <strong class="tabular">{{ formatTokens(summary?.cacheReadTokens) }}</strong>
-      <p class="usage-summary__note tabular">
+      <p
+        class="usage-summary__note tabular"
+        :title="described ? `${compactNumber(described.cacheWriteTokens)} written` : undefined"
+      >
         <template v-if="described">
-          <template v-if="cacheHitRatio !== null">
-            Cache hit ratio {{ percent(cacheHitRatio, 0) }} ·
-          </template>
-          {{ compactNumber(described.cacheWriteTokens) }} written
+          <template v-if="cacheHitRatio !== null"
+            >{{ percent(cacheHitRatio, 0) }} hit rate</template
+          >
+          <template v-else>{{ compactNumber(described.cacheWriteTokens) }} written</template>
         </template>
       </p>
     </div>
@@ -128,11 +131,15 @@ function formatTokens(count: number | null | undefined): string {
         {{ formatLatency(summary?.durationMsP50 ?? null) }}
         <small v-if="hasMedianDuration">median</small>
       </strong>
-      <p class="usage-summary__note tabular">
-        <template v-if="described">
-          p95 {{ formatLatency(described.durationMsP95) }} · Time to First Token
-          {{ formatLatency(described.timeToFirstTokenMsP50) }}
-        </template>
+      <p
+        class="usage-summary__note tabular"
+        :title="
+          described
+            ? `Time to first token: ${formatLatency(described.timeToFirstTokenMsP50)} median`
+            : undefined
+        "
+      >
+        <template v-if="described">p95 {{ formatLatency(described.durationMsP95) }}</template>
       </p>
     </div>
 
@@ -155,7 +162,7 @@ function formatTokens(count: number | null | undefined): string {
         <template v-if="summary && summary.outputSpeedP5 !== null">
           p5 {{ formatOutputSpeed(summary.outputSpeedP5) }}
         </template>
-        <template v-else-if="summary">No streamed request to measure</template>
+        <template v-else-if="summary">Not measured yet</template>
       </p>
     </div>
   </div>

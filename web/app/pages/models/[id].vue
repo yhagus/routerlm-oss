@@ -1,20 +1,27 @@
 <script setup lang="ts">
 import {
   ArrowDown,
+  ArrowRight,
   ArrowUp,
+  ChevronRight,
+  CircleAlert,
+  CirclePause,
+  CirclePlay,
   CloudOff,
+  Ellipsis,
   Pencil,
   Plus,
-  Power,
   Route,
   SlidersHorizontal,
   Trash2,
 } from '@lucide/vue';
+import type { RowAction } from '~/components/RowActionsMenu.vue';
+import type { UsageTotalsFilter } from '~/components/UsageTotalsPanel.vue';
 import { apiErrorMessage } from '~/lib/api';
 import { isNotFound } from '~/lib/errors';
 import { modelNameProblem, publishedModelNames } from '~/lib/modelGroups';
 import { TERMS_RISK_BLOCKED_HINT } from '~/lib/settings';
-import { isEmptyPolicy, type ParameterPolicy } from '~/lib/parameterPolicy';
+import { isEmptyPolicy, type ParameterPolicy, RULE_KINDS } from '~/lib/parameterPolicy';
 import {
   displayNameProblem,
   displayNameValue,
@@ -23,6 +30,8 @@ import {
   type RouteSummary,
 } from '~/lib/routing';
 import {
+  CAPABILITY_LABELS,
+  mainBaseUrl,
   MODEL_KIND_LABELS,
   type Provider,
   type UpstreamModel,
@@ -36,7 +45,17 @@ type ModelDialog =
   | { kind: 'remove-route'; route: RouteSummary }
   | { kind: 'route-policy'; route: RouteSummary };
 
-const modelPath = `/models/${String(useRoute().params.id)}`;
+type ModelActionId = 'toggle' | 'delete';
+type RouteActionId = 'move-up' | 'move-down' | 'policy' | 'toggle' | 'remove';
+
+interface RouteBlocker {
+  label: string;
+  hint?: string;
+}
+
+const modelId = String(useRoute().params.id);
+const modelPath = `/models/${modelId}`;
+const usageFilter: UsageTotalsFilter = { modelId };
 
 const { $dashboardApi } = useNuxtApp();
 const { showToast } = useToast();
@@ -59,14 +78,14 @@ const routes = computed(() => model.value?.routes ?? []);
 
 useHead({ title: () => (model.value ? modelLabelOf(model.value).label : 'Model') });
 
-const providerNameById = computed(
-  () => new Map((providers.value ?? []).map((provider) => [provider.id, provider.name])),
+const providerById = computed(
+  () => new Map((providers.value ?? []).map((provider) => [provider.id, provider])),
 );
 const upstreamModelOptions = computed(() =>
   (upstreamModels.value ?? [])
     .filter((upstreamModel) => upstreamModel.kind === model.value?.kind)
     .map((upstreamModel) => ({
-      label: `${providerNameById.value.get(upstreamModel.providerId) ?? '?'} · ${upstreamModelLabel(upstreamModel)}`,
+      label: `${providerById.value.get(upstreamModel.providerId)?.name ?? '?'} · ${upstreamModelLabel(upstreamModel)}`,
       value: upstreamModel.id,
     })),
 );
@@ -297,6 +316,108 @@ async function moveRoute(index: number, offset: -1 | 1): Promise<void> {
     showToast(apiErrorMessage(error, "Couldn't save the new Route order."));
   }
 }
+
+const statusLabel = computed(() => (model.value?.isEnabled ? 'Enabled' : 'Disabled'));
+
+const modelActions = computed<RowAction<ModelActionId>[]>(() => [
+  model.value?.isEnabled
+    ? { id: 'toggle', label: 'Disable', icon: CirclePause }
+    : { id: 'toggle', label: 'Enable', icon: CirclePlay },
+  { id: 'delete', label: 'Delete', icon: Trash2, isDestructive: true },
+]);
+
+function handleModelAction(id: ModelActionId): void {
+  if (id === 'toggle') void toggleModel();
+  else openDialog({ kind: 'delete' });
+}
+
+function routeBlockerOf(modelRoute: RouteSummary): RouteBlocker | null {
+  if (!modelRoute.isEnabled) return { label: 'Route disabled' };
+  if (!modelRoute.provider.isEnabled) return { label: 'Provider disabled' };
+  if (blockedProviderIds.value.has(modelRoute.provider.id)) {
+    return { label: 'Blocked: terms risk', hint: TERMS_RISK_BLOCKED_HINT };
+  }
+  if (!modelRoute.upstreamModel.isEnabled) return { label: 'Upstream Model disabled' };
+  if (modelRoute.enabledProviderAccountCount === 0) {
+    return {
+      label: 'No enabled Provider Account',
+      hint: `${modelRoute.provider.name} has no enabled Provider Account, so this Route can't serve requests.`,
+    };
+  }
+  return null;
+}
+
+const routeRows = computed(() =>
+  routes.value.map((modelRoute) => {
+    const provider = providerById.value.get(modelRoute.provider.id);
+    return {
+      route: modelRoute,
+      blocker: routeBlockerOf(modelRoute),
+      logo: provider?.logo ?? null,
+      baseUrl: provider ? mainBaseUrl(provider.endpoints) : '',
+    };
+  }),
+);
+
+const routesDescription = computed(() =>
+  routes.value.length === 1
+    ? 'Add a second Route as a fallback if this one fails.'
+    : 'Tried in this order. A failed Route falls back to the next one.',
+);
+
+function accountCountLabel(count: number): string {
+  return `${count} ${count === 1 ? 'account' : 'accounts'} enabled`;
+}
+
+function routeActionsFor(modelRoute: RouteSummary, index: number): RowAction<RouteActionId>[] {
+  return [
+    { id: 'move-up', label: 'Move up', icon: ArrowUp, isDisabled: index === 0 },
+    {
+      id: 'move-down',
+      label: 'Move down',
+      icon: ArrowDown,
+      isDisabled: index === routes.value.length - 1,
+    },
+    { id: 'policy', label: 'Policy override', icon: SlidersHorizontal },
+    modelRoute.isEnabled
+      ? { id: 'toggle', label: 'Disable', icon: CirclePause }
+      : { id: 'toggle', label: 'Enable', icon: CirclePlay },
+    { id: 'remove', label: 'Remove', icon: Trash2, isDestructive: true },
+  ];
+}
+
+function handleRouteAction(modelRoute: RouteSummary, index: number, id: RouteActionId): void {
+  if (id === 'move-up') void moveRoute(index, -1);
+  else if (id === 'move-down') void moveRoute(index, 1);
+  else if (id === 'policy') openDialog({ kind: 'route-policy', route: modelRoute });
+  else if (id === 'toggle') void toggleRoute(modelRoute);
+  else openDialog({ kind: 'remove-route', route: modelRoute });
+}
+
+function overriddenParameterCount(policy: ParameterPolicy): number {
+  const parameterNames = new Set<string>();
+  for (const { kind } of RULE_KINDS) {
+    for (const name of Object.keys(policy[kind] ?? {})) parameterNames.add(name);
+  }
+  return parameterNames.size;
+}
+
+const policySummary = computed(() => {
+  const policy = model.value?.parameterPolicy;
+  const notSet = 'Parameter Policy not set: requests pass through unchanged';
+  if (!policy || isEmptyPolicy(policy)) return notSet;
+  const parameterCount = overriddenParameterCount(policy);
+  const parts: string[] = [];
+  if (parameterCount > 0) {
+    parts.push(`${parameterCount} ${parameterCount === 1 ? 'parameter' : 'parameters'} overridden`);
+  }
+  if (policy.systemPrompt?.trim()) parts.push('System prompt set');
+  return parts.length > 0 ? parts.join(' · ') : notSet;
+});
+
+const cachingSummary = computed(
+  () => `Prompt caching ${model.value?.hasAutomaticCacheBreakpoints ? 'on' : 'off'}`,
+);
 </script>
 
 <template>
@@ -310,14 +431,17 @@ async function moveRoute(index: number, offset: -1 | 1): Promise<void> {
       <section class="page-heading" aria-busy="true">
         <div>
           <h1>Model</h1>
-          <p class="page-heading__sub">
-            Clients send "&lt;group slug&gt;/&lt;name&gt;" as the model. The gateway tries its
-            enabled Routes from the top.
-          </p>
         </div>
         <div class="page-heading__controls">
           <button class="button" type="button" disabled><Pencil :size="14" /> Edit</button>
-          <button class="button" type="button" disabled><Trash2 :size="14" /> Delete</button>
+          <button
+            class="icon-button row-actions-trigger"
+            type="button"
+            aria-label="More actions"
+            disabled
+          >
+            <Ellipsis :size="16" aria-hidden="true" />
+          </button>
         </div>
       </section>
       <section class="panel loading-panel" aria-busy="true">
@@ -326,214 +450,205 @@ async function moveRoute(index: number, offset: -1 | 1): Promise<void> {
     </template>
 
     <template v-else>
-      <PageHeading
-        :title="modelLabelOf(model).label"
-        description='Clients send "<group slug>/<name>" as the model. The gateway tries its enabled Routes from the top.'
-      >
-        <template v-if="model.displayName" #title-note>
-          <code class="page-heading__note">{{ model.name }}</code>
+      <PageHeading :title="modelLabelOf(model).label">
+        <template #title-note>
+          <code v-if="model.displayName" class="page-heading__note">{{ model.name }}</code>
+          <p class="model-status" :class="{ 'model-status--off': !model.isEnabled }">
+            <span class="model-status__dot" aria-hidden="true" />
+            {{ statusLabel }} ·
+            <span :title="`Routes go only to ${MODEL_KIND_LABELS[model.kind]} Upstream Models`">{{
+              MODEL_KIND_LABELS[model.kind]
+            }}</span>
+          </p>
         </template>
-        <span
-          class="status-badge"
-          :title="`Routes go only to ${MODEL_KIND_LABELS[model.kind]} Upstream Models`"
-          >{{ MODEL_KIND_LABELS[model.kind] }}</span
-        >
-        <span
-          class="status-badge"
-          :class="model.isEnabled ? 'status-badge--good' : 'status-badge--warn'"
-          >{{ model.isEnabled ? 'Enabled' : 'Disabled' }}</span
-        >
         <button class="button" type="button" @click="openDialog({ kind: 'edit' })">
           <Pencil :size="14" /> Edit
         </button>
-        <button class="button" type="button" @click="toggleModel">
-          <Power :size="14" /> {{ model.isEnabled ? 'Disable' : 'Enable' }}
-        </button>
-        <button class="button" type="button" @click="openDialog({ kind: 'delete' })">
-          <Trash2 :size="14" /> Delete
-        </button>
+        <RowActionsMenu
+          :label="`More actions for ${modelLabelOf(model).label}`"
+          :actions="modelActions"
+          @select="handleModelAction"
+        />
       </PageHeading>
 
-      <section class="panel">
-        <div class="panel-heading">
-          <div>
-            <h2>Published as</h2>
-            <p v-if="hasNoGroup">
-              This Model is in no Group, so clients send its bare name. Edit it to pick a Group.
-            </p>
-            <p v-else>The model names clients send, one for each Group.</p>
-          </div>
-        </div>
-        <ul class="published-names">
-          <li v-for="publishedName in publishedNames" :key="publishedName">
-            <code>{{ publishedName }}</code>
-            <CopyIconButton :text="publishedName" label="model name" />
-          </li>
-          <li v-if="hasNoGroup">
-            <span class="status-badge status-badge--warn status-badge--small">No group</span>
-          </li>
-        </ul>
-      </section>
+      <div class="model-detail">
+        <p v-if="!model.isEnabled" class="model-notice" role="status">
+          <CircleAlert :size="14" aria-hidden="true" />
+          <span>This Model is disabled. Clients get no response from it until you enable it.</span>
+        </p>
 
-      <section class="panel table-panel">
-        <div class="panel-heading">
-          <div>
-            <h2>Routes</h2>
-            <p>Tried in this order. A failed Route falls back to the next one.</p>
+        <section class="panel" aria-labelledby="model-use-heading">
+          <div class="panel-heading">
+            <div>
+              <h2 id="model-use-heading">Use this model</h2>
+              <p v-if="hasNoGroup">
+                This Model is in no Group, so clients send its bare name. Edit it to pick a Group.
+              </p>
+              <p v-else>
+                Send this as <code>model</code> from any OpenAI- or Anthropic-compatible client,
+                such as a coding agent.
+              </p>
+            </div>
           </div>
-          <div class="panel-heading__tools">
-            <button
-              class="button button--primary"
-              type="button"
-              :disabled="isLoadingRouteOptions || upstreamModelOptions.length === 0"
-              @click="openDialog({ kind: 'add-route' })"
-            >
-              <Plus :size="14" /> Add Route
-            </button>
+          <div class="panel-body">
+            <ul class="published-names">
+              <li v-for="publishedName in publishedNames" :key="publishedName">
+                <code>{{ publishedName }}</code>
+                <CopyIconButton :text="publishedName" label="model name" />
+              </li>
+              <li v-if="hasNoGroup" class="published-names__note">
+                <span class="status-badge status-badge--warn">No group</span>
+              </li>
+            </ul>
           </div>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Order</th>
-                <th>Provider</th>
-                <th>Upstream Model</th>
-                <th>Capabilities</th>
-                <th>Provider Accounts</th>
-                <th>Status</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(modelRoute, index) in routes" :key="modelRoute.id">
-                <td class="tabular">{{ index + 1 }}</td>
-                <td>
-                  {{ modelRoute.provider.name }}
-                  <span v-if="!modelRoute.provider.isEnabled" class="cell-note"
-                    >Provider disabled</span
-                  >
-                  <span
-                    v-if="blockedProviderIds.has(modelRoute.provider.id)"
-                    class="cell-note"
-                    :title="TERMS_RISK_BLOCKED_HINT"
-                    >Blocked: terms risk</span
-                  >
-                </td>
-                <td>
+        </section>
+
+        <section class="model-traffic" aria-labelledby="model-traffic-heading">
+          <UsageTotalsPanel :filter="usageFilter">
+            <template #heading>
+              <h2 id="model-traffic-heading" class="model-traffic__title">Traffic</h2>
+            </template>
+            <template #tools="{ range }">
+              <NuxtLink
+                class="button button--quiet"
+                :to="{ path: '/usage', query: { model: model.id, range } }"
+              >
+                View in Usage <ArrowRight :size="14" />
+              </NuxtLink>
+            </template>
+          </UsageTotalsPanel>
+        </section>
+
+        <section class="panel" aria-labelledby="model-routes-heading">
+          <div class="panel-heading">
+            <div>
+              <h2 id="model-routes-heading">Routes</h2>
+              <p>{{ routesDescription }}</p>
+            </div>
+            <div class="panel-heading__tools">
+              <button
+                class="button button--primary"
+                type="button"
+                :disabled="isLoadingRouteOptions || upstreamModelOptions.length === 0"
+                @click="openDialog({ kind: 'add-route' })"
+              >
+                <Plus :size="14" /> Add Route
+              </button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <ol v-if="routeRows.length > 0" class="route-list route-list--editable">
+              <li
+                v-for="({ route: modelRoute, blocker, logo, baseUrl }, index) in routeRows"
+                :key="modelRoute.id"
+                class="route-list__item"
+                :class="{ 'route-list__item--blocked': blocker }"
+              >
+                <span class="route-list__order tabular" aria-hidden="true">{{ index + 1 }}</span>
+                <ProviderLogo
+                  class="provider-mark--sm"
+                  :logo="logo"
+                  :name="modelRoute.provider.name"
+                  :base-url="baseUrl"
+                />
+                <span class="route-list__body">
                   <strong>{{ modelRoute.upstreamModel.upstreamModelId }}</strong>
-                  <span v-if="!modelRoute.upstreamModel.isEnabled" class="cell-note"
-                    >Upstream Model disabled</span
-                  >
-                  <span v-if="modelRoute.parameterPolicyOverride" class="cell-note"
-                    >Overrides the Parameter Policy</span
-                  >
-                </td>
-                <td>{{ modelRoute.upstreamModel.capabilities.join(', ') || '—' }}</td>
-                <td class="tabular">
+                  <span class="route-list__meta">
+                    {{ modelRoute.provider.name }}
+                    <template v-if="!blocker">
+                      · {{ accountCountLabel(modelRoute.enabledProviderAccountCount) }}
+                    </template>
+                    <template v-if="modelRoute.parameterPolicyOverride">
+                      · Overrides the Parameter Policy
+                    </template>
+                  </span>
+                </span>
+                <span class="route-list__tags">
                   <span
-                    v-if="modelRoute.enabledProviderAccountCount === 0"
+                    v-if="blocker"
                     class="status-badge status-badge--warn"
-                    :title="`${modelRoute.provider.name} has no enabled Provider Account, so this Route can't serve requests.`"
-                    >None enabled</span
+                    :title="blocker.hint"
+                    >{{ blocker.label }}</span
                   >
-                  <template v-else>{{ modelRoute.enabledProviderAccountCount }} enabled</template>
-                </td>
-                <td>
-                  <span
-                    class="status-badge"
-                    :class="modelRoute.isEnabled ? 'status-badge--good' : 'status-badge--warn'"
-                    >{{ modelRoute.isEnabled ? 'Enabled' : 'Disabled' }}</span
-                  >
-                </td>
-                <td>
-                  <div class="row-actions">
-                    <button
-                      class="row-action"
-                      :disabled="index === 0"
-                      aria-label="Move up"
-                      @click="moveRoute(index, -1)"
+                  <template v-else>
+                    <span
+                      v-for="capability in modelRoute.upstreamModel.capabilities"
+                      :key="capability"
+                      class="chip"
+                      >{{ CAPABILITY_LABELS[capability] }}</span
                     >
-                      <ArrowUp :size="14" />
-                    </button>
-                    <button
-                      class="row-action"
-                      :disabled="index === routes.length - 1"
-                      aria-label="Move down"
-                      @click="moveRoute(index, 1)"
-                    >
-                      <ArrowDown :size="14" />
-                    </button>
-                    <button
-                      class="row-action"
-                      @click="openDialog({ kind: 'route-policy', route: modelRoute })"
-                    >
-                      <SlidersHorizontal :size="14" /> Policy
-                    </button>
-                    <button class="row-action" @click="toggleRoute(modelRoute)">
-                      <Power :size="14" /> {{ modelRoute.isEnabled ? 'Disable' : 'Enable' }}
-                    </button>
-                    <button
-                      class="row-action"
-                      @click="openDialog({ kind: 'remove-route', route: modelRoute })"
-                    >
-                      <Trash2 :size="14" /> Remove
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <EmptyState v-if="routes.length === 0" :icon="Route">
-            <strong>No Routes yet.</strong>
-          </EmptyState>
-        </div>
-      </section>
-
-      <section class="panel">
-        <div class="panel-heading">
-          <div>
-            <h2>Parameter Policy</h2>
-            <p>
-              Defaults fill what the client leaves out, forced values replace the client's, and caps
-              clamp what is left. A Route's override wins for the parameters it sets.
-            </p>
+                  </template>
+                </span>
+                <span class="route-list__actions">
+                  <RowActionsMenu
+                    :label="`Actions for the Route to ${modelRoute.upstreamModel.upstreamModelId}`"
+                    :actions="routeActionsFor(modelRoute, index)"
+                    @select="(id) => handleRouteAction(modelRoute, index, id)"
+                  />
+                </span>
+              </li>
+            </ol>
+            <EmptyState v-else :icon="Route">
+              <strong>No Routes yet.</strong><span>Add a Route to start serving.</span>
+            </EmptyState>
           </div>
-        </div>
-        <div class="panel-body">
-          <ParameterPolicyEditor
-            :policy="model.parameterPolicy"
-            :is-saving="isSavingPolicy"
-            :error="policyError"
-            submit-label="Save policy"
-            @save="saveModelPolicy"
-          />
-        </div>
-      </section>
+        </section>
 
-      <section class="panel">
-        <div class="panel-heading">
-          <div>
-            <h2>Prompt caching</h2>
-            <p>
+        <details class="panel model-advanced">
+          <summary class="model-advanced__summary">
+            <ChevronRight :size="14" class="model-advanced__chevron" aria-hidden="true" />
+            <span class="model-advanced__label">Advanced</span>
+            <span class="model-advanced__state">{{ policySummary }} · {{ cachingSummary }}</span>
+          </summary>
+
+          <section class="model-advanced__section" aria-labelledby="model-policy-heading">
+            <h3 id="model-policy-heading">Parameter Policy</h3>
+            <p class="model-advanced__intro">
+              With nothing set, client parameters pass through unchanged. A Route's override wins
+              for the parameters it sets.
+            </p>
+            <dl class="policy-guide">
+              <div>
+                <dt>Default</dt>
+                <dd>Used when the client sends nothing for that parameter.</dd>
+              </div>
+              <div>
+                <dt>Forced</dt>
+                <dd>Always replaces the client's value.</dd>
+              </div>
+              <div>
+                <dt>Cap</dt>
+                <dd>Upper limit: higher values are lowered to it.</dd>
+              </div>
+            </dl>
+            <ParameterPolicyEditor
+              :policy="model.parameterPolicy"
+              :is-saving="isSavingPolicy"
+              :error="policyError"
+              submit-label="Save policy"
+              @save="saveModelPolicy"
+            />
+          </section>
+
+          <section class="model-advanced__section" aria-labelledby="model-caching-heading">
+            <h3 id="model-caching-heading">Prompt caching</h3>
+            <p class="model-advanced__intro">
               On Routes to anthropic-messages Providers, the gateway marks the end of the tools, the
               end of the system prompt and the latest turn for caching, unless the client marked the
               request itself.
             </p>
-          </div>
-        </div>
-        <div class="panel-body">
-          <label class="check-field"
-            ><input
-              type="checkbox"
-              :checked="model.hasAutomaticCacheBreakpoints"
-              :disabled="isSavingCacheBreakpoints"
-              @change="toggleCacheBreakpoints"
-            />
-            Automatic cache breakpoints</label
-          >
-        </div>
-      </section>
+            <label class="check-field"
+              ><input
+                type="checkbox"
+                :checked="model.hasAutomaticCacheBreakpoints"
+                :disabled="isSavingCacheBreakpoints"
+                @change="toggleCacheBreakpoints"
+              />
+              Automatic cache breakpoints</label
+            >
+          </section>
+        </details>
+      </div>
     </template>
 
     <AppDialog

@@ -11,6 +11,7 @@ import {
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
 import type { IntegrationConfirmation } from '~/components/IntegrationConfirmDialog.vue';
 import type { RowAction } from '~/components/RowActionsMenu.vue';
+import type { UsageTotalsFilter } from '~/components/UsageTotalsPanel.vue';
 import { apiErrorMessage } from '~/lib/api';
 import type { ModelChoice } from '~/lib/api-keys';
 import { dateFormat } from '~/lib/dateFormats';
@@ -29,6 +30,7 @@ type Tab = (typeof TABS)[number];
 
 const integrationId = String(useRoute().params.id);
 const integrationPath = `/integrations/${integrationId}`;
+const usageFilter: UsageTotalsFilter = { integrationId };
 
 const { $dashboardApi } = useNuxtApp();
 const { showToast } = useToast();
@@ -203,7 +205,7 @@ async function handleDeleted(deleted: IntegrationSummary): Promise<void> {
         </TabsList>
 
         <TabsContent value="overview" class="tabs__panel">
-          <IntegrationOverviewPanel :integration-id="integrationId" />
+          <UsageTotalsPanel :filter="usageFilter" />
         </TabsContent>
         <TabsContent value="api-keys" class="tabs__panel">
           <IntegrationApiKeysPanel :integration-id="integrationId" @revoked="refresh" />
