@@ -38,24 +38,32 @@ const providerId = String(route.params.id);
 const { isBlocked } = useTermsRiskAllowed();
 const { $dashboardApi } = useNuxtApp();
 const { showToast } = useToast();
+const PROVIDERS_KEY = 'provider-detail:providers';
+const ACCOUNTS_KEY = 'provider-detail:accounts';
+const MODELS_KEY = 'provider-detail:models';
+clearNuxtData([PROVIDERS_KEY, ACCOUNTS_KEY, MODELS_KEY]);
+
 const {
   data: providers,
   status: providersStatus,
   error: loadError,
   refresh: refreshProviders,
-} = useDashboardApi<Provider[]>('/providers', { immediate: false });
+} = useDashboardApi<Provider[]>('/providers', { key: PROVIDERS_KEY, immediate: false });
 const {
   data: accounts,
   status: accountsStatus,
   error: accountsError,
   refresh: refreshAccounts,
-} = useDashboardApi<ProviderAccount[]>('/provider-accounts', { immediate: false });
+} = useDashboardApi<ProviderAccount[]>('/provider-accounts', {
+  key: ACCOUNTS_KEY,
+  immediate: false,
+});
 const {
   data: models,
   status: modelsStatus,
   error: modelsError,
   refresh: refreshModels,
-} = useDashboardApi<UpstreamModel[]>('/upstream-models', { immediate: false });
+} = useDashboardApi<UpstreamModel[]>('/upstream-models', { key: MODELS_KEY, immediate: false });
 
 const isLoadingAccounts = computed(() => accountsStatus.value === 'pending' && !accounts.value);
 const isLoadingModels = computed(() => modelsStatus.value === 'pending' && !models.value);
