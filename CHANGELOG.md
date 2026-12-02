@@ -1,3 +1,21 @@
+# v6.12.3 (2026-12-03)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: there are no new migrations or API changes since v6.12.2, and the one new environment variable, `PUBLISH_ADDRESS`, is optional. Docker Compose users get the changes with the new `deploy/compose.yaml`. Swarm users get the new Caddyfile on the next `swarm-deploy.sh` run, because the Caddy config is named per version – [ad954e8](https://github.com/yhagus/routerlm-oss/commit/ad954e8555b5139841f860915a28c349fd09477e)
+
+**Deployment**
+* Caddy now sets global server timeouts of 15s for reading request headers (`read_header`) and 2m for idle keep-alive connections (`idle`), so clients that are slow to send headers or sit idle are closed. There is no body or write timeout, so uploads and streamed responses are unaffected. The change is in `deploy/Caddyfile` and in the Caddyfile inlined in `deploy/compose.yaml` – [ad954e8](https://github.com/yhagus/routerlm-oss/commit/ad954e8555b5139841f860915a28c349fd09477e)
+* Compose has a new optional `PUBLISH_ADDRESS` setting in `.env`. Unset, Caddy's ports are published on every interface as before. Set it to `127.0.0.1` to keep them local when a reverse proxy on the same host fronts Caddy. `deploy/.env.example` documents it and notes that Docker's published ports bypass ufw and the INPUT chain – [ad954e8](https://github.com/yhagus/routerlm-oss/commit/ad954e8555b5139841f860915a28c349fd09477e)
+* Swarm ignores host addresses for published ports, so `deploy/stack.yaml` gains a comment showing how to close the published ports to the public interface in the DOCKER-USER chain when a host reverse proxy fronts Caddy – [ad954e8](https://github.com/yhagus/routerlm-oss/commit/ad954e8555b5139841f860915a28c349fd09477e)
+
+#### Chores
+* `deploy`
+  * [ad954e8](https://github.com/yhagus/routerlm-oss/commit/ad954e8555b5139841f860915a28c349fd09477e) chore(deploy): add caddy timeouts and an optional publish address
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.12.2...v6.12.3
+
 # v6.12.2 (2026-12-02)
 
 #### Notable changes
