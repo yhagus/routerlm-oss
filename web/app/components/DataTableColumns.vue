@@ -22,7 +22,7 @@ const ITEM_CLASS = 'rounded-md py-2 text-xs text-(--ink-2) focus:bg-(--control-h
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <button class="button data-table-tool" type="button">
+      <button class="button data-table-tool" type="button" title="Columns">
         <Columns3 :size="14" aria-hidden="true" />
         <span class="data-table-tool__label">Columns</span>
       </button>

@@ -24,6 +24,7 @@ const accessibleName = computed(() =>
         :class="{ 'data-table-tool--active': hasActiveFilters }"
         type="button"
         :aria-label="accessibleName"
+        title="Filters"
       >
         <ListFilter :size="14" aria-hidden="true" />
         <span class="data-table-tool__label tabular" aria-hidden="true">{{ buttonText }}</span>

@@ -3439,6 +3439,9 @@ tbody tr:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.cell-truncate--narrow {
+  width: 160px;
+}
 .cell-center {
   text-align: center;
 }
@@ -5845,7 +5848,11 @@ svg.lucide {
   appearance: none;
 }
 .data-table-tool {
+  position: relative;
   flex: none;
+  justify-content: center;
+  width: 38px;
+  padding: 0;
   cursor: pointer;
 }
 .data-table-tool--active {
@@ -5856,7 +5863,29 @@ svg.lucide {
   animation: spinner-turn 0.8s linear infinite;
 }
 .data-table-tool__count {
-  display: none;
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border: 1.5px solid var(--panel);
+  border-radius: 6px;
+  background: var(--chip);
+  color: var(--chip-ink);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1;
+}
+.data-table-tool__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 .data-table-pagination {
   display: flex;
@@ -5928,37 +5957,6 @@ svg.lucide {
   }
   .data-table__tools {
     flex: 1;
-  }
-  .data-table-tool {
-    position: relative;
-    justify-content: center;
-    width: 38px;
-    padding: 0;
-  }
-  .data-table-tool__count {
-    position: absolute;
-    top: -6px;
-    right: -6px;
-    display: grid;
-    place-items: center;
-    min-width: 17px;
-    height: 17px;
-    padding: 0 4px;
-    border: 1.5px solid var(--panel);
-    border-radius: 6px;
-    background: var(--chip);
-    color: var(--chip-ink);
-    font-size: 10px;
-    font-weight: 650;
-    line-height: 1;
-  }
-  .data-table-tool__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
   }
   .data-table__toolbar .data-table__pagination {
     display: none;

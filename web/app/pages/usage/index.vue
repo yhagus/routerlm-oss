@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Eye, SearchX } from '@lucide/vue';
+import { useDocumentVisibility, useIntervalFn, useLocalStorage } from '@vueuse/core';
 import { computed, nextTick, ref, watch } from 'vue';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { ApiKeySummary, ModelChoice } from '~/lib/api-keys';
@@ -34,7 +35,7 @@ import {
   textFilterTokens,
 } from '~/lib/activeFilters';
 import { actionsColumn, DATA_TABLE_PAGE_SIZE, type DataTableColumn } from '~/lib/dataTable';
-import { dateTimeFormat } from '~/lib/dateFormats';
+import { formatLogTime } from '~/lib/dateFormats';
 import { ERROR_ORIGIN_LABELS, ERROR_ORIGINS } from '~/lib/errorOrigins';
 import { SERVICE_TIER_LABELS, SERVICE_TIERS } from '~/lib/parameterPolicy';
 import { isApiKeyChoice, isUuid, listParam, missingOptions, PLAYGROUND } from '~/lib/queryFilters';
@@ -192,11 +193,49 @@ const {
   refresh: refreshSummary,
 } = useDashboardApi<UsageSummary>('/usage/totals', { query: filterQuery });
 
+const DEFAULT_HIDDEN_COLUMNS = ['apiKey', 'upstreamModel', 'customer', 'serviceTier', 'attempts'];
+const DEFAULT_AUTO_REFRESH_SECONDS = 5;
+const AUTO_REFRESH_SECONDS = [DEFAULT_AUTO_REFRESH_SECONDS, 10, 30, 60];
+const autoRefreshIntervalOptions = AUTO_REFRESH_SECONDS.map((seconds) => ({
+  value: String(seconds),
+  label: `${seconds}s`,
+}));
+const isAutoRefreshOn = useLocalStorage('routerlm:usage:auto-refresh', true);
+const autoRefreshSeconds = useLocalStorage(
+  'routerlm:usage:auto-refresh-seconds',
+  String(DEFAULT_AUTO_REFRESH_SECONDS),
+);
+const autoRefreshIntervalMs = computed(() => {
+  const seconds = Number(autoRefreshSeconds.value);
+  return (AUTO_REFRESH_SECONDS.includes(seconds) ? seconds : DEFAULT_AUTO_REFRESH_SECONDS) * 1000;
+});
+
 async function refresh(): Promise<void> {
   refreshTimeRange();
   await nextTick();
   await Promise.all([refreshLogs({ dedupe: 'defer' }), refreshSummary({ dedupe: 'defer' })]);
 }
+
+const documentVisibility = useDocumentVisibility();
+const { pause: pauseAutoRefresh, resume: resumeAutoRefresh } = useIntervalFn(
+  () => {
+    if (usagePageStatus.value !== 'pending') void refresh();
+  },
+  autoRefreshIntervalMs,
+  { immediate: false },
+);
+watch(
+  [isAutoRefreshOn, documentVisibility],
+  ([isOn, visibility], previous) => {
+    if (!isOn || visibility !== 'visible') {
+      pauseAutoRefresh();
+      return;
+    }
+    if (previous && previous[1] !== 'visible') void refresh();
+    resumeAutoRefresh();
+  },
+  { immediate: true },
+);
 
 const isLoadingLogs = computed(() => usagePageStatus.value === 'pending' && !usagePage.value);
 
@@ -212,6 +251,7 @@ const columns: DataTableColumn<UsageLogSummary>[] = [
   { id: 'inputTokens', header: 'Input' },
   { id: 'outputTokens', header: 'Output' },
   { id: 'cost', header: 'Cost' },
+  { id: 'outputSpeed', header: 'TPS' },
   { id: 'timeToFirstToken', header: 'TTFT' },
   { id: 'duration', header: 'Duration' },
   { id: 'attempts', header: 'Attempts' },
@@ -224,6 +264,7 @@ const CENTERED_COLUMNS = new Set([
   'inputTokens',
   'outputTokens',
   'cost',
+  'outputSpeed',
   'timeToFirstToken',
   'duration',
   'attempts',
@@ -258,6 +299,7 @@ function columnClass(columnId: string): Record<string, boolean> {
       label="Usage Logs"
       search-placeholder="Search model, key, error, ID, user-agent or IP"
       :columns="columns"
+      :default-hidden-columns="DEFAULT_HIDDEN_COLUMNS"
       :rows="usagePage?.items ?? []"
       :row-count="usagePage?.total ?? 0"
       :get-row-id="(log) => log.id"
@@ -274,6 +316,13 @@ function columnClass(columnId: string): Record<string, boolean> {
           :options="timeRangeOptions"
           label="Time range"
           @update:model-value="pickTimeRange"
+        />
+      </template>
+      <template #tools-end>
+        <AutoRefreshControl
+          v-model:enabled="isAutoRefreshOn"
+          v-model:interval="autoRefreshSeconds"
+          :interval-options="autoRefreshIntervalOptions"
         />
       </template>
       <template #filters>
@@ -347,11 +396,18 @@ function columnClass(columnId: string): Record<string, boolean> {
         />
       </template>
       <template #cell-time="{ row: log }">
-        <span class="tabular">{{ dateTimeFormat.format(new Date(log.createdAt)) }}</span>
+        <span class="tabular">{{ formatLogTime(new Date(log.createdAt)) }}</span>
       </template>
       <template #cell-model="{ row: log }">
-        {{ modelCellOf(log).label }}
-        <code v-if="modelCellOf(log).note" class="cell-note">{{ modelCellOf(log).note }}</code>
+        <TooltipProvider v-if="modelCellOf(log).note" :delay-duration="100">
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <span tabindex="0">{{ modelCellOf(log).label }}</span>
+            </TooltipTrigger>
+            <TooltipContent><code>{{ modelCellOf(log).note }}</code></TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+        <template v-else>{{ modelCellOf(log).label }}</template>
       </template>
       <template #cell-apiKey="{ row: log }">
         <template v-if="log.isPlayground">Playground</template>
@@ -361,12 +417,18 @@ function columnClass(columnId: string): Record<string, boolean> {
         <TooltipProvider v-if="differingServedModelName(log)" :delay-duration="100">
           <Tooltip>
             <TooltipTrigger as-child>
-              <span class="cell-truncate" tabindex="0">{{ log.upstreamModelName ?? '—' }}</span>
+              <span class="cell-truncate cell-truncate--narrow" tabindex="0">{{
+                log.upstreamModelName ?? '—'
+              }}</span>
             </TooltipTrigger>
             <TooltipContent>Served model: {{ differingServedModelName(log) }}</TooltipContent>
           </Tooltip>
         </TooltipProvider>
-        <span v-else class="cell-truncate" :title="log.upstreamModelName ?? undefined">
+        <span
+          v-else
+          class="cell-truncate cell-truncate--narrow"
+          :title="log.upstreamModelName ?? undefined"
+        >
           {{ log.upstreamModelName ?? '—' }}
         </span>
       </template>
@@ -393,17 +455,6 @@ function columnClass(columnId: string): Record<string, boolean> {
         >
           {{ log.errorCode ?? log.httpStatus }}
         </span>
-        <span v-if="log.errorOrigin" class="status-badge status-badge--origin">
-          {{ ERROR_ORIGIN_LABELS[log.errorOrigin] }} error
-        </span>
-        <span v-if="log.isServedFromResponseCache" class="status-badge">Response Cache</span>
-        <span v-if="log.isIncomplete" class="cell-note">Incomplete usage</span>
-        <NuxtLink
-          v-if="hasErrorCaptures(log)"
-          class="cell-note"
-          :to="`/error-captures?usageLogId=${log.id}`"
-          >Error Captures</NuxtLink
-        >
       </template>
       <template #cell-serviceTier="{ row: log }">
         {{ log.serviceTier ? SERVICE_TIER_LABELS[log.serviceTier] : 'Default' }}
@@ -425,11 +476,13 @@ function columnClass(columnId: string): Record<string, boolean> {
       <template #cell-cost="{ row: log }">
         <span class="tabular">{{ formatCost(log.cost) }}</span>
       </template>
+      <template #cell-outputSpeed="{ row: log }">
+        <span class="tabular" :title="OUTPUT_SPEED_HINT">{{
+          formatOutputSpeed(log.outputSpeed)
+        }}</span>
+      </template>
       <template #cell-timeToFirstToken="{ row: log }">
         <span class="tabular">{{ formatDuration(log.timeToFirstTokenMs) }}</span>
-        <span v-if="log.outputSpeed !== null" class="cell-note tabular" :title="OUTPUT_SPEED_HINT">
-          {{ formatOutputSpeed(log.outputSpeed) }}
-        </span>
       </template>
       <template #cell-duration="{ row: log }">
         <span class="tabular">{{ formatDuration(log.durationMs) }}</span>

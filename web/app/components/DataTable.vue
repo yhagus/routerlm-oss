@@ -37,13 +37,15 @@ const props = withDefaults(
     searchPlaceholder?: string;
     getSubRows?: (row: Row) => Row[] | undefined;
     countLabel?: string;
+    defaultHiddenColumns?: string[];
   }>(),
-  { filters: () => [], searchPlaceholder: 'Search' },
+  { filters: () => [], searchPlaceholder: 'Search', defaultHiddenColumns: () => [] },
 );
 const emit = defineEmits<{ clearFilters: [] }>();
 defineSlots<
   {
     controls?: () => unknown;
+    'tools-end'?: () => unknown;
     filters?: () => unknown;
     empty?: () => unknown;
   } & {
@@ -59,7 +61,8 @@ const SEARCH_COMMIT_DELAY_MS = 300;
 
 const committedSearch = useQuerySearch();
 const page = useQueryPage();
-const columnVisibility = useColumnVisibility(props.tableId);
+const defaultVisibility = Object.fromEntries(props.defaultHiddenColumns.map((id) => [id, false]));
+const columnVisibility = useColumnVisibility(props.tableId, defaultVisibility);
 const expanded = defineModel<ExpandedStateList>('expanded', { default: () => ({}) });
 
 const searchText = shallowRef(committedSearch.value);
@@ -156,7 +159,7 @@ function handleColumnToggle(columnId: string, isVisible: boolean): void {
 }
 
 function handleColumnsReset(): void {
-  columnVisibility.value = {};
+  columnVisibility.value = { ...defaultVisibility };
 }
 
 watch(
@@ -221,12 +224,14 @@ function handleClearAll(): void {
           class="button data-table-tool"
           :class="{ 'data-table-tool--spinning': isRefreshing }"
           type="button"
+          title="Refresh"
           :aria-busy="isRefreshing"
           @click="handleRefresh"
         >
           <RefreshCw :size="14" aria-hidden="true" />
           <span class="data-table-tool__label">Refresh</span>
         </button>
+        <slot name="tools-end" />
       </div>
       <DataTablePagination
         v-if="isPaginatorShown"

@@ -23,20 +23,27 @@ function readStored(key: string): ColumnVisibilityState {
   }
 }
 
-function writeStored(key: string, visibility: ColumnVisibilityState): void {
+function writeStored(
+  key: string,
+  visibility: ColumnVisibilityState,
+  defaults: ColumnVisibilityState,
+): void {
   try {
-    if (Object.keys(visibility).length === 0) localStorage.removeItem(key);
+    if (JSON.stringify(visibility) === JSON.stringify(defaults)) localStorage.removeItem(key);
     else localStorage.setItem(key, JSON.stringify(visibility));
   } catch {}
 }
 
-export function useColumnVisibility(tableId: string): ShallowRef<ColumnVisibilityState> {
+export function useColumnVisibility(
+  tableId: string,
+  defaults: ColumnVisibilityState = {},
+): ShallowRef<ColumnVisibilityState> {
   const key = `${STORAGE_PREFIX}${tableId}`;
-  const visibility = shallowRef<ColumnVisibilityState>({});
+  const visibility = shallowRef<ColumnVisibilityState>({ ...defaults });
 
   onMounted(() => {
-    visibility.value = readStored(key);
-    watch(visibility, (next) => writeStored(key, next));
+    visibility.value = { ...defaults, ...readStored(key) };
+    watch(visibility, (next) => writeStored(key, next, defaults));
   });
 
   return visibility;
