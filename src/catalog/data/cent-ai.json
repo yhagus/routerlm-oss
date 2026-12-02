@@ -1,0 +1,1067 @@
+{
+  "slug": "cent-ai",
+  "name": "Cent AI",
+  "logo": "cent",
+  "termsRisk": false,
+  "verified": false,
+  "endpoints": [
+    {
+      "kind": "chat",
+      "protocol": "openai-chat",
+      "baseUrl": "https://api.cent-ai.dev/v1"
+    },
+    {
+      "kind": "chat",
+      "protocol": "openai-responses",
+      "baseUrl": "https://api.cent-ai.dev/v1"
+    },
+    {
+      "kind": "chat",
+      "protocol": "anthropic-messages",
+      "baseUrl": "https://api.cent-ai.dev"
+    }
+  ],
+  "authStyle": "bearer",
+  "quirks": {},
+  "credentialKinds": ["api-key"],
+  "source": {
+    "urls": [
+      "https://cent-ai.dev/docs",
+      "https://cent-ai.dev/docs/quickstart",
+      "https://cent-ai.dev/docs/authentication",
+      "https://cent-ai.dev/docs/api/chat-completions",
+      "https://cent-ai.dev/docs/api/responses",
+      "https://cent-ai.dev/docs/api/messages",
+      "https://cent-ai.dev/docs/api/models",
+      "https://cent-ai.dev/docs/api/coming-soon",
+      "https://cent-ai.dev/docs/concepts/pricing",
+      "https://cent-ai.dev/docs/concepts/request-cost",
+      "https://cent-ai.dev/docs/concepts/balance",
+      "https://cent-ai.dev/docs/guides/prompt-caching",
+      "https://cent-ai.dev/docs/reference/rate-limits",
+      "https://cent-ai.dev/docs/reference/errors",
+      "https://cent-ai.dev/models",
+      "https://cent-ai.dev/pricing",
+      "https://cent-ai.dev/event",
+      "https://cent-ai.dev/legal/terms",
+      "https://cent-ai.dev/legal/aup"
+    ],
+    "retrievedOn": "2026-12-02"
+  },
+  "notes": "A prepaid USD gateway with one cai_ API key over OpenAI Chat Completions, OpenAI Responses and Anthropic Messages, charged per token. Every one of its 43 chat models is served on all three wire formats, so each Upstream Model lists all three endpoints: Anthropic Messages first for Claude models and chat completions first for the rest, which keeps a client on its own Protocol and leaves the first listing as the fallback. Authorization: Bearer works on every endpoint, and x-api-key is accepted too; when both are sent the protocol-native one is tried first, and billing follows the key that authenticated. Prices are the list prices Cent AI published on 2026-12-02 (USD per million tokens) with four rates per model: input, cache read, cache write and output. Cache writes are billed at the input rate for both the 5-minute and 1-hour lifetimes, there is no tiered pricing by input size, so there are no Pricing Windows, and each request carries a minimum of $0.00002 (a model may set its own minimum, published only in GET /v1/models) with the cost rounded up once. Before a call Cent AI reserves the worst-case cost (input estimate plus max_tokens, or 32,768 output tokens when unset), so a 402 can answer for a request that would have fitted: pass max_tokens through. An empty or insufficient balance answers 402 insufficient_balance (OpenAI type insufficient_quota, Anthropic shape invalid_request_error); it is not in exhaustedErrorCodes, because a prepaid balance has no reset of its own, so the account falls into a Cooldown like TokenRouter.com's and comes back when the operator tops up. Limits: 600 requests a minute per key (up to 2,000 on request), a 32 MiB body, and streams up to two hours; video, audio and embedding endpoints answer 501 not_available_yet and are not shipped. Only chat models are in the Catalog. The four live image models (OpenAI Images format) are left out, and so are the daily :free event IDs, where one randomly drawn model is free under a :free suffix until a shared daily pool empties and then answers 429 until 00:00 UTC; the event does not change the billed prices. models.dev has no Cent AI entry, so release dates, max output and capabilities are copied from each model's vendor Catalog file, and Cent AI's own context size wins where it differs. The three uncensored variants have no vendor entry; their data comes from the experiential-labs Catalog file, which lists the same IDs. Terms: AUP-08 explicitly allows reselling access and building a paid product on the service, no clause restricts which tools may call the API, and keys do not expire, so it is not Terms Risk (ADR 0099); how many people use the gateway still matters for the operator's own compliance. The Terms of Service are a draft v0.1 with a TBD effective date, the operator is a sole proprietor with one account per individual and no team workspaces, prices and the model list can change at any time, and the AUP allows adult content, which uncensored variants target. Ships Unverified: no API key was available, so nothing was checked live and the docs were read on 2026-12-02. A live check should cover all three endpoints, streaming, tools, image input, prompt caching, the 402 response and the per-model minimum in GET /v1/models; GET /v1/models is the only machine-readable source and needs a paid key.",
+  "upstreamModels": [
+    {
+      "upstreamModelId": "hy4-flash",
+      "name": "Hy4 Flash",
+      "releaseDate": "2026-11-16",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.014,
+      "outputPrice": 0.0562,
+      "cacheReadPrice": 0.0006,
+      "cacheWritePrice": 0.014,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://www.tencentcloud.com/document/product/1300/78937",
+          "https://cloud.tencent.com/document/product/1823/130051",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the tencent-tokenhub-intl.json Catalog file. Cent AI publishes the same context size."
+    },
+    {
+      "upstreamModelId": "deepseek-v4.1-flash",
+      "name": "DeepSeek V4.1 Flash",
+      "releaseDate": "2026-09-10",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 384000,
+      "inputPrice": 0.015,
+      "outputPrice": 0.06,
+      "cacheReadPrice": 0.0021,
+      "cacheWritePrice": 0.015,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://www.tencentcloud.com/document/product/1300/78937",
+          "https://cloud.tencent.com/document/product/1823/130051",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the tencent-tokenhub-intl.json Catalog file. Cent AI publishes the same context size."
+    },
+    {
+      "upstreamModelId": "glm-5.3-flash",
+      "name": "GLM-5.3-Flash",
+      "releaseDate": "2026-08-26",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.015,
+      "outputPrice": 0.05,
+      "cacheReadPrice": 0.003,
+      "cacheWritePrice": 0.015,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://docs.z.ai/guides/overview/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the zai.json Catalog file. Cent AI publishes the same context size."
+    },
+    {
+      "upstreamModelId": "gpt-6-luna",
+      "name": "GPT-6 Luna",
+      "releaseDate": "2026-09-22",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.01978,
+      "outputPrice": 0.0989,
+      "cacheReadPrice": 0.001978,
+      "cacheWritePrice": 0.024725,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://developers.openai.com/api/docs/models/gpt-6-luna",
+          "https://developers.openai.com/api/docs/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the openai.json Catalog file. Cent AI publishes the same context size."
+    },
+    {
+      "upstreamModelId": "qwen3.8-flash",
+      "name": "Qwen3.8 Flash",
+      "releaseDate": "2026-08-26",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.015,
+      "outputPrice": 0.047,
+      "cacheReadPrice": 0.0097,
+      "cacheWritePrice": 0.015,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the alibaba-model-studio-intl.json Catalog file. Cent AI publishes the same context size."
+    },
+    {
+      "upstreamModelId": "claude-haiku-5.5",
+      "name": "Claude Haiku 5.5",
+      "releaseDate": "2026-10-07",
+      "protocols": ["anthropic-messages", "openai-chat", "openai-responses"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.032,
+      "outputPrice": 0.16,
+      "cacheReadPrice": 0.0032,
+      "cacheWritePrice": 0.04,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://platform.claude.com/docs/en/about-claude/models/overview",
+          "https://platform.claude.com/docs/en/about-claude/pricing",
+          "https://platform.claude.com/docs/en/models/haiku-5-5/overview",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the anthropic.json Catalog file. Cent AI publishes no context size, so the vendor's is used."
+    },
+    {
+      "upstreamModelId": "deepseek-v4.1-flash-uncensored",
+      "name": "DeepSeek V4.1 Flash Uncensored",
+      "releaseDate": "2026-10-16",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0.156,
+      "outputPrice": 0.585,
+      "cacheReadPrice": 0.0247,
+      "cacheWritePrice": 0.156,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://api.experientiallabs.ai/api/models/deepseek-v4.1-flash-uncensored"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "An uncensored variant of DeepSeek V4.1 Flash. Release date, context size, max output and capabilities are copied from the experiential-labs Catalog file, which lists the same variant. Cent AI publishes no context size for it."
+    },
+    {
+      "upstreamModelId": "minimax-m3",
+      "name": "MiniMax-M3",
+      "releaseDate": "2026-06-01",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 524288,
+      "inputPrice": 0.03,
+      "outputPrice": 0.12,
+      "cacheReadPrice": 0.0072,
+      "cacheWritePrice": 0.03,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://www.tencentcloud.com/document/product/1300/78937",
+          "https://cloud.tencent.com/document/product/1823/130051",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the tencent-tokenhub-intl.json Catalog file. Cent AI publishes a 1,000,000-token context, lower than the vendor's 1,048,576."
+    },
+    {
+      "upstreamModelId": "deepseek-v4-flash",
+      "name": "DeepSeek V4 Flash",
+      "releaseDate": "2026-04-24",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 384000,
+      "inputPrice": 0.0195,
+      "outputPrice": 0.078,
+      "cacheReadPrice": 0.00312,
+      "cacheWritePrice": 0.0195,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://tokenharbor.ai/v1/models",
+          "https://commandcode.ai/docs/resources/pricing-limits#models",
+          "https://api.commandcode.ai/provider/v1/models",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the tokenharbor.json Catalog file. Cent AI publishes no context size, so the vendor's is used."
+    },
+    {
+      "upstreamModelId": "glm-5.3",
+      "name": "GLM-5.3",
+      "releaseDate": "2026-08-14",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.14,
+      "outputPrice": 0.44,
+      "cacheReadPrice": 0.014,
+      "cacheWritePrice": 0.14,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://docs.z.ai/guides/overview/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the zai.json Catalog file. Cent AI publishes the same context size."
+    },
+    {
+      "upstreamModelId": "minimax-m3.1-flash",
+      "name": "MiniMax-M3.1-Flash",
+      "releaseDate": "2026-10-19",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 512000,
+      "inputPrice": 0.0345,
+      "outputPrice": 0.138,
+      "cacheReadPrice": 0.00345,
+      "cacheWritePrice": 0.0345,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://www.tencentcloud.com/document/product/1300/78937",
+          "https://cloud.tencent.com/document/product/1823/130051",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the tencent-tokenhub-intl.json Catalog file. Cent AI publishes the same context size."
+    },
+    {
+      "upstreamModelId": "deepseek-v4-pro",
+      "name": "DeepSeek V4 Pro",
+      "releaseDate": "2026-08-13",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0.165,
+      "outputPrice": 0.495,
+      "cacheReadPrice": 0.0165,
+      "cacheWritePrice": 0.165,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://api-docs.deepseek.com/quick_start/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the deepseek.json Catalog file. Cent AI publishes a 1,000,000-token context, lower than the vendor's 1,048,576."
+    },
+    {
+      "upstreamModelId": "glm-5.3-flash-uncensored",
+      "name": "GLM-5.3 Flash Uncensored",
+      "releaseDate": "2026-10-02",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.156,
+      "outputPrice": 0.65,
+      "cacheReadPrice": 0.0325,
+      "cacheWritePrice": 0.156,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://api.experientiallabs.ai/api/models/glm-5.3-flash-uncensored"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "An uncensored variant of GLM-5.3-Flash. Release date, context size, max output and capabilities are copied from the experiential-labs Catalog file, which lists the same variant. Cent AI publishes no context size for it."
+    },
+    {
+      "upstreamModelId": "kimi-k2.7-code",
+      "name": "Kimi K2.7 Code",
+      "releaseDate": "2026-06-12",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["tools", "reasoning", "structured-output", "vision"],
+      "contextSize": 262144,
+      "maxOutputTokens": 262144,
+      "inputPrice": 0.1425,
+      "outputPrice": 0.6,
+      "cacheReadPrice": 0.01425,
+      "cacheWritePrice": 0.1425,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://platform.kimi.ai/docs/models.md",
+          "https://platform.kimi.ai/docs/pricing/chat",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the moonshot.json Catalog file. Cent AI publishes no context size, so the vendor's is used."
+    },
+    {
+      "upstreamModelId": "gpt-6.1-sol",
+      "name": "GPT-6.1 Sol",
+      "releaseDate": "2026-09-29",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.24,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.02,
+      "cacheWritePrice": 0.3,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://developers.openai.com/api/docs/models/gpt-6.1-sol",
+          "https://developers.openai.com/api/docs/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the openai.json Catalog file. Cent AI publishes the same context size."
+    },
+    {
+      "upstreamModelId": "claude-sonnet-5.5",
+      "name": "Claude Sonnet 5.5",
+      "releaseDate": "2026-09-28",
+      "protocols": ["anthropic-messages", "openai-chat", "openai-responses"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.58,
+      "outputPrice": 2.9,
+      "cacheReadPrice": 0.058,
+      "cacheWritePrice": 0.725,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://platform.claude.com/docs/en/about-claude/models/overview",
+          "https://platform.claude.com/docs/en/about-claude/pricing",
+          "https://platform.claude.com/docs/en/models/sonnet-5-5/overview",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the anthropic.json Catalog file. Cent AI publishes the same context size."
+    },
+    {
+      "upstreamModelId": "claude-opus-5-5",
+      "name": "Claude Opus 5.5",
+      "releaseDate": "2026-09-22",
+      "protocols": ["anthropic-messages", "openai-chat", "openai-responses"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1.2,
+      "outputPrice": 6,
+      "cacheReadPrice": 0.12,
+      "cacheWritePrice": 1.2,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://platform.claude.com/docs/en/about-claude/models/overview",
+          "https://platform.claude.com/docs/en/about-claude/pricing",
+          "https://platform.claude.com/docs/en/models/opus-5-5/overview",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the anthropic.json Catalog file. Cent AI publishes the same context size."
+    },
+    {
+      "upstreamModelId": "claude-opus-5",
+      "name": "Claude Opus 5",
+      "releaseDate": "2026-07-24",
+      "protocols": ["anthropic-messages", "openai-chat", "openai-responses"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1.15,
+      "outputPrice": 5.75,
+      "cacheReadPrice": 0.115,
+      "cacheWritePrice": 1.15,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://platform.claude.com/docs/en/about-claude/models/overview",
+          "https://platform.claude.com/docs/en/about-claude/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the anthropic.json Catalog file. Cent AI publishes the same context size."
+    },
+    {
+      "upstreamModelId": "kimi-k3.1-pro",
+      "name": "Kimi K3.1 Pro",
+      "releaseDate": "2026-10-23",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 1048576,
+      "inputPrice": 0.98,
+      "outputPrice": 4.9,
+      "cacheReadPrice": 0.098,
+      "cacheWritePrice": 0.98,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://platform.kimi.ai/docs/models.md",
+          "https://platform.kimi.ai/docs/pricing/chat",
+          "https://platform.kimi.ai/docs/api/chat",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the moonshot.json Catalog file. Cent AI publishes a 1,000,000-token context, lower than the vendor's 1,048,576."
+    },
+    {
+      "upstreamModelId": "claude-opus-4-6",
+      "name": "Claude Opus 4.6",
+      "releaseDate": "2026-02-04",
+      "protocols": ["anthropic-messages", "openai-chat", "openai-responses"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1,
+      "outputPrice": 5,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": 1.25,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the anthropic.json Catalog file. Cent AI publishes the same context size."
+    },
+    {
+      "upstreamModelId": "glm-5.2",
+      "name": "GLM-5.2",
+      "releaseDate": "2026-06-13",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.14,
+      "outputPrice": 0.44,
+      "cacheReadPrice": 0.014,
+      "cacheWritePrice": 0.14,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://docs.z.ai/guides/overview/pricing",
+          "https://docs.z.ai/guides/llm/glm-5.2",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the zai.json Catalog file. Cent AI publishes no context size, so the vendor's is used."
+    },
+    {
+      "upstreamModelId": "gpt-5.6-sol",
+      "name": "GPT-5.6 Sol",
+      "releaseDate": "2026-07-09",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1,
+      "outputPrice": 6,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": 1.25,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://developers.openai.com/api/docs/models/gpt-5.6-sol",
+          "https://developers.openai.com/api/docs/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the openai.json Catalog file. Cent AI publishes no context size, so the vendor's is used."
+    },
+    {
+      "upstreamModelId": "gpt-6-sol",
+      "name": "GPT-6 Sol",
+      "releaseDate": "2026-09-22",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.26,
+      "outputPrice": 1.3,
+      "cacheReadPrice": 0.04,
+      "cacheWritePrice": 0.26,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://developers.openai.com/api/docs/models/gpt-6-sol",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the openai.json Catalog file. Cent AI publishes the same context size."
+    },
+    {
+      "upstreamModelId": "gpt-5.6-luna",
+      "name": "GPT-5.6 Luna",
+      "releaseDate": "2026-07-09",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.02,
+      "outputPrice": 0.12,
+      "cacheReadPrice": 0.0039,
+      "cacheWritePrice": 0.02,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
+          "https://developers.openai.com/api/docs/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the openai.json Catalog file. Cent AI publishes no context size, so the vendor's is used."
+    },
+    {
+      "upstreamModelId": "hy4-preview",
+      "name": "Hy4 Preview",
+      "releaseDate": "2026-08-28",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 1024000,
+      "maxOutputTokens": 64000,
+      "inputPrice": 0.46704,
+      "outputPrice": 1.40056,
+      "cacheReadPrice": 0.046704,
+      "cacheWritePrice": 0.46704,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://opencode.ai/docs/console/models",
+          "https://opencode.ai/inference/go/v1/models"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the opencode-go.json Catalog file. Cent AI publishes no context size, so the vendor's is used."
+    },
+    {
+      "upstreamModelId": "gemini-3.8-flash",
+      "name": "Gemini 3.8 Flash",
+      "releaseDate": "2026-09-02",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.2475,
+      "outputPrice": 1.2375,
+      "cacheReadPrice": 0.02475,
+      "cacheWritePrice": 0.2475,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://ai.google.dev/gemini-api/docs/models",
+          "https://ai.google.dev/gemini-api/docs/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the google-gemini.json Catalog file. Cent AI publishes no context size, so the vendor's is used."
+    },
+    {
+      "upstreamModelId": "claude-fable-5.2",
+      "name": "Claude Fable 5.2",
+      "releaseDate": "2026-11-09",
+      "protocols": ["anthropic-messages", "openai-chat", "openai-responses"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": 2.5,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://platform.claude.com/docs/en/about-claude/models/overview",
+          "https://platform.claude.com/docs/en/about-claude/pricing",
+          "https://platform.claude.com/docs/en/models/fable-5-2/overview",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the anthropic.json Catalog file. Cent AI publishes no context size, so the vendor's is used."
+    },
+    {
+      "upstreamModelId": "qwen3.8-max",
+      "name": "Qwen3.8 Max",
+      "releaseDate": "2026-08-03",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.2,
+      "outputPrice": 0.6,
+      "cacheReadPrice": 0.02,
+      "cacheWritePrice": 0.2,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the alibaba-model-studio-intl.json Catalog file. Cent AI publishes the same context size."
+    },
+    {
+      "upstreamModelId": "grok-4.7",
+      "name": "Grok 4.7",
+      "releaseDate": "2026-09-21",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 500000,
+      "maxOutputTokens": 500000,
+      "inputPrice": 0.34,
+      "outputPrice": 1.02,
+      "cacheReadPrice": 0.034,
+      "cacheWritePrice": 0.34,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://tokenharbor.ai/v1/models",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the tokenharbor.json Catalog file. Cent AI publishes the same context size."
+    },
+    {
+      "upstreamModelId": "gpt-5.6-terra",
+      "name": "GPT-5.6 Terra",
+      "releaseDate": "2026-07-09",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.2,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.02,
+      "cacheWritePrice": 0.2,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://developers.openai.com/api/docs/models/gpt-5.6-terra",
+          "https://developers.openai.com/api/docs/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the openai.json Catalog file. Cent AI publishes no context size, so the vendor's is used."
+    },
+    {
+      "upstreamModelId": "grok-4.6",
+      "name": "Grok 4.6",
+      "releaseDate": "2026-08-12",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 500000,
+      "maxOutputTokens": 500000,
+      "inputPrice": 0.2,
+      "outputPrice": 0.6,
+      "cacheReadPrice": 0.02,
+      "cacheWritePrice": 0.2,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://tokenharbor.ai/v1/models",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the tokenharbor.json Catalog file. Cent AI publishes the same context size."
+    },
+    {
+      "upstreamModelId": "gpt-6.1-terra",
+      "name": "GPT-6.1 Terra",
+      "releaseDate": "2026-10-26",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.15,
+      "outputPrice": 0.75,
+      "cacheReadPrice": 0.01,
+      "cacheWritePrice": 0.15,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
+          "https://developers.openai.com/api/docs/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the openai.json Catalog file. Cent AI publishes no context size, so the vendor's is used."
+    },
+    {
+      "upstreamModelId": "kimi-k3",
+      "name": "Kimi K3",
+      "releaseDate": "2026-07-16",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 1048576,
+      "inputPrice": 0.63,
+      "outputPrice": 3.15,
+      "cacheReadPrice": 0.063,
+      "cacheWritePrice": 0.63,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://platform.kimi.ai/docs/models.md",
+          "https://platform.kimi.ai/docs/pricing/chat",
+          "https://platform.kimi.ai/docs/api/chat",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the moonshot.json Catalog file. Cent AI publishes a 1,000,000-token context, lower than the vendor's 1,048,576."
+    },
+    {
+      "upstreamModelId": "claude-sonnet-4-6",
+      "name": "Claude Sonnet 4.6",
+      "releaseDate": "2026-02-17",
+      "protocols": ["anthropic-messages", "openai-chat", "openai-responses"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.6,
+      "outputPrice": 3,
+      "cacheReadPrice": 0.06,
+      "cacheWritePrice": 0.75,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the anthropic.json Catalog file. Cent AI publishes the same context size."
+    },
+    {
+      "upstreamModelId": "gpt-6-astra",
+      "name": "GPT-6 Astra",
+      "releaseDate": "2026-09-04",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": 2.5,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://developers.openai.com/api/docs/models/gpt-6-astra",
+          "https://developers.openai.com/api/docs/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the openai.json Catalog file. Cent AI publishes the same context size."
+    },
+    {
+      "upstreamModelId": "claude-fable-5",
+      "name": "Claude Fable 5",
+      "releaseDate": "2026-06-07",
+      "protocols": ["anthropic-messages", "openai-chat", "openai-responses"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 2.8,
+      "outputPrice": 14,
+      "cacheReadPrice": 0.28,
+      "cacheWritePrice": 2.8,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the anthropic.json Catalog file. Cent AI publishes the same context size."
+    },
+    {
+      "upstreamModelId": "claude-fable-5.1",
+      "name": "Claude Fable 5.1",
+      "releaseDate": "2026-09-01",
+      "protocols": ["anthropic-messages", "openai-chat", "openai-responses"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 3.1,
+      "outputPrice": 15.5,
+      "cacheReadPrice": 0.0775,
+      "cacheWritePrice": 3.875,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://platform.claude.com/docs/en/about-claude/models/overview",
+          "https://platform.claude.com/docs/en/about-claude/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the anthropic.json Catalog file. Cent AI publishes the same context size."
+    },
+    {
+      "upstreamModelId": "grok-4.5",
+      "name": "Grok 4.5",
+      "releaseDate": "2026-07-08",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 500000,
+      "maxOutputTokens": 500000,
+      "inputPrice": 0.2,
+      "outputPrice": 0.6,
+      "cacheReadPrice": 0.02,
+      "cacheWritePrice": 0.2,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://tokenharbor.ai/v1/models",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the tokenharbor.json Catalog file. Cent AI publishes the same context size."
+    },
+    {
+      "upstreamModelId": "claude-opus-4.5",
+      "name": "Claude Opus 4.5",
+      "releaseDate": "2025-11-24",
+      "protocols": ["anthropic-messages", "openai-chat", "openai-responses"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 200000,
+      "maxOutputTokens": 64000,
+      "inputPrice": 1.1,
+      "outputPrice": 5.5,
+      "cacheReadPrice": 0.11,
+      "cacheWritePrice": 1.1,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the anthropic.json Catalog file. Cent AI publishes no context size, so the vendor's is used."
+    },
+    {
+      "upstreamModelId": "gemini-4-argon",
+      "name": "Gemini 4 Argon",
+      "releaseDate": "2026-10-13",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.6,
+      "outputPrice": 3,
+      "cacheReadPrice": 0.06,
+      "cacheWritePrice": 0.6,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://ai.google.dev/gemini-api/docs/models",
+          "https://ai.google.dev/gemini-api/docs/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the google-gemini.json Catalog file. Cent AI publishes no context size, so the vendor's is used."
+    },
+    {
+      "upstreamModelId": "gpt-6.2-sol",
+      "name": "GPT-6.2 Sol",
+      "releaseDate": "2026-11-17",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.4,
+      "outputPrice": 2,
+      "cacheReadPrice": 0.04,
+      "cacheWritePrice": 0.4,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
+          "https://developers.openai.com/api/docs/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the openai.json Catalog file. Cent AI publishes no context size, so the vendor's is used."
+    },
+    {
+      "upstreamModelId": "gpt-6.2-astra",
+      "name": "GPT-6.2 Astra",
+      "releaseDate": "2026-11-17",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["vision", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1.6,
+      "outputPrice": 8,
+      "cacheReadPrice": 0.16,
+      "cacheWritePrice": 1.6,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://developers.openai.com/api/docs/models/gpt-6.2-astra",
+          "https://developers.openai.com/api/docs/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, max output and capabilities are copied from the openai.json Catalog file. Cent AI publishes no context size, so the vendor's is used."
+    },
+    {
+      "upstreamModelId": "glm-5.3-uncensored",
+      "name": "GLM-5.3 Uncensored",
+      "releaseDate": "2026-10-22",
+      "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.12,
+      "outputPrice": 3.52,
+      "cacheReadPrice": 0.208,
+      "cacheWritePrice": 1.12,
+      "source": {
+        "urls": [
+          "https://cent-ai.dev/models",
+          "https://api.cent-ai.dev/v1/models",
+          "https://api.experientiallabs.ai/api/models/glm-5.3-uncensored"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "An uncensored variant of GLM-5.3. Release date, context size, max output and capabilities are copied from the experiential-labs Catalog file, which lists the same variant. Cent AI publishes no context size for it."
+    }
+  ]
+}

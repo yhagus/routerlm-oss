@@ -43,6 +43,7 @@ describe('db:seed script (e2e)', () => {
         'alibaba-token-plan',
         'anthropic',
         'bitdeer-ai',
+        'cent-ai',
         'clinepass',
         'commandcode',
         'deepseek',

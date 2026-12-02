@@ -22,6 +22,8 @@ same shape (one `currentColor` fill, no styles or comments):
   viewBox cropped to it.
 - `experiential.svg` is www.experientiallabs.ai's `/icon.svg` without its
   background square.
+- `cent.svg` is cent-ai.dev's `/logo-mark.svg`, redrawn as one `currentColor`
+  mark with the coin outline, C and cent bar kept.
 - `orcarouter.svg` is traced from the blue of www.orcarouter.ai's only
   mark, a PNG (`/orca-logo-classic.png`).
 - `opendesign.svg` is traced from open-design.ai's 180px app icon
