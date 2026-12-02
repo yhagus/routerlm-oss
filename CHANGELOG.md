@@ -1,3 +1,19 @@
+# v6.12.2 (2026-12-02)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: there are no new migrations, environment variables, config keys or API changes since v6.12.1. This is a dashboard-only formatting change – [7772456](https://github.com/yhagus/routerlm-oss/commit/7772456e65d33a737e786c44764dfdc05b047e5c)
+
+**Dashboard**
+* In the Usage table, the Input column's cached note now shows the Cache read share with two decimals, as in `2,048 (43.17%)`, and a positive share that would round to zero shows `<0.01%`, so a small cache read no longer reads as no cache. The Output column's reasoning note uses the same format – [7772456](https://github.com/yhagus/routerlm-oss/commit/7772456e65d33a737e786c44764dfdc05b047e5c)
+
+#### Bug fixes
+* `web`
+  * [7772456](https://github.com/yhagus/routerlm-oss/commit/7772456e65d33a737e786c44764dfdc05b047e5c) fix(web): show two decimals in the cached-input and reasoning share notes
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.12.1...v6.12.2
+
 # v6.12.1 (2026-12-02)
 
 #### Notable changes
