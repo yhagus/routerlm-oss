@@ -34,10 +34,12 @@ const accessibleName = computed(() =>
       </button>
     </PopoverTrigger>
     <PopoverContent
+      side="bottom"
       align="start"
       :side-offset="6"
+      :side-flip="false"
       :collision-padding="12"
-      class="w-[min(300px,calc(100vw-32px))] rounded-2xl border-(--line) bg-(--panel) p-0 shadow-[0_12px_32px_var(--shadow-pop-color)]"
+      class="w-[min(440px,calc(100vw-32px))] rounded-2xl border-(--line) bg-(--panel) p-0 shadow-[0_12px_32px_var(--shadow-pop-color)]"
     >
       <div class="data-table-filters" role="group" aria-label="Filters">
         <div class="data-table-filters__fields">

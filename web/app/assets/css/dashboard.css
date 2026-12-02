@@ -6041,8 +6041,14 @@ svg.lucide {
 }
 .data-table-filters__fields {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+  max-height: min(480px, calc(100vh - 200px));
+  overflow-y: auto;
   padding: 16px;
+}
+.data-table-filters__fields > * {
+  min-width: 0;
 }
 .data-table-filters__footer {
   display: flex;
