@@ -1,3 +1,31 @@
+# v6.12.0 (2026-12-02)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: there are no new migrations, environment variables, config keys or API changes since v6.11.4. The new query parameters on `GET /api/upstream-models` are all optional, so existing callers keep the full list – [bc12225](https://github.com/yhagus/routerlm-oss/commit/bc12225c9f7ccf37ff76f1f4d1bb07b6f29857cb)
+
+**Dashboard**
+* Adding a Route on a Model now searches Upstream Models as you type instead of scrolling one long list. The picker asks the API for matches on the Upstream Model id and name, and only lists Models of the Model's Kind – [bc12225](https://github.com/yhagus/routerlm-oss/commit/bc12225c9f7ccf37ff76f1f4d1bb07b6f29857cb), [d27c36d](https://github.com/yhagus/routerlm-oss/commit/d27c36df38f648338497b04a0887a9bd60157cf6)
+* The Add Route dialog has an optional Provider field that narrows the search to one Provider, so a large catalog no longer buries the model you want. Changing the Provider clears the picked Upstream Model, and Add Route stays disabled until one is picked – [d27c36d](https://github.com/yhagus/routerlm-oss/commit/d27c36df38f648338497b04a0887a9bd60157cf6)
+* Every DataTable filter popover now lays its fields out in two columns, so a page with many filters no longer needs a tall single-file menu. The popover is wider to fit the pairs and scrolls its fields when they outgrow the screen – [d80cf2f](https://github.com/yhagus/routerlm-oss/commit/d80cf2fbe62baf1707a3ecdf6c3fe50cecd224cd)
+* The filter popover now always opens below the Filters button instead of flipping above it when space below is tight – [d80cf2f](https://github.com/yhagus/routerlm-oss/commit/d80cf2fbe62baf1707a3ecdf6c3fe50cecd224cd)
+
+**API**
+* `GET /api/upstream-models` accepts optional `providerId`, `kind`, `q` and `limit` filters. `q` matches the Upstream Model id or name case-insensitively, and `limit` is capped at 500. Without them the endpoint behaves as before – [bc12225](https://github.com/yhagus/routerlm-oss/commit/bc12225c9f7ccf37ff76f1f4d1bb07b6f29857cb)
+
+#### Features
+* `upstream`
+  * [bc12225](https://github.com/yhagus/routerlm-oss/commit/bc12225c9f7ccf37ff76f1f4d1bb07b6f29857cb) feat(upstream): filter the Upstream Model list by Provider, Kind, text and limit
+* `web`
+  * [d27c36d](https://github.com/yhagus/routerlm-oss/commit/d27c36df38f648338497b04a0887a9bd60157cf6) feat(web): search Upstream Models remotely and filter by Provider when adding a Route
+
+#### Bug fixes
+* `web`
+  * [d80cf2f](https://github.com/yhagus/routerlm-oss/commit/d80cf2fbe62baf1707a3ecdf6c3fe50cecd224cd) fix(web): lay out the DataTable filter popover in two columns and open it downward
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.11.4...v6.12.0
+
 # v6.11.4 (2026-12-02)
 
 #### Notable changes
