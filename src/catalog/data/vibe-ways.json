@@ -1,0 +1,81 @@
+{
+  "slug": "vibe-ways",
+  "name": "Vibe Ways",
+  "logo": "vibe-ways",
+  "termsRisk": false,
+  "verified": false,
+  "endpoints": [
+    {
+      "kind": "chat",
+      "protocol": "openai-chat",
+      "baseUrl": "https://api.vibeways.dev/v1"
+    },
+    {
+      "kind": "chat",
+      "protocol": "anthropic-messages",
+      "baseUrl": "https://api.vibeways.dev"
+    },
+    {
+      "kind": "chat",
+      "protocol": "openai-responses",
+      "baseUrl": "https://api.vibeways.dev/v1"
+    }
+  ],
+  "authStyle": "bearer",
+  "quirks": {
+    "exhaustedErrorCodes": ["insufficient_balance"]
+  },
+  "credentialKinds": ["api-key"],
+  "source": {
+    "urls": [
+      "https://vibeways.dev/docs",
+      "https://vibeways.dev/docs/reference/prefixes",
+      "https://vibeways.dev/docs/reference/headers",
+      "https://vibeways.dev/docs/reference/errors",
+      "https://vibeways.dev/models",
+      "https://vibeways.dev/api/v1/public/models",
+      "https://api.vibeways.dev/v1/chat/completions",
+      "https://vibeways.dev/legal/terms"
+    ],
+    "retrievedOn": "2026-12-02"
+  },
+  "notes": "Vibe Ways (vibeways.dev) is a relay that sells models from its own upstream accounts and from third-party sellers' accounts behind one key, paid from a prepaid USD balance topped up with QRIS in rupiah, or with USDC on Solana or Base and USDT on BNB Smart Chain. A model id is a prefix, a slash and the model, the prefix naming the provider pool that serves it; both models live today come from Vibe Ways' own pool and carry an unprefixed id, so the ids here are what GET /api/v1/public/models lists, and they become cc/…-style when sellers join a prefix. It is modelled as pay-as-you-go at Vibe Ways' live platform price, from that public catalog (nano-USD per million tokens, converted to USD per million, retrieved 2026-12-02); a seller's offer can differ from the platform price, never above the per-model ceiling Vibe Ways sets, so a later request can cost more than the price shipped here, and each model's notes carry the official price its model page shows beside it. The minimum charge of $0.00001 on a successful request (§9.3) is not modelled, so very small requests are understated. No Plans and no Quota Meters: the balance is prepaid rather than an allowance, and Vibe Ways documents no quota endpoint for an API key. Not Terms Risk: §7.1 lets paid access be resold to the operator's own customers, and Vibe Ways publishes its inference URL for direct use; §6.3 and §7.4 forbid reselling the free tier, promo credits and welcome bonuses, which this Catalog never ships, and §7.3 forbids presenting the offer as an official Vibe Ways product. Every request's latest user input is sent to OpenAI for moderation before it is forwarded (§5.2), and a blocked request costs 0. Three chat endpoints serve both models with bearer auth: chat completions and Responses under /v1, and Anthropic Messages at the root, which takes Authorization: Bearer or x-api-key and is sent Bearer here. No API key was available, so each was checked live only with a fake key, which answered 401 invalid api key in the documented OpenAI shape on all three; a path that does not exist answers 405 from nginx. An empty balance answers 402 insufficient_balance, which marks the Provider Account Exhausted; 402 key_spend_limit_reached caps one API key at Vibe Ways rather than the account, so it stays an ordinary failure, as do the promo and free-tier refusals a paid key never sees. No cache write price is published. Every answered request carries x-vibe-ways-cost and x-vibe-ways-cost-nano-usd, as trailers on a stream; Cost still comes from token counts and the Catalog price, not from those headers. The model list is the public catalog's: two models live, both text in and text out. Not shipped: the prefixed seller ids (none live yet), the free and promo tiers, and the media surfaces whose errors the reference documents but which the gateway answers 501 surface not supported.",
+  "upstreamModels": [
+    {
+      "upstreamModelId": "deepseek-v4.1-flash-1017",
+      "name": "DeepSeek V4.1 Flash 1017",
+      "releaseDate": "2026-10-17",
+      "protocols": ["openai-chat", "anthropic-messages", "openai-responses"],
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 384000,
+      "inputPrice": 0.0175,
+      "outputPrice": 0.035,
+      "cacheReadPrice": 0.00175,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://vibeways.dev/api/v1/public/models", "https://vibeways.dev/models"],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Release date, context size and max output as GET /api/v1/public/models lists them. The same release date is the deepseek Catalog file's deepseek-flash, which also has 393,216 max output; Vibe Ways caps output at 384,000. Priced at Vibe Ways' platform price; its model page shows the official price beside it (0.15 / 0.6), so the model sells below list. Capabilities are Vibe Ways' own list, which has no structured output, though the deepseek Catalog file lists it. No cache write price is published."
+    },
+    {
+      "upstreamModelId": "glm-5.3-flash",
+      "name": "GLM 5.3 Flash",
+      "releaseDate": "2026-08-26",
+      "protocols": ["openai-chat", "anthropic-messages", "openai-responses"],
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 64000,
+      "inputPrice": 0.011952,
+      "outputPrice": 0.041831,
+      "cacheReadPrice": 0.003,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://vibeways.dev/api/v1/public/models", "https://vibeways.dev/models"],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Name, release date, context size and max output as GET /api/v1/public/models lists them; the zai Catalog file has the same release date and capabilities, and 131,072 max output where Vibe Ways caps it at 64,000. Priced at Vibe Ways' platform price; its model page shows the official price beside it (0.12 / 0.418), so the model sells below list. No cache write price is published."
+    }
+  ]
+}

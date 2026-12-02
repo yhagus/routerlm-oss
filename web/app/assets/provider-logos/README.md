@@ -26,3 +26,5 @@ same shape (one `currentColor` fill, no styles or comments):
   mark, a PNG (`/orca-logo-classic.png`).
 - `opendesign.svg` is traced from open-design.ai's 180px app icon
   (`/files/f6843349…`, served as the apple-touch-icon).
+- `vibe-ways.svg` is vibeways.dev's `/favicon.svg` with the dark tile dropped
+  and the viewBox cropped to the mark, which is wide rather than square.
