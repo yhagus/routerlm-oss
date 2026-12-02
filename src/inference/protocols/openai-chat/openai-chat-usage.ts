@@ -22,7 +22,7 @@ export function tokenUsageOf(usage: OpenAiUsage | undefined): TokenUsage {
     usage?.prompt_tokens_details?.cached_tokens ??
     usage?.cached_tokens ??
     usage?.prompt_cache_hit_tokens ??
-    null;
+    (promptTokens === null ? null : 0);
   const cacheWriteTokens =
     usage === undefined ? null : (usage.prompt_tokens_details?.cache_creation_input_tokens ?? 0);
   return {

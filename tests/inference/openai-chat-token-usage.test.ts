@@ -66,18 +66,19 @@ describe('Token usage an openai-chat upstream reports (e2e)', () => {
 
   it.each([
     [
-      "leaves the cache read count empty when the upstream doesn't report it",
+      'counts no cache read on a cold start, when the upstream reports no cache field',
       { prompt_tokens: 120, completion_tokens: 30 },
       {
         inputTokens: 120,
         outputTokens: 30,
-        cacheReadTokens: null,
+        cacheReadTokens: 0,
         cacheWriteTokens: 0,
         reasoningTokens: null,
+        isIncomplete: false,
       },
     ],
     [
-      'counts no cache write, even without a prompt count, since Chat Completions never reports one',
+      'leaves the cache read count empty without a prompt count, and counts no cache write',
       { completion_tokens: 30 },
       {
         inputTokens: null,
@@ -85,6 +86,7 @@ describe('Token usage an openai-chat upstream reports (e2e)', () => {
         cacheReadTokens: null,
         cacheWriteTokens: 0,
         reasoningTokens: null,
+        isIncomplete: true,
       },
     ],
     [

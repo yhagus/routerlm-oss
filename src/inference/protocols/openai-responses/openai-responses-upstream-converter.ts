@@ -317,7 +317,8 @@ function stopReasonOf(response: UpstreamResponse, hasToolCalls: boolean): StopRe
 
 function tokenUsageOf(usage: ResponsesUsage | undefined): TokenUsage {
   const inputTokens = usage?.input_tokens ?? null;
-  const cacheReadTokens = usage?.input_tokens_details?.cached_tokens ?? null;
+  const cacheReadTokens =
+    usage?.input_tokens_details?.cached_tokens ?? (inputTokens === null ? null : 0);
   return {
     inputTokens: inputTokens === null ? null : inputTokens - (cacheReadTokens ?? 0),
     outputTokens: usage?.output_tokens ?? null,
