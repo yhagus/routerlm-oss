@@ -1,3 +1,19 @@
+# v6.12.1 (2026-12-02)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: there are no new migrations, environment variables, config keys or API changes since v6.12.0. This is a dashboard-only copy change – [f534f01](https://github.com/yhagus/routerlm-oss/commit/f534f017f338be176a89eae5e5881c824be18509)
+
+**Dashboard**
+* The Requests card in the Usage summary no longer shows the failed count next to the success rate. The failure breakdown by Error Origin and the cancelled count stay in the card's tooltip – [f534f01](https://github.com/yhagus/routerlm-oss/commit/f534f017f338be176a89eae5e5881c824be18509)
+
+#### Bug fixes
+* `web`
+  * [f534f01](https://github.com/yhagus/routerlm-oss/commit/f534f017f338be176a89eae5e5881c824be18509) fix(web): stop showing the failed count under Requests in the Usage summary
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.12.0...v6.12.1
+
 # v6.12.0 (2026-12-02)
 
 #### Notable changes
