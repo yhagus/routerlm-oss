@@ -224,10 +224,9 @@ describe('Usage Logs and Attempts (e2e)', () => {
     expect(usageLog.cost).toBeCloseTo(0.016, 10);
   });
 
-  it('leaves an unreported count empty, flags the Usage Log incomplete and prices only what was reported', async () => {
+  it('leaves an unreported output count empty, flags the Usage Log incomplete and prices only what was reported', async () => {
     upstreamAnswersWithUsage({
       prompt_tokens: 3_000,
-      completion_tokens: 500,
       prompt_tokens_details: { cache_creation_input_tokens: 2_000 },
       completion_tokens_details: { reasoning_tokens: 100 },
     });
@@ -237,10 +236,25 @@ describe('Usage Logs and Attempts (e2e)', () => {
     const { usageLog } = await writtenUsageLog();
     expect(usageLog).toMatchObject({
       inputTokens: 1_000,
-      cacheReadTokens: null,
+      outputTokens: null,
       isIncomplete: true,
     });
-    expect(usageLog.cost).toBeCloseTo(0.011, 10);
+    expect(usageLog.cost).toBeCloseTo(0.007, 10);
+  });
+
+  it('counts no cache read on a cold start instead of flagging the Usage Log incomplete', async () => {
+    upstreamAnswersWithUsage({ prompt_tokens: 3_000, completion_tokens: 500 });
+
+    await chat(CHAT_REQUEST).expect(200);
+
+    const { usageLog } = await writtenUsageLog();
+    expect(usageLog).toMatchObject({
+      inputTokens: 3_000,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      isIncomplete: false,
+    });
+    expect(usageLog.cost).toBeCloseTo(0.01, 10);
   });
 
   it('does not flag a missing reasoning count, which only splits the output count', async () => {
