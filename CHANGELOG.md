@@ -1,3 +1,27 @@
+# v6.10.1 (2026-12-02)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: there are no new migrations, environment variables, config keys or API changes since v6.10.0; the release only changes the dashboard – [993c3e4](https://github.com/yhagus/routerlm-oss/commit/993c3e4a9c59a2a770318924bf5933bdcb5eec8b), [11741f0](https://github.com/yhagus/routerlm-oss/commit/11741f092e5968c6f9ff2e423b7ba2745bb1e733)
+
+**Dashboard**
+* The Usage table refreshes itself. An auto refresh control next to Refresh has an on/off toggle and an interval picker (5s, 10s, 30s, 60s), on at 5s by default. Both choices are kept in the browser, and refreshing pauses while the tab is hidden and catches up when it is visible again – [993c3e4](https://github.com/yhagus/routerlm-oss/commit/993c3e4a9c59a2a770318924bf5933bdcb5eec8b)
+* The Usage table has a new TPS column (output speed) – [993c3e4](https://github.com/yhagus/routerlm-oss/commit/993c3e4a9c59a2a770318924bf5933bdcb5eec8b)
+* The Usage table hides the API Key, Upstream Model, Customer, Tier and Attempts columns by default. Turn them on in Columns; Reset in Columns returns to this default, and a layout you already saved is kept – [993c3e4](https://github.com/yhagus/routerlm-oss/commit/993c3e4a9c59a2a770318924bf5933bdcb5eec8b)
+* The Usage Time column reads DD/MM/YY, HH:mm:ss with the GMT offset, for example `02/12/26, 14:30:05 GMT+7` – [993c3e4](https://github.com/yhagus/routerlm-oss/commit/993c3e4a9c59a2a770318924bf5933bdcb5eec8b)
+* The Usage Status column shows only the status code. The error origin badge, Response Cache badge, Incomplete usage note and Error Captures link are no longer shown in that cell – [993c3e4](https://github.com/yhagus/routerlm-oss/commit/993c3e4a9c59a2a770318924bf5933bdcb5eec8b)
+* The Usage Model column shows the Model name, and the Model id moves to a hover tooltip. The Upstream Model column is narrower – [993c3e4](https://github.com/yhagus/routerlm-oss/commit/993c3e4a9c59a2a770318924bf5933bdcb5eec8b)
+* The Filters, Columns and Refresh buttons in every table toolbar are icon-only, with a tooltip naming each – [993c3e4](https://github.com/yhagus/routerlm-oss/commit/993c3e4a9c59a2a770318924bf5933bdcb5eec8b)
+* The API Key form lays Spend Limit, Request Rate and Concurrency Limit out in one row of three. The Response Cache checkbox no longer has stray margin, and it sits with its hint in the options group – [11741f0](https://github.com/yhagus/routerlm-oss/commit/11741f092e5968c6f9ff2e423b7ba2745bb1e733)
+
+#### Bug fixes
+* `web`
+  * [993c3e4](https://github.com/yhagus/routerlm-oss/commit/993c3e4a9c59a2a770318924bf5933bdcb5eec8b) fix(web): tune the Usage table columns, time format and auto refresh
+  * [11741f0](https://github.com/yhagus/routerlm-oss/commit/11741f092e5968c6f9ff2e423b7ba2745bb1e733) fix(web): tidy the API Key form layout and checkbox alignment
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.10.0...v6.10.1
+
 # v6.10.0 (2026-12-02)
 
 #### Notable changes
