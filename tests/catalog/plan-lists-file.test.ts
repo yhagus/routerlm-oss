@@ -43,6 +43,7 @@ describe('The Plans the Catalog lists', () => {
   it('lists the tiers of the Providers no reader sees', async () => {
     expect({
       opencodeGo: await planNamesOf('opencode-go'),
+      openDesign: await planNamesOf('opendesign'),
       kimiCode: await planNamesOf('kimi-code'),
       minimaxMPlan: await planNamesOf('minimax-m-plan'),
       zaiCodingPlan: await planNamesOf('zai-coding-plan'),
@@ -50,6 +51,7 @@ describe('The Plans the Catalog lists', () => {
       xiaomiMimoTokenPlan: await planNamesOf('xiaomi-mimo-token-plan'),
     }).toEqual({
       opencodeGo: ['Go', 'Go Plus', 'Go Teams'],
+      openDesign: ['Free', 'Go', 'Go Plus', 'Go Pro', 'Go Max'],
       kimiCode: ['Plus', 'Pro', 'Andante', 'Moderato', 'Allegretto'],
       minimaxMPlan: ['Go', 'Explore', 'Build'],
       zaiCodingPlan: ['Lite', 'Pro', 'Max', 'Team'],

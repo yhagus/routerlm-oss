@@ -72,7 +72,7 @@ A sign-in to a Provider that a User grants the gateway, which the gateway keeps 
 _Avoid_: Token, session, OAuth account
 
 **Subscription Provider**:
-A Provider sold as a plan with usage limits rather than per-token prices, such as Kimi Code, MiniMax M Plan or OpenAI Codex. Its pay-as-you-go counterpart is a separate Provider, such as Moonshot, MiniMax API or OpenAI. A Provider that sells Plans alongside per-token prices behind the same key, such as TokenHarbor, is a pay-as-you-go Provider: its Plans have no Quota Meters, though their Plan Coverage decides which Upstream Models a Provider Account serves.
+A Provider sold as a plan with usage limits rather than per-token prices, such as Kimi Code, MiniMax M Plan, OpenAI Codex or OpenDesign Go. Its pay-as-you-go counterpart is a separate Provider, such as Moonshot, MiniMax API or OpenAI. A Provider that sells Plans alongside per-token prices behind the same key, such as TokenHarbor, is a pay-as-you-go Provider: its Plans have no Quota Meters, though their Plan Coverage decides which Upstream Models a Provider Account serves. A prepaid top-up balance beside the plan's allowance, such as OpenDesign Go's, does not make a Provider pay-as-you-go: the plan is still what carries the allowance.
 _Avoid_: Coding plan, token plan, membership
 
 **Plan**:

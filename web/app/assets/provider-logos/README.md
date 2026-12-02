@@ -24,3 +24,5 @@ same shape (one `currentColor` fill, no styles or comments):
   background square.
 - `orcarouter.svg` is traced from the blue of www.orcarouter.ai's only
   mark, a PNG (`/orca-logo-classic.png`).
+- `opendesign.svg` is traced from open-design.ai's 180px app icon
+  (`/files/f6843349…`, served as the apple-touch-icon).

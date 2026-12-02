@@ -1,0 +1,263 @@
+{
+  "slug": "opendesign",
+  "name": "OpenDesign",
+  "logo": "opendesign",
+  "termsRisk": false,
+  "verified": false,
+  "endpoints": [
+    {
+      "kind": "chat",
+      "protocol": "openai-chat",
+      "baseUrl": "https://amr-link.open-design.ai/v1"
+    }
+  ],
+  "authStyle": "bearer",
+  "quirks": {},
+  "plans": [
+    { "value": "Free", "name": "Free" },
+    { "value": "Go", "name": "Go" },
+    { "value": "Go Plus", "name": "Go Plus" },
+    { "value": "Go Pro", "name": "Go Pro" },
+    { "value": "Go Max", "name": "Go Max" }
+  ],
+  "credentialKinds": ["api-key"],
+  "source": {
+    "urls": [
+      "https://open-design.ai/help/cloud-api/",
+      "https://open-design.ai/help/billing/",
+      "https://open-design.ai/pricing/",
+      "https://go.open-design.ai/models/"
+    ],
+    "retrievedOn": "2026-12-02"
+  },
+  "notes": "Subscription with monthly model credits, not pay-as-you-go: Go $10, Go Plus $20, Go Pro $100 and Go Max $200 a month carry $220, $310, $780 and $1,410 of model usage value. Coding Plan credits run on a 5-hour and 7-day window on Go and a 7-day window on the others, reset every billing cycle, never roll over, and a multiplier of 0.27x to 4x converts model usage into them. A workspace may add a prepaid top-up balance after subscribing; Free has no recurring allowance, only a one-time $0.50 credit, and can call DeepSeek V4.1 Flash alone. Prices here are OpenDesign's list value per million tokens, which its credits meter and its API bills from, so Cost reports what a request consumes rather than a per-token charge. Only the Coding Plan models are shipped: Top Models need Top Model Credits that Go does not have, so add them by hand for a Plus, Pro or Max workspace. Plan Coverage is not read because no plan reader exists, which makes every Provider Account serve every shipped model, and a Free account therefore fails on all but DeepSeek V4.1 Flash. There is no quota reader either: the control plane at https://amr-api.open-design.ai accepts only the control key (vela_ctrl_...), model traffic uses the runtime key (sk-amr_...), and a Provider Account stores one key. The gateway also answers OpenAI Responses and Anthropic Messages, but this entry serves Chat Completions only because authStyle is fixed per Provider and its Messages endpoint signs with x-api-key rather than Bearer. Not flagged for Terms Risk (ADR 0099): OpenDesign publishes the endpoint and base URL for external tools and agents. Not Verified: the model pages publish a 200 chat.completion example and a status-only error table (401, 403, 404, 429, 502, 503) without error bodies, so no real Provider Account has exercised it, 429 responses stay Cooldowns, and the exhaustion and not-in-plan codes remain unknown. Context sizes are models.dev's exact limits for the same model; the model pages round them to 1M, 1.05M or 262K, and maxOutputTokens follows each model page.",
+  "upstreamModels": [
+    {
+      "upstreamModelId": "deepseek-v4.1-flash-eco",
+      "name": "DeepSeek V4.1 Flash Eco",
+      "releaseDate": "2026-09-10",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0.3,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.006,
+      "cacheWritePrice": 0.3,
+      "source": {
+        "urls": [
+          "https://go.open-design.ai/models/deepseek-v4-1-flash-eco/",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Prices are OpenDesign's list value, which for this model is the DeepSeek rate with no discount. No separate release date is published; models.dev dates the V4.1 Flash family 2026-09-10. Cache write carries no surcharge, so it is set to the input price."
+    },
+    {
+      "upstreamModelId": "deepseek-v4.1-flash",
+      "name": "DeepSeek V4.1 Flash",
+      "releaseDate": "2026-09-10",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0.066,
+      "outputPrice": 0.264,
+      "cacheReadPrice": 0.00132,
+      "cacheWritePrice": 0.066,
+      "source": {
+        "urls": ["https://go.open-design.ai/models/deepseek-v4-1-flash/", "https://models.dev/"],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Prices are OpenDesign's list value, 78% below the official DeepSeek rate. Cache write carries no surcharge, so it is set to the input price."
+    },
+    {
+      "upstreamModelId": "deepseek-v4-flash",
+      "name": "DeepSeek V4 Flash",
+      "releaseDate": "2026-10-17",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0.44,
+      "outputPrice": 1.32,
+      "cacheReadPrice": 0.014,
+      "cacheWritePrice": 0.44,
+      "source": {
+        "urls": ["https://go.open-design.ai/models/deepseek-v4-flash/", "https://models.dev/"],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Text only: the model page lists Text to Text. Cache write carries no surcharge, so it is set to the input price."
+    },
+    {
+      "upstreamModelId": "deepseek-v4-flash-vision-exp",
+      "name": "DeepSeek V4 Flash Vision Exp",
+      "releaseDate": "2026-10-17",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0.44,
+      "outputPrice": 1.32,
+      "cacheReadPrice": 0.014,
+      "cacheWritePrice": 0.44,
+      "source": {
+        "urls": [
+          "https://go.open-design.ai/models/deepseek-v4-flash-vision-exp/",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "The experimental vision variant of DeepSeek V4 Flash, at the same list value. Cache write carries no surcharge, so it is set to the input price."
+    },
+    {
+      "upstreamModelId": "deepseek-v4-pro",
+      "name": "DeepSeek V4 Pro",
+      "releaseDate": "2026-08-13",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0.2904,
+      "outputPrice": 0.8712,
+      "cacheReadPrice": 0.00968,
+      "cacheWritePrice": 0.2904,
+      "source": {
+        "urls": ["https://go.open-design.ai/models/deepseek-v4-pro/", "https://models.dev/"],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Text only: the model page lists Text to Text. Prices are OpenDesign's list value, 78% below the official DeepSeek rate. Cache write carries no surcharge, so it is set to the input price."
+    },
+    {
+      "upstreamModelId": "minimax-m3.1-flash",
+      "name": "MiniMax M3.1 Flash",
+      "releaseDate": "2026-10-19",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 524288,
+      "inputPrice": 0.15,
+      "outputPrice": 0.6,
+      "cacheReadPrice": 0.015,
+      "cacheWritePrice": 0.15,
+      "source": {
+        "urls": ["https://go.open-design.ai/models/minimax-m3-1-flash/", "https://models.dev/"],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Prices are OpenDesign's list value. Cache write carries no surcharge, so it is set to the input price."
+    },
+    {
+      "upstreamModelId": "hy4",
+      "name": "Hunyuan Hy4",
+      "releaseDate": "2026-11-04",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.834,
+      "outputPrice": 2.501,
+      "cacheReadPrice": 0.042,
+      "cacheWritePrice": 0.834,
+      "source": {
+        "urls": ["https://go.open-design.ai/models/hy4/", "https://models.dev/"],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "The pricing page calls it Hy4 Preview; the model page publishes the id hy4. Cache write carries no surcharge, so it is set to the input price."
+    },
+    {
+      "upstreamModelId": "glm-5.3-flash",
+      "name": "GLM-5.3 Flash",
+      "releaseDate": "2026-08-26",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 943717,
+      "inputPrice": 0.0165,
+      "outputPrice": 0.055,
+      "cacheReadPrice": 0.0033,
+      "cacheWritePrice": 0.0165,
+      "source": {
+        "urls": ["https://go.open-design.ai/models/glm-5-3-flash/", "https://models.dev/"],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Prices are OpenDesign's list value, 89% below the official Z.ai rate. maxOutputTokens is OpenDesign's stated cap, which is higher than the 131,072 that Z.ai and models.dev publish for the same model. The model page also lists video input, which the gateway has no Capability for. Cache write carries no surcharge, so it is set to the input price."
+    },
+    {
+      "upstreamModelId": "kimi-k2.7-code",
+      "name": "Kimi K2.7 Code",
+      "releaseDate": "2026-06-12",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 235929,
+      "inputPrice": 0.95,
+      "outputPrice": 4,
+      "cacheReadPrice": 0.19,
+      "cacheWritePrice": 0.95,
+      "source": {
+        "urls": ["https://go.open-design.ai/models/kimi-k2-7-code/", "https://models.dev/"],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "maxOutputTokens is OpenDesign's stated cap, which differs from the 262,144 that Moonshot AI and models.dev publish for the same model. Cache write carries no surcharge, so it is set to the input price."
+    },
+    {
+      "upstreamModelId": "claude-haiku-5.5",
+      "name": "Claude Haiku 5.5",
+      "releaseDate": "2026-10-07",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.036,
+      "outputPrice": 0.18,
+      "cacheReadPrice": 0.0036,
+      "cacheWritePrice": 0.045,
+      "source": {
+        "urls": ["https://go.open-design.ai/models/claude-haiku-5-5/", "https://models.dev/"],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Prices are OpenDesign's base tier, 64% below the official Anthropic rate; the page publishes cache writes at $0.045. Prompts above 100,000 total input tokens switch to a long-context tier at $0.18/$0.9 per million, which the gateway does not express as a Service Tier, so Cost understates those requests."
+    },
+    {
+      "upstreamModelId": "gpt-6-luna",
+      "name": "GPT-6 Luna",
+      "releaseDate": "2026-09-22",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.015,
+      "outputPrice": 0.075,
+      "cacheReadPrice": 0.0015,
+      "cacheWritePrice": 0.015,
+      "source": {
+        "urls": ["https://go.open-design.ai/models/gpt-6-luna/", "https://models.dev/"],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Prices are OpenDesign's base tier, 85% below the official OpenAI rate. Prompts above 272,000 total input tokens switch to a long-context tier at $0.03/$0.1125 per million, which the gateway does not express as a Service Tier, so Cost understates those requests. Cache write carries no surcharge, so it is set to the input price."
+    },
+    {
+      "upstreamModelId": "mimo-v2.6-flash",
+      "name": "MiMo V2.6 Flash",
+      "releaseDate": "2026-09-22",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.14,
+      "outputPrice": 0.28,
+      "cacheReadPrice": 0.0028,
+      "cacheWritePrice": 0.14,
+      "source": {
+        "urls": ["https://go.open-design.ai/models/mimo-v2-6-flash/", "https://models.dev/"],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Prices are OpenDesign's list value. The model page also lists audio input, which the gateway has no Capability for. Cache write carries no surcharge, so it is set to the input price."
+    },
+    {
+      "upstreamModelId": "mimo-v2.6-pro",
+      "name": "MiMo V2.6 Pro",
+      "releaseDate": "2026-09-22",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.435,
+      "outputPrice": 0.87,
+      "cacheReadPrice": 0.0036,
+      "cacheWritePrice": 0.435,
+      "source": {
+        "urls": ["https://go.open-design.ai/models/mimo-v2-6-pro/", "https://models.dev/"],
+        "retrievedOn": "2026-12-02"
+      },
+      "notes": "Prices are OpenDesign's list value. The model page also lists audio input, which the gateway has no Capability for. Cache write carries no surcharge, so it is set to the input price."
+    }
+  ]
+}

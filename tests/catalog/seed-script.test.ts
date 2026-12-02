@@ -58,6 +58,7 @@ describe('db:seed script (e2e)', () => {
         'openai',
         'openai-codex',
         'opencode-go',
+        'opendesign',
         'openrouter',
         'orcarouter',
         'tencent-tokenhub-intl',
