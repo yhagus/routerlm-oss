@@ -1,3 +1,19 @@
+# v6.10.2 (2026-12-02)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: there are no new migrations, environment variables, config keys or API changes since v6.10.1. Existing Usage Logs are not backfilled, so rows recorded before this release keep their null cache read tokens – [28b2d10](https://github.com/yhagus/routerlm-oss/commit/28b2d1044899555e24aa7abf4c2dea2d565a9a1b)
+
+**Inference**
+* OpenAI Chat and OpenAI Responses upstreams that report input tokens but no cache field now record 0 cache read tokens instead of null. A cold start (nothing read from the cache) no longer marks the Usage Log incomplete. ADR 0047 is updated to match – [28b2d10](https://github.com/yhagus/routerlm-oss/commit/28b2d1044899555e24aa7abf4c2dea2d565a9a1b)
+
+#### Bug fixes
+* `inference`
+  * [28b2d10](https://github.com/yhagus/routerlm-oss/commit/28b2d1044899555e24aa7abf4c2dea2d565a9a1b) fix(inference): count absent cache reads as zero when input is reported
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.10.1...v6.10.2
+
 # v6.10.1 (2026-12-02)
 
 #### Notable changes
