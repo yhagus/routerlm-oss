@@ -1,3 +1,23 @@
+# v6.11.0 (2026-12-02)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: there are no new migrations, environment variables, config keys or API changes since v6.10.2. The three new Providers are added by the Catalog seeder as new rows, and nothing existing is changed – [9e11c12](https://github.com/yhagus/routerlm-oss/commit/9e11c12529a37d65a8c19b4b3722f84b8502fcb5), [302dbeb](https://github.com/yhagus/routerlm-oss/commit/302dbebfc714638abe85301c36f10559bf63d2cd), [c2e4acb](https://github.com/yhagus/routerlm-oss/commit/c2e4acbdf7e317cb63eff3d28694d2dfe68df133)
+
+**Providers and Catalog**
+* Vibe Ways is a pay-as-you-go relay behind one prepaid USD balance, on the OpenAI chat, OpenAI Responses and Anthropic Messages endpoints, with the two Upstream Models its public catalog lists at their live platform prices. It ships Unverified, and a seller's later offer can cost more than the platform price shipped here – [302dbeb](https://github.com/yhagus/routerlm-oss/commit/302dbebfc714638abe85301c36f10559bf63d2cd)
+* OpenDesign is a Subscription Provider on the OpenAI chat endpoint with the Free, Go, Go Plus, Go Pro and Go Max Plans, and the 13 Coding Plan models. Go, Go Plus, Go Pro and Go Max carry monthly model credits; Free has only a one-time credit and can call DeepSeek V4.1 Flash alone. It ships Unverified – [9e11c12](https://github.com/yhagus/routerlm-oss/commit/9e11c12529a37d65a8c19b4b3722f84b8502fcb5)
+* Cent AI is a pay-as-you-go gateway on the OpenAI chat, OpenAI Responses and Anthropic Messages endpoints with all 43 chat models at its published per-token prices. Its prepaid balance, per-request minimum and 402 empty-balance answer are described in the Provider notes; image models and the daily `:free` event IDs are left out. It ships Unverified – [c2e4acb](https://github.com/yhagus/routerlm-oss/commit/c2e4acbdf7e317cb63eff3d28694d2dfe68df133)
+
+#### Features
+* `catalog`
+  * [c2e4acb](https://github.com/yhagus/routerlm-oss/commit/c2e4acbdf7e317cb63eff3d28694d2dfe68df133) feat(catalog): add the Cent AI gateway
+  * [302dbeb](https://github.com/yhagus/routerlm-oss/commit/302dbebfc714638abe85301c36f10559bf63d2cd) feat(catalog): add the Vibe Ways relay
+  * [9e11c12](https://github.com/yhagus/routerlm-oss/commit/9e11c12529a37d65a8c19b4b3722f84b8502fcb5) feat(catalog): add the OpenDesign subscription gateway
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.10.2...v6.11.0
+
 # v6.10.2 (2026-12-02)
 
 #### Notable changes
