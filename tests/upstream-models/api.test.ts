@@ -275,4 +275,90 @@ describe('Upstream Models (e2e)', () => {
 
     expect(refused.body.message).toContain('smart');
   });
+
+  describe('filtering the list for a picker', () => {
+    async function createGlobex(): Promise<string> {
+      const created = await request(app.getHttpServer())
+        .post('/api/providers')
+        .set('Cookie', cookie)
+        .send({
+          slug: 'globex',
+          name: 'Globex AI',
+          endpoints: [
+            {
+              kind: 'chat',
+              protocol: 'anthropic-messages',
+              baseUrl: 'https://api.globex.example',
+            },
+            {
+              kind: 'image',
+              protocol: 'dashscope-image',
+              baseUrl: 'https://media.globex.example/api/v1',
+            },
+          ],
+          authStyle: 'x-api-key',
+        })
+        .expect(201);
+      const globexProviderId: string = created.body.id;
+      return globexProviderId;
+    }
+
+    beforeEach(async () => {
+      const server = app.getHttpServer();
+      await createAcmeLarge();
+      const globexId = await createGlobex();
+      await request(server)
+        .post('/api/upstream-models')
+        .set('Cookie', cookie)
+        .send({
+          providerId: globexId,
+          ...ACME_LARGE,
+          upstreamModelId: 'globex-small',
+          name: 'Globex Small',
+        })
+        .expect(201);
+      await request(server)
+        .post('/api/upstream-models')
+        .set('Cookie', cookie)
+        .send({
+          providerId: globexId,
+          ...ACME_LARGE,
+          kind: 'image',
+          capabilities: [],
+          contextSize: null,
+          upstreamModelId: 'globex-image',
+          name: 'Globex Image',
+        })
+        .expect(201);
+    });
+
+    async function listIds(query: string): Promise<string[]> {
+      const list = await request(app.getHttpServer())
+        .get(`/api/upstream-models?${query}`)
+        .set('Cookie', cookie)
+        .expect(200);
+      return list.body.map(
+        (upstreamModel: { upstreamModelId: string }) => upstreamModel.upstreamModelId,
+      );
+    }
+
+    it('searches ids and names case-insensitively', async () => {
+      expect(await listIds('q=SMALL')).toEqual(['globex-small']);
+      expect(await listIds('q=acme')).toEqual(['acme-large']);
+    });
+
+    it('narrows by Provider and by Kind', async () => {
+      expect(await listIds(`providerId=${providerId}`)).toEqual(['acme-large']);
+      expect(await listIds('kind=image')).toEqual(['globex-image']);
+    });
+
+    it('caps the number of listed Upstream Models and refuses a limit above the cap', async () => {
+      expect(await listIds('limit=2')).toHaveLength(2);
+
+      await request(app.getHttpServer())
+        .get('/api/upstream-models?limit=501')
+        .set('Cookie', cookie)
+        .expect(400);
+    });
+  });
 });

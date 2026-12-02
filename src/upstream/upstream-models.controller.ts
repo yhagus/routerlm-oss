@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { DashboardController } from '@/auth/decorators/dashboard-controller.decorator';
@@ -22,6 +23,10 @@ import {
   type UpstreamModelChanges,
   upstreamModelChangesSchema,
 } from './schemas/upstream.schema';
+import {
+  type UpstreamModelListQuery,
+  upstreamModelListQuerySchema,
+} from './schemas/upstream-model-list-query.schema';
 
 @DashboardController('upstream-models')
 export class UpstreamModelsController {
@@ -31,8 +36,10 @@ export class UpstreamModelsController {
   ) {}
 
   @Get()
-  listUpstreamModels(): Promise<ListedUpstreamModel[]> {
-    return this.queryBus.execute(new ListUpstreamModelsQuery());
+  listUpstreamModels(
+    @Query({ schema: upstreamModelListQuerySchema }) filter: UpstreamModelListQuery,
+  ): Promise<ListedUpstreamModel[]> {
+    return this.queryBus.execute(new ListUpstreamModelsQuery(filter));
   }
 
   @Post()
