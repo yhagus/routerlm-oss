@@ -3545,10 +3545,6 @@ tbody tr:hover {
   max-width: 280px;
   white-space: normal;
 }
-.usage-summary__failed {
-  color: var(--danger-ink);
-  font-weight: 650;
-}
 .status-badge--origin {
   margin-left: 6px;
   color: var(--muted);

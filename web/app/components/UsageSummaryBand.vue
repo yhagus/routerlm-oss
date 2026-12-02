@@ -80,10 +80,6 @@ function formatTokens(count: number | null | undefined): string {
       <p class="usage-summary__note tabular" :title="requestsDetail">
         <template v-if="described">
           {{ percent(described.succeededCount / described.requestCount) }} ok
-          <template v-if="described.failedCount > 0">
-            · <span class="usage-summary__failed">{{ formatCount(described.failedCount) }}</span>
-            failed
-          </template>
         </template>
       </p>
     </div>
