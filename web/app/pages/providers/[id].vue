@@ -100,22 +100,14 @@ const readyAccounts = computed(
 const enabledModels = computed(() => ownModels.value.filter((model) => model.isEnabled).length);
 const showsUnroutableAlert = computed(() => {
   if (stats.value?.isUnroutable !== true) return false;
-  if (accounts.value === null || accountsError.value) return false;
+  if (!accounts.value || accountsError.value) return false;
   if (stats.value.accounts.ready === 0) return true;
-  return models.value !== null && !modelsError.value;
+  return Boolean(models.value) && !modelsError.value;
 });
 
 const activeTab = useQueryParam<Tab>('tab', { default: 'accounts', isValid: oneOf(TABS) });
 
-async function refreshTabData(tab: Tab): Promise<void> {
-  const jobs: Promise<unknown>[] = [refreshProviders()];
-  if (tab === 'accounts' || tab === 'models') jobs.push(refreshAccounts());
-  if (tab === 'models') jobs.push(refreshModels());
-  await Promise.all(jobs);
-  loadedAt.value = Date.now();
-}
-
-watch(activeTab, (tab) => void refreshTabData(tab), { immediate: true });
+watch(activeTab, () => void refresh(), { immediate: true });
 
 const isEditOpen = ref(false);
 const isDeleteOpen = ref(false);
