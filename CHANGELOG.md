@@ -1,3 +1,20 @@
+# v6.11.1 (2026-12-02)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: there are no new migrations, environment variables, config keys or API changes since v6.11.0. The Stream column reads the `isStreamed` field the Usage Log API already returns – [d1a5ab3](https://github.com/yhagus/routerlm-oss/commit/d1a5ab3694a990a72fcfff03f7cd801fcfa57ec0)
+
+**Dashboard**
+* The Usage table has a new Stream column, between Cost and TPS, that shows a check when the request was streamed and an X when it was not. The API Key column is hidden by default, but a column choice already saved in your browser overrides that default – [d1a5ab3](https://github.com/yhagus/routerlm-oss/commit/d1a5ab3694a990a72fcfff03f7cd801fcfa57ec0)
+* The auto refresh interval select is narrower, on the Usage page and on the integration usage panel – [d1a5ab3](https://github.com/yhagus/routerlm-oss/commit/d1a5ab3694a990a72fcfff03f7cd801fcfa57ec0)
+
+#### Features
+* `web`
+  * [d1a5ab3](https://github.com/yhagus/routerlm-oss/commit/d1a5ab3694a990a72fcfff03f7cd801fcfa57ec0) feat(web): add a Stream column to Usage and narrow the auto refresh select
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.11.0...v6.11.1
+
 # v6.11.0 (2026-12-02)
 
 #### Notable changes
