@@ -18,6 +18,7 @@ import {
 import type { RowAction } from '~/components/RowActionsMenu.vue';
 import type { UsageTotalsFilter } from '~/components/UsageTotalsPanel.vue';
 import { apiErrorMessage } from '~/lib/api';
+import type { ComboboxOption } from '~/lib/combobox';
 import { isNotFound } from '~/lib/errors';
 import { modelNameProblem, publishedModelNames } from '~/lib/modelGroups';
 import { TERMS_RISK_BLOCKED_HINT } from '~/lib/settings';
@@ -61,33 +62,18 @@ const { $dashboardApi } = useNuxtApp();
 const { showToast } = useToast();
 const { data: model, error: loadError, refresh } = useDashboardApi<ModelDetail>(modelPath);
 useMissingResource(() => isNotFound(loadError.value), 'Model');
-const { data: upstreamModels, status: upstreamModelsStatus } =
-  useDashboardApi<UpstreamModel[]>('/upstream-models');
-const { data: providers, status: providersStatus } = useDashboardApi<Provider[]>('/providers');
+const { data: providers } = useDashboardApi<Provider[]>('/providers');
 const { isBlocked } = useTermsRiskAllowed();
 const blockedProviderIds = computed(
   () => new Set((providers.value ?? []).filter(isBlocked).map((provider) => provider.id)),
 );
 
-const isLoadingRouteOptions = computed(
-  () =>
-    (upstreamModelsStatus.value === 'pending' && !upstreamModels.value) ||
-    (providersStatus.value === 'pending' && !providers.value),
-);
 const routes = computed(() => model.value?.routes ?? []);
 
 useHead({ title: () => (model.value ? modelLabelOf(model.value).label : 'Model') });
 
 const providerById = computed(
   () => new Map((providers.value ?? []).map((provider) => [provider.id, provider])),
-);
-const upstreamModelOptions = computed(() =>
-  (upstreamModels.value ?? [])
-    .filter((upstreamModel) => upstreamModel.kind === model.value?.kind)
-    .map((upstreamModel) => ({
-      label: `${providerById.value.get(upstreamModel.providerId)?.name ?? '?'} · ${upstreamModelLabel(upstreamModel)}`,
-      value: upstreamModel.id,
-    })),
 );
 
 const dialog = ref<ModelDialog | null>(null);
@@ -102,7 +88,38 @@ const dialogError = ref('');
 const newName = ref('');
 const newDisplayName = ref('');
 const newGroupIds = ref<string[]>([]);
+const newRouteProviderId = ref('');
 const newRouteUpstreamModelId = ref('');
+
+const ROUTE_SEARCH_LIMIT = 40;
+
+const newRouteProviderOptions = computed(() => [
+  { label: 'All Providers', value: '' },
+  ...(providers.value ?? [])
+    .filter((provider) =>
+      provider.endpoints.some((endpoint) => endpoint.kind === model.value?.kind),
+    )
+    .map((provider) => ({ label: provider.name, value: provider.id })),
+]);
+
+watch(newRouteProviderId, () => {
+  newRouteUpstreamModelId.value = '';
+});
+
+async function searchRouteUpstreamModels(searchText: string): Promise<ComboboxOption[]> {
+  if (!model.value) return [];
+  const params = new URLSearchParams({
+    kind: model.value.kind,
+    limit: String(ROUTE_SEARCH_LIMIT),
+  });
+  if (newRouteProviderId.value) params.set('providerId', newRouteProviderId.value);
+  if (searchText.trim()) params.set('q', searchText.trim());
+  const found = await $dashboardApi<UpstreamModel[]>(`/upstream-models?${params.toString()}`);
+  return found.map((upstreamModel) => ({
+    value: upstreamModel.id,
+    label: `${providerById.value.get(upstreamModel.providerId)?.name ?? '?'} · ${upstreamModelLabel(upstreamModel)}`,
+  }));
+}
 
 function openDialog(next: ModelDialog): void {
   dialog.value = next;
@@ -113,7 +130,8 @@ function openDialog(next: ModelDialog): void {
     newGroupIds.value = (model.value?.groups ?? []).map((group) => group.id);
   }
   if (next.kind === 'add-route') {
-    newRouteUpstreamModelId.value = upstreamModelOptions.value[0]?.value ?? '';
+    newRouteProviderId.value = '';
+    newRouteUpstreamModelId.value = '';
   }
 }
 
@@ -529,7 +547,6 @@ const cachingSummary = computed(
               <button
                 class="button button--primary"
                 type="button"
-                :disabled="isLoadingRouteOptions || upstreamModelOptions.length === 0"
                 @click="openDialog({ kind: 'add-route' })"
               >
                 <Plus :size="14" /> Add Route
@@ -695,21 +712,37 @@ const cachingSummary = computed(
       hide-description
       v-model:open="isDialogOpen"
       title="Add Route"
-      description="The new Route goes last. Move it up to try it sooner."
+      description="Search by model or Provider, or narrow the list to one Provider first. The new Route goes last. Move it up to try it sooner."
     >
       <form class="form" @submit.prevent="addRoute">
         <div class="field">
-          <span class="field__label">Upstream Model</span>
+          <span class="field__label">Provider (optional)</span>
           <AppSelect
+            v-model="newRouteProviderId"
+            :options="newRouteProviderOptions"
+            label="Filter Upstream Models by Provider"
+          />
+        </div>
+        <div class="field">
+          <span class="field__label">Upstream Model</span>
+          <AppCombobox
+            :key="newRouteProviderId"
             v-model="newRouteUpstreamModelId"
-            :options="upstreamModelOptions"
+            :search="searchRouteUpstreamModels"
             label="Upstream Model"
+            placeholder="Search Upstream Models"
+            search-placeholder="Search by model or Provider…"
+            empty-text="No Upstream Model matches. Try another search or Provider."
           />
         </div>
         <p v-if="dialogError" class="form__error" role="alert">{{ dialogError }}</p>
         <div class="dialog__actions">
           <button class="button" type="button" @click="dialog = null">Cancel</button>
-          <button class="button button--primary" type="submit" :disabled="isSaving">
+          <button
+            class="button button--primary"
+            type="submit"
+            :disabled="isSaving || !newRouteUpstreamModelId"
+          >
             Add Route
           </button>
         </div>
