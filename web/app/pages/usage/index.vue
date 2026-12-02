@@ -117,11 +117,16 @@ function totalInputTokensOf(log: UsageLogSummary): number {
   return (log.inputTokens ?? 0) + (log.cacheReadTokens ?? 0) + (log.cacheWriteTokens ?? 0);
 }
 
+function sharePercent(share: number): string {
+  const formatted = percent(share, 2);
+  return formatted === '0.00%' && share > 0 ? '<0.01%' : formatted;
+}
+
 function cacheNoteOf(log: UsageLogSummary): string | null {
   if (!isPositiveCount(log.cacheReadTokens) && !isPositiveCount(log.cacheWriteTokens)) return null;
   const cacheReadTokens = log.cacheReadTokens ?? 0;
   const totalInput = totalInputTokensOf(log);
-  const cached = `${formatCount(cacheReadTokens)} (${percent(cacheReadTokens / totalInput)})`;
+  const cached = `${formatCount(cacheReadTokens)} (${sharePercent(cacheReadTokens / totalInput)})`;
   if (!isPositiveCount(log.cacheWriteTokens)) return cached;
   return `${cached} · ${formatCount(log.cacheWriteTokens)} written`;
 }
@@ -130,7 +135,7 @@ function reasoningNoteOf(log: UsageLogSummary): string | null {
   if (!isPositiveCount(log.reasoningTokens)) return null;
   const reasoning = formatCount(log.reasoningTokens);
   if (!isPositiveCount(log.outputTokens)) return reasoning;
-  return `${reasoning} (${percent(log.reasoningTokens / log.outputTokens)})`;
+  return `${reasoning} (${sharePercent(log.reasoningTokens / log.outputTokens)})`;
 }
 
 const timeRangeOptions = Object.entries(TIME_RANGES).map(([value, { label }]) => ({
