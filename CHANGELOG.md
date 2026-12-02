@@ -1,3 +1,19 @@
+# v6.11.3 (2026-12-02)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: there are no new migrations, environment variables, config keys or API changes since v6.11.2. This is a dashboard-only fix – [31d4b7c](https://github.com/yhagus/routerlm-oss/commit/31d4b7cc3f38ddf4b53c6470bd03d453bc907a82)
+
+**Dashboard**
+* The Provider page no longer shows a false "No enabled Upstream Model: enable one before routing here." alert on the Accounts or Configuration tab. The alert and the Models tab count now wait for a models fetch that runs on every page visit and tab switch, so they render from real data instead of an unfetched list – [31d4b7c](https://github.com/yhagus/routerlm-oss/commit/31d4b7cc3f38ddf4b53c6470bd03d453bc907a82)
+
+#### Bug fixes
+* `web`
+  * [31d4b7c](https://github.com/yhagus/routerlm-oss/commit/31d4b7cc3f38ddf4b53c6470bd03d453bc907a82) fix(web): fetch Provider hero data outside the tab and stop the false unroutable alert
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.11.2...v6.11.3
+
 # v6.11.2 (2026-12-02)
 
 #### Notable changes
