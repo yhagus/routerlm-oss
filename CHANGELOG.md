@@ -1,3 +1,21 @@
+# v6.11.4 (2026-12-02)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: there are no new migrations, environment variables, config keys or API changes since v6.11.3. This is a dashboard-only layout change – [fc87b27](https://github.com/yhagus/routerlm-oss/commit/fc87b27c9033c8f43b0718c758260e412aafe792)
+
+**Dashboard**
+* The Usage Log detail page (`/usage/:id`) now groups its facts into four labelled columns: Routing, Tokens & cost, Timing & response and Client, with even spacing between them – [fc87b27](https://github.com/yhagus/routerlm-oss/commit/fc87b27c9033c8f43b0718c758260e412aafe792)
+* On failed requests, the Error Origin and the Error Captures link now sit in a line under the page header. Error Origin is hidden when the request has none – [fc87b27](https://github.com/yhagus/routerlm-oss/commit/fc87b27c9033c8f43b0718c758260e412aafe792)
+* The incomplete-usage warning now appears under Tokens & cost, next to the figures it qualifies – [fc87b27](https://github.com/yhagus/routerlm-oss/commit/fc87b27c9033c8f43b0718c758260e412aafe792)
+
+#### Bug fixes
+* `web`
+  * [fc87b27](https://github.com/yhagus/routerlm-oss/commit/fc87b27c9033c8f43b0718c758260e412aafe792) fix(web): group Usage Log facts into labelled columns and even out spacing
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.11.3...v6.11.4
+
 # v6.11.3 (2026-12-02)
 
 #### Notable changes
