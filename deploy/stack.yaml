@@ -17,6 +17,17 @@
 #   docker node update --label-add routerlm.edge=true  <public node>
 #   docker node update --label-add routerlm.data=true  <data node>
 #
+# Swarm publishes Caddy's ports on every interface of the edge node, and
+# PUBLISH_ADDRESS from compose.yaml does not apply. Docker's published ports
+# skip ufw and the INPUT chain, so when a reverse proxy on the edge node
+# fronts Caddy, close them to the public interface in DOCKER-USER (eth0 here;
+# rerun after a reboot, for example from a systemd unit after docker.service):
+#
+#   for p in 3000 3001; do
+#     iptables -I DOCKER-USER -i eth0 -p tcp -m conntrack --ctstate NEW \
+#       --ctorigdstport "$p" -j DROP
+#   done
+#
 # Postgres is not part of the stack: DATABASE_URL points at your own server.
 #
 # Zero-downtime upgrades (ADR 0108): every app service updates start-first,

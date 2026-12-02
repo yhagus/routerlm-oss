@@ -1,3 +1,15 @@
+# Close connections whose client is slow to send its headers or sits idle on
+# keep-alive. No read_body or write timeout: uploads and streamed responses
+# may run for minutes.
+{
+	servers {
+		timeouts {
+			read_header 15s
+			idle 2m
+		}
+	}
+}
+
 {$ROUTERLM_API_ADDRESS::3000} {
 	@inference path /v1/* /health
 	handle @inference {

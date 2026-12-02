@@ -82,12 +82,14 @@ x-backend-image: &backend-image ghcr.io/yhagus/routerlm-backend:${ROUTERLM_VERSI
 services:
   caddy:
     image: caddy:2.11-alpine
+    # PUBLISH_ADDRESS unset publishes on every interface; 127.0.0.1 keeps the
+    # ports local for a reverse proxy on the same host (see .env).
     ports:
-      - "${BACKEND_PORT:-3000}:3000"
-      - "${WEB_PORT:-3001}:3001"
-      - "${HTTP_PORT:-80}:80"
-      - "${HTTPS_PORT:-443}:443"
-      - "${HTTPS_PORT:-443}:443/udp"
+      - "${PUBLISH_ADDRESS:-}${PUBLISH_ADDRESS:+:}${BACKEND_PORT:-3000}:3000"
+      - "${PUBLISH_ADDRESS:-}${PUBLISH_ADDRESS:+:}${WEB_PORT:-3001}:3001"
+      - "${PUBLISH_ADDRESS:-}${PUBLISH_ADDRESS:+:}${HTTP_PORT:-80}:80"
+      - "${PUBLISH_ADDRESS:-}${PUBLISH_ADDRESS:+:}${HTTPS_PORT:-443}:443"
+      - "${PUBLISH_ADDRESS:-}${PUBLISH_ADDRESS:+:}${HTTPS_PORT:-443}:443/udp"
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile
@@ -191,6 +193,18 @@ services:
 configs:
   caddyfile:
     content: |
+      # Close connections whose client is slow to send its headers or sits idle on
+      # keep-alive. No read_body or write timeout: uploads and streamed responses
+      # may run for minutes.
+      {
+      	servers {
+      		timeouts {
+      			read_header 15s
+      			idle 2m
+      		}
+      	}
+      }
+
       ${ROUTERLM_API_ADDRESS:-:3000} {
       	@inference path /v1/* /health
       	handle @inference {
