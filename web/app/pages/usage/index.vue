@@ -34,6 +34,7 @@ import {
   listFilterTokens,
   textFilterTokens,
 } from '~/lib/activeFilters';
+import { percent } from '~/lib/chart';
 import { actionsColumn, DATA_TABLE_PAGE_SIZE, type DataTableColumn } from '~/lib/dataTable';
 import { formatLogTime } from '~/lib/dateFormats';
 import { ERROR_ORIGIN_LABELS, ERROR_ORIGINS } from '~/lib/errorOrigins';
@@ -112,11 +113,24 @@ function isPositiveCount(count: number | null): count is number {
   return count !== null && count > 0;
 }
 
+function totalInputTokensOf(log: UsageLogSummary): number {
+  return (log.inputTokens ?? 0) + (log.cacheReadTokens ?? 0) + (log.cacheWriteTokens ?? 0);
+}
+
 function cacheNoteOf(log: UsageLogSummary): string | null {
   if (!isPositiveCount(log.cacheReadTokens) && !isPositiveCount(log.cacheWriteTokens)) return null;
-  const cached = `${formatCount(log.cacheReadTokens ?? 0)} cached`;
+  const cacheReadTokens = log.cacheReadTokens ?? 0;
+  const totalInput = totalInputTokensOf(log);
+  const cached = `${formatCount(cacheReadTokens)} (${percent(cacheReadTokens / totalInput)})`;
   if (!isPositiveCount(log.cacheWriteTokens)) return cached;
   return `${cached} · ${formatCount(log.cacheWriteTokens)} written`;
+}
+
+function reasoningNoteOf(log: UsageLogSummary): string | null {
+  if (!isPositiveCount(log.reasoningTokens)) return null;
+  const reasoning = formatCount(log.reasoningTokens);
+  if (!isPositiveCount(log.outputTokens)) return reasoning;
+  return `${reasoning} (${percent(log.reasoningTokens / log.outputTokens)})`;
 }
 
 const timeRangeOptions = Object.entries(TIME_RANGES).map(([value, { label }]) => ({
@@ -462,17 +476,17 @@ function columnClass(columnId: string): Record<string, boolean> {
         {{ log.serviceTier ? SERVICE_TIER_LABELS[log.serviceTier] : 'Default' }}
       </template>
       <template #cell-inputTokens="{ row: log }">
-        <span class="tabular">{{ formatCount(log.inputTokens) }}</span>
-        <span v-if="cacheNoteOf(log)" class="cell-note tabular">{{ cacheNoteOf(log) }}</span>
+        <span class="tabular" title="Uncached input tokens">{{
+          formatCount(log.inputTokens)
+        }}</span>
+        <span v-if="cacheNoteOf(log)" class="cell-note tabular" title="Cached input tokens">
+          {{ cacheNoteOf(log) }}
+        </span>
       </template>
       <template #cell-outputTokens="{ row: log }">
         <span class="tabular">{{ formatCount(log.outputTokens) }}</span>
-        <span
-          v-if="isPositiveCount(log.reasoningTokens)"
-          class="cell-note tabular"
-          title="Reasoning tokens"
-        >
-          {{ formatCount(log.reasoningTokens) }}
+        <span v-if="reasoningNoteOf(log)" class="cell-note tabular" title="Reasoning tokens">
+          {{ reasoningNoteOf(log) }}
         </span>
       </template>
       <template #cell-cost="{ row: log }">
