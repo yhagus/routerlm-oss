@@ -56,17 +56,73 @@ const apiKeyLabel = computed(() => {
 interface Fact {
   label: string;
   value: string;
+  note?: string | null;
+  isNumeric?: boolean;
+  isStacked?: boolean;
 }
 
-const responseFacts = computed<Fact[]>(() => {
-  const log = usageLog.value;
-  if (!log) return [];
-  const facts: Fact[] = [];
+interface FactGroup {
+  id: string;
+  title: string;
+  facts: Fact[];
+  warning?: string;
+}
+
+function routingFacts(log: UsageLogDetail): Fact[] {
+  return [
+    {
+      label: 'Upstream Model',
+      value: log.upstreamModelName ?? '—',
+      note: differingServedModelName(log),
+    },
+    { label: 'Provider', value: log.providerName ?? log.providerSlug ?? '—' },
+    { label: 'Provider Account', value: log.providerAccountName ?? '—' },
+    { label: 'Upstream Protocol', value: log.upstreamProtocol ?? '—' },
+    { label: 'Tier', value: log.serviceTier ? SERVICE_TIER_LABELS[log.serviceTier] : 'Default' },
+  ];
+}
+
+function tokenFacts(log: UsageLogDetail): Fact[] {
+  return [
+    { label: 'Input', value: formatCount(log.inputTokens), isNumeric: true },
+    { label: 'Output', value: formatCount(log.outputTokens), isNumeric: true },
+    { label: 'Reasoning', value: formatCount(log.reasoningTokens), isNumeric: true },
+    { label: 'Cache read', value: formatCount(log.cacheReadTokens), isNumeric: true },
+    { label: 'Cache write', value: formatCount(log.cacheWriteTokens), isNumeric: true },
+    {
+      label: 'Cost',
+      value: formatCost(log.cost),
+      note: log.pricingWindowName,
+      isNumeric: true,
+    },
+  ];
+}
+
+function timingFacts(log: UsageLogDetail): Fact[] {
+  const facts: Fact[] = [
+    {
+      label: 'Time to First Token',
+      value: formatDuration(log.timeToFirstTokenMs),
+      isNumeric: true,
+    },
+    { label: 'Duration', value: formatDuration(log.durationMs), isNumeric: true },
+  ];
+  if (log.slotWaitMs > 0) {
+    facts.push({ label: 'Slot wait', value: formatDuration(log.slotWaitMs), isNumeric: true });
+  }
+  facts.push({ label: 'Streamed', value: log.isStreamed ? 'Yes' : 'No' });
+  if (log.isStreamed && log.reasoningTokens) {
+    facts.push({ label: 'Reasoning streamed', value: log.isReasoningStreamed ? 'Yes' : 'No' });
+  }
   if (log.finishReason) {
     facts.push({ label: 'Finish Reason', value: FINISH_REASON_LABELS[log.finishReason] });
   }
   if (log.maxOutputTokens !== null) {
-    facts.push({ label: 'Max output tokens', value: formatCount(log.maxOutputTokens) });
+    facts.push({
+      label: 'Max output tokens',
+      value: formatCount(log.maxOutputTokens),
+      isNumeric: true,
+    });
   }
   if (log.reasoningEffort) {
     facts.push({ label: 'Reasoning effort', value: log.reasoningEffort });
@@ -75,19 +131,50 @@ const responseFacts = computed<Fact[]>(() => {
     facts.push({
       label: 'Thinking budget',
       value: `${formatCount(log.thinkingBudgetTokens)} tokens`,
+      isNumeric: true,
     });
   }
-  if (log.isStreamed && log.reasoningTokens) {
-    facts.push({ label: 'Reasoning streamed', value: log.isReasoningStreamed ? 'Yes' : 'No' });
-  }
   if (log.toolCount > 0) {
-    facts.push({ label: 'Tools', value: formatCount(log.toolCount) });
-    facts.push({ label: 'Tool calls', value: formatCount(log.toolCallCount) });
+    facts.push({ label: 'Tools', value: formatCount(log.toolCount), isNumeric: true });
+    facts.push({ label: 'Tool calls', value: formatCount(log.toolCallCount), isNumeric: true });
   }
   if (log.imageCount !== null) {
-    facts.push({ label: 'Images', value: formatCount(log.imageCount) });
+    facts.push({ label: 'Images', value: formatCount(log.imageCount), isNumeric: true });
   }
   return facts;
+}
+
+function clientFacts(log: UsageLogDetail): Fact[] {
+  const facts: Fact[] = [];
+  if (log.isPlayground) facts.push({ label: 'User', value: playgroundUserLabel(log) });
+  if (log.integrationId) {
+    facts.push({ label: 'Integration', value: log.integrationName ?? '—' });
+    facts.push({ label: 'Customer', value: log.customerId ?? '—' });
+  }
+  facts.push(
+    { label: 'IP', value: log.clientIp ?? '—', isNumeric: true },
+    { label: 'User-Agent', value: log.userAgent ?? '—', isStacked: log.userAgent !== null },
+    { label: 'Usage Log id', value: log.id, isNumeric: true, isStacked: true },
+  );
+  return facts;
+}
+
+const factGroups = computed<FactGroup[]>(() => {
+  const log = usageLog.value;
+  if (!log) return [];
+  return [
+    { id: 'routing', title: 'Routing', facts: routingFacts(log) },
+    {
+      id: 'tokens',
+      title: 'Tokens & cost',
+      facts: tokenFacts(log),
+      warning: log.isIncomplete
+        ? "Incomplete usage: the Provider didn't report every priced token count."
+        : undefined,
+    },
+    { id: 'timing', title: 'Timing & response', facts: timingFacts(log) },
+    { id: 'client', title: 'Client', facts: clientFacts(log) },
+  ];
 });
 </script>
 
@@ -108,15 +195,15 @@ const responseFacts = computed<Fact[]>(() => {
       </section>
 
       <template v-else>
-        <section class="panel capture-summary">
-          <header class="capture-summary__head">
-            <div>
+        <section class="panel usage-log">
+          <header class="usage-log__head">
+            <div class="usage-log__title">
               <h2>{{ modelHeading?.label }}</h2>
               <code v-if="modelHeading?.note" class="cell-note">{{ modelHeading.note }}</code>
               <p>{{ apiKeyLabel }} · {{ usageLog.clientProtocol }}</p>
             </div>
-            <p class="capture-outcome">
-              <span class="capture-outcome__label">Client got</span>
+            <p class="usage-log__outcome">
+              <span class="usage-log__outcome-label">Client got</span>
               <span :class="['status-badge', USAGE_STATUS_BADGES[status]]"
                 >{{ USAGE_STATUS_LABELS[status] }} ·
                 {{ usageLog.errorCode ?? usageLog.httpStatus }}</span
@@ -125,129 +212,44 @@ const responseFacts = computed<Fact[]>(() => {
               >
             </p>
           </header>
-          <dl class="capture-facts">
-            <div v-if="usageLog.isPlayground">
-              <dt>User</dt>
-              <dd>{{ playgroundUserLabel(usageLog) }}</dd>
-            </div>
-            <div>
-              <dt>Upstream Model</dt>
-              <dd>
-                {{ usageLog.upstreamModelName ?? '—' }}
-                <span v-if="differingServedModelName(usageLog)" class="cell-note">
-                  {{ differingServedModelName(usageLog) }}
-                </span>
-              </dd>
-            </div>
-            <div>
-              <dt>Provider</dt>
-              <dd>{{ usageLog.providerName ?? usageLog.providerSlug ?? '—' }}</dd>
-            </div>
-            <div>
-              <dt>Provider Account</dt>
-              <dd>{{ usageLog.providerAccountName ?? '—' }}</dd>
-            </div>
-            <template v-if="usageLog.integrationId">
-              <div>
-                <dt>Integration</dt>
-                <dd>{{ usageLog.integrationName ?? '—' }}</dd>
-              </div>
-              <div>
-                <dt>Customer</dt>
-                <dd>{{ usageLog.customerId ?? '—' }}</dd>
-              </div>
-            </template>
-            <div>
-              <dt>Upstream Protocol</dt>
-              <dd>{{ usageLog.upstreamProtocol ?? '—' }}</dd>
-            </div>
-            <div>
-              <dt>Error Origin</dt>
-              <dd>{{ usageLog.errorOrigin ? ERROR_ORIGIN_LABELS[usageLog.errorOrigin] : '—' }}</dd>
-            </div>
-            <div>
-              <dt>User-Agent</dt>
-              <dd>{{ usageLog.userAgent ?? '—' }}</dd>
-            </div>
-            <div>
-              <dt>IP</dt>
-              <dd class="tabular">{{ usageLog.clientIp ?? '—' }}</dd>
-            </div>
-            <div>
-              <dt>Tier</dt>
-              <dd>
-                {{ usageLog.serviceTier ? SERVICE_TIER_LABELS[usageLog.serviceTier] : 'Default' }}
-              </dd>
-            </div>
-            <div>
-              <dt>Streamed</dt>
-              <dd>{{ usageLog.isStreamed ? 'Yes' : 'No' }}</dd>
-            </div>
-            <div>
-              <dt>Usage Log id</dt>
-              <dd class="tabular">{{ usageLog.id }}</dd>
-            </div>
-            <div v-if="status === 'failed'">
-              <dt>Error Captures</dt>
-              <dd>
-                <NuxtLink class="capture-link" :to="`/error-captures?usageLogId=${usageLog.id}`"
-                  >Captures of this request</NuxtLink
-                >
-              </dd>
-            </div>
-          </dl>
-          <dl class="capture-facts">
-            <div>
-              <dt>Input</dt>
-              <dd class="tabular">{{ formatCount(usageLog.inputTokens) }}</dd>
-            </div>
-            <div>
-              <dt>Output</dt>
-              <dd class="tabular">{{ formatCount(usageLog.outputTokens) }}</dd>
-            </div>
-            <div>
-              <dt>Reasoning</dt>
-              <dd class="tabular">{{ formatCount(usageLog.reasoningTokens) }}</dd>
-            </div>
-            <div>
-              <dt>Cache read</dt>
-              <dd class="tabular">{{ formatCount(usageLog.cacheReadTokens) }}</dd>
-            </div>
-            <div>
-              <dt>Cache write</dt>
-              <dd class="tabular">{{ formatCount(usageLog.cacheWriteTokens) }}</dd>
-            </div>
-            <div>
-              <dt>Cost</dt>
-              <dd class="tabular">
-                {{ formatCost(usageLog.cost) }}
-                <span v-if="usageLog.pricingWindowName" class="text-muted-foreground">
-                  · {{ usageLog.pricingWindowName }}
-                </span>
-              </dd>
-            </div>
-            <div>
-              <dt>Time to First Token</dt>
-              <dd class="tabular">{{ formatDuration(usageLog.timeToFirstTokenMs) }}</dd>
-            </div>
-            <div>
-              <dt>Duration</dt>
-              <dd class="tabular">{{ formatDuration(usageLog.durationMs) }}</dd>
-            </div>
-            <div v-if="usageLog.slotWaitMs > 0">
-              <dt>Slot wait</dt>
-              <dd class="tabular">{{ formatDuration(usageLog.slotWaitMs) }}</dd>
-            </div>
-          </dl>
-          <dl v-if="responseFacts.length > 0" class="capture-facts">
-            <div v-for="fact in responseFacts" :key="fact.label">
-              <dt>{{ fact.label }}</dt>
-              <dd class="tabular">{{ fact.value }}</dd>
-            </div>
-          </dl>
-          <p v-if="usageLog.isIncomplete" class="cell-note">
-            Incomplete usage: the Provider didn't report every priced token count.
+
+          <p v-if="usageLog.errorOrigin" class="capture-cause usage-log__cause">
+            <span class="capture-cause__label">Error Origin</span>
+            <span class="usage-log__cause-text"
+              >{{ ERROR_ORIGIN_LABELS[usageLog.errorOrigin] }}
+              <NuxtLink
+                v-if="status === 'failed'"
+                class="capture-link"
+                :to="`/error-captures?usageLogId=${usageLog.id}`"
+                >Captures of this request</NuxtLink
+              ></span
+            >
           </p>
+
+          <div class="usage-log__groups">
+            <section
+              v-for="group in factGroups"
+              :key="group.id"
+              class="usage-log__group"
+              :aria-labelledby="`usage-log-${group.id}`"
+            >
+              <h3 :id="`usage-log-${group.id}`">{{ group.title }}</h3>
+              <dl>
+                <div
+                  v-for="fact in group.facts"
+                  :key="fact.label"
+                  :class="['usage-log__fact', { 'usage-log__fact--stacked': fact.isStacked }]"
+                >
+                  <dt>{{ fact.label }}</dt>
+                  <dd :class="{ tabular: fact.isNumeric }">
+                    {{ fact.value }}
+                    <span v-if="fact.note" class="usage-log__fact-note">{{ fact.note }}</span>
+                  </dd>
+                </div>
+              </dl>
+              <p v-if="group.warning" class="usage-log__warning">{{ group.warning }}</p>
+            </section>
+          </div>
         </section>
 
         <section class="panel table-panel">

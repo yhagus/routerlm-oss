@@ -4551,6 +4551,134 @@ tbody tr:hover {
   text-decoration-color: var(--ink);
 }
 
+.usage-log {
+  padding: 20px 21px 21px;
+}
+.usage-log__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.usage-log__title {
+  min-width: 0;
+}
+.usage-log__title h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+.usage-log__title p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.usage-log__outcome {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  margin: 2px 0 0;
+}
+.usage-log__outcome-label {
+  color: var(--muted);
+  font-size: 11px;
+}
+.usage-log__cause {
+  margin-top: 16px;
+}
+.usage-log__cause-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  color: var(--ink);
+}
+.usage-log__groups {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px 32px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line-soft);
+}
+.usage-log__group {
+  min-width: 0;
+}
+.usage-log__group h3 {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.usage-log__group dl {
+  margin: 0;
+}
+.usage-log__fact {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line-soft);
+  font-size: 12px;
+}
+.usage-log__fact dt {
+  flex: none;
+  color: var(--muted);
+}
+.usage-log__fact dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.usage-log__fact--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+}
+.usage-log__fact--stacked dd {
+  color: var(--ink-2);
+  text-align: left;
+}
+.usage-log__fact-note {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.usage-log__warning {
+  margin: 8px 0 0;
+  color: var(--warning-ink);
+  font-size: 11px;
+  line-height: 1.4;
+}
+@media (max-width: 1180px) {
+  .usage-log__groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .usage-log {
+    padding: 18px 17px;
+  }
+  .usage-log__head {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .usage-log__groups {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+
 .capture-columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
