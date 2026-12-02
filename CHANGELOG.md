@@ -1,3 +1,20 @@
+# v6.11.2 (2026-12-02)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: there are no new migrations, environment variables, config keys or API changes since v6.11.1. The percentages read the token counts the Usage Log API already returns – [56ca244](https://github.com/yhagus/routerlm-oss/commit/56ca24471e12cb23d12dea64289e942bfd91405b)
+
+**Dashboard**
+* In the Usage table's Input column, the cached note now shows the Cache read share of the request's total input tokens, as in `2,048 (43.2%)` instead of `2,048 cached`. The main number stays the uncached input, the note below stays the cached part, and a cache write still appends as `· 512 written` – [56ca244](https://github.com/yhagus/routerlm-oss/commit/56ca24471e12cb23d12dea64289e942bfd91405b)
+* The Output column's reasoning note shows the reasoning share of the output tokens the same way, as in `1,200 (24.0%)` – [56ca244](https://github.com/yhagus/routerlm-oss/commit/56ca24471e12cb23d12dea64289e942bfd91405b)
+
+#### Features
+* `web`
+  * [56ca244](https://github.com/yhagus/routerlm-oss/commit/56ca24471e12cb23d12dea64289e942bfd91405b) feat(web): show cache and reasoning token percentages in Usage
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.11.1...v6.11.2
+
 # v6.11.1 (2026-12-02)
 
 #### Notable changes
