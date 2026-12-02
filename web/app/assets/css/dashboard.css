@@ -550,6 +550,10 @@ select:focus-visible {
   flex: 0 0 174px;
   min-width: 174px;
 }
+.app-select.auto-refresh-interval {
+  flex-basis: 88px;
+  min-width: 88px;
+}
 .select-control__value {
   overflow: hidden;
   min-width: 0;

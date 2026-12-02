@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Eye, SearchX } from '@lucide/vue';
+import { Check, Eye, SearchX, X } from '@lucide/vue';
 import { useDocumentVisibility, useIntervalFn, useLocalStorage } from '@vueuse/core';
 import { computed, nextTick, ref, watch } from 'vue';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -251,6 +251,7 @@ const columns: DataTableColumn<UsageLogSummary>[] = [
   { id: 'inputTokens', header: 'Input' },
   { id: 'outputTokens', header: 'Output' },
   { id: 'cost', header: 'Cost' },
+  { id: 'stream', header: 'Stream' },
   { id: 'outputSpeed', header: 'TPS' },
   { id: 'timeToFirstToken', header: 'TTFT' },
   { id: 'duration', header: 'Duration' },
@@ -264,6 +265,7 @@ const CENTERED_COLUMNS = new Set([
   'inputTokens',
   'outputTokens',
   'cost',
+  'stream',
   'outputSpeed',
   'timeToFirstToken',
   'duration',
@@ -475,6 +477,10 @@ function columnClass(columnId: string): Record<string, boolean> {
       </template>
       <template #cell-cost="{ row: log }">
         <span class="tabular">{{ formatCost(log.cost) }}</span>
+      </template>
+      <template #cell-stream="{ row: log }">
+        <Check v-if="log.isStreamed" :size="15" aria-label="Streamed" />
+        <X v-else :size="15" aria-label="Not streamed" />
       </template>
       <template #cell-outputSpeed="{ row: log }">
         <span class="tabular" :title="OUTPUT_SPEED_HINT">{{

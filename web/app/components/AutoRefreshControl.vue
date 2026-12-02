@@ -20,6 +20,7 @@ const interval = defineModel<string>('interval', { required: true });
   </button>
   <AppSelect
     v-model="interval"
+    class="auto-refresh-interval"
     :options="intervalOptions"
     label="Auto refresh interval"
     menu-align="end"
