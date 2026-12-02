@@ -2923,10 +2923,23 @@ tbody tr:hover {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
+.form__grid--thirds {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 @media (max-width: 760px) {
-  .form__grid {
+  .form__grid,
+  .form__grid--thirds {
     grid-template-columns: 1fr;
   }
+}
+.form__options {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.form__option {
+  display: grid;
+  gap: 4px;
 }
 .endpoint-list {
   display: grid;
@@ -3279,6 +3292,7 @@ tbody tr:hover {
   font-size: 12px;
 }
 .check-field input {
+  margin: 0;
   accent-color: var(--ink);
 }
 .field__with-mark {

@@ -245,7 +245,7 @@ async function submit(): Promise<void> {
           />
         </div>
       </div>
-      <div class="form__grid">
+      <div class="form__grid form__grid--thirds">
         <label class="field"
           ><span class="field__label">Spend Limit</span
           ><NumberInput
@@ -269,8 +269,6 @@ async function submit(): Promise<void> {
             unit-label="requests per minute"
             placeholder="No limit"
         /></label>
-      </div>
-      <div class="form__grid">
         <label class="field"
           ><span class="field__label">Concurrency Limit</span
           ><NumberInput
@@ -284,7 +282,7 @@ async function submit(): Promise<void> {
             placeholder="No limit"
         /></label>
       </div>
-      <div class="field">
+      <div class="form__options">
         <TooltipProvider :delay-duration="100">
           <Tooltip>
             <TooltipTrigger as-child>
@@ -298,24 +296,23 @@ async function submit(): Promise<void> {
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
-      </div>
-      <div class="field">
-        <label class="check-field justify-self-start"
-          ><input
-            v-model="responseCache"
-            type="checkbox"
-            role="switch"
-            aria-describedby="response-cache-help"
-          />
-          Response Cache</label
-        >
-        <p id="response-cache-help" class="form__hint">
-          Answers exact repeats of a non-streamed chat request from a cache the gateway can't read.
-          Useful for evals and retries; leave off for agents and chat.
-        </p>
-        <p v-if="isTurningResponseCacheOff" class="form__hint" role="status">
-          Saving clears every answer kept for this key.
-        </p>
+        <div class="form__option">
+          <label class="check-field justify-self-start"
+            ><input
+              v-model="responseCache"
+              type="checkbox"
+              aria-describedby="response-cache-help"
+            />
+            Response Cache</label
+          >
+          <p id="response-cache-help" class="form__hint">
+            Answers exact repeats of a non-streamed chat request from a cache the gateway can't
+            read. Useful for evals and retries; leave off for agents and chat.
+          </p>
+          <p v-if="isTurningResponseCacheOff" class="form__hint" role="status">
+            Saving clears every answer kept for this key.
+          </p>
+        </div>
       </div>
       <p v-if="error" class="form__error" role="alert">{{ error }}</p>
       <div class="dialog__actions">
