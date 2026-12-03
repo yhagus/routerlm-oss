@@ -1,3 +1,19 @@
+# v6.12.4 (2026-12-03)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: there are no new migrations, environment variables, config keys or API changes since v6.12.3. This is a dashboard-only formatting change – [590c030](https://github.com/yhagus/routerlm-oss/commit/590c0308450b502ceed768619dc442fc5232ac94)
+
+**Dashboard**
+* In the Usage summary, the Cache read card's hit rate note now shows two decimals, as in `99.00% hit rate`, instead of rounding to a whole percent – [590c030](https://github.com/yhagus/routerlm-oss/commit/590c0308450b502ceed768619dc442fc5232ac94)
+
+#### Bug fixes
+* `web`
+  * [590c030](https://github.com/yhagus/routerlm-oss/commit/590c0308450b502ceed768619dc442fc5232ac94) fix(web): show the cache hit rate in the Usage summary with two decimals
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.12.3...v6.12.4
+
 # v6.12.3 (2026-12-03)
 
 #### Notable changes
