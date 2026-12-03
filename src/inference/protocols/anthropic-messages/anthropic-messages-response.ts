@@ -48,6 +48,7 @@ function tokenUsageOf(usage: MessagesUsage): TokenUsage {
     cacheReadTokens: usage.cache_read_input_tokens ?? zeroWhenInputKnown,
     cacheWriteTokens: usage.cache_creation_input_tokens ?? zeroWhenInputKnown,
     reasoningTokens: null,
+    creditCost: null,
   };
 }
 

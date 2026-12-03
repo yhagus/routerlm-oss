@@ -12,6 +12,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { REASONING_EFFORTS, SERVICE_TIERS } from '@/inference/models/internal-format';
+import type { UsageLogMetadata } from '@/usage/models/usage-metadata';
 import { at, createdAt, id } from './columns';
 import { MODEL_KINDS, type ModelKind, UPSTREAM_PROTOCOLS } from './upstream';
 
@@ -134,6 +135,7 @@ export const usageLogs = pgTable(
     serviceTier: text('service_tier', { enum: SERVICE_TIERS }),
     pricingWindowName: text('pricing_window_name'),
     cost: numeric('cost', { precision: 18, scale: 10, mode: 'number' }),
+    metadata: jsonb('metadata').$type<UsageLogMetadata>(),
     timeToFirstTokenMs: integer('time_to_first_token_ms'),
     isReasoningStreamed: boolean('is_reasoning_streamed').notNull().default(false),
     finishReason: text('finish_reason', { enum: FINISH_REASONS }),

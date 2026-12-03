@@ -15,6 +15,8 @@ export const FINISH_REASON_LABELS = {
 export const OUTPUT_SPEED_HINT =
   'Output tokens per second while a streamed response is being generated, after its Time to First Token. Reasoning tokens count only when they were streamed; hidden reasoning happens before the first output and is left out. Only successful, complete, uncancelled streamed requests with enough output to measure have one.';
 
+export type UsageLogMetadata = { type: 'workbuddy'; creditCost: number | null };
+
 export interface UsageLogSummary extends RecordedIntegration {
   id: string;
   createdAt: string;
@@ -48,6 +50,7 @@ export interface UsageLogSummary extends RecordedIntegration {
   requestBytes: number;
   responseBytes: number;
   cost: number | null;
+  metadata: UsageLogMetadata | null;
   pricingWindowName: string | null;
   timeToFirstTokenMs: number | null;
   outputSpeed: number | null;
@@ -110,16 +113,6 @@ export interface UsageSummary {
   timeToFirstTokenMsP95: number | null;
   outputSpeedP50: number | null;
   outputSpeedP5: number | null;
-  outputSpeedByUpstream: UpstreamOutputSpeed[];
-}
-
-export interface UpstreamOutputSpeed {
-  upstreamModelId: string;
-  upstreamModelName: string | null;
-  providerAccountId: string;
-  providerAccountName: string | null;
-  outputSpeedP50: number;
-  outputSpeedP5: number;
 }
 
 export const USAGE_STATUSES = ['succeeded', 'failed', 'cancelled'] as const;
@@ -192,6 +185,15 @@ const countFormat = new Intl.NumberFormat();
 
 export function formatCost(cost: number | null): string {
   return cost === null ? '—' : costFormat.format(cost);
+}
+
+const creditFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 });
+
+export function creditCostTextOf(metadata: UsageLogMetadata | null): string | null {
+  if (metadata?.type !== 'workbuddy') {
+    return null;
+  }
+  return `Credit cost: ${metadata.creditCost === null ? '—' : creditFormat.format(metadata.creditCost)} credits`;
 }
 
 export function formatCount(count: number | null): string {

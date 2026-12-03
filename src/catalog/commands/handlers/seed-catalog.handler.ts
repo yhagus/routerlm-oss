@@ -67,6 +67,7 @@ const FILLED_WHEN_EMPTY: AnyColumn[] = [
   upstreamModels.maxDurationSeconds,
   upstreamModels.resolutions,
   upstreamModels.sizes,
+  upstreamModels.planCoverage,
 ];
 
 @CommandHandler(SeedCatalogCommand)
@@ -165,6 +166,7 @@ export class SeedCatalogHandler implements ICommandHandler<SeedCatalogCommand> {
               sizes: model.sizes ?? null,
               serviceTiers: model.serviceTiers ?? [],
               tierPrices: model.tierPrices ?? {},
+              planCoverage: model.planCoverage ?? null,
               releaseDate: model.releaseDate,
             })),
           )
@@ -225,6 +227,7 @@ export class SeedCatalogHandler implements ICommandHandler<SeedCatalogCommand> {
               ),
               resolutions: fillEmpty(upstreamModels.resolutions, model.resolutions, 'text[]'),
               sizes: fillEmpty(upstreamModels.sizes, model.sizes, 'text[]'),
+              planCoverage: fillEmpty(upstreamModels.planCoverage, model.planCoverage, 'text[]'),
             })
             .where(
               and(

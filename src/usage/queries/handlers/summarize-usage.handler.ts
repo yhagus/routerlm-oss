@@ -1,10 +1,10 @@
 import { type IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, count, isNotNull, type SQL, sql } from 'drizzle-orm';
+import { count, type SQL, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { Database } from '@/db/schemas/relations';
 import { type ErrorOrigin, usageLogs } from '@/db/schemas';
-import type { UpstreamOutputSpeed, UsageSummary } from '@/usage/models/usage';
+import type { UsageSummary } from '@/usage/models/usage';
 import { hasOutputSpeed, outputSpeed } from '@/usage/models/output-speed';
 import { byErrorOrigin } from '@/usage/models/by-error-origin';
 import {
@@ -24,11 +24,8 @@ export class SummarizeUsageHandler implements IQueryHandler<SummarizeUsageQuery>
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async execute({ filter }: SummarizeUsageQuery): Promise<UsageSummary> {
-    const [[summary], outputSpeedByUpstream] = await Promise.all([
-      this.summarize(filter),
-      this.outputSpeedByUpstream(filter),
-    ]);
-    return { ...summary, outputSpeedByUpstream };
+    const [summary] = await this.summarize(filter);
+    return summary;
   }
 
   private summarize(filter: UsageFilter) {
@@ -54,41 +51,6 @@ export class SummarizeUsageHandler implements IQueryHandler<SummarizeUsageQuery>
       .from(usageLogs)
       .where(whereFilter(filter));
   }
-
-  private async outputSpeedByUpstream(filter: UsageFilter): Promise<UpstreamOutputSpeed[]> {
-    const rows = await this.db
-      .select({
-        upstreamModelId: usageLogs.upstreamModelId,
-        upstreamModelName: latest(usageLogs.upstreamModelName),
-        providerAccountId: usageLogs.providerAccountId,
-        providerAccountName: latest(usageLogs.providerAccountName),
-        outputSpeedP50: outputSpeedPercentile(MEDIAN),
-        outputSpeedP5: outputSpeedPercentile(P5),
-      })
-      .from(usageLogs)
-      .where(
-        and(
-          whereFilter(filter),
-          hasOutputSpeed,
-          isNotNull(usageLogs.upstreamModelId),
-          isNotNull(usageLogs.providerAccountId),
-        ),
-      )
-      .groupBy(usageLogs.upstreamModelId, usageLogs.providerAccountId)
-      .orderBy(usageLogs.upstreamModelId, usageLogs.providerAccountId);
-    return rows.flatMap((row) => {
-      const { upstreamModelId, providerAccountId, outputSpeedP50, outputSpeedP5 } = row;
-      if (
-        !upstreamModelId ||
-        !providerAccountId ||
-        outputSpeedP50 === null ||
-        outputSpeedP5 === null
-      ) {
-        return [];
-      }
-      return [{ ...row, upstreamModelId, providerAccountId, outputSpeedP50, outputSpeedP5 }];
-    });
-  }
 }
 
 function countWithStatus(status: UsageStatus): SQL<number> {
@@ -113,10 +75,6 @@ function outputSpeedPercentile(fraction: number): SQL<number | null> {
   >`percentile_cont(${sql.raw(String(fraction))}) within group (order by ${outputSpeed}) filter (where ${hasOutputSpeed})`.mapWith(
     Number,
   );
-}
-
-function latest(column: AnyPgColumn): SQL<string | null> {
-  return sql<string | null>`(array_agg(${column} order by ${usageLogs.createdAt} desc))[1]`;
 }
 
 function percentile(fraction: number, column: AnyPgColumn): SQL<number | null> {

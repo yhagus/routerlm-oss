@@ -26,6 +26,8 @@ const QUIRKS_OF_ONE_PROTOCOL = {
     'reasoningAsThinking',
     'forwardsClientPromptCacheKey',
     'acceptsPromptCacheKey',
+    'alwaysStreams',
+    'alwaysSendsSystem',
     'usesMaxCompletionTokens',
     'forwardedClientHeaders',
     'fixedHeaders',

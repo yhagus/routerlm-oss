@@ -13,6 +13,7 @@ export const usageSchema = z.object({
   completion_tokens_details: z.object({ reasoning_tokens: z.number().nullish() }).nullish(),
   prompt_cache_hit_tokens: z.number().nullish(),
   cached_tokens: z.number().nullish(),
+  credit: z.number().nullish(),
 });
 export type OpenAiUsage = z.infer<typeof usageSchema>;
 
@@ -34,6 +35,7 @@ export function tokenUsageOf(usage: OpenAiUsage | undefined): TokenUsage {
     cacheReadTokens,
     cacheWriteTokens,
     reasoningTokens: usage?.completion_tokens_details?.reasoning_tokens ?? null,
+    creditCost: usage?.credit ?? null,
   };
 }
 

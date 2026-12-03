@@ -12,6 +12,7 @@ import { OpenAiCodexUsageResets } from './providers/openai-codex-usage-resets';
 import { QUOTA_READER_HTTP_CLIENT } from './providers/quota-reader-http-client';
 import { QuotaReaders } from './providers/quota-readers';
 import { UsageResetTargets } from './providers/usage-reset-targets';
+import { WorkBuddyQuotaReader } from './providers/workbuddy-quota-reader';
 import { QueryHandlers } from './queries/handlers';
 import { UpstreamModule } from '@/upstream/upstream.module';
 
@@ -35,6 +36,7 @@ import { UpstreamModule } from '@/upstream/upstream.module';
     KimiCodeQuotaReader,
     OpenAiCodexQuotaReader,
     OpenAiCodexUsageResets,
+    WorkBuddyQuotaReader,
     QuotaReaders,
     UsageResetTargets,
     ...CommandHandlers,

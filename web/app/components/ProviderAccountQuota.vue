@@ -15,9 +15,18 @@ const { showToast } = useToast();
 
 const isReading = ref(false);
 const isUsageResetPickerOpen = ref(false);
+const isBreakdownOpen = ref(false);
 
 const mainMeters = computed(() => props.account.quotaMeters.filter((meter) => !meter.scope));
 const scopedMeters = computed(() => props.account.quotaMeters.filter((meter) => meter.scope));
+const hasBreakdown = computed(() => scopedMeters.value.length > 0);
+const isCreditBreakdown = computed(
+  () =>
+    scopedMeters.value.length > 0 && scopedMeters.value.every((meter) => meter.unit === 'credits'),
+);
+const breakdownLabel = computed(() =>
+  isCreditBreakdown.value ? 'Show all credit packs' : 'Show all quota meters',
+);
 const usageResetTotal = computed(() => props.account.usageResets?.length ?? 0);
 
 async function handleRefresh(): Promise<void> {
@@ -39,17 +48,14 @@ async function handleRefresh(): Promise<void> {
 
 <template>
   <div class="account-quota">
-    <QuotaMeterBar v-for="meter in mainMeters" :key="meter.key" :meter="meter" :now="now" />
-    <details v-if="scopedMeters.length" class="account-quota__scoped">
-      <summary>Model group meters ({{ scopedMeters.length }})</summary>
-      <QuotaMeterBar
-        v-for="meter in scopedMeters"
-        :key="meter.key"
-        :meter="meter"
-        :now="now"
-        is-compact
-      />
-    </details>
+    <QuotaMeterBar
+      v-for="meter in mainMeters"
+      :key="meter.key"
+      :meter="meter"
+      :now="now"
+      :action-label="hasBreakdown ? breakdownLabel : undefined"
+      @activate="isBreakdownOpen = true"
+    />
     <p v-if="account.quotaError" class="account-quota__error" role="status">
       {{ account.quotaError }}
     </p>
@@ -85,6 +91,14 @@ async function handleRefresh(): Promise<void> {
       :account="account"
       :now="now"
       :refresh="refresh"
+    />
+    <QuotaMetersDialog
+      v-if="hasBreakdown"
+      v-model:open="isBreakdownOpen"
+      :account="account"
+      :now="now"
+      :is-refreshing="isReading"
+      :refresh="handleRefresh"
     />
   </div>
 </template>

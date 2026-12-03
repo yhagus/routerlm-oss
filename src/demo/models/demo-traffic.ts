@@ -387,6 +387,7 @@ function tokenUsage(random: Random, profile: TrafficProfile): TokenUsage {
     cacheReadTokens,
     cacheWriteTokens,
     reasoningTokens: Math.round(outputTokens * profile.reasoningShare),
+    creditCost: null,
   };
 }
 

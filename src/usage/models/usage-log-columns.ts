@@ -51,6 +51,7 @@ export const usageLogSummaryColumns = {
   requestBytes: usageLogs.requestBytes,
   responseBytes: usageLogs.responseBytes,
   cost: usageLogs.cost,
+  metadata: usageLogs.metadata,
   timeToFirstTokenMs: usageLogs.timeToFirstTokenMs,
   outputSpeed: rowOutputSpeed,
   isReasoningStreamed: usageLogs.isReasoningStreamed,

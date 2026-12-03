@@ -7,6 +7,7 @@ import type {
   UpstreamProtocol,
 } from '@/db/schemas';
 import type { ReasoningEffort, ServiceTier } from '@/inference/models/internal-format';
+import type { UsageLogMetadata } from '@/usage/models/usage-metadata';
 
 export interface UsageLogSummary {
   id: string;
@@ -44,6 +45,7 @@ export interface UsageLogSummary {
   requestBytes: number;
   responseBytes: number;
   cost: number | null;
+  metadata: UsageLogMetadata | null;
   timeToFirstTokenMs: number | null;
   outputSpeed: number | null;
   isReasoningStreamed: boolean;
@@ -106,14 +108,4 @@ export interface UsageSummary {
   timeToFirstTokenMsP95: number | null;
   outputSpeedP50: number | null;
   outputSpeedP5: number | null;
-  outputSpeedByUpstream: UpstreamOutputSpeed[];
-}
-
-export interface UpstreamOutputSpeed {
-  upstreamModelId: string;
-  upstreamModelName: string | null;
-  providerAccountId: string;
-  providerAccountName: string | null;
-  outputSpeedP50: number;
-  outputSpeedP5: number;
 }

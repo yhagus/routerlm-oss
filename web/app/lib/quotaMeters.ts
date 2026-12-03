@@ -28,6 +28,19 @@ export function quotaMeterRemaining(meter: QuotaMeter): string {
   return `${Math.round(meter.remainingPercent)}%`;
 }
 
+const countFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+
+export function quotaMeterCount(meter: QuotaMeter): string | null {
+  if (meter.isUnlimited || meter.unit !== 'credits') return null;
+  if (meter.used === null || meter.limit === null) return null;
+  return `${countFormat.format(meter.used)} / ${countFormat.format(meter.limit)}`;
+}
+
+export function quotaMeterExpiredAt(meter: QuotaMeter): string {
+  if (meter.resetsAt === null) return 'expired';
+  return `expired ${dateFormat.format(new Date(meter.resetsAt))}`;
+}
+
 export function shortDuration(ms: number): string {
   if (ms < MINUTE_MS) return 'under 1m';
   const days = Math.floor(ms / DAY_MS);

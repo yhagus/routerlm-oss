@@ -14,9 +14,22 @@ export interface PlaygroundSummary {
 
 export function playgroundSummaryOf(job: UsageJob, snapshot: Snapshot): PlaygroundSummary {
   const measurements = usageMeasurementsOf(job.servedBy, job.usage);
-  const { inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, reasoningTokens } =
-    measurements;
-  const usage = { inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, reasoningTokens };
+  const {
+    inputTokens,
+    outputTokens,
+    cacheReadTokens,
+    cacheWriteTokens,
+    reasoningTokens,
+    creditCost,
+  } = measurements;
+  const usage = {
+    inputTokens,
+    outputTokens,
+    cacheReadTokens,
+    cacheWriteTokens,
+    reasoningTokens,
+    creditCost,
+  };
   const units = job.units ?? null;
   const cost = units ? unitCostOf(job.servedBy, units) : measurements.cost;
   const { servedBy } = job;

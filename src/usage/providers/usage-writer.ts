@@ -18,6 +18,7 @@ import {
   unitCostOf,
   usageMeasurementsOf,
 } from '@/usage/models/usage-measurements';
+import { usageMetadataOf } from '@/usage/models/usage-metadata';
 
 type NewErrorCapture = typeof errorCaptures.$inferInsert;
 type StoredServingTarget = { [Field in keyof ServingTarget]: ServingTarget[Field] | null };
@@ -68,6 +69,7 @@ export class UsageWriter {
           clientIp: job.clientIp,
           serviceTier: job.servedBy?.serviceTier ?? null,
           pricingWindowName: job.servedBy?.pricingWindowName ?? null,
+          metadata: usageMetadataOf(job.servedBy?.providerSlug, job.usage),
           ...measurements,
           ...unitColumnsOf(job.units),
           imageCount: kind === 'image' ? (job.units?.imagesOut ?? null) : null,

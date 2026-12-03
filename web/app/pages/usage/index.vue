@@ -5,6 +5,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { ApiKeySummary, ModelChoice } from '~/lib/api-keys';
 import {
+  creditCostTextOf,
   differingServedModelName,
   formatCost,
   formatCount,
@@ -305,16 +306,6 @@ function columnClass(columnId: string): Record<string, boolean> {
 
     <UsageSummaryBand :summary="summary" :is-loading="summaryStatus === 'pending'" />
 
-    <section v-if="summary?.outputSpeedByUpstream.length" class="panel table-panel">
-      <div class="panel-heading">
-        <div>
-          <h2>Output Speed by Upstream Model</h2>
-          <p>Median and p5 Output Speed for each Upstream Model on each Provider Account.</p>
-        </div>
-      </div>
-      <UsageOutputSpeedTable :speeds="summary.outputSpeedByUpstream" />
-    </section>
-
     <DataTable
       table-id="usage"
       label="Usage Logs"
@@ -495,7 +486,15 @@ function columnClass(columnId: string): Record<string, boolean> {
         </span>
       </template>
       <template #cell-cost="{ row: log }">
-        <span class="tabular">{{ formatCost(log.cost) }}</span>
+        <TooltipProvider v-if="creditCostTextOf(log.metadata)" :delay-duration="100">
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <span class="tabular" tabindex="0">{{ formatCost(log.cost) }}</span>
+            </TooltipTrigger>
+            <TooltipContent>{{ creditCostTextOf(log.metadata) }}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+        <span v-else class="tabular">{{ formatCost(log.cost) }}</span>
       </template>
       <template #cell-stream="{ row: log }">
         <Check v-if="log.isStreamed" :size="15" aria-label="Streamed" />

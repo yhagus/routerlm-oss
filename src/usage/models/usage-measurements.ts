@@ -20,6 +20,7 @@ const NOT_REPORTED: TokenUsage = {
   cacheReadTokens: null,
   cacheWriteTokens: null,
   reasoningTokens: null,
+  creditCost: null,
 };
 
 export function usageMeasurementsOf(

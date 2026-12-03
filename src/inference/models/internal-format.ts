@@ -92,6 +92,7 @@ export interface TokenUsage {
   cacheReadTokens: number | null;
   cacheWriteTokens: number | null;
   reasoningTokens: number | null;
+  creditCost: number | null;
 }
 
 export interface InferenceResponse {
@@ -117,4 +118,5 @@ export const UNREPORTED_USAGE: TokenUsage = {
   cacheReadTokens: null,
   cacheWriteTokens: null,
   reasoningTokens: null,
+  creditCost: null,
 };

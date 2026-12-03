@@ -123,6 +123,22 @@ function parseProviderFile(fileName: string, contents: string): CatalogProvider 
     }
   }
 
+  const planValues = (result.data.plans ?? []).map((plan) => plan.value);
+  for (const model of result.data.upstreamModels) {
+    if (model.planCoverage === undefined) continue;
+    if (planValues.length === 0) {
+      throw new Error(
+        `Catalog ${fileName}: Upstream Model "${model.upstreamModelId}" lists Plan Coverage but the file lists no Plans`,
+      );
+    }
+    const unlistedPlan = model.planCoverage.find((plan) => !planValues.includes(plan));
+    if (unlistedPlan !== undefined) {
+      throw new Error(
+        `Catalog ${fileName}: Upstream Model "${model.upstreamModelId}" covers Plan "${unlistedPlan}" that the file doesn't list`,
+      );
+    }
+  }
+
   const modelIds = result.data.upstreamModels.map((model) => model.upstreamModelId);
   const duplicateId = modelIds.find((id, index) => modelIds.indexOf(id) !== index);
   if (duplicateId !== undefined) {

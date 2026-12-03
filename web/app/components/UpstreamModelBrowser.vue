@@ -36,6 +36,7 @@ import {
   PROTOCOL_LABELS,
   type Provider,
   type ProviderAccount,
+  type ProviderPlan,
   type TierPrices,
   type UpstreamModel,
   planCoverageNote,
@@ -111,6 +112,10 @@ const { $dashboardApi } = useNuxtApp();
 const providerById = computed(
   () => new Map(props.providers.map((provider) => [provider.id, provider])),
 );
+const plansOf = (providerId: string | undefined): ProviderPlan[] =>
+  (providerId === undefined ? undefined : providerById.value.get(providerId)?.plans) ??
+  props.provider?.plans ??
+  [];
 const providerOptions = computed(() =>
   props.providers.map((provider) => ({
     label: provider.name,
@@ -915,16 +920,21 @@ defineExpose({ openCreate: () => openDialog({ kind: 'create' }) });
             </button>
             <CopyIconButton :text="row.upstreamModelId" label="model id" />
           </span>
-          <span v-if="!provider || planCoverageNote(row)" class="cell-note model-table__meta">
+          <span
+            v-if="!provider || planCoverageNote(row, plansOf(row.providerId))"
+            class="cell-note model-table__meta"
+          >
             <NuxtLink v-if="!provider" :to="`/providers/${row.providerId}?tab=models`">{{
               providerName(row)
             }}</NuxtLink>
             <span
-              v-if="!provider && planCoverageNote(row)"
+              v-if="!provider && planCoverageNote(row, plansOf(row.providerId))"
               class="model-table__meta-divider"
               aria-hidden="true"
             />
-            <span v-if="planCoverageNote(row)">{{ planCoverageNote(row) }}</span>
+            <span v-if="planCoverageNote(row, plansOf(row.providerId))">{{
+              planCoverageNote(row, plansOf(row.providerId))
+            }}</span>
           </span>
         </span>
       </div>

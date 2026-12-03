@@ -68,6 +68,7 @@ describe('db:seed script (e2e)', () => {
         'tokenrouter-com',
         'tokenrouter-io',
         'vibe-ways',
+        'workbuddy',
         'xiaomi-mimo',
         'xiaomi-mimo-token-plan',
         'zai',

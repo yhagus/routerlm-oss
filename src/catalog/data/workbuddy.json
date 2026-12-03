@@ -1,0 +1,620 @@
+{
+  "slug": "workbuddy",
+  "name": "WorkBuddy",
+  "logo": "workbuddy",
+  "termsRisk": true,
+  "endpoints": [
+    {
+      "kind": "chat",
+      "protocol": "openai-chat",
+      "baseUrl": "https://www.workbuddy.ai/v2"
+    }
+  ],
+  "authStyle": "bearer",
+  "credentialKinds": ["api-key"],
+  "quotaReader": "workbuddy",
+  "plans": [
+    {
+      "value": "free",
+      "name": "Free"
+    },
+    {
+      "value": "pro",
+      "name": "Pro"
+    }
+  ],
+  "quirks": {
+    "alwaysStreams": true,
+    "alwaysSendsSystem": true,
+    "reasoningContentInHistory": "tool-call-turns",
+    "exhaustedErrorCodes": [14018, 402],
+    "notInPlanErrorCodes": [11158]
+  },
+  "source": {
+    "urls": [
+      "https://github.com/misakano7545/workbuddy2api-panel",
+      "https://github.com/misakano7545/workbuddy2api-panel/releases/tag/v2026.12.3.2246",
+      "https://www.workbuddy.ai/v3/config"
+    ],
+    "retrievedOn": "2026-12-03"
+  },
+  "notes": "Tencent's WorkBuddy (CodeBuddy) global site, reached natively; the CN site is out of scope: it answers 401 not_found to the static API keys this Provider takes, so only the global Catalog is shipped and nothing here is verified against the CN site. Credentials are static API keys the CodeBuddy console issues (the ck_ prefix, also the official CLI's pt_ prefix); they are sent as Authorization: Bearer, which the upstream accepts on its own, and they do not refresh, so no OAuth login flow is offered (ADR 0099 reasoning: the endpoints are the official client's, not a documented public API, and sharing a seat breaches Tencent's terms). The upstream answers 11101 to a non-streaming chat request and 11128 to one whose first message is not a system message, hence alwaysStreams and alwaysSendsSystem. Cost is not in dollars: every response carries usage.credit, WorkBuddy's own unit, which the gateway records in the Usage Log's metadata rather than pricing it in USD. WorkBuddy sells two Individual Plans: Free, 100 credits a month and auto model routing, and Pro, 2,000 credits a month (1,000 base + 1,000 bonus) with every model. The upstream marks each model a Free account cannot call with accessMode exclusive and a \"Pro Only\" badge in /v3/config, and refuses it with business code 11158; those models ship planCoverage [\"pro\"] here, captured from the model picker on 2026-12-03. Models the picker showed without the badge, and models it did not show, keep no coverage, which the gateway reads as unknown and serves to every Plan. An exhausted account answers 429 with business code 14018 even for a 0-credit model, so that code marks the account Exhausted. The same key reads its allowance ahead of time: POST /v2/billing/meter/get-user-resource with Status [0] returns the live credit packs, each with its capacity and cycle, and the gateway sums them into one Credits Quota Meter whose reset is the earliest future CycleEndTime (times in UTC+8), and keeps one scoped meter per live pack, plus one per recently expired pack, so the dashboard can list them without inflating the account row. A Provider Account whose Plan is Pro leaves the Free Plan pack out of both the total and the list, so an account that still shows only a Free pack reads as having no Pro credits. Verified live on 2026-12-03 with a real key against the global site: a Free account answered one pack of 100 credits with 100 remaining, its cycle ending 2026-12-31 23:59:59. The enterprise usage endpoint is not used: it answers code 10001 \"uid or enterpriseID is empty\" to a static key on the global site. The live pack names the Plan (\"Free Plan Subscription\", \"Pro Plan Monthly Subscription\"), but the gateway does not read it; the Plan Choice stays the operator's. A failed reading is recorded on the Provider Account and leaves the last meters in place. Upstream /v3/config reports one created timestamp (2025-07-27) for every model, which every Release Date here copies rather than claiming a per-model date the Provider does not publish. Verified dated 2026-12-03 against the live global site with a real key for chat: hy4flash-free completed a streamed chat and reported credit 0; deepseek-v4.1-flash is listed with its 14018 behaviour recorded in its notes.",
+  "upstreamModels": [
+    {
+      "upstreamModelId": "max-model",
+      "name": "Max",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 272000,
+      "maxOutputTokens": 72000,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x1.33 credits."
+    },
+    {
+      "upstreamModelId": "hy4std",
+      "name": "Hy4",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 960000,
+      "maxOutputTokens": 64000,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x0.29."
+    },
+    {
+      "upstreamModelId": "hy4flash-free",
+      "name": "Hy4 flash",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 960000,
+      "maxOutputTokens": 64000,
+      "inputPrice": 0,
+      "outputPrice": 0,
+      "cacheReadPrice": 0,
+      "cacheWritePrice": 0,
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x0.00. Upstream marks it \"Free now\". Priced at 0 because the upstream currently charges no credits for it; a request still needs a funded account. Verified live on 2026-12-03: with a zero-credit API key this model answered 429 (business code 14018, Credits exhausted) while hy4flash-free completed, so the 0 multiplier means the request costs no credits, not that it runs against an exhausted balance. Verified live on 2026-12-03 with a real API key: a streamed completion succeeded and reported credit 0."
+    },
+    {
+      "upstreamModelId": "deepseek-v4.1-flash",
+      "name": "Deepseek-V4.1-Flash",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0,
+      "outputPrice": 0,
+      "cacheReadPrice": 0,
+      "cacheWritePrice": 0,
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x0.00. Upstream marks it \"Free now\". Priced at 0 because the upstream currently charges no credits for it; a request still needs a funded account. Verified live on 2026-12-03: with a zero-credit API key this model answered 429 (business code 14018, Credits exhausted) while hy4flash-free completed, so the 0 multiplier means the request costs no credits, not that it runs against an exhausted balance."
+    },
+    {
+      "upstreamModelId": "gpt-6.2-astra",
+      "name": "GPT-6.2-Astra",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "planCoverage": ["pro"],
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x4.34."
+    },
+    {
+      "upstreamModelId": "gpt-6-astra",
+      "name": "GPT-6-Astra",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "planCoverage": ["pro"],
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x6.67."
+    },
+    {
+      "upstreamModelId": "gpt-6.2-sol",
+      "name": "GPT-6.2-Sol",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "planCoverage": ["pro"],
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x1.09."
+    },
+    {
+      "upstreamModelId": "gpt-6.1-sol",
+      "name": "GPT-6.1-Sol",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "planCoverage": ["pro"],
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x1.33."
+    },
+    {
+      "upstreamModelId": "gpt-6-sol",
+      "name": "GPT-6-Sol",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "planCoverage": ["pro"],
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x1.33."
+    },
+    {
+      "upstreamModelId": "gpt-6.1-terra",
+      "name": "GPT-6.1-Terra",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "planCoverage": ["pro"],
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x0.54."
+    },
+    {
+      "upstreamModelId": "gpt-6-luna",
+      "name": "GPT-6-Luna",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "planCoverage": ["pro"],
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x0.07."
+    },
+    {
+      "upstreamModelId": "gpt-5.6-sol",
+      "name": "GPT-5.6-Sol",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "planCoverage": ["pro"],
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x3.47."
+    },
+    {
+      "upstreamModelId": "gpt-5.6-terra",
+      "name": "GPT-5.6-Terra",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "planCoverage": ["pro"],
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x1.39."
+    },
+    {
+      "upstreamModelId": "gpt-5.6-luna",
+      "name": "GPT-5.6-Luna",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "planCoverage": ["pro"],
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x0.14."
+    },
+    {
+      "upstreamModelId": "grok-4.7",
+      "name": "Grok-4.7",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 500000,
+      "maxOutputTokens": 128000,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "planCoverage": ["pro"],
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x1.90."
+    },
+    {
+      "upstreamModelId": "gemini-3.8-flash",
+      "name": "Gemini-3.8-Flash",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 65536,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "planCoverage": ["pro"],
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x0.95."
+    },
+    {
+      "upstreamModelId": "gemini-4-hydrogen",
+      "name": "Gemini-4-Hydrogen",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 65536,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "planCoverage": ["pro"],
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x1.38."
+    },
+    {
+      "upstreamModelId": "gemini-4-argon",
+      "name": "Gemini-4-Argon",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 65536,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "planCoverage": ["pro"],
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x2.04."
+    },
+    {
+      "upstreamModelId": "glm-5.4",
+      "name": "GLM-5.4",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x0.69."
+    },
+    {
+      "upstreamModelId": "glm-5.3",
+      "name": "GLM-5.3",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 64000,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x0.69."
+    },
+    {
+      "upstreamModelId": "glm-5.3-flash",
+      "name": "GLM-5.3-Flash",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x0.08."
+    },
+    {
+      "upstreamModelId": "kimi-k3.1-pro",
+      "name": "Kimi-K3.1-Pro",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 32000,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "planCoverage": ["pro"],
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x0.97."
+    },
+    {
+      "upstreamModelId": "kimi-k3.1-pro-highspeed",
+      "name": "Kimi-K3.1-Pro-Highspeed",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 32000,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "planCoverage": ["pro"],
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x1.56."
+    },
+    {
+      "upstreamModelId": "kimi-k3",
+      "name": "Kimi-K3",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 32000,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x1.62."
+    },
+    {
+      "upstreamModelId": "step-5",
+      "name": "Step-5",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 64000,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x0.33."
+    },
+    {
+      "upstreamModelId": "minimax-m3.1-flash",
+      "name": "MiniMax-M3.1-Flash",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x0.08."
+    },
+    {
+      "upstreamModelId": "deepseek-v4.1-flash-sg",
+      "name": "Deepseek-V4.1-Flash",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": null,
+      "maxOutputTokens": null,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x0.11. Upstream lists this beside deepseek-v4.1-flash as its paid variant, billed per credit."
+    },
+    {
+      "upstreamModelId": "hy4flash",
+      "name": "Hy4 flash",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": null,
+      "maxOutputTokens": null,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "releaseDate": "2025-07-27",
+      "source": {
+        "urls": [
+          "https://github.com/misakano7545/workbuddy2api-panel",
+          "https://www.workbuddy.ai/v3/config"
+        ],
+        "retrievedOn": "2026-12-03"
+      },
+      "notes": "WorkBuddy lists its credit multiplier as x0.03. Upstream lists this beside hy4flash-free as its paid variant, billed per credit."
+    }
+  ]
+}

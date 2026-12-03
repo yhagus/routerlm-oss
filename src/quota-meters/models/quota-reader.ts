@@ -6,8 +6,16 @@ import type { QuotaMeterReading } from './quota-meter';
 import type { UsageResetPort } from './usage-reset';
 
 export interface QuotaReader {
-  read(credential: ProviderAccountCredential, provider: QuotaReaderProvider): Promise<QuotaReading>;
+  read(
+    credential: ProviderAccountCredential,
+    provider: QuotaReaderProvider,
+    account: QuotaReaderAccount,
+  ): Promise<QuotaReading>;
   readonly usageResets?: UsageResetPort;
+}
+
+export interface QuotaReaderAccount {
+  plan: string | null;
 }
 
 export interface QuotaReading {
@@ -39,6 +47,22 @@ export class QuotaReadError extends Error {
   }
 }
 
+const BODY_SNIPPET_LENGTH = 200;
+
+function bodySnippetOf(body: unknown): string | null {
+  if (body === undefined || body === null) {
+    return null;
+  }
+  const text = typeof body === 'string' ? body : JSON.stringify(body);
+  const trimmed = text.trim();
+  if (trimmed === '' || trimmed === '{}' || trimmed === '[]' || trimmed === 'null') {
+    return null;
+  }
+  return trimmed.length <= BODY_SNIPPET_LENGTH
+    ? trimmed
+    : `${trimmed.slice(0, BODY_SNIPPET_LENGTH)}...`;
+}
+
 export function asQuotaReadError(error: unknown, endpointName: string): QuotaReadError {
   if (error instanceof HttpTimeoutError) {
     return new QuotaReadError(
@@ -47,9 +71,11 @@ export function asQuotaReadError(error: unknown, endpointName: string): QuotaRea
     );
   }
   if (error instanceof HttpResponseError) {
-    return new QuotaReadError(`The ${endpointName} endpoint answered HTTP ${error.status}`, {
-      cause: error,
-    });
+    const snippet = bodySnippetOf(error.body);
+    return new QuotaReadError(
+      `The ${endpointName} endpoint answered HTTP ${error.status}${snippet === null ? '' : `: ${snippet}`}`,
+      { cause: error },
+    );
   }
   if (error instanceof HttpClientError) {
     return new QuotaReadError(

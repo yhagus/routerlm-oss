@@ -72,7 +72,7 @@ A sign-in to a Provider that a User grants the gateway, which the gateway keeps 
 _Avoid_: Token, session, OAuth account
 
 **Subscription Provider**:
-A Provider sold as a plan with usage limits rather than per-token prices, such as Kimi Code, MiniMax M Plan, OpenAI Codex or OpenDesign Go. Its pay-as-you-go counterpart is a separate Provider, such as Moonshot, MiniMax API or OpenAI. A Provider that sells Plans alongside per-token prices behind the same key, such as TokenHarbor, is a pay-as-you-go Provider: its Plans have no Quota Meters, though their Plan Coverage decides which Upstream Models a Provider Account serves. A prepaid top-up balance beside the plan's allowance, such as OpenDesign Go's, does not make a Provider pay-as-you-go: the plan is still what carries the allowance.
+A Provider sold as a plan with usage limits rather than per-token prices, such as Kimi Code, MiniMax M Plan, OpenAI Codex, OpenDesign Go or WorkBuddy. Its pay-as-you-go counterpart is a separate Provider, such as Moonshot, MiniMax API or OpenAI. A Provider that sells Plans alongside per-token prices behind the same key, such as TokenHarbor, is a pay-as-you-go Provider: its Plans have no Quota Meters, though their Plan Coverage decides which Upstream Models a Provider Account serves. A prepaid top-up balance beside the plan's allowance, such as OpenDesign Go's, does not make a Provider pay-as-you-go: the plan is still what carries the allowance.
 _Avoid_: Coding plan, token plan, membership
 
 **Plan**:
@@ -88,7 +88,7 @@ The Plans whose allowance pays for one Upstream Model, as its Provider reports i
 _Avoid_: Plan models, included models, allowlist
 
 **Quota Meter**:
-One usage limit of a Provider Account at a Subscription Provider, such as a 5-hour or weekly window, with how much is used and when it resets. A meter may apply to only one Model Kind, such as an image generation limit.
+One usage limit of a Provider Account at a Subscription Provider, such as a 5-hour or weekly window or a monthly credit allowance, with how much is used and when it resets. What a meter counts is the Provider's own: a share of the window, a number of requests, tokens, money or credits. A meter may apply to only one Model Kind, such as an image generation limit.
 _Avoid_: Quota, rate limit, usage limit
 
 **Exhausted**:
@@ -211,6 +211,10 @@ _Avoid_: Limit, max, clamp
 What one request costs at the Upstream Model's prices at the time of the request, which are its Window Prices while one of its Pricing Windows is active, or a Service Tier's prices when the request asked for one. For a subscription Provider, those are the list prices of the matching pay-as-you-go API, so Cost is what the request would have cost there, not what was paid.
 _Avoid_: Price, charge, bill
 
+**Credit Cost**:
+What one request used of a Provider's own currency when the Provider charges in credits rather than money, as the Provider reports it and the gateway records it. It is not a Cost: the gateway neither knows a credit's price in money nor converts it, so a Provider that charges credits leaves Cost at 0 or empty.
+_Avoid_: Cost, credit alone, balance
+
 **Cache read**:
 Input tokens a Provider serves from its prompt cache, at their own price. Grouped with Input.
 _Avoid_: Cache hit, cached input
@@ -234,6 +238,10 @@ _Avoid_: Semantic cache, cache hit, response replay
 **Usage Log**:
 The record of one inference request's measurements: tokens or, for Model Kinds priced otherwise, the counted units (images, seconds, characters), cache counts, sizes, cost and timing, who sent it and from where (User-Agent and IP address), and what served it as it was at that moment. Editing or deleting a Model, Route, Upstream Model, Provider Account, API Key or User afterwards never changes it. It never holds prompt or response content.
 _Avoid_: Request log, history
+
+**Usage Metadata**:
+The Provider-specific part of a Usage Log, kept as one tagged value so that a single Provider's own bookkeeping needs no columns of its own. The tag names whose bookkeeping it is, the gateway acts only on tags it knows, and every other Usage Log holds none. WorkBuddy's tag carries its Credit Cost.
+_Avoid_: Extra usage fields, provider payload, raw usage
 
 **Time to First Token**:
 How long a streamed request waited, from the gateway receiving it, until the first event that carries output: text, reasoning or a tool call. Events with no output, such as a stream's opening message, don't count. It includes any failed Attempts before the one that served it.

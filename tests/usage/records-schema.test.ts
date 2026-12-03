@@ -24,6 +24,8 @@ const REQUEST_METADATA_COLUMNS = [
   'served_model_name',
 ];
 
+const PROVIDER_USAGE_COLUMNS = ['metadata'];
+
 function columnsThatCouldHoldContent(columns: Record<string, PgColumn>): string[] {
   return Object.values(columns)
     .filter((column) => {
@@ -34,7 +36,8 @@ function columnsThatCouldHoldContent(columns: Record<string, PgColumn>): string[
     })
     .map((column) => column.name)
     .filter((name) => !SNAPSHOT_NAME_COLUMNS.includes(name))
-    .filter((name) => !REQUEST_METADATA_COLUMNS.includes(name));
+    .filter((name) => !REQUEST_METADATA_COLUMNS.includes(name))
+    .filter((name) => !PROVIDER_USAGE_COLUMNS.includes(name));
 }
 
 describe('records schema (ADR 0004)', () => {

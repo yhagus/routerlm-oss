@@ -53,6 +53,8 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0097 Plan Coverage is read live from the Provider, not shipped in the Catalog](0097-plan-coverage-is-read-live-from-the-provider-not-shipped-in-the-catalog.md)
 - [0099 Terms Risk flags only Providers the gateway uses by posing as their own client](0099-terms-risk-flags-only-providers-the-gateway-uses-by-posing-as-their-own.md)
 - [0100 Operators choose a Plan from the Plans the Catalog lists for each Provider](0100-operators-choose-a-plan-from-the-plans-the-catalog-lists-for-each.md)
+- [0110 A Provider's own usage numbers live in one flagged Usage Metadata column](0110-a-providers-own-usage-numbers-live-in-one-flagged-usage-metadata-column.md)
+- [0111 WorkBuddy's Plan Coverage ships in the Catalog, and an operator sets its Plan](0111-workbuddys-plan-coverage-ships-in-the-catalog-and-an-operator-sets-its-plan.md)
 
 ## control-plane
 
@@ -71,6 +73,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0101 A Model is published once per Model Group, and its bare name still resolves](0101-a-model-is-published-once-per-model-group-and-its-bare-name-still-resolves.md)
 - [0108 Swarm deploys roll start-first, and migrations stay compatible within a major version](0108-swarm-deploys-roll-start-first-and-migrations-stay-compatible-within-a-major.md)
 - [0109 Released migrations are immutable](0109-released-migrations-are-immutable.md)
+- [0110 A Provider's own usage numbers live in one flagged Usage Metadata column](0110-a-providers-own-usage-numbers-live-in-one-flagged-usage-metadata-column.md)
 
 ## error-captures
 
@@ -163,6 +166,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0041 Usage Resets are stored, and their list is fetched again only when the count disagrees](0041-usage-resets-are-stored-and-refetched-only-when-the-count-disagrees.md)
 - [0067 Reads from third-party hosts fail on a redirect and are not retried](0067-reads-from-third-party-hosts-fail-on-a-redirect-and-are-not.md)
 - [0070 A Provider Account is Exhausted from its unscoped Quota Meters, set when a reading is made](0070-a-provider-account-is-exhausted-from-its-unscoped-quota-meters-set-when.md)
+- [0111 WorkBuddy's Plan Coverage ships in the Catalog, and an operator sets its Plan](0111-workbuddys-plan-coverage-ships-in-the-catalog-and-an-operator-sets-its-plan.md)
 
 ## redis
 
@@ -234,6 +238,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0104 Equal-priority Provider Accounts share clients by Affinity](0104-equal-priority-provider-accounts-share-clients-by-affinity.md)
 - [0105 Affinity and the prompt cache key follow the Conversation, not the API Key](0105-affinity-and-the-prompt-cache-key-follow-the-conversation.md)
 - [0106 A Conversation waits briefly for its Affinity account before spilling](0106-a-conversation-waits-briefly-for-its-affinity-account-before-spilling.md)
+- [0111 WorkBuddy's Plan Coverage ships in the Catalog, and an operator sets its Plan](0111-workbuddys-plan-coverage-ships-in-the-catalog-and-an-operator-sets-its-plan.md)
 
 ## usage
 
@@ -245,6 +250,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0047 Token counts are what the upstream reported; a missing count is null and flags the Usage Log](0047-token-counts-are-what-the-upstream-reported-a-missing-count-is-null.md)
 - [0064 Integrations pull Usage Logs after a (transaction id, sequence) cursor, only past finished transactions](0064-integrations-pull-usage-logs-after-a-transaction-id-sequence-cursor-only-past.md)
 - [0107 An opt-in Response Cache keeps answers that only the same request can read](0107-an-opt-in-response-cache-keeps-answers-only-the-same-request-can-read.md)
+- [0110 A Provider's own usage numbers live in one flagged Usage Metadata column](0110-a-providers-own-usage-numbers-live-in-one-flagged-usage-metadata-column.md)
 
 ## users
 

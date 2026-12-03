@@ -157,7 +157,7 @@ export interface ProviderQuirks {
   quotaBaseUrl?: string;
 }
 
-export const QUOTA_READERS = ['minimax-m-plan', 'kimi-code', 'openai-codex'] as const;
+export const QUOTA_READERS = ['minimax-m-plan', 'kimi-code', 'openai-codex', 'workbuddy'] as const;
 export type QuotaReader = (typeof QUOTA_READERS)[number];
 export const PLAN_READERS = ['tokenharbor'] as const;
 export type PlanReader = (typeof PLAN_READERS)[number];
@@ -167,6 +167,7 @@ export const QUOTA_READER_OPTIONS = [
   { label: 'MiniMax M Plan', value: 'minimax-m-plan' },
   { label: 'Kimi Code', value: 'kimi-code' },
   { label: 'OpenAI Codex', value: 'openai-codex' },
+  { label: 'WorkBuddy', value: 'workbuddy' },
 ] satisfies { label: string; value: QuotaReader | '' }[];
 
 export const OAUTH_REGIONS = ['global', 'china'] as const;
@@ -292,13 +293,18 @@ export function upstreamModelLabel(model: Pick<UpstreamModel, 'name' | 'upstream
   return model.name === null ? model.upstreamModelId : `${model.name} (${model.upstreamModelId})`;
 }
 
-export function planCoverageNote(model: Pick<UpstreamModel, 'planCoverage'>): string | null {
-  if (model.planCoverage === null) return null;
+export function planCoverageNote(
+  model: Pick<UpstreamModel, 'planCoverage'>,
+  plans: ProviderPlan[] = [],
+): string | null {
+  if (model.planCoverage == null) return null;
   if (model.planCoverage.length === 0) return 'No plan covers this model';
-  return model.planCoverage.join(', ');
+  return model.planCoverage
+    .map((value) => plans.find((plan) => plan.value === value)?.name ?? value)
+    .join(', ');
 }
 
-export type QuotaMeterUnit = 'percent' | 'count' | 'tokens' | 'usd';
+export type QuotaMeterUnit = 'percent' | 'count' | 'tokens' | 'usd' | 'credits';
 
 export interface QuotaMeter {
   key: string;

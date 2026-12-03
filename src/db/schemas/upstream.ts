@@ -62,7 +62,7 @@ export const CAPABILITIES = [
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
-export const QUOTA_READERS = ['minimax-m-plan', 'kimi-code', 'openai-codex'] as const;
+export const QUOTA_READERS = ['minimax-m-plan', 'kimi-code', 'openai-codex', 'workbuddy'] as const;
 export type QuotaReaderName = (typeof QUOTA_READERS)[number];
 export const PLAN_READERS = ['tokenharbor'] as const;
 export type PlanReaderName = (typeof PLAN_READERS)[number];
@@ -100,7 +100,7 @@ export interface ProviderPlan {
 export const AUTO_PLAN_CHOICE = 'auto';
 export const NO_PLAN_CHOICE = 'none';
 
-export const QUOTA_METER_UNITS = ['percent', 'count', 'tokens', 'usd'] as const;
+export const QUOTA_METER_UNITS = ['percent', 'count', 'tokens', 'usd', 'credits'] as const;
 export type QuotaMeterUnit = (typeof QUOTA_METER_UNITS)[number];
 
 export type ProviderQuirks = Record<string, unknown>;

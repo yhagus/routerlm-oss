@@ -185,6 +185,32 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
     expect(response.body.items[0]).toMatchObject({ providerName: null, providerAccountName: null });
   });
 
+  it('returns a Usage Log’s Usage Metadata, and null for one without it', async () => {
+    await db.insert(usageLogs).values([
+      {
+        ...SERVED_REQUEST,
+        createdAt: new Date('2026-11-01T10:00:00Z'),
+        providerSlug: 'workbuddy',
+        metadata: { type: 'workbuddy', creditCost: 0 },
+      },
+      {
+        ...SERVED_REQUEST,
+        createdAt: new Date('2026-11-01T09:00:00Z'),
+        providerSlug: 'main-cloud',
+      },
+    ]);
+
+    const response = await getUsage('').expect(200);
+
+    expect(response.body.items).toEqual([
+      expect.objectContaining({
+        providerSlug: 'workbuddy',
+        metadata: { type: 'workbuddy', creditCost: 0 },
+      }),
+      expect.objectContaining({ providerSlug: 'main-cloud', metadata: null }),
+    ]);
+  });
+
   it('shows the email a Playground request copied, even after its User changes or is gone', async () => {
     const [{ id: adaId }] = await db.select({ id: users.id }).from(users);
     await db.update(users).set({ email: 'ada.renamed@example.com' }).where(eq(users.id, adaId));

@@ -58,7 +58,7 @@ describe('Usage API: Output Speed (e2e)', () => {
     return response.body;
   }
 
-  it('reports Output Speed p50 and p5, overall and per Upstream Model and Provider Account', async () => {
+  it('reports Output Speed p50 and p5', async () => {
     await db.insert(usageLogs).values([
       { ...STREAMED_ANSWER, outputTokens: 101 },
       { ...STREAMED_ANSWER, outputTokens: 201 },
@@ -74,21 +74,6 @@ describe('Usage API: Output Speed (e2e)', () => {
     expect(await summary()).toMatchObject({
       outputSpeedP50: 250,
       outputSpeedP5: expect.closeTo(115),
-      outputSpeedByUpstream: expect.arrayContaining([
-        {
-          ...ACME_LARGE,
-          providerAccountId: TEAM_ACCOUNT.providerAccountId,
-          providerAccountName: 'Renamed team account',
-          outputSpeedP50: 200,
-          outputSpeedP5: expect.closeTo(110),
-        },
-        {
-          ...ACME_SMALL,
-          ...TEAM_ACCOUNT,
-          outputSpeedP50: 400,
-          outputSpeedP5: 400,
-        },
-      ]),
     });
   });
 
@@ -104,14 +89,14 @@ describe('Usage API: Output Speed (e2e)', () => {
       },
     ]);
 
-    const { outputSpeedByUpstream } = await summary();
+    const response = await request(app.getHttpServer())
+      .get('/api/usage')
+      .set('Cookie', adaCookie)
+      .expect(200);
 
-    expect(outputSpeedByUpstream).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ ...ACME_LARGE, outputSpeedP50: 100 }),
-        expect.objectContaining({ ...ACME_SMALL, outputSpeedP50: 300 }),
-      ]),
-    );
+    expect(
+      response.body.items.map((item: { outputSpeed: number | null }) => item.outputSpeed).sort(),
+    ).toEqual([100, 300]);
   });
 
   it('leaves out requests that are not streamed, failed, cancelled, incomplete or too short to measure', async () => {
@@ -128,7 +113,6 @@ describe('Usage API: Output Speed (e2e)', () => {
     expect(await summary()).toMatchObject({
       outputSpeedP50: 100,
       outputSpeedP5: 100,
-      outputSpeedByUpstream: [expect.objectContaining({ outputSpeedP50: 100, outputSpeedP5: 100 })],
     });
   });
 

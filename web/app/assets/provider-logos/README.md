@@ -30,3 +30,6 @@ same shape (one `currentColor` fill, no styles or comments):
   (`/files/f6843349…`, served as the apple-touch-icon).
 - `vibe-ways.svg` is vibeways.dev's `/favicon.svg` with the dark tile dropped
   and the viewBox cropped to the mark, which is wide rather than square.
+- `workbuddy.svg` is the mark inside www.workbuddy.ai's app icon (`logo.svg`
+  on its CDN), with the teal badge and its gradients dropped and the viewBox
+  cropped to the mark.

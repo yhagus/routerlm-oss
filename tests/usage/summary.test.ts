@@ -107,7 +107,6 @@ describe('Usage API: summary totals (e2e)', () => {
       timeToFirstTokenMsP95: 145,
       outputSpeedP50: null,
       outputSpeedP5: null,
-      outputSpeedByUpstream: [],
     });
   });
 
@@ -131,7 +130,6 @@ describe('Usage API: summary totals (e2e)', () => {
       timeToFirstTokenMsP95: null,
       outputSpeedP50: null,
       outputSpeedP5: null,
-      outputSpeedByUpstream: [],
     });
   });
 

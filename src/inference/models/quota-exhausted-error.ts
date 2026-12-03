@@ -37,10 +37,30 @@ function numericErrorCodesOf(body: Record<string, unknown>): number[] {
   const baseResp = objectOrNull(body.base_resp);
   const error = objectOrNull(body.error);
   const message = typeof error?.message === 'string' ? error.message : null;
-  const codes = [baseResp?.status_code, body.status_code, body.code, codeAtEndOf(message)];
+  const codes = [
+    baseResp?.status_code,
+    body.status_code,
+    body.code,
+    codeAtEndOf(message),
+    ...nestedNumericCodesOf(body, NAMED_CODE_SEARCH_DEPTH),
+  ];
   return codes.flatMap((code) =>
     typeof code === 'number' || typeof code === 'string' ? [Number(code)] : [],
   );
+}
+
+function nestedNumericCodesOf(body: Record<string, unknown>, depth: number): number[] {
+  const codes = typeof body.code === 'number' ? [body.code] : [];
+  if (depth === 1) {
+    return codes;
+  }
+  return [
+    ...codes,
+    ...Object.values(body).flatMap((value) => {
+      const nested = objectOrNull(value);
+      return nested === null ? [] : nestedNumericCodesOf(nested, depth - 1);
+    }),
+  ];
 }
 
 function namedErrorCodesOf(body: Record<string, unknown>, depth: number): string[] {

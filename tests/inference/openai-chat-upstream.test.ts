@@ -10,6 +10,7 @@ import {
 } from '@tests/support/inference';
 import { createTestApp } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { CooldownStore } from '@/upstream/providers/cooldown-store';
 
 const FIXTURE_CLIENT_REQUEST = {
   model: 'smart',
@@ -99,6 +100,7 @@ describe('An openai-chat upstream (e2e)', () => {
   let upstream: FakeUpstream;
   let apiKey: string;
   let providerId: string;
+  let providerAccountId: string;
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
@@ -108,7 +110,7 @@ describe('An openai-chat upstream (e2e)', () => {
   beforeEach(async () => {
     upstream.reset();
     await deleteAllUpstreamData(app);
-    ({ providerId } = await insertOpenAiChatModel(app, db, {
+    ({ providerId, providerAccountId } = await insertOpenAiChatModel(app, db, {
       modelName: 'smart',
       baseUrl: upstream.baseUrl,
     }));
@@ -177,6 +179,77 @@ describe('An openai-chat upstream (e2e)', () => {
         { role: 'tool' },
       ],
     });
+  });
+
+  it('sends a default system message first when the client sends none and the Provider requires one', async () => {
+    await setProviderQuirks(app, db, providerId, { alwaysSendsSystem: true });
+    replyWithCompletion();
+
+    await chat({
+      model: 'smart',
+      messages: [{ role: 'user', content: 'Hi' }],
+      stream: false,
+    }).expect(200);
+
+    expect(upstream.lastRequest.body).toMatchObject({
+      messages: [{ role: 'system' }, { role: 'user' }],
+    });
+  });
+
+  it('leaves the system messages the client sent alone when the Provider requires one', async () => {
+    await setProviderQuirks(app, db, providerId, { alwaysSendsSystem: true });
+    replyWithCompletion();
+
+    await chat({ ...FIXTURE_CLIENT_REQUEST, stream: false }).expect(200);
+
+    expect(upstream.lastRequest.body).toMatchObject({
+      messages: [
+        { role: 'system', content: 'You are terse.' },
+        { role: 'user' },
+        { role: 'assistant' },
+        { role: 'tool' },
+      ],
+    });
+  });
+
+  it('sends no system message when the client sends none and the Provider requires none', async () => {
+    replyWithCompletion();
+
+    await chat({
+      model: 'smart',
+      messages: [{ role: 'user', content: 'Hi' }],
+      stream: false,
+    }).expect(200);
+
+    expect(upstream.lastRequest.body).toMatchObject({ messages: [{ role: 'user' }] });
+  });
+
+  it('answers a non-streaming client from an upstream stream when the Provider only streams', async () => {
+    await setProviderQuirks(app, db, providerId, { alwaysStreams: true });
+    upstream.reply({ kind: 'stream', events: openAiChatFixture('upstream-stream-tool-call.sse') });
+
+    const response = await chat({ ...FIXTURE_CLIENT_REQUEST, stream: false }).expect(200);
+
+    expect(upstream.lastRequest.body).toMatchObject({
+      stream: true,
+      stream_options: { include_usage: true },
+    });
+    expect(response.body.choices[0].message).toMatchObject({ content: 'Checking.' });
+    expect(response.body.choices[0].finish_reason).toBe('tool_calls');
+  });
+
+  it('marks the Provider Account Exhausted when the upstream answers with its exhausted error code nested in the body', async () => {
+    await setProviderQuirks(app, db, providerId, { exhaustedErrorCodes: [14018] });
+    upstream.reply({
+      kind: 'json',
+      status: 429,
+      body: { error: { data: { code: 14018, msg: 'Credits exhausted.' } } },
+    });
+
+    await chat({ ...FIXTURE_CLIENT_REQUEST, stream: false });
+
+    const cooldowns = await app.get(CooldownStore).recentCooldowns([providerAccountId]);
+    expect(cooldowns.get(providerAccountId)?.cause).toBe('exhausted');
   });
 
   it("writes the client's cache markers as cache_control on the marked content parts for a Provider that accepts them", async () => {

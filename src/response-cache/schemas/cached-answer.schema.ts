@@ -18,6 +18,7 @@ export const cachedAnswerSchema = z.object({
       cacheReadTokens: tokenCountSchema,
       cacheWriteTokens: tokenCountSchema,
       reasoningTokens: tokenCountSchema,
+      creditCost: z.number().nonnegative().nullable(),
     })
     .nullable(),
   finishReason: z.enum(KEPT_FINISH_REASONS),

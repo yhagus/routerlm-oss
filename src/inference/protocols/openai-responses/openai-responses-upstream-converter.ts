@@ -325,6 +325,7 @@ function tokenUsageOf(usage: ResponsesUsage | undefined): TokenUsage {
     cacheReadTokens,
     cacheWriteTokens: usage === undefined ? null : 0,
     reasoningTokens: usage?.output_tokens_details?.reasoning_tokens ?? null,
+    creditCost: null,
   };
 }
 

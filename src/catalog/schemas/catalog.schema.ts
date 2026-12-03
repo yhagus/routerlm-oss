@@ -68,6 +68,7 @@ export const providerQuirksSchema = z.strictObject({
   forwardsClientPromptCacheKey: z.boolean().optional(),
   acceptsPromptCacheKey: z.boolean().optional(),
   alwaysStreams: z.boolean().optional(),
+  alwaysSendsSystem: z.boolean().optional(),
   includesEncryptedReasoning: z.boolean().optional(),
   systemAsDeveloperMessage: z.boolean().optional(),
   droppedParameters: z.array(z.enum(['temperature', 'top_p', 'max_output_tokens'])).optional(),
@@ -254,6 +255,12 @@ const upstreamModelSchema = z.strictObject({
       (entries) => new Set(entries.map((entry) => entry.pricingWindow)).size === entries.length,
       { error: 'List each Pricing Window once' },
     )
+    .optional(),
+  planCoverage: z
+    .array(z.string().trim().min(1))
+    .refine((plans) => new Set(plans).size === plans.length, {
+      error: 'List each Plan once',
+    })
     .optional(),
   releaseDate: z.iso.date(),
   source: sourceSchema,

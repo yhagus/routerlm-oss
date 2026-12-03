@@ -16,3 +16,4 @@ An Error Capture's content lives only in Postgres and only for the Retention Per
 - A successful request can't be replayed or inspected afterwards. Debugging one means reproducing it.
 
 - Amended by ADR 0107: an opt-in Response Cache keeps answers encrypted under a key only the same request can derive; the gateway never stores content it can read.
+- Amended by ADR 0110: a Usage Log carries one tagged Usage Metadata value for a Provider's own bookkeeping, such as WorkBuddy's Credit Cost; it holds a tag and numbers, never content.

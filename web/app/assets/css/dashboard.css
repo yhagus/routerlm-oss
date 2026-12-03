@@ -5461,7 +5461,40 @@ svg.lucide {
   font-size: 11px;
 }
 .quota-meter__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
   font-weight: 600;
+}
+.quota-meter__chevron {
+  flex: none;
+  color: var(--faint);
+  opacity: 0.45;
+  transition:
+    opacity 0.18s,
+    transform 0.18s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.quota-meter--action {
+  width: calc(100% + 12px);
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.18s;
+}
+.quota-meter--action:hover {
+  background: var(--control-hover);
+}
+.quota-meter--action:hover .quota-meter__chevron,
+.quota-meter--action:focus-visible .quota-meter__chevron {
+  opacity: 1;
+  transform: translateX(1px);
 }
 .quota-meter__summary {
   color: var(--muted);
@@ -5487,20 +5520,58 @@ svg.lucide {
 .quota-meter__fill--bad {
   background: var(--danger);
 }
-.quota-meter--compact .quota-meter__caption {
-  font-size: 10px;
+.quota-meter__fill--muted {
+  background: var(--bar-fill);
 }
-.quota-meter--compact .quota-meter__track {
-  height: 4px;
-}
-.account-quota__scoped {
+.quota-packs {
   display: grid;
-  gap: 6px;
+  gap: 14px;
 }
-.account-quota__scoped > summary {
-  color: var(--muted);
+.quota-packs__expired {
+  display: grid;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+}
+.quota-packs__expired-toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
   font-size: 11px;
+  text-align: left;
   cursor: pointer;
+}
+.quota-packs__expired-toggle:hover {
+  color: var(--ink);
+}
+.quota-packs__expired-toggle .cell-note {
+  margin-left: auto;
+  font-size: 11px;
+}
+.quota-packs__chevron {
+  flex: none;
+  color: var(--faint);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.quota-packs__chevron--open {
+  transform: rotate(90deg);
+}
+.quota-packs__expired-list {
+  display: grid;
+  gap: 12px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.quota-packs__footer {
+  align-items: center;
+}
+.quota-packs__checked {
+  margin-right: auto;
 }
 .account-quota__error {
   margin: 0;
@@ -5542,7 +5613,10 @@ svg.lucide {
   font-size: 12px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .quota-meter__fill {
+  .quota-meter__fill,
+  .quota-meter__chevron,
+  .quota-meter--action,
+  .quota-packs__chevron {
     transition: none;
   }
 }

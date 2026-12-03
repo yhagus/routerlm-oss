@@ -11,6 +11,7 @@ import {
   quotaMeters,
 } from '@/db/schemas';
 import { EndProviderAccountExhaustedCommand } from '@/upstream/commands/impl/end-provider-account-exhausted.command';
+import { planOf } from '@/upstream/models/plan-choice';
 import { MarkProviderAccountExhaustedCommand } from '@/upstream/commands/impl/mark-provider-account-exhausted.command';
 import { GetProviderAccountCredentialQuery } from '@/upstream/queries/impl/get-provider-account-credential.query';
 import { exhaustedStateOf } from '@/quota-meters/models/exhausted';
@@ -55,6 +56,8 @@ export class ReadProviderAccountQuotaHandler implements ICommandHandler<ReadProv
     const [account] = await this.db
       .select({
         continueWhenExhausted: providerAccounts.continueWhenExhausted,
+        plan: providerAccounts.plan,
+        planChoice: providerAccounts.planChoice,
         quotaReader: providers.quotaReader,
         providerEndpoints: providers.endpoints,
         providerQuirks: providers.quirks,
@@ -72,6 +75,7 @@ export class ReadProviderAccountQuotaHandler implements ICommandHandler<ReadProv
     const outcome = await this.read(providerAccountId, account.quotaReader, {
       endpoints: account.providerEndpoints,
       quirks: account.providerQuirks,
+      plan: planOf({ plan: account.plan, planChoice: account.planChoice }),
     });
     if (outcome.kind === 'failed') {
       this.logger.warn(
@@ -124,14 +128,16 @@ export class ReadProviderAccountQuotaHandler implements ICommandHandler<ReadProv
   private async read(
     providerAccountId: string,
     readerName: QuotaReaderName,
-    provider: { endpoints: ProviderEndpoint[]; quirks: unknown },
+    provider: { endpoints: ProviderEndpoint[]; quirks: unknown; plan: string | null },
   ): Promise<ReadingOutcome> {
     try {
       const readerProvider = quotaReaderProviderOf(provider);
       const credential = await this.queryBus.execute(
         new GetProviderAccountCredentialQuery(providerAccountId),
       );
-      const reading = await this.readers.readerFor(readerName).read(credential, readerProvider);
+      const reading = await this.readers
+        .readerFor(readerName)
+        .read(credential, readerProvider, { plan: provider.plan });
       return { kind: 'read', reading };
     } catch (error) {
       return { kind: 'failed', error: error instanceof Error ? error.message : String(error) };
@@ -148,7 +154,9 @@ export class ReadProviderAccountQuotaHandler implements ICommandHandler<ReadProv
       return;
     }
     await this.db.transaction(async (tx) => {
-      const { meters } = outcome.reading;
+      const meters = [
+        ...new Map(outcome.reading.meters.map((meter) => [meter.key, meter])).values(),
+      ];
       const readKeys = meters.map((meter) => meter.key);
       await tx
         .delete(quotaMeters)

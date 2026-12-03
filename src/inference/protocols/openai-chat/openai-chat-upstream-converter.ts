@@ -29,13 +29,15 @@ type ReasoningAsThinking = NonNullable<CatalogProviderQuirks['reasoningAsThinkin
 const CHAT_COMPLETIONS_PATH = '/chat/completions';
 const STREAM_END = '[DONE]';
 const REASONING_PLACEHOLDER = ' ';
+const DEFAULT_SYSTEM_PROMPT = 'You are a helpful assistant.';
 
 function writeRequest(request: InferenceRequest, target: UpstreamTarget): UpstreamHttpRequest {
   const { quirks } = target;
+  const systemParts = systemPartsOf(request, quirks);
   const body: Record<string, unknown> = {
     model: target.upstreamModelId,
     messages: [
-      ...request.system.map((part) => ({
+      ...systemParts.map((part) => ({
         role: 'system',
         content: keepsCacheMarkers(quirks, [part]) ? [writeTextPart(part, quirks)] : part.text,
       })),
@@ -83,7 +85,8 @@ function writeRequest(request: InferenceRequest, target: UpstreamTarget): Upstre
   if (target.serviceTierValue !== undefined) {
     body.service_tier = target.serviceTierValue;
   }
-  if (request.stream) {
+  const isAnsweredAsStream = request.stream === null && quirks.alwaysStreams === true;
+  if (request.stream !== null || isAnsweredAsStream) {
     body.stream = true;
     body.stream_options = { include_usage: true };
   }
@@ -96,7 +99,21 @@ function writeRequest(request: InferenceRequest, target: UpstreamTarget): Upstre
       reasoningEffort: sentEffort ?? null,
       thinkingBudgetTokens: null,
     },
+    ...(isAnsweredAsStream && { isAnsweredAsStream }),
   };
+}
+
+function systemPartsOf(
+  request: InferenceRequest,
+  quirks: CatalogProviderQuirks,
+): InferenceRequest['system'] {
+  if (request.system.length > 0) {
+    return request.system;
+  }
+  if (quirks.alwaysSendsSystem === true) {
+    return [{ type: 'text', text: DEFAULT_SYSTEM_PROMPT }];
+  }
+  return [];
 }
 
 function effortSentAsThinking(
