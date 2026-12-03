@@ -65,6 +65,7 @@ describe('The Google Gemini and OpenAI Catalog files', () => {
       'experiential-labs': undefined,
       'fireworks-ai': 'fireworks-ai',
       'google-gemini': 'google',
+      hinoki: undefined,
       'kimi-code': undefined,
       'meta-ai': undefined,
       'minimax-api': 'minimax',

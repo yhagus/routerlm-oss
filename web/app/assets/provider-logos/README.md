@@ -35,3 +35,5 @@ same shape (one `currentColor` fill, no styles or comments):
   cropped to the mark.
 - `river.svg` is the inline mark in river.ai's header, kept as its four
   `currentColor` paths with the viewBox squared off around them.
+- `hinoki.svg` is hinoki.security's `/assets/beta/logomark.svg`, kept as its
+  one `currentColor` path.

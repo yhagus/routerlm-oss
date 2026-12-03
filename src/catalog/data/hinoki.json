@@ -1,0 +1,61 @@
+{
+  "slug": "hinoki",
+  "name": "Hinoki",
+  "logo": "hinoki",
+  "termsRisk": false,
+  "verified": true,
+  "endpoints": [
+    {
+      "kind": "chat",
+      "protocol": "openai-chat",
+      "baseUrl": "https://inference.hinoki.security/v1"
+    },
+    {
+      "kind": "chat",
+      "protocol": "anthropic-messages",
+      "baseUrl": "https://inference.hinoki.security"
+    },
+    {
+      "kind": "chat",
+      "protocol": "openai-responses",
+      "baseUrl": "https://inference.hinoki.security/v1"
+    }
+  ],
+  "authStyle": "bearer",
+  "quirks": {},
+  "credentialKinds": ["api-key"],
+  "source": {
+    "urls": [
+      "https://hinoki.security/",
+      "https://legal.hinoki.security/terms",
+      "https://inference.hinoki.security/v1/models",
+      "https://aq.dev/launches/hinoki/"
+    ],
+    "retrievedOn": "2026-12-04"
+  },
+  "notes": "Hinoki (Statics Inc.) is a pay-as-you-go Provider with one post-trained offensive-security model, Hinoki Offensive One (HO1), behind one bearer API key at inference.hinoki.security. Prices are from GET /v1/models (USD per million tokens, retrieved 2026-12-04): input 0.80, cached input 0.08 and output 1.20. Web search is billed separately at $15 per 1,000 searches and no Catalog field holds it, so Cost leaves it out. Three chat endpoints were checked live with bearer auth: OpenAI chat completions at /v1, Anthropic Messages at the host root and OpenAI Responses at /v1. The Responses endpoint adds its own agent_email and search tools to the client's tools, so a Responses client that declares none can still get a function call to one of them. Chat Completions and Responses also search the web on their own when the model decides to, and that search fee is not in Cost. Terms: §2.2 forbids making the Service available to anyone other than Permitted Users and reselling it, so sharing the gateway with others breaches them. §2.2.10 forbids publicly disseminating information about the Service's performance, so the Catalog omits Hinoki's published CyberGym score. §2.3 limits use to Targets the operator owns or is authorized to test. §4.4 retains Traces for abuse monitoring unless the workspace turns on zero data retention. It is not flagged Terms Risk, because it publishes its inference URL and how to call it and the gateway uses an ordinary API key, not the identity of Hinoki's own client (ADR 0099).",
+  "upstreamModels": [
+    {
+      "upstreamModelId": "hinoki-offensive",
+      "name": "Hinoki Offensive One",
+      "releaseDate": "2026-10-27",
+      "protocols": ["openai-chat", "anthropic-messages", "openai-responses"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": null,
+      "inputPrice": 0.8,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.08,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://hinoki.security/",
+          "https://inference.hinoki.security/v1/models",
+          "https://aq.dev/launches/hinoki/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "HO1 is post-trained from DeepSeek V4.1 Flash 1017 for offensive-security work. Hinoki publishes no maximum output, so maxOutputTokens is null; context is 1,048,576 from GET /v1/models. The model answers on all three chat protocols, streams, calls tools, accepts images, returns reasoning (reasoning_content on Chat Completions, thinking on Anthropic Messages) and honours a JSON Schema response_format. Caching is automatic: a repeated prompt reported cached input tokens on the second request, and no prompt_cache_key or cache_control is documented, so no caching quirk is set. Hinoki announced HO1 on 2026-10-27; AQ listed it for its customers on 2026-10-25."
+    }
+  ]
+}

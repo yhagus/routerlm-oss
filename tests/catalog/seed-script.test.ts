@@ -51,6 +51,7 @@ describe('db:seed script (e2e)', () => {
         'fireworks-ai',
         'fireworks-nexus',
         'google-gemini',
+        'hinoki',
         'kimi-code',
         'meta-ai',
         'minimax-api',

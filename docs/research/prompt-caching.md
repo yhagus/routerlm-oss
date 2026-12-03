@@ -1,6 +1,6 @@
 # Prompt caching per Provider
 
-Research date: 2026-11-15, for ticket #18 (spec #2, "Cache behavior"); Google Gemini, Fireworks AI, Fireworks Nexus, OpenRouter, Z.ai, OpenAI Codex and Tencent TokenHub added 2026-11-29; River added 2026-12-04. Sources are each Provider's own documentation. It decides the caching quirks in `src/catalog/data/*.json`: `acceptsPromptCacheKey` and `acceptsCacheControl` (openai-chat) and `cacheMarkerLimit` (anthropic-messages).
+Research date: 2026-11-15, for ticket #18 (spec #2, "Cache behavior"); Google Gemini, Fireworks AI, Fireworks Nexus, OpenRouter, Z.ai, OpenAI Codex and Tencent TokenHub added 2026-11-29; River added 2026-12-04; Hinoki added 2026-12-04. Sources are each Provider's own documentation. It decides the caching quirks in `src/catalog/data/*.json`: `acceptsPromptCacheKey` and `acceptsCacheControl` (openai-chat) and `cacheMarkerLimit` (anthropic-messages).
 
 The Catalog seeder never updates existing rows, so an install seeded before this change gets these quirks only through an edit on the Providers page.
 
@@ -24,6 +24,7 @@ The Catalog seeder never updates existing rows, so an install seeded before this
 | OpenAI Codex | openai-responses | Not covered by official docs | n/a | Not documented | `prompt_cache_key` plus `session-id`/`thread-id` headers | `acceptsPromptCacheKey` (already set) |
 | Tencent TokenHub | openai-chat | Depends on model, not documented | Unknown | Unknown | Unknown | none |
 | River | openai-chat, openai-responses | Automatic prefix matching (seen live) | n/a | Not documented | Not documented | none |
+| Hinoki | openai-chat, anthropic-messages, openai-responses | Automatic prefix matching (seen live) | n/a | Not documented | Not documented | none |
 
 ## OpenAI
 
@@ -134,3 +135,9 @@ The Catalog seeder never updates existing rows, so an install seeded before this
 - Prefix caching is automatic; no `prompt_cache_key` or `cache_control` is documented, and cached input bills at a separate cached-input rate.
 - Live test, 2026-12-04: a repeated ~1,060-token prompt reported 1,024 cached input tokens on the second request with no key, so no caching quirk is set.
 - Sources: [Inference quickstart](https://docs.river.ai/guides/inference/), [Models and pricing](https://docs.river.ai/guides/inference-models/).
+
+## Hinoki
+
+- No caching documentation. Cached input bills at $0.08 per million tokens, and Hinoki publishes no cache-write price.
+- Live test, 2026-12-04: a repeated ~615-token prompt reported 256 cached input tokens on the second request with no key, so caching is automatic prefix matching and no caching quirk is set.
+- Sources: [Model listing](https://inference.hinoki.security/v1/models), [Terms](https://legal.hinoki.security/terms).
