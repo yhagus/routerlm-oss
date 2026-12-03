@@ -75,6 +75,7 @@ describe('The Google Gemini and OpenAI Catalog files', () => {
       'opencode-go': 'opencode-go',
       openrouter: 'openrouter',
       orcarouter: 'orcarouter',
+      river: undefined,
       'tencent-tokenhub-intl': 'tencent-tokenhub',
       'tencent-tokenhub-token-plan': 'tencent-token-plan-intl',
       tokenharbor: undefined,

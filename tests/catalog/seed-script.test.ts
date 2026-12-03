@@ -62,6 +62,7 @@ describe('db:seed script (e2e)', () => {
         'opendesign',
         'openrouter',
         'orcarouter',
+        'river',
         'tencent-tokenhub-intl',
         'tencent-tokenhub-token-plan',
         'tokenharbor',

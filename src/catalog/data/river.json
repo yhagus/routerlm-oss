@@ -1,0 +1,223 @@
+{
+  "slug": "river",
+  "name": "River",
+  "logo": "river",
+  "verified": true,
+  "endpoints": [
+    {
+      "kind": "chat",
+      "protocol": "openai-chat",
+      "baseUrl": "https://api.river.ai/v1"
+    },
+    {
+      "kind": "chat",
+      "protocol": "openai-responses",
+      "baseUrl": "https://api.river.ai/v1"
+    }
+  ],
+  "authStyle": "bearer",
+  "quirks": {},
+  "credentialKinds": ["api-key"],
+  "source": {
+    "urls": [
+      "https://docs.river.ai/",
+      "https://docs.river.ai/quickstart/",
+      "https://docs.river.ai/guides/api-basics/",
+      "https://docs.river.ai/guides/inference/",
+      "https://docs.river.ai/guides/inference-models/",
+      "https://docs.river.ai/guides/inference-controls/",
+      "https://docs.river.ai/guides/inference-images/",
+      "https://docs.river.ai/guides/inference-tools/",
+      "https://docs.river.ai/guides/inference-limits/",
+      "https://console.river.ai/api/public/pricing"
+    ],
+    "retrievedOn": "2026-12-04"
+  },
+  "notes": "River serves an OpenAI-compatible inference API at https://api.river.ai/v1: Chat Completions, Responses and a model list, behind one bearer API key (rv_...). Chat Completions, streamed and not, the Responses API, reasoning, tool calls and vision were verified live on 2026-12-04 with a personal key, and every accepted request returns River's own request id in the x-river-request-id header. Prefix caching is automatic: a repeated 1,060-token prompt reported 1,024 cached input tokens on the second request with no prompt_cache_key, so no caching quirk is set. Prices are River's published per-million-token rates from console.river.ai/api/public/pricing, and River charges no cache-write fee. Context sizes and maximum outputs are from the models and pricing page; capabilities and release dates come from the models.dev entries for the same model ids. Qwen/Qwen3.5-9B is served and returned by the model list, but River documents it on the training-and-sampling lane rather than the inference table, so it is left out. River has no models.dev provider entry, so modelsDevProviderId is unset. Model access is per key; the models below are River's published inference catalog, not this key's exact entitlement.",
+  "upstreamModels": [
+    {
+      "upstreamModelId": "moonshotai/Kimi-K3.1-Pro",
+      "name": "Kimi K3.1 Pro",
+      "releaseDate": "2026-10-23",
+      "protocols": ["openai-chat", "openai-responses"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 1048575,
+      "inputPrice": 2.0,
+      "outputPrice": 10.0,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.river.ai/guides/inference-models/",
+          "https://docs.river.ai/guides/inference/",
+          "https://console.river.ai/api/public/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Multimodal Kimi with a 1M-token context and always-on reasoning. Context and maximum output are River's; capabilities and release date are models.dev's for the same id."
+    },
+    {
+      "upstreamModelId": "moonshotai/Kimi-K3",
+      "name": "Kimi K3",
+      "releaseDate": "2026-07-16",
+      "protocols": ["openai-chat", "openai-responses"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 1048575,
+      "inputPrice": 3.0,
+      "outputPrice": 15.0,
+      "cacheReadPrice": 0.3,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.river.ai/guides/inference-models/",
+          "https://docs.river.ai/guides/inference/",
+          "https://console.river.ai/api/public/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Multimodal Kimi with a 1M-token context and always-on thinking. Context and maximum output are River's; capabilities and release date are models.dev's for the same id."
+    },
+    {
+      "upstreamModelId": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "name": "DeepSeek V4.1 Flash 1017",
+      "releaseDate": "2026-10-17",
+      "protocols": ["openai-chat", "openai-responses"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0.12,
+      "outputPrice": 0.48,
+      "cacheReadPrice": 0.0024,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.river.ai/guides/inference-models/",
+          "https://docs.river.ai/guides/inference/",
+          "https://console.river.ai/api/public/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "October 17 update of DeepSeek V4.1 Flash. Context and maximum output are River's; capabilities and release date are models.dev's for the same id."
+    },
+    {
+      "upstreamModelId": "deepseek-ai/DeepSeek-V4.1-Flash",
+      "name": "DeepSeek V4.1 Flash",
+      "releaseDate": "2026-09-10",
+      "protocols": ["openai-chat", "openai-responses"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0.12,
+      "outputPrice": 0.48,
+      "cacheReadPrice": 0.0024,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.river.ai/guides/inference-models/",
+          "https://docs.river.ai/guides/inference/",
+          "https://console.river.ai/api/public/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Reasoning and agentic coding model. Context and maximum output are River's; capabilities and release date are models.dev's for the same id."
+    },
+    {
+      "upstreamModelId": "nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4",
+      "name": "Nemotron 3.5 Super VL 120B A12B NVFP4",
+      "releaseDate": "2026-10-15",
+      "protocols": ["openai-chat", "openai-responses"],
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 1048575,
+      "inputPrice": 0.15,
+      "outputPrice": 0.45,
+      "cacheReadPrice": 0.02,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.river.ai/guides/inference-models/",
+          "https://docs.river.ai/guides/inference/",
+          "https://console.river.ai/api/public/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "NVIDIA vision-language reasoning model. Structured output is left out: the models.dev entry for this id does not state it. Context and maximum output are River's; capabilities and release date are models.dev's."
+    },
+    {
+      "upstreamModelId": "zai-org/GLM-5.3-Flash",
+      "name": "GLM 5.3 Flash",
+      "releaseDate": "2026-08-26",
+      "protocols": ["openai-chat", "openai-responses"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.12,
+      "outputPrice": 0.4,
+      "cacheReadPrice": 0.024,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.river.ai/guides/inference-models/",
+          "https://docs.river.ai/guides/inference/",
+          "https://console.river.ai/api/public/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Native multimodal GLM model. Context and maximum output are River's; capabilities and release date are models.dev's for the same id."
+    },
+    {
+      "upstreamModelId": "Qwen/Qwen3.8-27B-FP8",
+      "name": "Qwen3.8 27B FP8",
+      "releaseDate": "2026-08-14",
+      "protocols": ["openai-chat", "openai-responses"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 262143,
+      "inputPrice": 0.1,
+      "outputPrice": 2.0,
+      "cacheReadPrice": 0.02,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.river.ai/guides/inference-models/",
+          "https://docs.river.ai/guides/inference/",
+          "https://console.river.ai/api/public/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Dense 27B vision-language model. Live vision was verified on this model on 2026-12-04 (a red image answered \"Red\"). Context and maximum output are River's; capabilities and release date are models.dev's for the same id."
+    },
+    {
+      "upstreamModelId": "GLM-5.3",
+      "name": "GLM 5.3",
+      "releaseDate": "2026-08-14",
+      "protocols": ["openai-chat", "openai-responses"],
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.12,
+      "outputPrice": 3.52,
+      "cacheReadPrice": 0.13,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.river.ai/guides/inference-models/",
+          "https://docs.river.ai/guides/inference/",
+          "https://console.river.ai/api/public/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Flagship GLM for long-horizon coding and agents. Vision is left out: the models.dev entry for this id takes text input only. Context and maximum output are River's; capabilities and release date are models.dev's."
+    }
+  ]
+}
