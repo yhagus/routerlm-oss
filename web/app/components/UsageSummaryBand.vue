@@ -114,7 +114,7 @@ function formatTokens(count: number | null | undefined): string {
       >
         <template v-if="described">
           <template v-if="cacheHitRatio !== null"
-            >{{ percent(cacheHitRatio, 0) }} hit rate</template
+            >{{ percent(cacheHitRatio, 2) }} hit rate</template
           >
           <template v-else>{{ compactNumber(described.cacheWriteTokens) }} written</template>
         </template>
