@@ -1,3 +1,30 @@
+# v6.13.0 (2026-12-04)
+
+#### Notable changes
+
+**Upgrade**
+* Run `docker compose pull`, then `docker compose up -d`. The `migrate` service applies two new migrations: one adds the nullable `usage_logs.metadata` column, and one ships WorkBuddy's Free and Pro Plans, its quota reader, the `11158` not-in-plan code and its Pro Only Plan Coverage to installs that already have WorkBuddy, moving WorkBuddy Provider Accounts set to None onto Auto. The two new Providers seed themselves on the same `migrate` run. Nothing is breaking, and there are no new environment variables, config keys or API changes – [7d0a1cd](https://github.com/yhagus/routerlm-oss/commit/7d0a1cd3269313643affbeed2924d44eb2fefbfc), [86c1e22](https://github.com/yhagus/routerlm-oss/commit/86c1e220851a1292f46e80b807bfa6841d3e000c), [4b69b67](https://github.com/yhagus/routerlm-oss/commit/4b69b6754ecd19ce417f705232289d3f02fe781c)
+
+**Catalog**
+* New Provider: River, a pay-as-you-go gateway on OpenAI chat completions and Responses at api.river.ai, with its eight published inference models and their per-million-token prices. Prefix caching is automatic, so no caching quirk is set – [86c1e22](https://github.com/yhagus/routerlm-oss/commit/86c1e220851a1292f46e80b807bfa6841d3e000c)
+* New Provider: Hinoki, a pay-as-you-go offensive-security lab on OpenAI chat completions, Anthropic Messages and OpenAI Responses at inference.hinoki.security, with its one model, Hinoki Offensive One. Vision, tools, reasoning and structured output are verified live, and it is not flagged Terms Risk. Its Responses endpoint adds its own agent_email and search tools, and the model searches the web on its own at $15 per 1,000 searches, which no Catalog price holds, so Cost leaves it out – [4b69b67](https://github.com/yhagus/routerlm-oss/commit/4b69b6754ecd19ce417f705232289d3f02fe781c)
+* WorkBuddy's Pro Only models ship with Pro Plan Coverage, and an operator sets a WorkBuddy Provider Account's Plan Choice; on Auto the account serves every model and the upstream's `11158` is the backstop – [7d0a1cd](https://github.com/yhagus/routerlm-oss/commit/7d0a1cd3269313643affbeed2924d44eb2fefbfc)
+
+**Usage**
+* A Usage Log keeps a Provider's own usage numbers in one flagged Usage Metadata column. WorkBuddy's reported Credit Cost shows as a "Credit cost: … credits" tooltip on the Usage Logs page, and Cost is never converted from credits – [7d0a1cd](https://github.com/yhagus/routerlm-oss/commit/7d0a1cd3269313643affbeed2924d44eb2fefbfc)
+
+**Quota Meters**
+* WorkBuddy is a Quota reader: it reads an account's monthly credit allowance, and the dashboard shows the credit packs behind the Credits aggregate in a breakdown dialog – [7d0a1cd](https://github.com/yhagus/routerlm-oss/commit/7d0a1cd3269313643affbeed2924d44eb2fefbfc)
+
+#### Features
+* `catalog`
+  * [4b69b67](https://github.com/yhagus/routerlm-oss/commit/4b69b6754ecd19ce417f705232289d3f02fe781c) feat(catalog): add hinoki provider
+  * [86c1e22](https://github.com/yhagus/routerlm-oss/commit/86c1e220851a1292f46e80b807bfa6841d3e000c) feat(catalog): add river provider
+* `workbuddy`
+  * [7d0a1cd](https://github.com/yhagus/routerlm-oss/commit/7d0a1cd3269313643affbeed2924d44eb2fefbfc) feat(workbuddy): add plan coverage and credit quota packs
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.12.4...v6.13.0
+
 # v6.12.4 (2026-12-03)
 
 #### Notable changes
