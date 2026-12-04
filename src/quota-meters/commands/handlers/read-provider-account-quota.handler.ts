@@ -5,6 +5,7 @@ import { and, type AnyColumn, eq, notInArray, type SQL, sql } from 'drizzle-orm'
 import type { Database } from '@/db/schemas/relations';
 import {
   type ProviderEndpoint,
+  type ProviderOauthLogin,
   type QuotaReaderName,
   providerAccounts,
   providers,
@@ -61,6 +62,7 @@ export class ReadProviderAccountQuotaHandler implements ICommandHandler<ReadProv
         quotaReader: providers.quotaReader,
         providerEndpoints: providers.endpoints,
         providerQuirks: providers.quirks,
+        providerOauthLogin: providers.oauthLogin,
       })
       .from(providerAccounts)
       .innerJoin(providers, eq(providers.id, providerAccounts.providerId))
@@ -75,6 +77,7 @@ export class ReadProviderAccountQuotaHandler implements ICommandHandler<ReadProv
     const outcome = await this.read(providerAccountId, account.quotaReader, {
       endpoints: account.providerEndpoints,
       quirks: account.providerQuirks,
+      oauthLogin: account.providerOauthLogin,
       plan: planOf({ plan: account.plan, planChoice: account.planChoice }),
     });
     if (outcome.kind === 'failed') {
@@ -128,7 +131,12 @@ export class ReadProviderAccountQuotaHandler implements ICommandHandler<ReadProv
   private async read(
     providerAccountId: string,
     readerName: QuotaReaderName,
-    provider: { endpoints: ProviderEndpoint[]; quirks: unknown; plan: string | null },
+    provider: {
+      endpoints: ProviderEndpoint[];
+      quirks: unknown;
+      oauthLogin: ProviderOauthLogin | null;
+      plan: string | null;
+    },
   ): Promise<ReadingOutcome> {
     try {
       const readerProvider = quotaReaderProviderOf(provider);

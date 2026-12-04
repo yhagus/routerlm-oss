@@ -9,6 +9,7 @@ import { CommandHandlers } from './commands/handlers';
 import { OauthSignInPolling } from './jobs/oauth-sign-in-polling';
 import { ProviderAccountSignInsController } from './provider-account-sign-ins.controller';
 import { CooldownStore } from './providers/cooldown-store';
+import { FreePiLoginClient } from './providers/freepi-login-client';
 import { KimiCodeLoginClient } from './providers/kimi-code-login-client';
 import { OauthLoginClient } from './providers/oauth-login-client';
 import { OAUTH_LOGIN_HTTP_CLIENT, OAUTH_LOGIN_TIMEOUT_MS } from './providers/oauth-login-http';
@@ -49,6 +50,7 @@ import { UpstreamModelsController } from './upstream-models.controller';
     CooldownStore,
     KimiCodeLoginClient,
     OpenAiCodexLoginClient,
+    FreePiLoginClient,
     OauthLoginClient,
     OauthRefreshLock,
     OauthSignInStore,

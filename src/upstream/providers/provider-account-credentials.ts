@@ -11,6 +11,7 @@ import {
 import {
   type OauthLoginEndpoint,
   oauthLoginEndpointOf,
+  oauthLoginRefreshes,
 } from '@/upstream/models/oauth-device-grant';
 import {
   needsRefresh,
@@ -67,7 +68,7 @@ export class ProviderAccountCredentials {
       return apiKeyCredential(stored.key);
     }
     const { login } = stored;
-    if (!needsRefresh(login, new Date())) {
+    if (!oauthLoginRefreshes(login.endpoint) || !needsRefresh(login, new Date())) {
       return loginCredential(login);
     }
     try {
@@ -232,6 +233,8 @@ function promptCacheKeyHeaderNamesOf(endpoint: OauthLoginEndpoint): readonly str
       return [];
     case 'openai-codex':
       return CODEX_SESSION_HEADER_NAMES;
+    case 'freepi':
+      return [];
   }
 }
 
@@ -244,5 +247,7 @@ function identityHeadersOf(
       return cliIdentityHeaders(endpoint.identity);
     case 'openai-codex':
       return codexInferenceHeaders({ cliVersion: endpoint.cliVersion, accountId });
+    case 'freepi':
+      return {};
   }
 }

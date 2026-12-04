@@ -13,7 +13,7 @@ describe('Catalog files shipped with the gateway', () => {
       }))
       .filter(({ hasLogo, foreignQuirks }) => !hasLogo || foreignQuirks.length > 0);
 
-    expect(catalog).toHaveLength(38);
+    expect(catalog).toHaveLength(39);
     expect(misfits).toEqual([]);
   });
 });

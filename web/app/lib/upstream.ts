@@ -157,7 +157,13 @@ export interface ProviderQuirks {
   quotaBaseUrl?: string;
 }
 
-export const QUOTA_READERS = ['minimax-m-plan', 'kimi-code', 'openai-codex', 'workbuddy'] as const;
+export const QUOTA_READERS = [
+  'minimax-m-plan',
+  'kimi-code',
+  'openai-codex',
+  'workbuddy',
+  'freepi',
+] as const;
 export type QuotaReader = (typeof QUOTA_READERS)[number];
 export const PLAN_READERS = ['tokenharbor'] as const;
 export type PlanReader = (typeof PLAN_READERS)[number];
@@ -168,6 +174,7 @@ export const QUOTA_READER_OPTIONS = [
   { label: 'Kimi Code', value: 'kimi-code' },
   { label: 'OpenAI Codex', value: 'openai-codex' },
   { label: 'WorkBuddy', value: 'workbuddy' },
+  { label: 'FreePi', value: 'freepi' },
 ] satisfies { label: string; value: QuotaReader | '' }[];
 
 export const OAUTH_REGIONS = ['global', 'china'] as const;
@@ -178,12 +185,13 @@ export const OAUTH_REGION_LABELS: Record<OauthRegion, string> = {
   china: 'Chinese account',
 };
 
-export const OAUTH_LOGIN_FLOWS = ['kimi-code', 'openai-codex'] as const;
+export const OAUTH_LOGIN_FLOWS = ['kimi-code', 'openai-codex', 'freepi'] as const;
 export type OauthLoginFlow = (typeof OAUTH_LOGIN_FLOWS)[number];
 
 export const OAUTH_LOGIN_FLOW_LABELS: Record<OauthLoginFlow, string> = {
   'kimi-code': 'Kimi Code device code',
   'openai-codex': 'OpenAI Codex CLI device code',
+  freepi: 'FreePi web connect',
 };
 
 export interface KimiCodeOauthLogin {
@@ -200,7 +208,13 @@ export interface OpenAiCodexOauthLogin {
   cliVersion: string;
 }
 
-export type ProviderOauthLogin = KimiCodeOauthLogin | OpenAiCodexOauthLogin;
+export interface FreePiOauthLogin {
+  flow: 'freepi';
+  authHost: string;
+  consentVersion: string;
+}
+
+export type ProviderOauthLogin = KimiCodeOauthLogin | OpenAiCodexOauthLogin | FreePiOauthLogin;
 
 export const CREDENTIAL_KINDS = ['api-key', 'oauth-login'] as const;
 export type CredentialKind = (typeof CREDENTIAL_KINDS)[number];

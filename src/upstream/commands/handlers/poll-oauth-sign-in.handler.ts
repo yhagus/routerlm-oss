@@ -9,7 +9,10 @@ import { SECOND_MS } from '@/libs/models/duration';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { OauthSignInPolling } from '@/upstream/jobs/oauth-sign-in-polling';
 import { unusedConstellationName } from '@/upstream/models/constellation-name';
-import { oauthLoginEndpointOf } from '@/upstream/models/oauth-device-grant';
+import {
+  type OauthLoginEndpoint,
+  oauthLoginEndpointOf,
+} from '@/upstream/models/oauth-device-grant';
 import { type OauthTokens, storedOauthTokens } from '@/upstream/models/provider-account';
 import { OauthLoginClient } from '@/upstream/providers/oauth-login-client';
 import { OauthRefreshLock } from '@/upstream/providers/oauth-refresh-lock';
@@ -79,7 +82,12 @@ export class PollOauthSignInHandler implements ICommandHandler<PollOauthSignInCo
     });
     switch (poll.kind) {
       case 'granted':
-        return this.keepLogin(signIn, chatEndpointOf(provider.endpoints)?.baseUrl, poll.tokens);
+        return this.keepLogin(
+          signIn,
+          endpoint,
+          chatEndpointOf(provider.endpoints)?.baseUrl,
+          poll.tokens,
+        );
       case 'pending':
         return { status: 'pending' };
       case 'slow-down':
@@ -112,11 +120,12 @@ export class PollOauthSignInHandler implements ICommandHandler<PollOauthSignInCo
 
   private async keepLogin(
     signIn: StoredOauthSignIn,
+    endpoint: OauthLoginEndpoint,
     chatBaseUrl: string | undefined,
     tokens: OauthTokens,
   ): Promise<StoredOauthSignIn['outcome']> {
     try {
-      return await this.storeLogin(signIn, chatBaseUrl, tokens);
+      return await this.storeLogin(signIn, endpoint, chatBaseUrl, tokens);
     } catch (error) {
       this.logger.error(
         `A sign-in was approved, but its OAuth Login could not be kept: ${failureOf(error)}`,
@@ -127,13 +136,14 @@ export class PollOauthSignInHandler implements ICommandHandler<PollOauthSignInCo
 
   private async storeLogin(
     signIn: StoredOauthSignIn,
+    endpoint: OauthLoginEndpoint,
     chatBaseUrl: string | undefined,
     tokens: OauthTokens,
   ): Promise<StoredOauthSignIn['outcome']> {
     if (signIn.providerAccountId === undefined) {
       return {
         status: 'completed',
-        providerAccountId: await this.createProviderAccount(signIn, chatBaseUrl, tokens),
+        providerAccountId: await this.createProviderAccount(signIn, endpoint, chatBaseUrl, tokens),
       };
     }
     if (!(await this.replaceLogin(signIn.providerAccountId, signIn, tokens))) {
@@ -172,12 +182,13 @@ export class PollOauthSignInHandler implements ICommandHandler<PollOauthSignInCo
 
   private async createProviderAccount(
     signIn: StoredOauthSignIn,
+    endpoint: OauthLoginEndpoint,
     chatBaseUrl: string | undefined,
     tokens: OauthTokens,
   ): Promise<string> {
     const grantedAt = new Date();
     const name =
-      (await this.signedInName(chatBaseUrl, tokens)) ??
+      (await this.signedInName(endpoint, chatBaseUrl, tokens)) ??
       (await this.generateName(signIn.providerId));
     const [created] = await this.db
       .insert(providerAccounts)
@@ -203,12 +214,20 @@ export class PollOauthSignInHandler implements ICommandHandler<PollOauthSignInCo
   }
 
   private async signedInName(
+    endpoint: OauthLoginEndpoint,
     chatBaseUrl: string | undefined,
     tokens: OauthTokens,
   ): Promise<string | null> {
     const { codexAccount } = tokens;
     if (codexAccount !== undefined) {
       return accountName(codexAccount.email, codexAccount.planType);
+    }
+    if (endpoint.flow === 'freepi') {
+      const profile = await this.oauthLoginClient.readFreePiProfile(
+        endpoint.authHost,
+        tokens.accessToken,
+      );
+      return accountName(profile?.nickname?.trim(), profile?.levelName);
     }
     if (chatBaseUrl === undefined) return null;
     const profile = await this.oauthLoginClient.readKimiCodeProfile(

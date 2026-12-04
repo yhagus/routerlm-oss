@@ -5,6 +5,7 @@ import type { Env } from '@/config/schemas/env.schema';
 import { OutboundFetch } from '@/libs/providers/outbound-fetch';
 import { CommandHandlers } from './commands/handlers';
 import { ProviderAccountQuotaController } from './provider-account-quota.controller';
+import { FreePiQuotaReader } from './providers/freepi-quota-reader';
 import { KimiCodeQuotaReader } from './providers/kimi-code-quota-reader';
 import { MiniMaxMPlanQuotaReader } from './providers/minimax-m-plan-quota-reader';
 import { OpenAiCodexQuotaReader } from './providers/openai-codex-quota-reader';
@@ -37,6 +38,7 @@ import { UpstreamModule } from '@/upstream/upstream.module';
     OpenAiCodexQuotaReader,
     OpenAiCodexUsageResets,
     WorkBuddyQuotaReader,
+    FreePiQuotaReader,
     QuotaReaders,
     UsageResetTargets,
     ...CommandHandlers,

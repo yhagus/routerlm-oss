@@ -62,7 +62,13 @@ export const CAPABILITIES = [
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
-export const QUOTA_READERS = ['minimax-m-plan', 'kimi-code', 'openai-codex', 'workbuddy'] as const;
+export const QUOTA_READERS = [
+  'minimax-m-plan',
+  'kimi-code',
+  'openai-codex',
+  'workbuddy',
+  'freepi',
+] as const;
 export type QuotaReaderName = (typeof QUOTA_READERS)[number];
 export const PLAN_READERS = ['tokenharbor'] as const;
 export type PlanReaderName = (typeof PLAN_READERS)[number];
@@ -73,7 +79,7 @@ export type CredentialKind = (typeof CREDENTIAL_KINDS)[number];
 export const OAUTH_REGIONS = ['global', 'china'] as const;
 export type OauthRegion = (typeof OAUTH_REGIONS)[number];
 
-export const OAUTH_LOGIN_FLOWS = ['kimi-code', 'openai-codex'] as const;
+export const OAUTH_LOGIN_FLOWS = ['kimi-code', 'openai-codex', 'freepi'] as const;
 export type OauthLoginFlow = (typeof OAUTH_LOGIN_FLOWS)[number];
 
 export interface KimiCodeOauthLogin {
@@ -90,7 +96,13 @@ export interface OpenAiCodexOauthLogin {
   cliVersion: string;
 }
 
-export type ProviderOauthLogin = KimiCodeOauthLogin | OpenAiCodexOauthLogin;
+export interface FreePiOauthLogin {
+  flow: 'freepi';
+  authHost: string;
+  consentVersion: string;
+}
+
+export type ProviderOauthLogin = KimiCodeOauthLogin | OpenAiCodexOauthLogin | FreePiOauthLogin;
 
 export interface ProviderPlan {
   value: string;

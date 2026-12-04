@@ -4,6 +4,7 @@ import {
   AUTH_STYLES,
   CAPABILITIES,
   CREDENTIAL_KINDS,
+  type FreePiOauthLogin,
   type KimiCodeOauthLogin,
   MODEL_KINDS,
   type ModelKind,
@@ -153,9 +154,16 @@ const openAiCodexOauthLoginSchema = z.strictObject({
   cliVersion: z.string().min(1),
 }) satisfies z.ZodType<OpenAiCodexOauthLogin>;
 
+const freePiOauthLoginSchema = z.strictObject({
+  flow: z.literal('freepi'),
+  authHost: providerUrlSchema,
+  consentVersion: z.string().min(1).max(32),
+}) satisfies z.ZodType<FreePiOauthLogin>;
+
 export const providerOauthLoginSchema = z.discriminatedUnion('flow', [
   kimiCodeOauthLoginSchema,
   openAiCodexOauthLoginSchema,
+  freePiOauthLoginSchema,
 ]);
 
 const sourceSchema = z.strictObject({

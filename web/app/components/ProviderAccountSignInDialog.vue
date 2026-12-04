@@ -207,7 +207,7 @@ function selectAll(event: FocusEvent): void {
       >
         <ExternalLink :size="14" /> Open verification page
       </a>
-      <p v-if="!verificationUrl || !state.signIn.verificationUriComplete" class="form__hint">
+      <p v-if="!verificationUrl" class="form__hint">
         Enter the code at {{ state.signIn.verificationUri }}
       </p>
       <AppSpinner :label="waitingNote" />

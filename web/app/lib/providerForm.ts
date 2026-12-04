@@ -8,6 +8,7 @@ import {
   CREDENTIAL_KINDS,
   type CredentialKind,
   type DroppableParameter,
+  type FreePiOauthLogin,
   type KimiCodeOauthLogin,
   OAUTH_LOGIN_FLOWS,
   type OpenAiCodexOauthLogin,
@@ -90,6 +91,7 @@ export interface ProviderForm {
   oauthLoginFlow: string;
   kimiCodeOauthLogin: FlowFields<KimiCodeOauthLogin>;
   openAiCodexOauthLogin: FlowFields<OpenAiCodexOauthLogin>;
+  freePiOauthLogin: FlowFields<FreePiOauthLogin>;
   credentialKinds: CredentialKind[];
   serviceTierValues: Record<ServiceTier, string>;
 }
@@ -123,6 +125,13 @@ function openAiCodexFields(login: ProviderOauthLogin | null): FlowFields<OpenAiC
     return { issuer: login.issuer, clientId: login.clientId, cliVersion: login.cliVersion };
   }
   return { issuer: '', clientId: '', cliVersion: '' };
+}
+
+function freePiFields(login: ProviderOauthLogin | null): FlowFields<FreePiOauthLogin> {
+  if (login?.flow === 'freepi') {
+    return { authHost: login.authHost, consentVersion: login.consentVersion };
+  }
+  return { authHost: '', consentVersion: '' };
 }
 
 const ALL_DIGITS = /^\d+$/;
@@ -176,6 +185,7 @@ export function providerFormFor(provider: Provider | undefined): ProviderForm {
     oauthLoginFlow: oauthLogin?.flow ?? '',
     kimiCodeOauthLogin: kimiCodeFields(oauthLogin),
     openAiCodexOauthLogin: openAiCodexFields(oauthLogin),
+    freePiOauthLogin: freePiFields(oauthLogin),
     credentialKinds: [...(provider?.credentialKinds ?? CREDENTIAL_KINDS)],
     serviceTierValues: {
       fast: provider?.serviceTierValues.fast ?? '',
@@ -212,6 +222,7 @@ function oauthLoginFromForm(form: ProviderForm): ProviderOauthLogin | null {
   const flow = OAUTH_LOGIN_FLOWS.find((known) => known === form.oauthLoginFlow);
   if (flow === 'kimi-code') return { flow, ...structuredClone(form.kimiCodeOauthLogin) };
   if (flow === 'openai-codex') return { flow, ...form.openAiCodexOauthLogin };
+  if (flow === 'freepi') return { flow, ...structuredClone(form.freePiOauthLogin) };
   return null;
 }
 

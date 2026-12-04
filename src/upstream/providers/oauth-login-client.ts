@@ -9,6 +9,7 @@ import type {
 } from '@/upstream/models/oauth-device-grant';
 import { KimiCodeLoginClient } from './kimi-code-login-client';
 import type { OauthFlowLoginClient } from './oauth-flow-login-client';
+import { FreePiLoginClient } from './freepi-login-client';
 import { OpenAiCodexLoginClient } from './openai-codex-login-client';
 
 type OauthLoginFlow = OauthLoginEndpoint['flow'];
@@ -22,8 +23,9 @@ export class OauthLoginClient implements OauthFlowLoginClient<OauthLoginEndpoint
   constructor(
     private readonly kimiCode: KimiCodeLoginClient,
     openAiCodex: OpenAiCodexLoginClient,
+    private readonly freePi: FreePiLoginClient,
   ) {
-    this.flowClients = { 'kimi-code': kimiCode, 'openai-codex': openAiCodex };
+    this.flowClients = { 'kimi-code': kimiCode, 'openai-codex': openAiCodex, freepi: freePi };
   }
 
   authorizeDevice(endpoint: OauthLoginEndpoint): Promise<DeviceAuthorization> {
@@ -40,6 +42,10 @@ export class OauthLoginClient implements OauthFlowLoginClient<OauthLoginEndpoint
 
   readKimiCodeProfile(baseUrl: string, accessToken: string): Promise<OauthProfile | null> {
     return this.kimiCode.readProfile(baseUrl, accessToken);
+  }
+
+  readFreePiProfile(authHost: string, accessToken: string): Promise<OauthProfile | null> {
+    return this.freePi.readProfile(authHost, accessToken);
   }
 
   private clientOf<Flow extends OauthLoginFlow>(

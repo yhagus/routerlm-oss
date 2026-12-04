@@ -40,3 +40,6 @@ same shape (one `currentColor` fill, no styles or comments):
 - `byteplus.svg` is the mark in byteplus.com's footer logo
   (`byteplus_logo_footer.svg`), with its white fill turned into
   `currentColor`.
+- `freepi.svg` is freepi.ai's `/icon.svg` with the white tile, the white
+  arrow and the dark pill dropped, its two-colour strokes kept in one
+  `currentColor`, and the viewBox squared around the mark.

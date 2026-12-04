@@ -330,6 +330,24 @@ async function save(): Promise<void> {
                 spellcheck="false"
             /></label>
           </div>
+          <div v-if="form.oauthLoginFlow === 'freepi'" class="form__grid">
+            <label class="field"
+              ><span class="field__label">Auth host</span
+              ><input
+                v-model="form.freePiOauthLogin.authHost"
+                class="text-input"
+                type="url"
+                required
+            /></label>
+            <label class="field"
+              ><span class="field__label">Consent version</span
+              ><input
+                v-model="form.freePiOauthLogin.consentVersion"
+                class="text-input"
+                required
+                spellcheck="false"
+            /></label>
+          </div>
 
           <fieldset v-if="isOpenAiProtocol" class="check-group">
             <legend class="field__label">Request fields</legend>

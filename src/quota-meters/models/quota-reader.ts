@@ -1,6 +1,6 @@
 import { HttpClientError, HttpResponseError, HttpTimeoutError } from '@nestjs/http-client';
 import { chatEndpointOf, providerQuirksSchema } from '@/catalog/schemas/catalog.schema';
-import type { ProviderEndpoint } from '@/db/schemas';
+import type { ProviderEndpoint, ProviderOauthLogin } from '@/db/schemas';
 import type { ProviderAccountCredential } from '@/upstream/models/provider-account-credential';
 import type { QuotaMeterReading } from './quota-meter';
 import type { UsageResetPort } from './usage-reset';
@@ -26,18 +26,20 @@ export interface QuotaReading {
 export interface QuotaReaderProvider {
   baseUrl: string;
   quotaBaseUrl: string | undefined;
+  oauthLogin?: ProviderOauthLogin | null;
 }
 
 export function quotaReaderProviderOf(provider: {
   endpoints: readonly ProviderEndpoint[];
   quirks: unknown;
+  oauthLogin?: ProviderOauthLogin | null;
 }): QuotaReaderProvider {
   const chatEndpoint = chatEndpointOf(provider.endpoints);
   if (chatEndpoint === undefined) {
     throw new QuotaReadError('The Provider has no chat endpoint to reach its quota endpoints from');
   }
   const { quotaBaseUrl } = providerQuirksSchema.parse(provider.quirks);
-  return { baseUrl: chatEndpoint.baseUrl, quotaBaseUrl };
+  return { baseUrl: chatEndpoint.baseUrl, quotaBaseUrl, oauthLogin: provider.oauthLogin };
 }
 
 export class QuotaReadError extends Error {

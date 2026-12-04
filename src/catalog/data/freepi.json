@@ -1,0 +1,619 @@
+{
+  "slug": "freepi",
+  "name": "FreePi",
+  "logo": "freepi",
+  "termsRisk": true,
+  "endpoints": [
+    {
+      "kind": "chat",
+      "protocol": "openai-chat",
+      "baseUrl": "https://api.freepi.ai/v1"
+    }
+  ],
+  "authStyle": "bearer",
+  "quirks": {
+    "fixedHeaders": {
+      "x-ad-context": "none"
+    }
+  },
+  "quotaReader": "freepi",
+  "oauthLogin": {
+    "flow": "freepi",
+    "authHost": "https://api.freepi.ai",
+    "consentVersion": "4"
+  },
+  "credentialKinds": ["oauth-login"],
+  "source": {
+    "urls": [
+      "https://freepi.ai/docs",
+      "https://github.com/dennisonbertram/free-pi-cli",
+      "https://raw.githubusercontent.com/dennisonbertram/free-pi-cli/main/src/vendor/shared/api.ts",
+      "https://raw.githubusercontent.com/dennisonbertram/free-pi-cli/main/src/provider.ts",
+      "https://raw.githubusercontent.com/dennisonbertram/free-pi-cli/main/src/auth-flow.ts",
+      "https://api.freepi.ai/client-version"
+    ],
+    "retrievedOn": "2026-12-04"
+  },
+  "notes": "FreePi is an ad-funded free coding service: each account gets a daily free allowance of credits (GET /me reports allowance_credits, remaining_credits_today and refill_at; the snapshot saw 4,000 credits), one active session at a time, and FreePi may use sessions to improve and train models. The gateway signs in through FreePi's web connect flow and presents no CLI identity: a live check on 2026-12-04 showed POST /v1/chat/completions answers without x-client-version and x-session-id, while a version below the server minimum (GET /client-version min) is refused with HTTP 426 upgrade_required, so the gateway sends neither header. The fixed x-ad-context: none header opts the account out of FreePi's conversation-text ad targeting, so the server keeps no copy of the conversation for ads. Upstream Model ids are FreePi routing ids resolved by its server, not upstream model names: an id the server does not know is silently served by the default model (the live check sent a made-up id and got HTTP 200 from deepseek-v4-flash-0731), so a Gateway Model mapped to a wrong id serves the wrong model without an error. The model catalog comes from the models field of GET /client-version and changes without notice; this snapshot was taken on the retrievedOn date and only the operator can refresh it. FreePi publishes no per-token price: neither the anonymous nor the signed-in /client-version of 2026-12-04 carried credit prices, and the model pages state only the usage rate against the default model. Its credit packs do set the peg, $5 for 50,000 credits, $10 for 100,000, $50 for 525,000 and $250 for 2,750,000, so 10,000 credits are $1 before the volume bonus. Prices in this file are therefore what a request would cost on the model's own API, from models.dev, so Cost stays comparable across Providers; models.dev does not yet list every model, and those carry null prices with a note. Context sizes follow the free-pi CLI's own table (src/provider.ts of the MIT-licensed dennisonbertram/free-pi-cli), which keeps a margin under the server's 500,000 estimated-token prompt cap; 262,144 is the CLI's fallback where it does not know the window. Terms risk: FreePi publishes no API for third-party tools (its docs cover only its own CLI and the DeepSeek Harness plugin, which must show an ad), so the gateway can only use it through its CLI's sign-in, and serving other people through the gateway breaches FreePi's terms. The OAuth Login is a 90-day JWT with no refresh token; when it expires, the account is disabled and the operator signs in again. Sharing the gateway with this Provider breaches FreePi's terms. freepi.ai/models advertises context windows up to 1,048,576 tokens and max output up to 943,718, but the server refuses prompts above about 500,000 estimated tokens and clamps output at 32,768, so each Upstream Model keeps the conservative window from the CLI and the server ceiling.",
+  "upstreamModels": [
+    {
+      "upstreamModelId": "particle",
+      "name": "Particle-1",
+      "releaseDate": "2026-12-04",
+      "capabilities": ["reasoning", "tools"],
+      "contextSize": 420000,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://api.freepi.ai/client-version", "https://freepi.ai/models/particle"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: 🔥 Free Unlimited: limited time. freepi.ai gives no specification for this model, so its capabilities are unknown and its release date is the day of the Catalog snapshot. models.dev does not list this model, so its prices are unknown; FreePi publishes no per-token price either."
+    },
+    {
+      "upstreamModelId": "deepseek-v4.1-flash",
+      "name": "DeepSeek V4.1 Flash",
+      "releaseDate": "2026-10-17",
+      "capabilities": ["vision", "reasoning", "tools", "structured-output"],
+      "contextSize": 420000,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://api.freepi.ai/client-version",
+          "https://freepi.ai/models/deepseek-v4.1-flash"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: 🔥 Free Unlimited: limited time. freepi.ai states 1,048,576 tokens of context and 384,000 tokens of max output; the Catalog keeps the free-pi CLI's window, which stays under the server's refusal of prompts above about 500,000 estimated tokens, and the server's 32,768-token output ceiling. models.dev does not list this model, so its prices are unknown; FreePi publishes no per-token price either."
+    },
+    {
+      "upstreamModelId": "glm-5.3-flash",
+      "name": "GLM 5.3 Flash",
+      "releaseDate": "2026-08-26",
+      "capabilities": ["vision", "reasoning", "tools", "structured-output"],
+      "contextSize": 420000,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://api.freepi.ai/client-version", "https://freepi.ai/models/glm-5.3-flash"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: 🔥 Free Unlimited: limited time. freepi.ai states 1,048,576 tokens of context and 943,718 tokens of max output; the Catalog keeps the free-pi CLI's window, which stays under the server's refusal of prompts above about 500,000 estimated tokens, and the server's 32,768-token output ceiling. models.dev does not list this model, so its prices are unknown; FreePi publishes no per-token price either."
+    },
+    {
+      "upstreamModelId": "abliterated-large-flash",
+      "name": "Abliterated Large Flash",
+      "releaseDate": "2026-12-04",
+      "capabilities": ["reasoning", "tools"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://api.freepi.ai/client-version",
+          "https://freepi.ai/models/abliterated-large-flash"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Listed in FreePi's Defense section (uncensored variant); premium credits only. Usage in free-pi: ~20x usage. freepi.ai gives no specification for this model, so its capabilities are unknown and its release date is the day of the Catalog snapshot. models.dev does not list this model, so its prices are unknown; FreePi publishes no per-token price either."
+    },
+    {
+      "upstreamModelId": "abliterated-large-v2",
+      "name": "Abliterated Large V2",
+      "releaseDate": "2026-12-04",
+      "capabilities": ["reasoning", "tools"],
+      "contextSize": 200000,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://api.freepi.ai/client-version",
+          "https://freepi.ai/models/abliterated-large-v2"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Listed in FreePi's Defense section (uncensored variant); premium credits only. Usage in free-pi: ~60x usage. freepi.ai gives no specification for this model, so its capabilities are unknown and its release date is the day of the Catalog snapshot. models.dev does not list this model, so its prices are unknown; FreePi publishes no per-token price either."
+    },
+    {
+      "upstreamModelId": "amazon-ergo-1.0",
+      "name": "Amazon Ergo",
+      "releaseDate": "2026-12-01",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://api.freepi.ai/client-version",
+          "https://freepi.ai/models/amazon-ergo-1.0"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: ~5.8x usage. freepi.ai states 1,048,576 tokens of context and 131,072 tokens of max output; the Catalog keeps the free-pi CLI's window, which stays under the server's refusal of prompts above about 500,000 estimated tokens, and the server's 32,768-token output ceiling. models.dev does not list this model, so its prices are unknown; FreePi publishes no per-token price either."
+    },
+    {
+      "upstreamModelId": "deepseek-v4.1-flash-1017-ultrafast",
+      "name": "DeepSeek V4.1 Flash 600tps",
+      "releaseDate": "2026-12-04",
+      "capabilities": ["reasoning", "tools"],
+      "contextSize": 200000,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://api.freepi.ai/client-version",
+          "https://freepi.ai/models/deepseek-v4.1-flash-1017-ultrafast"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: ~1.6x usage. freepi.ai gives no specification for this model, so its capabilities are unknown and its release date is the day of the Catalog snapshot. models.dev does not list this model, so its prices are unknown; FreePi publishes no per-token price either."
+    },
+    {
+      "upstreamModelId": "deepseek-v4.1-flash-abliterated",
+      "name": "DeepSeek V4.1 Flash Abliterated",
+      "releaseDate": "2026-12-04",
+      "capabilities": ["reasoning", "tools"],
+      "contextSize": 420000,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://api.freepi.ai/client-version",
+          "https://freepi.ai/models/deepseek-v4.1-flash-abliterated"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Listed in FreePi's Defense section (uncensored variant); premium credits only. Usage in free-pi: ~20x usage. freepi.ai gives no specification for this model, so its capabilities are unknown and its release date is the day of the Catalog snapshot. models.dev does not list this model, so its prices are unknown; FreePi publishes no per-token price either."
+    },
+    {
+      "upstreamModelId": "deepseek-v4-pro",
+      "name": "DeepSeek V4 Pro",
+      "releaseDate": "2026-04-24",
+      "capabilities": ["reasoning", "tools", "structured-output"],
+      "contextSize": 420000,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.66,
+      "outputPrice": 1.98,
+      "cacheReadPrice": 0.022,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://api.freepi.ai/client-version",
+          "https://freepi.ai/models/deepseek-v4-pro",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: ~5.9x usage. freepi.ai states 1,048,576 tokens of context and 393,216 tokens of max output; the Catalog keeps the free-pi CLI's window, which stays under the server's refusal of prompts above about 500,000 estimated tokens, and the server's 32,768-token output ceiling. Cache write price is not published."
+    },
+    {
+      "upstreamModelId": "gemini-4-carbon",
+      "name": "Gemini 4 Carbon",
+      "releaseDate": "2026-11-10",
+      "capabilities": ["vision", "reasoning", "tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": 4,
+      "outputPrice": 20,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://api.freepi.ai/client-version",
+          "https://freepi.ai/models/gemini-4-carbon",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: ~19x usage. freepi.ai states 1,048,576 tokens of context and 943,718 tokens of max output; the Catalog keeps the free-pi CLI's window, which stays under the server's refusal of prompts above about 500,000 estimated tokens, and the server's 32,768-token output ceiling. Cache write price is not published."
+    },
+    {
+      "upstreamModelId": "gemini-4-hydrogen",
+      "name": "Gemini 4 Hydrogen",
+      "releaseDate": "2026-11-12",
+      "capabilities": ["vision", "reasoning", "tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": 1.5,
+      "outputPrice": 7.5,
+      "cacheReadPrice": 0.075,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://api.freepi.ai/client-version",
+          "https://freepi.ai/models/gemini-4-hydrogen",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: ~14x usage. freepi.ai states 1,048,576 tokens of context and 943,718 tokens of max output; the Catalog keeps the free-pi CLI's window, which stays under the server's refusal of prompts above about 500,000 estimated tokens, and the server's 32,768-token output ceiling. Cache write price is not published."
+    },
+    {
+      "upstreamModelId": "gemini-4-neon",
+      "name": "Gemini 4 Neon",
+      "releaseDate": "2026-11-18",
+      "capabilities": ["vision", "reasoning", "tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": 3,
+      "outputPrice": 15,
+      "cacheReadPrice": 0.15,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://api.freepi.ai/client-version",
+          "https://freepi.ai/models/gemini-4-neon",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: ~29x usage. freepi.ai states 1,048,576 tokens of context and 943,718 tokens of max output; the Catalog keeps the free-pi CLI's window, which stays under the server's refusal of prompts above about 500,000 estimated tokens, and the server's 32,768-token output ceiling. Cache write price is not published."
+    },
+    {
+      "upstreamModelId": "gemma-4-uncensored",
+      "name": "Gemma 4 Uncensored",
+      "releaseDate": "2026-12-04",
+      "capabilities": ["reasoning", "tools"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://api.freepi.ai/client-version",
+          "https://freepi.ai/models/gemma-4-uncensored"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Listed in FreePi's Defense section (uncensored variant); premium credits only. Usage in free-pi: ~20x usage. freepi.ai gives no specification for this model, so its capabilities are unknown and its release date is the day of the Catalog snapshot. models.dev does not list this model, so its prices are unknown; FreePi publishes no per-token price either."
+    },
+    {
+      "upstreamModelId": "glm-4.7-flash-heretic",
+      "name": "GLM 4.7 Flash Heretic",
+      "releaseDate": "2026-12-04",
+      "capabilities": ["reasoning", "tools"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://api.freepi.ai/client-version",
+          "https://freepi.ai/models/glm-4.7-flash-heretic"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Listed in FreePi's Defense section (uncensored variant); premium credits only. Usage in free-pi: ~20x usage. freepi.ai gives no specification for this model, so its capabilities are unknown and its release date is the day of the Catalog snapshot. models.dev does not list this model, so its prices are unknown; FreePi publishes no per-token price either."
+    },
+    {
+      "upstreamModelId": "glm-5.4",
+      "name": "GLM 5.4",
+      "releaseDate": "2026-12-02",
+      "capabilities": ["vision", "reasoning", "tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://api.freepi.ai/client-version", "https://freepi.ai/models/glm-5.4"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: ~12x usage. freepi.ai states 1,048,576 tokens of context and 943,718 tokens of max output; the Catalog keeps the free-pi CLI's window, which stays under the server's refusal of prompts above about 500,000 estimated tokens, and the server's 32,768-token output ceiling. models.dev does not list this model, so its prices are unknown; FreePi publishes no per-token price either."
+    },
+    {
+      "upstreamModelId": "gpt-6.2-astra",
+      "name": "GPT-6.2 Astra",
+      "releaseDate": "2026-11-17",
+      "capabilities": ["vision", "reasoning", "tools", "structured-output"],
+      "contextSize": 195000,
+      "maxOutputTokens": 32768,
+      "inputPrice": 8,
+      "outputPrice": 40,
+      "cacheReadPrice": 0.4,
+      "cacheWritePrice": 10,
+      "source": {
+        "urls": [
+          "https://api.freepi.ai/client-version",
+          "https://freepi.ai/models/gpt-6.2-astra",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: ~51x usage. freepi.ai states 1,050,000 tokens of context and 128,000 tokens of max output; the Catalog keeps the free-pi CLI's window, which stays under the server's refusal of prompts above about 500,000 estimated tokens, and the server's 32,768-token output ceiling."
+    },
+    {
+      "upstreamModelId": "gpt-oss-20b",
+      "name": "GPT-OSS 20B",
+      "releaseDate": "2025-08-05",
+      "capabilities": ["reasoning", "tools", "structured-output"],
+      "contextSize": 131072,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://api.freepi.ai/client-version", "https://freepi.ai/models/gpt-oss-20b"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: ~0.3x usage. freepi.ai states 131,072 tokens of context and 65,536 tokens of max output; the Catalog keeps the free-pi CLI's window, which stays under the server's refusal of prompts above about 500,000 estimated tokens, and the server's 32,768-token output ceiling. models.dev does not list this model, so its prices are unknown; FreePi publishes no per-token price either."
+    },
+    {
+      "upstreamModelId": "hy4-flash",
+      "name": "Hy4 Flash",
+      "releaseDate": "2026-11-16",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 420000,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://api.freepi.ai/client-version", "https://freepi.ai/models/hy4-flash"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: ~0.2x usage. freepi.ai states 1,048,576 tokens of context and 65,536 tokens of max output; the Catalog keeps the free-pi CLI's window, which stays under the server's refusal of prompts above about 500,000 estimated tokens, and the server's 32,768-token output ceiling. models.dev does not list this model, so its prices are unknown; FreePi publishes no per-token price either."
+    },
+    {
+      "upstreamModelId": "inkling-2-mini",
+      "name": "Inkling 2 Mini",
+      "releaseDate": "2026-11-21",
+      "capabilities": ["vision", "reasoning", "tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://api.freepi.ai/client-version", "https://freepi.ai/models/inkling-2-mini"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: ~0.7x usage. freepi.ai states 1,048,576 tokens of context and 65,536 tokens of max output; the Catalog keeps the free-pi CLI's window, which stays under the server's refusal of prompts above about 500,000 estimated tokens, and the server's 32,768-token output ceiling. models.dev does not list this model, so its prices are unknown; FreePi publishes no per-token price either."
+    },
+    {
+      "upstreamModelId": "kimi-k3.1-pro",
+      "name": "Kimi K3.1 Pro",
+      "releaseDate": "2026-10-23",
+      "capabilities": ["vision", "reasoning", "tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": 2,
+      "source": {
+        "urls": [
+          "https://api.freepi.ai/client-version",
+          "https://freepi.ai/models/kimi-k3.1-pro",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Premium credits. Usage in free-pi: premium credits · ~22x usage. freepi.ai states 1,048,576 tokens of context and 943,718 tokens of max output; the Catalog keeps the free-pi CLI's window, which stays under the server's refusal of prompts above about 500,000 estimated tokens, and the server's 32,768-token output ceiling."
+    },
+    {
+      "upstreamModelId": "ling-3.0-flash",
+      "name": "Ling 3.0 Flash",
+      "releaseDate": "2026-07-23",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://api.freepi.ai/client-version", "https://freepi.ai/models/ling-3.0-flash"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: ~0.2x usage. freepi.ai states 262,144 tokens of context and 32,768 tokens of max output; the Catalog keeps the free-pi CLI's window, which stays under the server's refusal of prompts above about 500,000 estimated tokens, and the server's 32,768-token output ceiling. models.dev does not list this model, so its prices are unknown; FreePi publishes no per-token price either."
+    },
+    {
+      "upstreamModelId": "ling-3.1-flash",
+      "name": "Ling 3.1 Flash",
+      "releaseDate": "2026-10-02",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 420000,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://api.freepi.ai/client-version", "https://freepi.ai/models/ling-3.1-flash"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: ~0.4x usage. freepi.ai states 1,048,576 tokens of context and 262,144 tokens of max output; the Catalog keeps the free-pi CLI's window, which stays under the server's refusal of prompts above about 500,000 estimated tokens, and the server's 32,768-token output ceiling. models.dev does not list this model, so its prices are unknown; FreePi publishes no per-token price either."
+    },
+    {
+      "upstreamModelId": "mimo-v2.6-flash",
+      "name": "MiMo V2.6 Flash (Xiaomi)",
+      "releaseDate": "2026-09-21",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.14,
+      "outputPrice": 0.28,
+      "cacheReadPrice": 0.0028,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://api.freepi.ai/client-version",
+          "https://freepi.ai/models/mimo-v2.6-flash",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: ~0.8x usage. freepi.ai states 1,048,576 tokens of context and 131,072 tokens of max output; the Catalog keeps the free-pi CLI's window, which stays under the server's refusal of prompts above about 500,000 estimated tokens, and the server's 32,768-token output ceiling. Cache write price is not published."
+    },
+    {
+      "upstreamModelId": "qwen3.5-35b-darkbloom",
+      "name": "Qwen3.5 35B",
+      "releaseDate": "2026-12-04",
+      "capabilities": ["reasoning", "tools"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://api.freepi.ai/client-version",
+          "https://freepi.ai/models/qwen3.5-35b-darkbloom"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: ~2.1x usage. freepi.ai gives no specification for this model, so its capabilities are unknown and its release date is the day of the Catalog snapshot. models.dev does not list this model, so its prices are unknown; FreePi publishes no per-token price either."
+    },
+    {
+      "upstreamModelId": "qwen3.6-plus-uncensored",
+      "name": "Qwen 3.6 Plus Uncensored",
+      "releaseDate": "2026-12-04",
+      "capabilities": ["reasoning", "tools"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://api.freepi.ai/client-version",
+          "https://freepi.ai/models/qwen3.6-plus-uncensored"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Listed in FreePi's Defense section (uncensored variant); premium credits only. Usage in free-pi: ~37x usage. freepi.ai gives no specification for this model, so its capabilities are unknown and its release date is the day of the Catalog snapshot. models.dev does not list this model, so its prices are unknown; FreePi publishes no per-token price either."
+    },
+    {
+      "upstreamModelId": "qwen3.7-flash",
+      "name": "Qwen 3.7 Flash",
+      "releaseDate": "2026-07-27",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 185000,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://api.freepi.ai/client-version", "https://freepi.ai/models/qwen3.7-flash"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: ~0.9x usage. freepi.ai states 1,000,000 tokens of context and 65,536 tokens of max output; the Catalog keeps the free-pi CLI's window, which stays under the server's refusal of prompts above about 500,000 estimated tokens, and the server's 32,768-token output ceiling. models.dev does not list this model, so its prices are unknown; FreePi publishes no per-token price either."
+    },
+    {
+      "upstreamModelId": "solar-mini-4",
+      "name": "Solar Mini 4",
+      "releaseDate": "2026-09-22",
+      "capabilities": ["reasoning", "tools"],
+      "contextSize": 420000,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.1,
+      "outputPrice": 0.4,
+      "cacheReadPrice": 0.01,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://api.freepi.ai/client-version",
+          "https://freepi.ai/models/solar-mini-4",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: ~0.4x usage. freepi.ai gives no specification for this model, so its capabilities are unknown and its release date is the day of the Catalog snapshot. Cache write price is not published."
+    },
+    {
+      "upstreamModelId": "solar-pro-4",
+      "name": "Solar Pro 4",
+      "releaseDate": "2026-08-10",
+      "capabilities": ["reasoning", "tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.3,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.06,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://api.freepi.ai/client-version",
+          "https://freepi.ai/models/solar-pro-4",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: ~1.2x usage. freepi.ai states 524,288 tokens of context and 131,072 tokens of max output; the Catalog keeps the free-pi CLI's window, which stays under the server's refusal of prompts above about 500,000 estimated tokens, and the server's 32,768-token output ceiling. Cache write price is not published."
+    },
+    {
+      "upstreamModelId": "ultra-ultra-fast-credits",
+      "name": "Ultra Ultra Fast (credits)",
+      "releaseDate": "2026-12-04",
+      "capabilities": ["reasoning", "tools"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://api.freepi.ai/client-version",
+          "https://freepi.ai/models/ultra-ultra-fast-credits"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Usage in free-pi: ~8.5x usage. freepi.ai gives no specification for this model, so its capabilities are unknown and its release date is the day of the Catalog snapshot. models.dev does not list this model, so its prices are unknown; FreePi publishes no per-token price either."
+    },
+    {
+      "upstreamModelId": "uncensored-1.2",
+      "name": "Uncensored 1.2",
+      "releaseDate": "2026-12-04",
+      "capabilities": ["reasoning", "tools"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://api.freepi.ai/client-version", "https://freepi.ai/models/uncensored-1.2"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Listed in FreePi's Defense section (uncensored variant); premium credits only. Usage in free-pi: ~20x usage. freepi.ai gives no specification for this model, so its capabilities are unknown and its release date is the day of the Catalog snapshot. models.dev does not list this model, so its prices are unknown; FreePi publishes no per-token price either."
+    }
+  ]
+}

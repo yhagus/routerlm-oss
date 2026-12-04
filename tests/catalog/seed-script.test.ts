@@ -52,6 +52,7 @@ describe('db:seed script (e2e)', () => {
         'experiential-labs',
         'fireworks-ai',
         'fireworks-nexus',
+        'freepi',
         'google-gemini',
         'hinoki',
         'kimi-code',

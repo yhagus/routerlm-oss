@@ -4,7 +4,8 @@ import type { OauthTokens } from './provider-account';
 
 export type OauthLoginEndpoint =
   | { flow: 'kimi-code'; authHost: string; clientId: string; identity: CliIdentity }
-  | { flow: 'openai-codex'; issuer: string; clientId: string; cliVersion: string };
+  | { flow: 'openai-codex'; issuer: string; clientId: string; cliVersion: string }
+  | { flow: 'freepi'; authHost: string; consentVersion: string };
 
 export function oauthLoginEndpointOf(
   oauthLogin: ProviderOauthLogin,
@@ -29,11 +30,21 @@ export function oauthLoginEndpointOf(
         clientId: oauthLogin.clientId,
         cliVersion: oauthLogin.cliVersion,
       };
+    case 'freepi':
+      return {
+        flow: 'freepi',
+        authHost: oauthLogin.authHost,
+        consentVersion: oauthLogin.consentVersion,
+      };
   }
 }
 
 export function signInNeedsRegion(oauthLogin: ProviderOauthLogin): boolean {
   return oauthLogin.flow === 'kimi-code';
+}
+
+export function oauthLoginRefreshes(endpoint: OauthLoginEndpoint): boolean {
+  return endpoint.flow !== 'freepi';
 }
 
 export class OauthLoginError extends Error {}
