@@ -81,6 +81,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0006 Capture recovered Attempts and Playground failures, and allow SDK names in /docs examples](0006-error-captures-for-recovered-attempts-and-playground.md)
 - [0032 Usage Logs and Error Captures record the client's User-Agent and IP](0032-usage-logs-record-the-client-user-agent-and-ip.md)
 - [0055 Upstream error text is logged and captured, never sent to the client](0055-upstream-error-text-is-logged-and-captured-never-sent-to-the-client.md)
+- [0113 Error Captures can be stored without their prompts](0113-error-captures-can-be-stored-without-their-prompts.md)
 
 ## health
 
@@ -187,6 +188,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0099 Terms Risk flags only Providers the gateway uses by posing as their own client](0099-terms-risk-flags-only-providers-the-gateway-uses-by-posing-as-their-own.md)
 - [0104 Equal-priority Provider Accounts share clients by Affinity](0104-equal-priority-provider-accounts-share-clients-by-affinity.md)
 - [0106 A Conversation waits briefly for its Affinity account before spilling](0106-a-conversation-waits-briefly-for-its-affinity-account-before-spilling.md)
+- [0113 Error Captures can be stored without their prompts](0113-error-captures-can-be-stored-without-their-prompts.md)
 
 ## snapshot
 

@@ -2,10 +2,10 @@ import { getQueueToken } from '@nestjs/bullmq';
 import type { NestNodeApplication } from '@nestjs/platform-node';
 import { Test, type TestingModule } from '@nestjs/testing';
 import type { Queue } from 'bullmq';
-import { asc } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
-import { attempts, errorCaptures, usageLogs } from '@/db/schemas';
+import { attempts, errorCaptures, settings, usageLogs } from '@/db/schemas';
 import { FakeUpstream, openAiChatFixture } from '@tests/support/fake-upstream';
 import {
   addProviderAccount,
@@ -22,6 +22,7 @@ process.env.REDIS_URL = redisUrl.toString();
 const { createTestApp } = await import('@tests/support/test-app');
 const { WorkerModule } = await import('@/worker.module');
 const { USAGE_QUEUE } = await import('@/queue/models/queue-names');
+const { SnapshotService } = await import('@/snapshot/providers/snapshot.service');
 
 const PROMPT_TEXT = 'Which umbrella should I pack for Lisbon?';
 const CHAT_REQUEST = { model: 'smart', messages: [{ role: 'user', content: PROMPT_TEXT }] };
@@ -222,5 +223,20 @@ describe('Error Captures written for failed requests (e2e)', () => {
     await chat(CHAT_REQUEST, 'rlm_not-a-real-key').expect(401);
 
     expect((await writtenCaptures()).captures).toEqual([]);
+  });
+
+  it('stores the client request without its prompts while "Capture request prompts" is off', async () => {
+    await db.delete(settings).where(eq(settings.key, 'captureRequestPrompts'));
+    await db.insert(settings).values({ key: 'captureRequestPrompts', value: false });
+    await app.get(SnapshotService).changed();
+    try {
+      await chat({ ...CHAT_REQUEST, model: 'missing' }).expect(404);
+
+      const [capture] = (await writtenCaptures()).captures;
+      expect(JSON.parse(capture.requestBody)).toEqual({ model: 'missing', messages: [] });
+    } finally {
+      await db.delete(settings).where(eq(settings.key, 'captureRequestPrompts'));
+      await app.get(SnapshotService).changed();
+    }
   });
 });

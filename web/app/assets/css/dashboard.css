@@ -4753,6 +4753,9 @@ tbody tr:hover {
   color: var(--muted);
   font-size: 11px;
 }
+.capture-pane__view {
+  cursor: pointer;
+}
 .capture-pane__copy {
   display: inline-flex;
   align-items: center;
@@ -6404,6 +6407,10 @@ svg.lucide {
   display: flex;
   flex: 1;
   flex-direction: column;
+}
+.settings-panel__form--divided {
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
 }
 .settings-panel__body {
   display: flex;

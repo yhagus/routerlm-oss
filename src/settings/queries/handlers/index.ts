@@ -5,6 +5,7 @@ import { ShowAffinityIdleTimeHandler } from './show-affinity-idle-time.handler';
 import { ShowConcurrencyWaitHandler } from './show-concurrency-wait.handler';
 import { ShowErrorCaptureRetentionHandler } from './show-error-capture-retention.handler';
 import { ShowPrivateUpstreamsHandler } from './show-private-upstreams.handler';
+import { ShowPromptCaptureHandler } from './show-prompt-capture.handler';
 import { ShowTermsRiskProvidersHandler } from './show-terms-risk-providers.handler';
 
 export const QueryHandlers = [
@@ -12,6 +13,7 @@ export const QueryHandlers = [
   CountCapturesExpiredByHandler,
   ShowTermsRiskProvidersHandler,
   ShowPrivateUpstreamsHandler,
+  ShowPromptCaptureHandler,
   ShowConcurrencyWaitHandler,
   ShowAffinityIdleTimeHandler,
   ShowAffinityGraceHandler,

@@ -27,6 +27,7 @@ export const SETTING_DEFINITIONS = {
   responseCacheTtlSeconds: integerSetting({ default: 86_400, min: 60, max: 2_592_000 }),
   allowTermsRiskProviders: booleanSetting(false),
   allowPrivateUpstreams: booleanSetting(false),
+  captureRequestPrompts: booleanSetting(true),
 } as const satisfies Record<string, SettingDefinition<number> | SettingDefinition<boolean>>;
 
 export type SettingKey = keyof typeof SETTING_DEFINITIONS;

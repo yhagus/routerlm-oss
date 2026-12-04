@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { Check, Copy, Scissors } from '@lucide/vue';
+import { Check, Copy, EyeOff, Scissors } from '@lucide/vue';
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
 import { computed, ref, useTemplateRef } from 'vue';
 import { copyShortcut, useCopyFeedback } from '~/composables/useCopyFeedback';
-import { capturedBodyOf, formatBytes, readableBody } from '~/lib/errorCaptures';
+import {
+  capturedBodyOf,
+  formatBytes,
+  promptsWereRedacted,
+  readableBody,
+} from '~/lib/errorCaptures';
 
 const props = defineProps<{
   title: string;
@@ -13,14 +18,30 @@ const props = defineProps<{
 }>();
 
 type Tab = 'body' | 'headers';
+type View = 'formatted' | 'raw';
+
 const tab = ref<Tab>('body');
+const bodyView = ref<View>('formatted');
+const headersView = ref<View>('formatted');
 const { state, copy } = useCopyFeedback();
 const bodyElement = useTemplateRef<HTMLElement>('bodyElement');
 const headersElement = useTemplateRef<HTMLElement>('headersElement');
 
+const view = computed<View>({
+  get: () => (tab.value === 'body' ? bodyView.value : headersView.value),
+  set: (next) => {
+    if (tab.value === 'body') bodyView.value = next;
+    else headersView.value = next;
+  },
+});
+
 const headerEntries = computed(() => Object.entries(props.headers));
 const capturedBody = computed(() => capturedBodyOf(props.body));
-const bodyText = computed(() => readableBody(capturedBody.value.text));
+const formattedBody = computed(() => readableBody(capturedBody.value.text));
+const shownBodyText = computed(() =>
+  bodyView.value === 'raw' ? capturedBody.value.text : formattedBody.value,
+);
+const isPromptsRedacted = computed(() => promptsWereRedacted(capturedBody.value.text));
 const bodySizeLabel = computed(() => formatBytes(capturedBody.value.sizeBytes));
 const headersText = computed(() =>
   headerEntries.value.map(([name, value]) => `${name}: ${value}`).join('\n'),
@@ -39,7 +60,7 @@ const copyText = computed(() => {
 function copyShown(): void {
   const isBody = tab.value === 'body';
   void copy(
-    isBody ? bodyText.value : headersText.value,
+    isBody ? shownBodyText.value : headersText.value,
     isBody ? bodyElement.value : headersElement.value,
   );
 }
@@ -65,6 +86,24 @@ function copyShown(): void {
               Headers <span class="capture-pane__count tabular">{{ headerEntries.length }}</span>
             </TabsTrigger>
           </TabsList>
+          <div class="segmented" role="group" :aria-label="`${title} format`">
+            <button
+              class="segmented__option capture-pane__view"
+              type="button"
+              :aria-pressed="view === 'raw'"
+              @click="view = 'raw'"
+            >
+              Raw
+            </button>
+            <button
+              class="segmented__option capture-pane__view"
+              type="button"
+              :aria-pressed="view === 'formatted'"
+              @click="view = 'formatted'"
+            >
+              Formatted
+            </button>
+          </div>
           <button
             class="capture-pane__copy"
             type="button"
@@ -87,6 +126,10 @@ function copyShown(): void {
             {{ capturedBody.truncated.keptKb }} KB kept.
           </span>
         </p>
+        <p v-if="isPromptsRedacted" class="capture-pane__notice">
+          <EyeOff :size="12" aria-hidden="true" />
+          <span>Prompts were not captured.</span>
+        </p>
         <pre
           v-if="body.trim() !== ''"
           ref="bodyElement"
@@ -94,12 +137,20 @@ function copyShown(): void {
           role="region"
           :aria-label="`${title} body`"
           tabindex="0"
-          >{{ bodyText }}</pre>
+          >{{ shownBodyText }}</pre>
         <p v-else class="capture-pane__empty">Empty body.</p>
       </TabsContent>
       <TabsContent value="headers" class="capture-pane__content">
+        <pre
+          v-if="headersView === 'raw' && headerEntries.length > 0"
+          ref="headersElement"
+          class="capture-body"
+          role="region"
+          :aria-label="`${title} headers`"
+          tabindex="0"
+          >{{ headersText }}</pre>
         <dl
-          v-if="headerEntries.length > 0"
+          v-else-if="headerEntries.length > 0"
           ref="headersElement"
           class="capture-headers"
           role="region"

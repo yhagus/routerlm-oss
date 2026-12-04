@@ -133,6 +133,27 @@ export function readableBody(body: string): string {
   }
 }
 
+const PROMPT_FIELDS = ['messages', 'input', 'system', 'instructions', 'prompt'];
+
+function isEmptiedPromptField(value: unknown): boolean {
+  return Array.isArray(value) ? value.length === 0 : value === '';
+}
+
+export function promptsWereRedacted(body: string): boolean {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    return false;
+  }
+  if (!isRecord(parsed)) return false;
+  return PROMPT_FIELDS.some((field) => field in parsed && isEmptiedPromptField(parsed[field]));
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 const TRUNCATION_MARKER = /\n\[truncated: (\d+) bytes in total, (\d+) KB kept\]$/;
 
 export interface CapturedBody {

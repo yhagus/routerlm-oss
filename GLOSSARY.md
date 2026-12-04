@@ -267,6 +267,10 @@ _Avoid_: Error log, debug log
 How many days an Error Capture is kept before it is deleted. It is a Setting, 7 days until a User changes it.
 _Avoid_: TTL, expiry, purge window
 
+**Prompt Capture**:
+A Setting, on by default, that decides whether an Error Capture keeps the prompt-bearing fields of the client request it stores. While off, those fields are emptied and the rest of the payload, including the Model, is kept.
+_Avoid_: Prompt logging, message logging, redaction
+
 **Setting**:
 A configuration value a User changes from the dashboard, kept in the database so a change takes effect without a restart.
 _Avoid_: Config, option, preference

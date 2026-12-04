@@ -65,7 +65,11 @@ export class RunMediaInferenceHandler implements ICommandHandler<RunMediaInferen
       connection.requestBytes,
       connection.sender,
     );
-    meter.requestReceived(connection.requestHeaders, withMediaPlaceholders(body));
+    meter.requestReceived(
+      connection.requestHeaders,
+      withMediaPlaceholders(body),
+      this.snapshot.current.capturesPrompts,
+    );
     const record = (job: UsageJob): void => {
       this.usage.enqueue(job);
       onUsage(job);

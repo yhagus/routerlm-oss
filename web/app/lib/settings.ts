@@ -84,6 +84,14 @@ export interface PrivateUpstreamsSetting {
 
 export const PRIVATE_UPSTREAMS_PATH = '/settings/private-upstreams';
 
+export interface PromptCaptureSetting {
+  capture: boolean;
+  defaultCapture: boolean;
+  isDefault: boolean;
+}
+
+export const PROMPT_CAPTURE_PATH = '/settings/capture-request-prompts';
+
 export const TERMS_RISK_BLOCKED_HINT =
   'Turn on "Allow terms-risk providers" in Settings to use this Provider.';
 

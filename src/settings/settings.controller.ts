@@ -6,6 +6,7 @@ import { ChangeAffinityIdleTimeCommand } from './commands/impl/change-affinity-i
 import { ChangeConcurrencyWaitCommand } from './commands/impl/change-concurrency-wait.command';
 import { ChangeErrorCaptureRetentionCommand } from './commands/impl/change-error-capture-retention.command';
 import { ChangePrivateUpstreamsCommand } from './commands/impl/change-private-upstreams.command';
+import { ChangePromptCaptureCommand } from './commands/impl/change-prompt-capture.command';
 import { ChangeTermsRiskProvidersCommand } from './commands/impl/change-terms-risk-providers.command';
 import { ResetAffinityGraceCommand } from './commands/impl/reset-affinity-grace.command';
 import { ChangeResponseCacheTtlCommand } from './commands/impl/change-response-cache-ttl.command';
@@ -14,6 +15,7 @@ import { ResetAffinityIdleTimeCommand } from './commands/impl/reset-affinity-idl
 import { ResetConcurrencyWaitCommand } from './commands/impl/reset-concurrency-wait.command';
 import { ResetErrorCaptureRetentionCommand } from './commands/impl/reset-error-capture-retention.command';
 import { ResetPrivateUpstreamsCommand } from './commands/impl/reset-private-upstreams.command';
+import { ResetPromptCaptureCommand } from './commands/impl/reset-prompt-capture.command';
 import { ResetTermsRiskProvidersCommand } from './commands/impl/reset-terms-risk-providers.command';
 import type { AffinityGraceSetting } from './models/affinity-grace';
 import type { ResponseCacheTtlSetting } from './models/response-cache-ttl';
@@ -24,6 +26,7 @@ import type {
   ErrorCaptureRetentionImpact,
 } from './models/error-capture-retention';
 import type { PrivateUpstreamsSetting } from './models/private-upstreams';
+import type { PromptCaptureSetting } from './models/prompt-capture';
 import type { TermsRiskProvidersSetting } from './models/terms-risk-providers';
 import { ShowAffinityGraceQuery } from './queries/impl/show-affinity-grace.query';
 import { ShowResponseCacheTtlQuery } from './queries/impl/show-response-cache-ttl.query';
@@ -32,6 +35,7 @@ import { CountCapturesExpiredByQuery } from './queries/impl/count-captures-expir
 import { ShowConcurrencyWaitQuery } from './queries/impl/show-concurrency-wait.query';
 import { ShowErrorCaptureRetentionQuery } from './queries/impl/show-error-capture-retention.query';
 import { ShowPrivateUpstreamsQuery } from './queries/impl/show-private-upstreams.query';
+import { ShowPromptCaptureQuery } from './queries/impl/show-prompt-capture.query';
 import { ShowTermsRiskProvidersQuery } from './queries/impl/show-terms-risk-providers.query';
 import { type NewAffinityGrace, newAffinityGraceSchema } from './schemas/affinity-grace.schema';
 import {
@@ -50,6 +54,7 @@ import {
   type NewPrivateUpstreams,
   newPrivateUpstreamsSchema,
 } from './schemas/private-upstreams.schema';
+import { type NewPromptCapture, newPromptCaptureSchema } from './schemas/prompt-capture.schema';
 import {
   type NewRetention,
   newRetentionSchema,
@@ -124,6 +129,23 @@ export class SettingsController {
   @Delete('private-upstreams')
   resetPrivateUpstreams(): Promise<PrivateUpstreamsSetting> {
     return this.commandBus.execute(new ResetPrivateUpstreamsCommand());
+  }
+
+  @Get('capture-request-prompts')
+  showPromptCapture(): Promise<PromptCaptureSetting> {
+    return this.queryBus.execute(new ShowPromptCaptureQuery());
+  }
+
+  @Put('capture-request-prompts')
+  changePromptCapture(
+    @Body({ schema: newPromptCaptureSchema }) { capture }: NewPromptCapture,
+  ): Promise<PromptCaptureSetting> {
+    return this.commandBus.execute(new ChangePromptCaptureCommand(capture));
+  }
+
+  @Delete('capture-request-prompts')
+  resetPromptCapture(): Promise<PromptCaptureSetting> {
+    return this.commandBus.execute(new ResetPromptCaptureCommand());
   }
 
   @Get('concurrency-wait')

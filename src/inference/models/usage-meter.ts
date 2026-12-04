@@ -9,6 +9,7 @@ import type {
 import {
   capturedBody,
   capturedHeaders,
+  capturedRequestBody,
   type RawHeaders,
 } from '@/error-captures/models/captured-content';
 import type { RequestSender } from '@/libs/models/client-connection';
@@ -65,6 +66,7 @@ interface OpenAttempt {
 interface ClientRequest {
   headers: RawHeaders;
   body: unknown;
+  capturesPrompts: boolean;
 }
 
 interface FailedAttempt {
@@ -109,8 +111,8 @@ export class UsageMeter {
     private readonly sender: RequestSender,
   ) {}
 
-  requestReceived(headers: RawHeaders, body: unknown): void {
-    this.clientRequest = { headers, body };
+  requestReceived(headers: RawHeaders, body: unknown, capturesPrompts: boolean): void {
+    this.clientRequest = { headers, body, capturesPrompts };
   }
 
   requestParsed(isStreamed: boolean): void {
@@ -367,7 +369,7 @@ export class UsageMeter {
       requestCaptureId: randomUUID(),
       request: this.captured({
         headers: this.clientRequest.headers,
-        body: JSON.stringify(this.clientRequest.body) ?? '',
+        body: capturedRequestBody(this.clientRequest.body, this.clientRequest.capturesPrompts),
       }),
       failedAttempts: this.failedAttempts.map(({ captureId, attemptIndex, upstreamResponse }) => ({
         captureId,

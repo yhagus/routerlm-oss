@@ -147,7 +147,7 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
       connection.requestBytes,
       connection.sender,
     );
-    meter.requestReceived(connection.requestHeaders, body);
+    meter.requestReceived(connection.requestHeaders, body, this.snapshot.current.capturesPrompts);
     const record = (job: UsageJob): void => {
       this.usage.enqueue(job);
       onUsage(job);

@@ -41,6 +41,32 @@ export function capturedBody(body: string, secrets: string[]): string {
   return bytes.subarray(0, end).toString() + marker;
 }
 
+const PROMPT_FIELDS = ['messages', 'input', 'system', 'instructions', 'prompt'] as const;
+
+export function capturedRequestBody(body: unknown, capturesPrompts: boolean): string {
+  return JSON.stringify(capturesPrompts ? body : withoutPrompts(body)) ?? '';
+}
+
+function withoutPrompts(body: unknown): unknown {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    return body;
+  }
+  const kept: Record<string, unknown> = { ...body };
+  for (const field of PROMPT_FIELDS) {
+    if (field in kept) {
+      kept[field] = emptied(kept[field]);
+    }
+  }
+  return kept;
+}
+
+function emptied(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return [];
+  }
+  return typeof value === 'string' ? '' : value;
+}
+
 function withoutSecrets(text: string, secrets: string[]): string {
   return secrets.reduce(
     (redacted, secret) => (secret === '' ? redacted : redacted.replaceAll(secret, REDACTED)),

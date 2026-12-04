@@ -8,6 +8,8 @@ import {
   formatDays,
   PRIVATE_UPSTREAMS_PATH,
   type PrivateUpstreamsSetting,
+  PROMPT_CAPTURE_PATH,
+  type PromptCaptureSetting,
   TERMS_RISK_PROVIDERS_PATH,
   type TermsRiskProvidersSetting,
 } from '~/lib/settings';
@@ -131,6 +133,43 @@ function handlePrivateUpstreamsToggle(event: Event): void {
   else void putPrivateUpstreamsAllowed(false);
 }
 
+const {
+  data: promptCapture,
+  error: promptCaptureLoadError,
+  status: promptCaptureStatus,
+  refresh: refreshPromptCapture,
+} = useDashboardApi<PromptCaptureSetting>(PROMPT_CAPTURE_PATH, {
+  key: PROMPT_CAPTURE_PATH,
+});
+const isPromptCaptureLoading = computed(
+  () => promptCaptureStatus.value === 'pending' && !promptCapture.value,
+);
+const isPromptCaptureBusy = ref(false);
+const promptCaptureError = ref('');
+
+async function putPromptCapture(capture: boolean): Promise<void> {
+  isPromptCaptureBusy.value = true;
+  promptCaptureError.value = '';
+  try {
+    promptCapture.value = await $dashboardApi<PromptCaptureSetting>(PROMPT_CAPTURE_PATH, {
+      method: 'PUT',
+      body: { capture },
+    });
+    showToast(capture ? 'Request prompts captured' : 'Request prompts not captured');
+  } catch (error) {
+    promptCaptureError.value = apiErrorMessage(error, "Couldn't update the setting.");
+  } finally {
+    isPromptCaptureBusy.value = false;
+  }
+}
+
+function handlePromptCaptureToggle(event: Event): void {
+  if (!(event.target instanceof HTMLInputElement) || !promptCapture.value) return;
+  const capture = event.target.checked;
+  event.target.checked = promptCapture.value.capture;
+  void putPromptCapture(capture);
+}
+
 const isBusy = ref(false);
 const saveError = ref('');
 const pendingShortening = ref<PendingShortening | null>(null);
@@ -220,7 +259,7 @@ async function confirmShortening(): Promise<void> {
         <div class="panel-heading">
           <div>
             <h2 id="error-captures-heading">Error Captures</h2>
-            <p>How long failed requests are kept before they are deleted.</p>
+            <p>How long failed requests are kept, and what they record.</p>
           </div>
         </div>
 
@@ -268,6 +307,37 @@ async function confirmShortening(): Promise<void> {
             </button>
           </div>
         </form>
+
+        <AppSpinner v-if="isPromptCaptureLoading" label="Loading setting" />
+        <div v-else-if="promptCaptureLoadError || !promptCapture" class="settings-panel__body">
+          <p class="form__error" role="alert">Couldn't load the setting.</p>
+          <button class="button" type="button" @click="() => refreshPromptCapture()">
+            Try again
+          </button>
+        </div>
+        <div v-else class="settings-panel__form settings-panel__form--divided">
+          <div class="settings-panel__body">
+            <p class="settings-panel__meta">
+              {{ promptCapture.defaultCapture ? 'Captured' : 'Not captured' }} by default · prompts
+              are the messages and text a client sends.
+            </p>
+            <p v-if="promptCaptureError" class="form__error" role="alert">
+              {{ promptCaptureError }}
+            </p>
+          </div>
+          <div class="settings-panel__footer settings-panel__footer--start">
+            <label class="check-field">
+              <input
+                type="checkbox"
+                role="switch"
+                :checked="promptCapture.capture"
+                :disabled="isPromptCaptureBusy"
+                @change="handlePromptCaptureToggle"
+              />
+              Capture request prompts
+            </label>
+          </div>
+        </div>
       </section>
 
       <ConcurrencyWaitSetting />
