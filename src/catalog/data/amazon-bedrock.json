@@ -1,0 +1,1038 @@
+{
+  "slug": "amazon-bedrock",
+  "name": "Amazon Bedrock",
+  "logo": "bedrock",
+  "termsRisk": false,
+  "verified": false,
+  "endpoints": [
+    {
+      "kind": "chat",
+      "protocol": "openai-chat",
+      "baseUrl": "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1"
+    },
+    {
+      "kind": "chat",
+      "protocol": "openai-responses",
+      "baseUrl": "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1"
+    }
+  ],
+  "authStyle": "bearer",
+  "quirks": {},
+  "serviceTierValues": {
+    "fast": "priority",
+    "flex": "flex"
+  },
+  "modelsDevProviderId": "amazon-bedrock",
+  "credentialKinds": ["api-key"],
+  "source": {
+    "urls": [
+      "https://docs.aws.amazon.com/bedrock/latest/userguide/endpoints.html",
+      "https://docs.aws.amazon.com/bedrock/latest/userguide/inference-chat-completions.html",
+      "https://docs.aws.amazon.com/bedrock/latest/userguide/inference-responses-api.html",
+      "https://docs.aws.amazon.com/bedrock/latest/userguide/models-api-compatibility.html",
+      "https://docs.aws.amazon.com/bedrock/latest/userguide/service-tiers-inference.html",
+      "https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html",
+      "https://aws.amazon.com/bedrock/pricing/",
+      "https://models.dev/"
+    ],
+    "retrievedOn": "2026-12-04"
+  },
+  "notes": "Amazon Bedrock is Amazon's model service: one AWS account and one Bedrock API key reach models from Amazon, Anthropic, OpenAI, Meta, Mistral, Google, DeepSeek, Qwen, Moonshot, MiniMax, NVIDIA, Writer, xAI and Z.ai, billed through that account. This file serves it on the OpenAI-compatible Chat Completions and Responses endpoints that bedrock-runtime exposes under /openai/v1, with the key sent as a bearer token. Bedrock also serves an Anthropic Messages route under /anthropic, which reads the key from x-api-key, but a Provider carries one auth style, so that route is not named and the Claude models, which speak only Messages there, are not shipped; Claude is in the Anthropic file. Nova, AI21, Cohere, Meta Llama, Pixtral, Kimi K2 Thinking, Palmyra X4 and X5 and the rest of the models Bedrock serves only through Converse or Invoke are left out for the same reason: they have no OpenAI-compatible endpoint. The host is region-scoped and a Provider names one address per Protocol, so every model points at bedrock-runtime.us-east-1. An operator in another region edits the base URL on the Providers page; the model IDs do not change, because the Global Cross-Region profile IDs route anywhere. Each model appears once, under the ID this endpoint serves: the global.<model> profile where AWS offers one, otherwise the US geo profile (us.openai.gpt-5.4 and us.openai.gpt-5.5 have no global entry in models.dev), otherwise the in-Region ID. Global profiles bill at first-party rates, while the geo and in-Region tables on the pricing page are about 10% higher; the file names the cheaper one because that is the ID it ships. Models AWS marks Legacy (the Gemma 3 family, MiniMax M2 and M2.1, Devstral 2, the Voxtral pair, Nemotron Nano 9B and 12B v2, Qwen3 Coder 480B, Qwen3-Coder-30B, GLM 4.7 and 4.7 Flash, DeepSeek-V3.1) and the Daybreak Blue and Red aliases are left out. Prices are on-demand, USD per 1M tokens, for the ID shipped, from models.dev, whose numbers match the US tables on the Bedrock pricing page. Priority and Flex tier prices are the Standard ones at AWS's published +75% premium and −50% discount, because the pricing page gives that rule rather than a per-model number; a model whose card lists Standard only carries no tier. Batch pricing (50% off), Reserved capacity and the Ultrafast tier that GPT-6.1 Sol alone lists are not modelled. Context sizes, max output, API support, model IDs and service tiers come from the model cards; release dates and capabilities from models.dev, which is why a capability is stated once per model even where the two endpoints differ. Not verified live: no AWS account was available on 2026-12-04, so no model was called. Bedrock API keys come in two forms and neither fits the gateway well: long-term keys, which AWS calls exploration only, and short-term keys, which expire within 12 hours and work only in the region that minted them. The gateway holds one static secret, so this Provider expects a long-term key. IAM credentials (SigV4) are not supported, since the gateway has no credential kind that signs requests. No cache quirk: the OpenAI-compatible route documents prompt caching for the OpenAI GPT models (prompt_cache_breakpoint, 30-minute TTL, 1.25× write) and the cards list explicit caching for Kimi K3, K3.1, GLM 5.3 and Mistral Large 3, but nothing documents prompt_cache_key on this route, so accepting it would be a guess. No exhaustedErrorCodes: Bedrock throttling is a 429 that clears when the quota frees. The Responses route runs synchronously here and stores responses for 30 days by default, which is a data-residency decision for the operator. Not Terms Risk: Bedrock publishes its inference URL and how to call it. The Anthropic-on-Bedrock terms allow powering a service for its own customers and end users and require Anthropic's approval to resell the models; that is a commercial question for whoever runs the gateway.",
+  "upstreamModels": [
+    {
+      "upstreamModelId": "deepseek.v3.2",
+      "name": "DeepSeek V3.2",
+      "releaseDate": "2025-12-01",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 164000,
+      "maxOutputTokens": 8000,
+      "inputPrice": 0.62,
+      "outputPrice": 1.85,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 1.085,
+          "outputPrice": 3.2375
+        },
+        "flex": {
+          "inputPrice": 0.31,
+          "outputPrice": 0.925
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-deepseek-deepseek-v3-2.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "global.amazon.ergo-1.0",
+      "name": "Ergo 1.0",
+      "releaseDate": "2026-12-01",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1,
+      "outputPrice": 3,
+      "cacheReadPrice": 0.03,
+      "cacheWritePrice": 1.25,
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "global.moonshotai.kimi-k3",
+      "name": "Kimi K3",
+      "releaseDate": "2026-07-16",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": null,
+      "inputPrice": 3,
+      "outputPrice": 15,
+      "cacheReadPrice": 0.3,
+      "cacheWritePrice": 3.75,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 5.25,
+          "outputPrice": 26.25,
+          "cacheReadPrice": 0.525,
+          "cacheWritePrice": 6.5625
+        },
+        "flex": {
+          "inputPrice": 1.5,
+          "outputPrice": 7.5,
+          "cacheReadPrice": 0.15,
+          "cacheWritePrice": 1.875
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-moonshot-ai-kimi-k3.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "The model card gives no max output tokens."
+    },
+    {
+      "upstreamModelId": "global.moonshotai.kimi-k3.1",
+      "name": "Kimi K3.1 Pro Highspeed",
+      "releaseDate": "2026-10-23",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": null,
+      "inputPrice": 4,
+      "outputPrice": 20,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": 5,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 7.0,
+          "outputPrice": 35.0,
+          "cacheReadPrice": 0.35,
+          "cacheWritePrice": 8.75
+        },
+        "flex": {
+          "inputPrice": 2.0,
+          "outputPrice": 10.0,
+          "cacheReadPrice": 0.1,
+          "cacheWritePrice": 2.5
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-moonshot-ai-kimi-k3-1-highspeed.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "The model card gives no max output tokens."
+    },
+    {
+      "upstreamModelId": "global.openai.gpt-5.6-luna",
+      "name": "GPT-5.6 Luna",
+      "releaseDate": "2026-07-09",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.2,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.02,
+      "cacheWritePrice": 0.25,
+      "protocols": ["openai-chat", "openai-responses"],
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-56-luna.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "global.openai.gpt-5.6-sol",
+      "name": "GPT-5.6 Sol",
+      "releaseDate": "2026-07-09",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 5,
+      "outputPrice": 30,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": 6.25,
+      "protocols": ["openai-chat", "openai-responses"],
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-56-sol.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "global.openai.gpt-5.6-terra",
+      "name": "GPT-5.6 Terra",
+      "releaseDate": "2026-07-09",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 2,
+      "outputPrice": 12,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": 2.5,
+      "protocols": ["openai-chat", "openai-responses"],
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-56-terra.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "global.openai.gpt-6-astra",
+      "name": "GPT-6 Astra",
+      "releaseDate": "2026-09-04",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 10,
+      "outputPrice": 50,
+      "cacheReadPrice": 1,
+      "cacheWritePrice": 12.5,
+      "protocols": ["openai-chat", "openai-responses"],
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-astra.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "global.openai.gpt-6-luna",
+      "name": "GPT-6 Luna",
+      "releaseDate": "2026-09-22",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.1,
+      "outputPrice": 0.5,
+      "cacheReadPrice": 0.01,
+      "cacheWritePrice": 0.125,
+      "protocols": ["openai-chat", "openai-responses"],
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-luna.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "global.openai.gpt-6-sol",
+      "name": "GPT-6 Sol",
+      "releaseDate": "2026-09-22",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": 2.5,
+      "protocols": ["openai-chat", "openai-responses"],
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-sol.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "global.openai.gpt-6.1-sol",
+      "name": "GPT-6.1 Sol",
+      "releaseDate": "2026-09-29",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": 2.5,
+      "protocols": ["openai-chat", "openai-responses"],
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-1-sol.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "global.xai.grok-4.6",
+      "name": "Grok 4.6",
+      "releaseDate": "2026-08-12",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 500000,
+      "maxOutputTokens": null,
+      "inputPrice": 2,
+      "outputPrice": 6,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 3.5,
+          "outputPrice": 10.5,
+          "cacheReadPrice": 0.875
+        },
+        "flex": {
+          "inputPrice": 1.0,
+          "outputPrice": 3.0,
+          "cacheReadPrice": 0.25
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-xai-grok-4-6.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "The model card gives no max output tokens: Grok 4.6 shares its 500K context between input and output."
+    },
+    {
+      "upstreamModelId": "global.xai.grok-4.7",
+      "name": "Grok 4.7",
+      "releaseDate": "2026-09-21",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 524288,
+      "maxOutputTokens": 524288,
+      "inputPrice": 2,
+      "outputPrice": 6,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 3.5,
+          "outputPrice": 10.5,
+          "cacheReadPrice": 0.875
+        },
+        "flex": {
+          "inputPrice": 1.0,
+          "outputPrice": 3.0,
+          "cacheReadPrice": 0.25
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-xai-grok-4-7.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "global.zai.glm-5.3",
+      "name": "GLM 5.3",
+      "releaseDate": "2026-08-14",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1.68,
+      "outputPrice": 5.28,
+      "cacheReadPrice": 0.312,
+      "cacheWritePrice": 2.1,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 2.94,
+          "outputPrice": 9.24,
+          "cacheReadPrice": 0.546,
+          "cacheWritePrice": 3.675
+        },
+        "flex": {
+          "inputPrice": 0.84,
+          "outputPrice": 2.64,
+          "cacheReadPrice": 0.156,
+          "cacheWritePrice": 1.05
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5-3.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "The model card lists explicit prompt caching."
+    },
+    {
+      "upstreamModelId": "minimax.minimax-m2.5",
+      "name": "MiniMax M2.5",
+      "releaseDate": "2026-02-12",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 196000,
+      "maxOutputTokens": 8000,
+      "inputPrice": 0.3,
+      "outputPrice": 1.2,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 0.525,
+          "outputPrice": 2.1
+        },
+        "flex": {
+          "inputPrice": 0.15,
+          "outputPrice": 0.6
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-minimax-minimax-m2-5.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "mistral.magistral-small-2509",
+      "name": "Magistral Small 2509",
+      "releaseDate": "2025-09-18",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 128000,
+      "maxOutputTokens": 40000,
+      "inputPrice": 0.5,
+      "outputPrice": 1.5,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 0.875,
+          "outputPrice": 2.625
+        },
+        "flex": {
+          "inputPrice": 0.25,
+          "outputPrice": 0.75
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-mistral-ai-magistral-small-2509.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "mistral.ministral-3-14b-instruct",
+      "name": "Ministral 14B 3.0",
+      "releaseDate": "2025-12-02",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 128000,
+      "maxOutputTokens": 8000,
+      "inputPrice": 0.2,
+      "outputPrice": 0.2,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 0.35,
+          "outputPrice": 0.35
+        },
+        "flex": {
+          "inputPrice": 0.1,
+          "outputPrice": 0.1
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-mistral-ai-ministral-14b-3-0.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "mistral.ministral-3-3b-instruct",
+      "name": "Ministral 3B",
+      "releaseDate": "2025-12-02",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 128000,
+      "maxOutputTokens": 8000,
+      "inputPrice": 0.1,
+      "outputPrice": 0.1,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 0.175,
+          "outputPrice": 0.175
+        },
+        "flex": {
+          "inputPrice": 0.05,
+          "outputPrice": 0.05
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-mistral-ai-ministral-3b.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "mistral.ministral-3-8b-instruct",
+      "name": "Ministral 3 8B",
+      "releaseDate": "2025-12-02",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 128000,
+      "maxOutputTokens": 8000,
+      "inputPrice": 0.15,
+      "outputPrice": 0.15,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 0.2625,
+          "outputPrice": 0.2625
+        },
+        "flex": {
+          "inputPrice": 0.075,
+          "outputPrice": 0.075
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-mistral-ai-ministral-3-8b.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "mistral.mistral-large-3-675b-instruct",
+      "name": "Mistral Large 3",
+      "releaseDate": "2025-12-02",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 256000,
+      "maxOutputTokens": 32000,
+      "inputPrice": 0.5,
+      "outputPrice": 1.5,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 0.875,
+          "outputPrice": 2.625
+        },
+        "flex": {
+          "inputPrice": 0.25,
+          "outputPrice": 0.75
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-mistral-ai-mistral-large-3.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "The model card lists implicit prompt caching."
+    },
+    {
+      "upstreamModelId": "moonshotai.kimi-k2.5",
+      "name": "Kimi K2.5",
+      "releaseDate": "2026-01-27",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 256000,
+      "maxOutputTokens": 16000,
+      "inputPrice": 0.6,
+      "outputPrice": 3,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 1.05,
+          "outputPrice": 5.25
+        },
+        "flex": {
+          "inputPrice": 0.3,
+          "outputPrice": 1.5
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-moonshot-ai-kimi-k2-5.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "nvidia.nemotron-nano-3-30b",
+      "name": "Nemotron Nano 3 30B",
+      "releaseDate": "2025-12-15",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 256000,
+      "maxOutputTokens": 8000,
+      "inputPrice": 0.06,
+      "outputPrice": 0.24,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 0.105,
+          "outputPrice": 0.42
+        },
+        "flex": {
+          "inputPrice": 0.03,
+          "outputPrice": 0.12
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-nvidia-nemotron-nano-3-30b.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "nvidia.nemotron-super-3-120b",
+      "name": "NVIDIA Nemotron 3 Super 120B",
+      "releaseDate": "2026-03-11",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 256000,
+      "maxOutputTokens": 32000,
+      "inputPrice": 0.15,
+      "outputPrice": 0.65,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 0.2625,
+          "outputPrice": 1.1375
+        },
+        "flex": {
+          "inputPrice": 0.075,
+          "outputPrice": 0.325
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-nvidia-nemotron-super-3-120b.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "openai.gpt-oss-120b-1:0",
+      "name": "gpt-oss-120b",
+      "releaseDate": "2025-08-05",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 128000,
+      "maxOutputTokens": 16000,
+      "inputPrice": 0.15,
+      "outputPrice": 0.6,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 0.2625,
+          "outputPrice": 1.05
+        },
+        "flex": {
+          "inputPrice": 0.075,
+          "outputPrice": 0.3
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-oss-120b.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Responses is served only by the Bedrock Mantle endpoint, under a different model ID, so this model runs Chat Completions here."
+    },
+    {
+      "upstreamModelId": "openai.gpt-oss-20b-1:0",
+      "name": "gpt-oss-20b",
+      "releaseDate": "2025-08-05",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 128000,
+      "maxOutputTokens": 16000,
+      "inputPrice": 0.07,
+      "outputPrice": 0.3,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 0.1225,
+          "outputPrice": 0.525
+        },
+        "flex": {
+          "inputPrice": 0.035,
+          "outputPrice": 0.15
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-oss-20b.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Responses is served only by the Bedrock Mantle endpoint, under a different model ID, so this model runs Chat Completions here."
+    },
+    {
+      "upstreamModelId": "openai.gpt-oss-safeguard-120b",
+      "name": "GPT OSS Safeguard 120B",
+      "releaseDate": "2025-10-29",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 128000,
+      "maxOutputTokens": 16000,
+      "inputPrice": 0.15,
+      "outputPrice": 0.6,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 0.2625,
+          "outputPrice": 1.05
+        },
+        "flex": {
+          "inputPrice": 0.075,
+          "outputPrice": 0.3
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-oss-safeguard-120b.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "A content-safety fine-tune of gpt-oss-120b, meant for classifying text rather than general chat."
+    },
+    {
+      "upstreamModelId": "openai.gpt-oss-safeguard-20b",
+      "name": "GPT OSS Safeguard 20B",
+      "releaseDate": "2025-10-29",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 128000,
+      "maxOutputTokens": 16000,
+      "inputPrice": 0.07,
+      "outputPrice": 0.2,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 0.1225,
+          "outputPrice": 0.35
+        },
+        "flex": {
+          "inputPrice": 0.035,
+          "outputPrice": 0.1
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-oss-safeguard-20b.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "A content-safety fine-tune of gpt-oss-20b, meant for classifying text rather than general chat."
+    },
+    {
+      "upstreamModelId": "qwen.qwen3-235b-a22b-2507-v1:0",
+      "name": "Qwen3 235B A22B 2507",
+      "releaseDate": "2025-07-21",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 256000,
+      "maxOutputTokens": 8000,
+      "inputPrice": 0.22,
+      "outputPrice": 0.88,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 0.385,
+          "outputPrice": 1.54
+        },
+        "flex": {
+          "inputPrice": 0.11,
+          "outputPrice": 0.44
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-qwen-qwen3-235b-a22b-2507.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "qwen.qwen3-32b-v1:0",
+      "name": "Qwen3 32B",
+      "releaseDate": "2025-04-28",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 32000,
+      "maxOutputTokens": 8000,
+      "inputPrice": 0.15,
+      "outputPrice": 0.6,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 0.2625,
+          "outputPrice": 1.05
+        },
+        "flex": {
+          "inputPrice": 0.075,
+          "outputPrice": 0.3
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-qwen-qwen3-32b.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "qwen.qwen3-coder-next",
+      "name": "Qwen3 Coder Next",
+      "releaseDate": "2026-02-03",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 256000,
+      "maxOutputTokens": 16000,
+      "inputPrice": 0.5,
+      "outputPrice": 1.2,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-qwen-qwen3-coder-next.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "qwen.qwen3-next-80b-a3b",
+      "name": "Qwen3 Next 80B A3B",
+      "releaseDate": "2025-09-11",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 256000,
+      "maxOutputTokens": 8000,
+      "inputPrice": 0.15,
+      "outputPrice": 1.2,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 0.2625,
+          "outputPrice": 2.1
+        },
+        "flex": {
+          "inputPrice": 0.075,
+          "outputPrice": 0.6
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-qwen-qwen3-next-80b-a3b.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "qwen.qwen3-vl-235b-a22b",
+      "name": "Qwen3 VL 235B A22B",
+      "releaseDate": "2025-09-23",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 256000,
+      "maxOutputTokens": 8000,
+      "inputPrice": 0.53,
+      "outputPrice": 2.66,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 0.9275,
+          "outputPrice": 4.655
+        },
+        "flex": {
+          "inputPrice": 0.265,
+          "outputPrice": 1.33
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-qwen-qwen3-vl-235b-a22b.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "us.openai.gpt-5.4",
+      "name": "GPT-5.4",
+      "releaseDate": "2026-03-05",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 2.75,
+      "outputPrice": 16.5,
+      "cacheReadPrice": 0.275,
+      "cacheWritePrice": null,
+      "protocols": ["openai-chat", "openai-responses"],
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-54.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "The in-Region endpoint does not serve this model, so it is named by its US geo profile; models.dev lists its price under the unprefixed ID."
+    },
+    {
+      "upstreamModelId": "us.openai.gpt-5.5",
+      "name": "GPT-5.5",
+      "releaseDate": "2026-04-23",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 5.5,
+      "outputPrice": 33,
+      "cacheReadPrice": 0.55,
+      "cacheWritePrice": null,
+      "protocols": ["openai-chat", "openai-responses"],
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-55.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "The in-Region endpoint does not serve this model, so it is named by its US geo profile; models.dev lists its price under the unprefixed ID."
+    },
+    {
+      "upstreamModelId": "writer.palmyra-vision-7b",
+      "name": "Palmyra Vision 7B",
+      "releaseDate": "2026-03-26",
+      "capabilities": ["vision", "structured-output"],
+      "contextSize": 4000,
+      "maxOutputTokens": 4000,
+      "inputPrice": 0.15,
+      "outputPrice": 0.6,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 0.2625,
+          "outputPrice": 1.05
+        },
+        "flex": {
+          "inputPrice": 0.075,
+          "outputPrice": 0.3
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-writer-palmyra-vision-7b.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "zai.glm-5",
+      "name": "GLM 5",
+      "releaseDate": "2026-02-12",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 200000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1,
+      "outputPrice": 3.2,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 1.75,
+          "outputPrice": 5.6
+        },
+        "flex": {
+          "inputPrice": 0.5,
+          "outputPrice": 1.6
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-04"
+      }
+    }
+  ]
+}

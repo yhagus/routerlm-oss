@@ -41,6 +41,7 @@ describe('db:seed script (e2e)', () => {
       expect(seeded.map((provider) => provider.slug).sort()).toEqual([
         'alibaba-model-studio-intl',
         'alibaba-token-plan',
+        'amazon-bedrock',
         'anthropic',
         'bitdeer-ai',
         'cent-ai',

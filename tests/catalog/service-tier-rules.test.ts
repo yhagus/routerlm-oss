@@ -31,7 +31,7 @@ describe('Catalog Service Tier rules', () => {
     return loadCatalog(directory);
   }
 
-  it('gives Service Tiers to OpenAI and OpenAI Codex only', async () => {
+  it('gives Service Tiers to the Providers whose OpenAI-shaped Protocols send them', async () => {
     const catalog = await loadCatalog(CATALOG_DIRECTORY);
 
     const withTiers = catalog
@@ -39,7 +39,7 @@ describe('Catalog Service Tier rules', () => {
       .map((provider) => provider.slug)
       .sort();
 
-    expect(withTiers).toEqual(['openai', 'openai-codex']);
+    expect(withTiers).toEqual(['amazon-bedrock', 'openai', 'openai-codex']);
   });
 
   it('refuses Service Tier values on a Protocol that never sends a tier', async () => {

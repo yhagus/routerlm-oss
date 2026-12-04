@@ -57,6 +57,7 @@ describe('The Google Gemini and OpenAI Catalog files', () => {
     expect(modelsDevIds).toEqual({
       'alibaba-model-studio-intl': 'alibaba',
       'alibaba-token-plan': 'alibaba-token-plan',
+      'amazon-bedrock': 'amazon-bedrock',
       anthropic: 'anthropic',
       'bitdeer-ai': undefined,
       clinepass: 'cline-pass',
