@@ -1,3 +1,35 @@
+# v6.13.1 (2026-12-04)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: no migrations, no new environment variables, config keys or breaking API changes. The three new Providers seed themselves on the next `migrate` run, and an install that is already running keeps the Providers and Upstream Models it has – [3abf747](https://github.com/yhagus/routerlm-oss/commit/3abf7476fb6f3298b5bba3ac91c38ec7e5da4462), [9df75fd](https://github.com/yhagus/routerlm-oss/commit/9df75fdfe5279f5ebc5a382c9ce4e4df4dbf213e), [be58223](https://github.com/yhagus/routerlm-oss/commit/be582239e6abebcaf367ee7c744de96890425759)
+
+**Catalog**
+* New Provider: Amazon Bedrock, Amazon's model service, on the OpenAI-compatible Chat Completions and Responses endpoints that bedrock-runtime serves under `/openai/v1`, with the 36 models those endpoints reach and their on-demand prices. It ships Unverified, expects a long-term Bedrock API key, gives Priority and Flex their published tier prices, and leaves the Anthropic Messages route out because a Provider carries one auth style – [3abf747](https://github.com/yhagus/routerlm-oss/commit/3abf7476fb6f3298b5bba3ac91c38ec7e5da4462)
+* New Provider: BytePlus, ByteDance's ModelArk, on Chat Completions, Responses and Anthropic Messages in ap-southeast-1, with its fifteen pay-per-token chat models, Fast and Flex tier prices, the DeepSeek V4.1 Flash off-peak window and prompt cache keys accepted for routing. It ships Unverified, and its Coding and Agent Plans are not usable for API traffic – [9df75fd](https://github.com/yhagus/routerlm-oss/commit/9df75fdfe5279f5ebc5a382c9ce4e4df4dbf213e)
+* Upstream Models that models.dev lists and the Catalog was missing are shipped for the six Providers that serve them – [be58223](https://github.com/yhagus/routerlm-oss/commit/be582239e6abebcaf367ee7c744de96890425759)
+
+**Dashboard**
+* The Catalog Gaps toast, which interrupted every session with at most five models, becomes a Model Releases page: the whole models.dev snapshot for the shipped Providers, newest first, paginated and searchable by model or Provider, each model marked with whether the Catalog holds it. The navigation badge still counts the five newest models the Catalog does not hold – [f9a8500](https://github.com/yhagus/routerlm-oss/commit/f9a8500d16a21f3ea371aaa7cb0226d7a7d14504)
+
+#### Features
+* `catalog`
+  * [9df75fd](https://github.com/yhagus/routerlm-oss/commit/9df75fdfe5279f5ebc5a382c9ce4e4df4dbf213e) feat(catalog): add byteplus provider
+  * [f9a8500](https://github.com/yhagus/routerlm-oss/commit/f9a8500d16a21f3ea371aaa7cb0226d7a7d14504) feat(catalog): list the whole models.dev snapshot on a Model Releases page
+  * [3abf747](https://github.com/yhagus/routerlm-oss/commit/3abf7476fb6f3298b5bba3ac91c38ec7e5da4462) feat(catalog): add amazon-bedrock provider
+  * [be58223](https://github.com/yhagus/routerlm-oss/commit/be582239e6abebcaf367ee7c744de96890425759) feat(catalog): add the upstream models models.dev lists that the Catalog lacks
+
+#### Bug fixes
+* `web`
+  * [2447aa2](https://github.com/yhagus/routerlm-oss/commit/2447aa28c039b1e7aeb1ef06905ee5a10d3095e8) fix(web): polish the Error Capture detail page
+
+#### Docs
+* `glossary`
+  * [402d7a5](https://github.com/yhagus/routerlm-oss/commit/402d7a516c17662bd5c824c8028b8be56f38de7f) docs(glossary): drop realtime from Model Kind
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.13.0...v6.13.1
+
 # v6.13.0 (2026-12-04)
 
 #### Notable changes
