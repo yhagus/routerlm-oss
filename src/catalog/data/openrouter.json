@@ -37,8 +37,76 @@
     ],
     "retrievedOn": "2026-11-28"
   },
-  "notes": "Router run by OpenRouter, Inc. that sells hundreds of models from many upstreams behind one sk-or- key, paid from prepaid credits, with provider-prefixed model ids (anthropic/, openai/, google/ and so on). It is modelled as pay-as-you-go: OpenRouter passes through each upstream's per-token price with no markup, so each model's Cost is the prompt, completion, input_cache_read and input_cache_write price from the public GET /api/v1/models list (USD per token, converted to USD per 1M), retrieved 2026-11-28; cache prices are left empty where the list gives none. The 5.5% fee (0.80 USD minimum) OpenRouter charges when credits are bought is not part of any per-token price and is not modelled. Where a model has a long-context price tier, or a 1-hour cache write price, its notes give it and Cost carries the base rate. Optional per-call charges such as web search, which only apply when a request asks for them, are not modelled. Not Terms Risk: OpenRouter publishes its inference URL for direct API use. Three chat endpoints, all with bearer auth: chat completions and Responses under /api/v1, and Anthropic Messages, whose clients append /v1/messages to https://openrouter.ai/api. The model list says every shipped model is served on all three; Claude models list Anthropic Messages first and OpenAI's own GPT and o-series models list Responses first (ADR 0095), and the other models, the open-weight openai/gpt-oss models among them, use chat completions only. The optional HTTP-Referer and X-Title attribution headers are not sent. No key was available for the live check on 2026-11-28: an unauthenticated request to each of the three endpoints answered HTTP 401 \\\"No cookie auth credentials found\\\", while an unknown path answered 404, so the routes are confirmed but no model was called. No exhaustedErrorCodes: 402 (insufficient credits, also sent when a request would exceed the in-flight spending budget) stays a Cooldown, since topping up ends it at any time, as for the other prepaid resellers. 429 and 503 may carry Retry-After; 502 means the chosen model is down and 503 that no upstream meets the routing requirements. Cached tokens are reported in usage.prompt_tokens_details.cached_tokens. Not shipped: the :free variants, which are rate limited to as few as 50 requests a day; the :batch variants, which only run as batch jobs; the ~*-latest aliases, which move to a new model without notice; the openrouter/ routers (auto, fusion and the rest) and other routers with no fixed price; and models that output images, audio or video, which have no Protocol here.",
+  "notes": "Router run by OpenRouter, Inc. that sells hundreds of models from many upstreams behind one sk-or- key, paid from prepaid credits, with provider-prefixed model ids (anthropic/, openai/, google/ and so on). It is modelled as pay-as-you-go: OpenRouter passes through each upstream's per-token price with no markup, so each model's Cost is the prompt, completion, input_cache_read and input_cache_write price from the public GET /api/v1/models list (USD per token, converted to USD per 1M), retrieved 2026-11-28; cache prices are left empty where the list gives none. The 5.5% fee (0.80 USD minimum) OpenRouter charges when credits are bought is not part of any per-token price and is not modelled. Where a model has a long-context price tier, or a 1-hour cache write price, its notes give it and Cost carries the base rate. Optional per-call charges such as web search, which only apply when a request asks for them, are not modelled. Not Terms Risk: OpenRouter publishes its inference URL for direct API use. Three chat endpoints, all with bearer auth: chat completions and Responses under /api/v1, and Anthropic Messages, whose clients append /v1/messages to https://openrouter.ai/api. The model list says every shipped model is served on all three; Claude models list Anthropic Messages first and OpenAI's own GPT and o-series models list Responses first (ADR 0095), and the other models, the open-weight openai/gpt-oss models among them, use chat completions only. The optional HTTP-Referer and X-Title attribution headers are not sent. No key was available for the live check on 2026-11-28: an unauthenticated request to each of the three endpoints answered HTTP 401 \\\"No cookie auth credentials found\\\", while an unknown path answered 404, so the routes are confirmed but no model was called. No exhaustedErrorCodes: 402 (insufficient credits, also sent when a request would exceed the in-flight spending budget) stays a Cooldown, since topping up ends it at any time, as for the other prepaid resellers. 429 and 503 may carry Retry-After; 502 means the chosen model is down and 503 that no upstream meets the routing requirements. Cached tokens are reported in usage.prompt_tokens_details.cached_tokens. Not shipped: the :free variants, which are rate limited to as few as 50 requests a day; the :batch variants, which only run as batch jobs; the ~*-latest aliases, which move to a new model without notice; the openrouter/ routers (auto, fusion and the rest) and other routers with no fixed price; and models that output images, audio or video, which have no Protocol here. Models added on 2026-12-04 came from models.dev, leaving out deprecated models, the :free, :batch, ~-latest and openrouter/* entries, aliases, and models whose output is not text.",
   "upstreamModels": [
+    {
+      "upstreamModelId": "amazon/ergo-1.0",
+      "name": "Ergo 1.0",
+      "releaseDate": "2026-12-01",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1,
+      "outputPrice": 3,
+      "cacheReadPrice": 0.03,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "models.dev lists no cache write price."
+    },
+    {
+      "upstreamModelId": "stepfun/step-5",
+      "name": "Step 5",
+      "releaseDate": "2026-12-01",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 64000,
+      "inputPrice": 1,
+      "outputPrice": 2.7,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "models.dev lists no cache write price."
+    },
+    {
+      "upstreamModelId": "inclusionai/ling-3.2-air",
+      "name": "Ling 3.2 Air",
+      "releaseDate": "2026-11-25",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.5,
+      "outputPrice": 1,
+      "cacheReadPrice": 0.05,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "models.dev lists no cache write price."
+    },
+    {
+      "upstreamModelId": "z-ai/glm-5.4",
+      "name": "GLM-5.4",
+      "releaseDate": "2026-11-23",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.4,
+      "outputPrice": 4.4,
+      "cacheReadPrice": 0.26,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "models.dev lists no cache write price."
+    },
     {
       "upstreamModelId": "inclusionai/lingsante-3.1-air-vl",
       "name": "LingSante 3.1 Air VL",

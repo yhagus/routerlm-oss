@@ -15,9 +15,18 @@
   },
   "modelsDevProviderId": "opencode-go",
   "plans": [
-    { "value": "Go", "name": "Go" },
-    { "value": "Go Plus", "name": "Go Plus" },
-    { "value": "Go Teams", "name": "Go Teams" }
+    {
+      "value": "Go",
+      "name": "Go"
+    },
+    {
+      "value": "Go Plus",
+      "name": "Go Plus"
+    },
+    {
+      "value": "Go Teams",
+      "name": "Go Teams"
+    }
   ],
   "source": {
     "urls": [
@@ -28,8 +37,92 @@
     ],
     "retrievedOn": "2026-11-17"
   },
-  "notes": "Subscription with no per-token prices; each model carries the pay-as-you-go list price of the same model, so Cost is what a request would cost there. Go is designed for OpenCode and other coding agents: use it only with coding agents, as traffic is monitored for abuse. Clients should send their own user agent and a stable x-opencode-session; the gateway forwards both when the client sends them (the forwardedClientHeaders quirk) and sends nothing for one the client left out. Free models are served only to OpenCode itself (403 for other clients), so none are shipped. The Muse Spark Contributor models train on prompts, which conflicts with ADR 0004, so they are not shipped either. Limits are 20% of a monthly allowance per 5 hours and 50% per week (the week resets Monday 00:00 UTC); no quota endpoint is documented, so there is no quota reader. No exhaustedErrorCodes: the Provider doesn't document the status or code it answers with once a limit is reached; add the quirk once a real Error Capture shows it. Every text model is reachable through chat completions because OpenCode translates the other wire formats. The OpenCode terms page returned 404 when checked.",
+  "notes": "Subscription with no per-token prices; each model carries the pay-as-you-go list price of the same model, so Cost is what a request would cost there. Go is designed for OpenCode and other coding agents: use it only with coding agents, as traffic is monitored for abuse. Clients should send their own user agent and a stable x-opencode-session; the gateway forwards both when the client sends them (the forwardedClientHeaders quirk) and sends nothing for one the client left out. Free models are served only to OpenCode itself (403 for other clients), so none are shipped. The Muse Spark Contributor models train on prompts, which conflicts with ADR 0004, so they are not shipped either. Limits are 20% of a monthly allowance per 5 hours and 50% per week (the week resets Monday 00:00 UTC); no quota endpoint is documented, so there is no quota reader. No exhaustedErrorCodes: the Provider doesn't document the status or code it answers with once a limit is reached; add the quirk once a real Error Capture shows it. Every text model is reachable through chat completions because OpenCode translates the other wire formats. The OpenCode terms page returned 404 when checked. Models added on 2026-12-04 came from models.dev, leaving out the free and Contributor models, deprecated models and aliases.",
   "upstreamModels": [
+    {
+      "upstreamModelId": "glm-5.4",
+      "name": "GLM-5.4",
+      "releaseDate": "2026-12-03",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.4,
+      "outputPrice": 4.4,
+      "cacheReadPrice": 0.26,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "models.dev lists no cache write price."
+    },
+    {
+      "upstreamModelId": "minimax-m4",
+      "name": "MiniMax M4",
+      "releaseDate": "2026-12-03",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 262144,
+      "inputPrice": 0.8,
+      "outputPrice": 3.1,
+      "cacheReadPrice": 0.05,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "models.dev lists no cache write price."
+    },
+    {
+      "upstreamModelId": "hy4-flash",
+      "name": "Hy4 flash",
+      "releaseDate": "2026-11-30",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.07,
+      "outputPrice": 0.281,
+      "cacheReadPrice": 0.003,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "models.dev lists no cache write price."
+    },
+    {
+      "upstreamModelId": "step-5",
+      "name": "Step 5",
+      "releaseDate": "2026-11-30",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 65536,
+      "inputPrice": 1,
+      "outputPrice": 2.7,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "models.dev lists no cache write price."
+    },
+    {
+      "upstreamModelId": "longcat-2.5",
+      "name": "LongCat-2.5",
+      "releaseDate": "2026-11-02",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 262144,
+      "inputPrice": 0.3,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.006,
+      "cacheWritePrice": 0,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      }
+    },
     {
       "upstreamModelId": "deepseek-v4.1-flash",
       "name": "DeepSeek V4.1 Flash 1017",

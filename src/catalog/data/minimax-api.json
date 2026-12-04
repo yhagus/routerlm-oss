@@ -22,8 +22,24 @@
     ],
     "retrievedOn": "2026-11-15"
   },
-  "notes": "Pay-as-you-go; the M Plan subscription is the separate MiniMax M Plan Provider and takes a different key type on the same base URL. The docs recommend the Anthropic-compatible API; the OpenAI-compatible one is at https://api.minimax.io/v1. Thinking blocks must be kept unchanged in later turns. Max output and cache write prices are not published; max output comes from models.dev and cache write is set to the input price; structured output is not mentioned. Caching is automatic prefix matching (512+ tokens); cache_control is not documented on the Anthropic-compatible API, so cacheMarkerLimit 0 keeps the gateway from adding markers. Release dates come from models.dev (https://models.dev/).",
+  "notes": "Pay-as-you-go; the M Plan subscription is the separate MiniMax M Plan Provider and takes a different key type on the same base URL. The docs recommend the Anthropic-compatible API; the OpenAI-compatible one is at https://api.minimax.io/v1. Thinking blocks must be kept unchanged in later turns. Max output and cache write prices are not published; max output comes from models.dev and cache write is set to the input price; structured output is not mentioned. Caching is automatic prefix matching (512+ tokens); cache_control is not documented on the Anthropic-compatible API, so cacheMarkerLimit 0 keeps the gateway from adding markers. Release dates come from models.dev (https://models.dev/). MiniMax-M4 was added on 2026-12-04 from models.dev, with its cache write at the input price.",
   "upstreamModels": [
+    {
+      "upstreamModelId": "MiniMax-M4",
+      "name": "MiniMax-M4",
+      "releaseDate": "2026-12-03",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 262144,
+      "inputPrice": 0.8,
+      "outputPrice": 3.1,
+      "cacheReadPrice": 0.05,
+      "cacheWritePrice": 0.8,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      }
+    },
     {
       "upstreamModelId": "MiniMax-M3.1-Flash",
       "name": "MiniMax-M3.1-Flash",

@@ -22,8 +22,217 @@
     ],
     "retrievedOn": "2026-11-22"
   },
-  "notes": "Pay-as-you-go with per-token prices in USD per million tokens. Takes a standard Z.ai API key; a GLM Coding Plan key does not work here. Global region only. Caching is automatic, and cached storage is free for a limited time, so each model's cache write is set to its input price. The docs give every model here a 128K maximum output. Reasoning: the docs list only low, high and max as reasoning_effort values for GLM-5.3 and GLM-5.3-Flash, and no quirk maps the gateway's efforts onto them; this is untested live. No exhaustedErrorCodes: an insufficient balance answers HTTP 429 with code 1113, which is left as a Cooldown, since topping up the balance ends it at any time. Release dates come from models.dev.",
+  "notes": "Pay-as-you-go with per-token prices in USD per million tokens. Takes a standard Z.ai API key; a GLM Coding Plan key does not work here. Global region only. Caching is automatic, and cached storage is free for a limited time, so each model's cache write is set to its input price. The docs give every model here a 128K maximum output. Reasoning: the docs list only low, high and max as reasoning_effort values for GLM-5.3 and GLM-5.3-Flash, and no quirk maps the gateway's efforts onto them; this is untested live. No exhaustedErrorCodes: an insufficient balance answers HTTP 429 with code 1113, which is left as a Cooldown, since topping up the balance ends it at any time. Release dates come from models.dev. Models added on 2026-12-04 came from models.dev; cache writes stay at the input price.",
   "upstreamModels": [
+    {
+      "upstreamModelId": "glm-5.4",
+      "name": "GLM-5.4",
+      "releaseDate": "2026-11-23",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.4,
+      "outputPrice": 4.4,
+      "cacheReadPrice": 0.26,
+      "cacheWritePrice": 1.4,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "glm-5.3-flashx-legal",
+      "name": "GLM-5.3-FlashX-Legal",
+      "releaseDate": "2026-11-02",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.37,
+      "outputPrice": 1.25,
+      "cacheReadPrice": 0.075,
+      "cacheWritePrice": 0.37,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "glm-5v-turbo",
+      "name": "GLM-5V-Turbo",
+      "releaseDate": "2026-04-01",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 202752,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.2,
+      "outputPrice": 4,
+      "cacheReadPrice": 0.24,
+      "cacheWritePrice": 1.2,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "glm-5-turbo",
+      "name": "GLM-5-Turbo",
+      "releaseDate": "2026-03-16",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 202752,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.2,
+      "outputPrice": 4,
+      "cacheReadPrice": 0.24,
+      "cacheWritePrice": 1.2,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "glm-4.7-flash",
+      "name": "GLM-4.7-Flash",
+      "releaseDate": "2026-01-19",
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 202752,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0,
+      "outputPrice": 0,
+      "cacheReadPrice": 0,
+      "cacheWritePrice": 0,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "glm-4.7-flashx",
+      "name": "GLM-4.7-FlashX",
+      "releaseDate": "2026-01-19",
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 202752,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.07,
+      "outputPrice": 0.4,
+      "cacheReadPrice": 0.01,
+      "cacheWritePrice": 0.07,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "glm-4.6v",
+      "name": "GLM-4.6V",
+      "releaseDate": "2025-12-08",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 131072,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.3,
+      "outputPrice": 0.9,
+      "cacheReadPrice": 0.05,
+      "cacheWritePrice": 0.3,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "glm-4.6v-flash",
+      "name": "GLM-4.6V-Flash",
+      "releaseDate": "2025-12-08",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 131072,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0,
+      "outputPrice": 0,
+      "cacheReadPrice": 0,
+      "cacheWritePrice": 0,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "glm-4.5v",
+      "name": "GLM-4.5V",
+      "releaseDate": "2025-08-11",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 64000,
+      "maxOutputTokens": 16384,
+      "inputPrice": 0.6,
+      "outputPrice": 1.8,
+      "cacheReadPrice": 0.11,
+      "cacheWritePrice": 0.6,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "glm-4.5",
+      "name": "GLM-4.5",
+      "releaseDate": "2025-07-28",
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 131072,
+      "maxOutputTokens": 98304,
+      "inputPrice": 0.6,
+      "outputPrice": 2.2,
+      "cacheReadPrice": 0.11,
+      "cacheWritePrice": 0.6,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "glm-4.5-air",
+      "name": "GLM-4.5-Air",
+      "releaseDate": "2025-07-28",
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 131072,
+      "maxOutputTokens": 98304,
+      "inputPrice": 0.2,
+      "outputPrice": 1.1,
+      "cacheReadPrice": 0.03,
+      "cacheWritePrice": 0.2,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "glm-4.5-flash",
+      "name": "GLM-4.5-Flash",
+      "releaseDate": "2025-07-28",
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 131072,
+      "maxOutputTokens": 98304,
+      "inputPrice": 0,
+      "outputPrice": 0,
+      "cacheReadPrice": 0,
+      "cacheWritePrice": 0,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "glm-4-32b-0414-128k",
+      "name": "GLM-4-32B-0414-128K",
+      "releaseDate": "2025-04-14",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 128000,
+      "maxOutputTokens": 16384,
+      "inputPrice": 0.1,
+      "outputPrice": 0.1,
+      "cacheReadPrice": null,
+      "cacheWritePrice": 0.1,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "models.dev lists no cache read price."
+    },
     {
       "upstreamModelId": "glm-5.3",
       "name": "GLM-5.3",

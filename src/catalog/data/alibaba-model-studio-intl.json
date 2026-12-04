@@ -41,8 +41,241 @@
     ],
     "retrievedOn": "2026-11-15"
   },
-  "notes": "Singapore deployment. The compatibility page now recommends a per-workspace host (https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1) and lists dashscope-intl as the domain to migrate from; operators can change baseUrl to their workspace host. Explicit cache takes cache_control markers on OpenAI-compatible messages; its USD prices are published only as ratios of the input price (cache read 20%, cache write 125%); the cache prices come from models.dev, which matches those ratios. Prices are the lowest input-length tier. Release dates come from models.dev (https://models.dev/). Models whose source lists only https://models.dev/ were added from models.dev on 2026-11-15, leaving out deprecated and non-chat models. It includes models from other labs that Alibaba hosts (kimi-k3, glm-5.2, deepseek-v4-flash-0731). Image, speech, transcription and video models are served only on DashScope's native API, so their endpoints are https://dashscope-intl.aliyuncs.com/api/v1. Operators can switch every endpoint, chat and media, to their per-workspace host.",
+  "notes": "Singapore deployment. The compatibility page now recommends a per-workspace host (https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1) and lists dashscope-intl as the domain to migrate from; operators can change baseUrl to their workspace host. Explicit cache takes cache_control markers on OpenAI-compatible messages; its USD prices are published only as ratios of the input price (cache read 20%, cache write 125%); the cache prices come from models.dev, which matches those ratios. Prices are the lowest input-length tier. Release dates come from models.dev (https://models.dev/). Models whose source lists only https://models.dev/ were added from models.dev on 2026-11-15, leaving out deprecated and non-chat models. It includes models from other labs that Alibaba hosts (kimi-k3, glm-5.2, deepseek-v4-flash-0731). Image, speech, transcription and video models are served only on DashScope's native API, so their endpoints are https://dashscope-intl.aliyuncs.com/api/v1. Operators can switch every endpoint, chat and media, to their per-workspace host. Models added on 2026-12-04 came from models.dev, leaving out deprecated and non-chat models, models without a token price, and the prefixed ids of a model the file already holds.",
   "upstreamModels": [
+    {
+      "upstreamModelId": "qwen4-max",
+      "name": "Qwen4 Max",
+      "releaseDate": "2026-11-16",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 262144,
+      "inputPrice": 1.5,
+      "outputPrice": 4.5,
+      "cacheReadPrice": 0.075,
+      "cacheWritePrice": 1.875,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "kimi-k3.1-pro",
+      "name": "Kimi K3.1 Pro",
+      "releaseDate": "2026-10-23",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 1048576,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "models.dev lists no cache write price."
+    },
+    {
+      "upstreamModelId": "kimi-k3.1-pro-prime",
+      "name": "Kimi K3.1 Pro Prime",
+      "releaseDate": "2026-10-23",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 1048576,
+      "inputPrice": 4,
+      "outputPrice": 20,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "models.dev lists no cache write price."
+    },
+    {
+      "upstreamModelId": "mindlab/macaron-v1.1-coding-venti",
+      "name": "Macaron V1.1 Coding Venti",
+      "releaseDate": "2026-09-22",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.19,
+      "outputPrice": 3.74,
+      "cacheReadPrice": 0.22,
+      "cacheWritePrice": 0.22,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "mindlab/macaron-v1.1-venti",
+      "name": "Macaron V1.1 Venti",
+      "releaseDate": "2026-09-22",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.19,
+      "outputPrice": 3.74,
+      "cacheReadPrice": 0.22,
+      "cacheWritePrice": 0.22,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "mindlab/macaron-v1.1-venti-pro",
+      "name": "Macaron V1.1 Venti Pro",
+      "releaseDate": "2026-09-22",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": 0.1,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "glm-5.3-prime",
+      "name": "GLM-5.3 Prime",
+      "releaseDate": "2026-08-14",
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 2.8,
+      "outputPrice": 8.8,
+      "cacheReadPrice": 0.56,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "models.dev lists no cache write price."
+    },
+    {
+      "upstreamModelId": "ZHIPU/GLM-5.3",
+      "name": "GLM-5.3",
+      "releaseDate": "2026-08-14",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.4,
+      "outputPrice": 4.4,
+      "cacheReadPrice": 0.26,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "models.dev lists no cache write price."
+    },
+    {
+      "upstreamModelId": "mindlab/macaron-v1-tall",
+      "name": "Macaron V1 Tall",
+      "releaseDate": "2026-07-21",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.45,
+      "outputPrice": 2.6,
+      "cacheReadPrice": 0.08,
+      "cacheWritePrice": 0.08,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "qwen-plus-character",
+      "name": "Qwen Plus Character",
+      "releaseDate": "2026-01-30",
+      "capabilities": ["structured-output"],
+      "contextSize": 131072,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.5,
+      "outputPrice": 1.4,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "models.dev lists no cache write price, no tool calling."
+    },
+    {
+      "upstreamModelId": "qwen-flash-character",
+      "name": "Qwen Flash Character",
+      "releaseDate": "2026-01-13",
+      "capabilities": [],
+      "contextSize": 32768,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.05,
+      "outputPrice": 0.4,
+      "cacheReadPrice": 0.01,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "models.dev lists no cache write price, no tool calling."
+    },
+    {
+      "upstreamModelId": "qwen-mt-lite",
+      "name": "Qwen-MT Lite",
+      "releaseDate": "2025-11-19",
+      "capabilities": [],
+      "contextSize": 16384,
+      "maxOutputTokens": 8192,
+      "inputPrice": 0.12,
+      "outputPrice": 0.36,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "models.dev lists no cache read price, no cache write price, no tool calling."
+    },
+    {
+      "upstreamModelId": "qwen-mt-flash",
+      "name": "Qwen-MT Flash",
+      "releaseDate": "2025-11-11",
+      "capabilities": [],
+      "contextSize": 16384,
+      "maxOutputTokens": 8192,
+      "inputPrice": 0.16,
+      "outputPrice": 0.49,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "models.dev lists no cache read price, no cache write price, no tool calling."
+    },
+    {
+      "upstreamModelId": "qwen-vl-ocr",
+      "name": "Qwen-VL OCR",
+      "releaseDate": "2024-10-28",
+      "capabilities": ["vision"],
+      "contextSize": 38192,
+      "maxOutputTokens": 8192,
+      "inputPrice": 0.07,
+      "outputPrice": 0.16,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "models.dev lists no cache read price, no cache write price, no tool calling."
+    },
     {
       "upstreamModelId": "qwen-plus",
       "name": "Qwen Plus",
