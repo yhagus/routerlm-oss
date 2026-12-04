@@ -132,3 +132,28 @@ export function readableBody(body: string): string {
     return body;
   }
 }
+
+const TRUNCATION_MARKER = /\n\[truncated: (\d+) bytes in total, (\d+) KB kept\]$/;
+
+export interface CapturedBody {
+  text: string;
+  sizeBytes: number;
+  truncated: { totalBytes: number; keptKb: number } | null;
+}
+
+export function capturedBodyOf(body: string): CapturedBody {
+  const marker = TRUNCATION_MARKER.exec(body);
+  const text = marker ? body.slice(0, marker.index) : body;
+  return {
+    text,
+    sizeBytes: new TextEncoder().encode(text).length,
+    truncated: marker ? { totalBytes: Number(marker[1]), keptKb: Number(marker[2]) } : null,
+  };
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${kb < 10 ? kb.toFixed(1) : Math.round(kb)} KB`;
+  return `${(kb / 1024).toFixed(1)} MB`;
+}

@@ -36,6 +36,56 @@ const cause = computed(() => upstreamErrorMessage(capture.value?.responseBody ??
 const attemptHop = computed(() =>
   capture.value?.failedHop.kind === 'gateway-to-provider-account' ? capture.value.failedHop : null,
 );
+
+interface Fact {
+  label: string;
+  value: string;
+  isNumeric?: boolean;
+  isStacked?: boolean;
+}
+
+interface FactGroup {
+  id: string;
+  title: string;
+  facts: Fact[];
+}
+
+const factGroups = computed<FactGroup[]>(() => {
+  const summary = capture.value;
+  if (!summary) return [];
+  const routing: Fact[] = [
+    { label: 'Model', value: summary.modelName ?? '—' },
+    { label: 'Protocol', value: summary.clientProtocol },
+    { label: 'Upstream Protocol', value: summary.upstreamProtocol ?? '—' },
+  ];
+  if (attemptHop.value) {
+    routing.push({
+      label: 'Provider request id',
+      value: attemptHop.value.upstreamRequestId ?? '—',
+      isNumeric: true,
+    });
+  }
+  const client: Fact[] = [
+    {
+      label: 'API Key',
+      value: summary.isPlayground ? 'Playground' : (summary.apiKeyName ?? '—'),
+    },
+  ];
+  if (summary.integrationId) {
+    client.push(
+      { label: 'Integration', value: summary.integrationName ?? '—' },
+      { label: 'Customer', value: summary.customerId ?? '—' },
+    );
+  }
+  client.push(
+    { label: 'User-Agent', value: summary.userAgent ?? '—', isStacked: summary.userAgent !== null },
+    { label: 'IP', value: summary.clientIp ?? '—', isNumeric: true },
+  );
+  return [
+    { id: 'routing', title: 'Routing', facts: routing },
+    { id: 'client', title: 'Client', facts: client },
+  ];
+});
 </script>
 
 <template>
@@ -76,60 +126,36 @@ const attemptHop = computed(() =>
             <span class="capture-cause__label">Upstream said</span>
             <span class="capture-cause__text" :title="cause">{{ cause }}</span>
           </p>
-          <dl class="capture-facts">
-            <div>
-              <dt>Model</dt>
-              <dd>{{ capture.modelName ?? '—' }}</dd>
-            </div>
-            <div>
-              <dt>API Key</dt>
-              <dd>{{ capture.isPlayground ? 'Playground' : (capture.apiKeyName ?? '—') }}</dd>
-            </div>
-            <template v-if="capture.integrationId">
-              <div>
-                <dt>Integration</dt>
-                <dd>{{ capture.integrationName ?? '—' }}</dd>
-              </div>
-              <div>
-                <dt>Customer</dt>
-                <dd>{{ capture.customerId ?? '—' }}</dd>
-              </div>
-            </template>
-            <div>
-              <dt>Protocol</dt>
-              <dd>{{ capture.clientProtocol }}</dd>
-            </div>
-            <div>
-              <dt>Upstream Protocol</dt>
-              <dd>{{ capture.upstreamProtocol ?? '—' }}</dd>
-            </div>
-            <div>
-              <dt>User-Agent</dt>
-              <dd>{{ capture.userAgent ?? '—' }}</dd>
-            </div>
-            <div>
-              <dt>IP</dt>
-              <dd class="tabular">{{ capture.clientIp ?? '—' }}</dd>
-            </div>
-            <div v-if="attemptHop">
-              <dt>Provider request id</dt>
-              <dd class="tabular">{{ attemptHop.upstreamRequestId ?? '—' }}</dd>
-            </div>
-            <div>
-              <dt>Usage Log</dt>
-              <dd>
-                <NuxtLink class="capture-link" :to="`/usage/${capture.usageLogId}`"
-                  >This request</NuxtLink
+          <div class="capture-facts">
+            <section
+              v-for="group in factGroups"
+              :key="group.id"
+              class="capture-facts__group"
+              :aria-labelledby="`capture-facts-${group.id}`"
+            >
+              <h3 :id="`capture-facts-${group.id}`">{{ group.title }}</h3>
+              <dl>
+                <div
+                  v-for="fact in group.facts"
+                  :key="fact.label"
+                  :class="['capture-fact', { 'capture-fact--stacked': fact.isStacked }]"
                 >
-                ·
-                <NuxtLink
-                  class="capture-link"
-                  :to="`/error-captures?usageLogId=${capture.usageLogId}`"
-                  >Every capture of this request</NuxtLink
-                >
-              </dd>
-            </div>
-          </dl>
+                  <dt>{{ fact.label }}</dt>
+                  <dd :class="{ tabular: fact.isNumeric }">{{ fact.value }}</dd>
+                </div>
+              </dl>
+            </section>
+          </div>
+          <footer class="capture-links">
+            <span class="capture-links__label">Usage Log</span>
+            <NuxtLink class="capture-link" :to="`/usage/${capture.usageLogId}`"
+              >This request</NuxtLink
+            >
+            <span class="capture-links__dot" aria-hidden="true">·</span>
+            <NuxtLink class="capture-link" :to="`/error-captures?usageLogId=${capture.usageLogId}`"
+              >Every capture of this request</NuxtLink
+            >
+          </footer>
         </section>
 
         <div class="capture-columns" :class="{ 'capture-columns--single': !attemptHop }">

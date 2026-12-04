@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { Check, Copy } from '@lucide/vue';
+import { Check, Copy, Scissors } from '@lucide/vue';
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
 import { computed, ref, useTemplateRef } from 'vue';
 import { copyShortcut, useCopyFeedback } from '~/composables/useCopyFeedback';
-import { readableBody } from '~/lib/errorCaptures';
+import { capturedBodyOf, formatBytes, readableBody } from '~/lib/errorCaptures';
 
 const props = defineProps<{
   title: string;
@@ -19,7 +19,9 @@ const bodyElement = useTemplateRef<HTMLElement>('bodyElement');
 const headersElement = useTemplateRef<HTMLElement>('headersElement');
 
 const headerEntries = computed(() => Object.entries(props.headers));
-const bodyText = computed(() => readableBody(props.body));
+const capturedBody = computed(() => capturedBodyOf(props.body));
+const bodyText = computed(() => readableBody(capturedBody.value.text));
+const bodySizeLabel = computed(() => formatBytes(capturedBody.value.sizeBytes));
 const headersText = computed(() =>
   headerEntries.value.map(([name, value]) => `${name}: ${value}`).join('\n'),
 );
@@ -53,7 +55,12 @@ function copyShown(): void {
         </div>
         <div class="capture-pane__tools">
           <TabsList class="segmented" :aria-label="`${title} view`">
-            <TabsTrigger class="segmented__option" value="body">Body</TabsTrigger>
+            <TabsTrigger class="segmented__option" value="body">
+              Body
+              <span v-if="capturedBody.text.trim() !== ''" class="capture-pane__count tabular">{{
+                bodySizeLabel
+              }}</span>
+            </TabsTrigger>
             <TabsTrigger class="segmented__option" value="headers">
               Headers <span class="capture-pane__count tabular">{{ headerEntries.length }}</span>
             </TabsTrigger>
@@ -73,6 +80,13 @@ function copyShown(): void {
         </div>
       </header>
       <TabsContent value="body" class="capture-pane__content">
+        <p v-if="capturedBody.truncated" class="capture-pane__notice">
+          <Scissors :size="12" aria-hidden="true" />
+          <span>
+            Truncated: {{ formatBytes(capturedBody.truncated.totalBytes) }} in total,
+            {{ capturedBody.truncated.keptKb }} KB kept.
+          </span>
+        </p>
         <pre
           v-if="body.trim() !== ''"
           ref="bodyElement"
