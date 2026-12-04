@@ -1,3 +1,20 @@
+# v6.13.2 (2026-12-04)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: no migrations, no new environment variables, config keys or breaking API changes. The new Prompt Capture Setting starts on, so an install keeps storing prompts in its Error Captures until an operator turns it off – [217636c](https://github.com/yhagus/routerlm-oss/commit/217636cca31e4bc5336445200e2359f65ce3325b)
+
+**Error Captures**
+* A new **Prompt Capture** Setting, on by default, decides whether an Error Capture keeps the prompts of the client request it stores. Turned off, the request body is written with its prompt-bearing fields emptied — `messages`, `input`, `instructions`, `system` and `prompt` — across every client Protocol and Model Kind, so no prompt reaches Postgres, while the Model, the parameters, the tools and the headers stay. It applies to new captures only, Playground included, and never rewrites captures already stored – [217636c](https://github.com/yhagus/routerlm-oss/commit/217636cca31e4bc5336445200e2359f65ce3325b)
+* The Error Capture detail page's Body and Headers tabs each get a Raw | Formatted control, the Body tab says when prompts were not captured, and Copy copies whichever view is shown – [217636c](https://github.com/yhagus/routerlm-oss/commit/217636cca31e4bc5336445200e2359f65ce3325b)
+
+#### Features
+* `error-captures`
+  * [217636c](https://github.com/yhagus/routerlm-oss/commit/217636cca31e4bc5336445200e2359f65ce3325b) feat(error-captures): capture without prompts and offer raw views
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.13.1...v6.13.2
+
 # v6.13.1 (2026-12-04)
 
 #### Notable changes
