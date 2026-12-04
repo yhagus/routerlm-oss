@@ -116,7 +116,7 @@ The day a Provider made an Upstream Model available, written YYYY-MM-DD. For a P
 _Avoid_: Launch date, published date, last updated
 
 **Catalog Gap**:
-An Upstream Model that models.dev lists among a Provider's newest models but the Catalog does not yet hold.
+An Upstream Model that models.dev lists for a Provider but the Catalog does not hold.
 _Avoid_: Missing model, new model, diff
 
 **Capability**:

@@ -2,6 +2,7 @@
 import { LogOut, Menu, Monitor, Moon, ShieldCheck, Sun, X } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { findNavigationItem, navigationGroups } from '~/lib/navigation';
+import { CATALOG_GAPS_PATH, catalogGapsOf, type CatalogGapPage } from '~/lib/catalogGaps';
 import { formatCount } from '~/lib/usage';
 import type { WaitingRequestCount } from '~/lib/waitingRequests';
 
@@ -34,10 +35,22 @@ const { data: waitingCount, refresh: refreshWaitingCount } =
   useDashboardApi<WaitingRequestCount>('/waiting-requests/count');
 usePollWhileVisible(() => refreshWaitingCount({ dedupe: 'defer' }), WAITING_COUNT_INTERVAL_MS);
 
+const NEWEST_MODELS_FOR_BADGE = 5;
+const { data: newestModels } = useDashboardApi<CatalogGapPage>(CATALOG_GAPS_PATH, {
+  key: 'model-releases-badge',
+  query: { page: 1, pageSize: NEWEST_MODELS_FOR_BADGE },
+});
+
 function navigationBadgeOf(path: string): string | undefined {
-  if (path !== '/waiting-requests') return undefined;
-  const count = waitingCount.value?.count ?? 0;
-  return count > 0 ? formatCount(count) : undefined;
+  if (path === '/waiting-requests') {
+    const count = waitingCount.value?.count ?? 0;
+    return count > 0 ? formatCount(count) : undefined;
+  }
+  if (path === '/model-releases') {
+    const count = catalogGapsOf(newestModels.value?.items ?? []).length;
+    return count > 0 ? formatCount(count) : undefined;
+  }
+  return undefined;
 }
 
 const userInitial = computed(() => currentUser.value?.email.charAt(0).toUpperCase() ?? '');
@@ -132,7 +145,6 @@ async function signOut(): Promise<void> {
         <slot />
       </div>
     </main>
-    <CatalogGapsNotice />
     <Transition name="toast"
       ><div v-if="toastMessage" class="toast" role="status" aria-live="polite">
         <ShieldCheck :size="16" />{{ toastMessage }}

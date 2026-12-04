@@ -15,8 +15,21 @@ const OPERATOR = { email: 'ops@example.com', password: 'ops password' };
 const PROVIDER_SLUG = 'anthropic';
 const HELD_MODEL_ID = 'claude-held';
 
-function modelsDevModel(id: string, releaseDate: string) {
-  return { id, name: `Name of ${id}`, release_date: releaseDate };
+function modelsDevModel(id: string, releaseDate?: string) {
+  return releaseDate === undefined
+    ? { id, name: `Name of ${id}` }
+    : { id, name: `Name of ${id}`, release_date: releaseDate };
+}
+
+function expectedModel(id: string, releaseDate: string | null, held: boolean) {
+  return {
+    providerSlug: PROVIDER_SLUG,
+    providerName: 'Anthropic',
+    upstreamModelId: id,
+    name: `Name of ${id}`,
+    releaseDate,
+    held,
+  };
 }
 
 function replyWithAnthropicModels(models: Array<ReturnType<typeof modelsDevModel>>): void {
@@ -27,6 +40,15 @@ function replyWithAnthropicModels(models: Array<ReturnType<typeof modelsDevModel
       anthropic: { models: Object.fromEntries(models.map((model) => [model.id, model])) },
       unmapped: { models: { 'not-ours': modelsDevModel('not-ours', '2026-11-01') } },
     },
+  });
+}
+
+async function addProvider(db: Database, slug: string, name: string): Promise<void> {
+  await db.insert(providers).values({
+    slug,
+    name,
+    endpoints: [{ kind: 'chat', protocol: 'openai-chat', baseUrl: `https://api.${slug}.example` }],
+    authStyle: 'bearer',
   });
 }
 
@@ -68,57 +90,34 @@ describe('Catalog Gaps API (e2e)', () => {
     await modelsDev.close();
   });
 
-  function listGaps() {
-    return request(app.getHttpServer()).get('/api/catalog/gaps').set('Cookie', cookie);
+  function listGaps(query: Record<string, string | number> = {}) {
+    return request(app.getHttpServer()).get('/api/catalog/gaps').set('Cookie', cookie).query(query);
   }
 
-  it('reports a newest model the Catalog lacks, and not one it holds', async () => {
+  it('lists every model with whether the Catalog holds it, undated models last', async () => {
     replyWithAnthropicModels([
       modelsDevModel(HELD_MODEL_ID, '2026-10-01'),
       modelsDevModel('claude-new', '2026-11-05'),
+      modelsDevModel('claude-undated'),
     ]);
 
     const response = await listGaps().expect(200);
 
-    expect(response.body.gaps).toEqual([
-      {
-        providerSlug: PROVIDER_SLUG,
-        providerName: 'Anthropic',
-        upstreamModelId: 'claude-new',
-        name: 'Name of claude-new',
-        releaseDate: '2026-11-05',
-      },
-    ]);
+    expect(response.body).toMatchObject({
+      items: [
+        expectedModel('claude-new', '2026-11-05', false),
+        expectedModel(HELD_MODEL_ID, '2026-10-01', true),
+        expectedModel('claude-undated', null, false),
+      ],
+      total: 3,
+      page: 1,
+      pageSize: 50,
+    });
     expect(new Date(response.body.checkedAt).getTime()).toBeGreaterThan(0);
   });
 
-  it('looks only at the five newest models across registered providers, newest gap first', async () => {
-    replyWithAnthropicModels([
-      modelsDevModel('claude-oldest', '2025-01-01'),
-      modelsDevModel('claude-older', '2025-06-01'),
-      modelsDevModel('claude-d', '2026-01-01'),
-      modelsDevModel('claude-b', '2026-03-01'),
-      modelsDevModel(HELD_MODEL_ID, '2026-04-01'),
-      modelsDevModel('claude-c', '2026-02-01'),
-      modelsDevModel('claude-a', '2026-05-01'),
-    ]);
-
-    const response = await listGaps().expect(200);
-
-    expect(
-      response.body.gaps.map((gap: { upstreamModelId: string }) => gap.upstreamModelId),
-    ).toEqual(['claude-a', 'claude-b', 'claude-c', 'claude-d']);
-  });
-
-  it('checks five models in total, not five per provider', async () => {
-    await db.insert(providers).values({
-      slug: 'deepseek',
-      name: 'DeepSeek',
-      endpoints: [
-        { kind: 'chat', protocol: 'openai-chat', baseUrl: 'https://api.deepseek.example' },
-      ],
-      authStyle: 'bearer',
-    });
+  it('returns one page of the newest-first list across providers', async () => {
+    await addProvider(db, 'deepseek', 'DeepSeek');
     const asModels = (ids: Array<[string, string]>) => ({
       models: Object.fromEntries(ids.map(([id, date]) => [id, modelsDevModel(id, date)])),
     });
@@ -127,40 +126,97 @@ describe('Catalog Gaps API (e2e)', () => {
       status: 200,
       body: {
         anthropic: asModels([
-          ['claude-1', '2026-11-10'],
-          ['claude-2', '2026-11-08'],
-          ['claude-3', '2026-11-06'],
+          ['claude-3', '2026-03-03'],
+          ['claude-2', '2026-02-02'],
+          ['claude-1', '2026-01-01'],
         ]),
         deepseek: asModels([
-          ['ds-1', '2026-11-09'],
-          ['ds-2', '2026-11-07'],
-          ['ds-3', '2026-11-05'],
+          ['ds-5', '2026-05-05'],
+          ['ds-4', '2026-04-04'],
+          ['ds-2', '2026-02-02'],
+          ['ds-1', '2026-01-01'],
         ]),
       },
     });
 
-    const response = await listGaps().expect(200);
+    const response = await listGaps({ page: 2, pageSize: 3 }).expect(200);
 
     expect(
-      response.body.gaps.map((gap: { upstreamModelId: string }) => gap.upstreamModelId),
-    ).toEqual(['claude-1', 'ds-1', 'claude-2', 'ds-2', 'claude-3']);
+      response.body.items.map((model: { upstreamModelId: string }) => model.upstreamModelId),
+    ).toEqual(['claude-2', 'ds-2', 'claude-1']);
+    expect(response.body.total).toBe(7);
+    expect(response.body.page).toBe(2);
+    expect(response.body.pageSize).toBe(3);
+  });
+
+  it('narrows by model id, model name or provider name', async () => {
+    await addProvider(db, 'deepseek', 'DeepSeek');
+    const asModels = (ids: string[]) => ({
+      models: Object.fromEntries(ids.map((id) => [id, modelsDevModel(id, '2026-11-01')])),
+    });
+    modelsDev.replyTo('/api.json', {
+      kind: 'json',
+      status: 200,
+      body: {
+        anthropic: asModels(['claude-1', 'claude-2']),
+        deepseek: asModels(['ds-1']),
+      },
+    });
+
+    const byProvider = await listGaps({ q: 'deepseek' }).expect(200);
+    expect(
+      byProvider.body.items.map((model: { upstreamModelId: string }) => model.upstreamModelId),
+    ).toEqual(['ds-1']);
+
+    const byName = await listGaps({ q: 'name of claude-2' }).expect(200);
+    expect(
+      byName.body.items.map((model: { upstreamModelId: string }) => model.upstreamModelId),
+    ).toEqual(['claude-2']);
+
+    const byModelId = await listGaps({ q: 'claude-1' }).expect(200);
+    expect(
+      byModelId.body.items.map((model: { upstreamModelId: string }) => model.upstreamModelId),
+    ).toEqual(['claude-1']);
+  });
+
+  it('filters by whether the Catalog holds the model', async () => {
+    replyWithAnthropicModels([
+      modelsDevModel(HELD_MODEL_ID, '2026-10-01'),
+      modelsDevModel('claude-new', '2026-11-05'),
+    ]);
+
+    const held = await listGaps({ held: 'true' }).expect(200);
+    expect(
+      held.body.items.map((model: { upstreamModelId: string }) => model.upstreamModelId),
+    ).toEqual([HELD_MODEL_ID]);
+
+    const notHeld = await listGaps({ held: 'false' }).expect(200);
+    expect(
+      notHeld.body.items.map((model: { upstreamModelId: string }) => model.upstreamModelId),
+    ).toEqual(['claude-new']);
   });
 
   it('reads models.dev once, then answers from its cache', async () => {
     replyWithAnthropicModels([modelsDevModel('claude-new', '2026-11-05')]);
 
     await listGaps().expect(200);
-    await listGaps().expect(200);
+    await listGaps({ q: 'claude' }).expect(200);
 
     expect(modelsDev.requests).toHaveLength(1);
   });
 
-  it('answers no gaps when models.dev cannot be reached', async () => {
+  it('answers an empty page when models.dev cannot be reached', async () => {
     modelsDev.reply({ kind: 'reset' });
 
     const response = await listGaps().expect(200);
 
-    expect(response.body).toEqual({ checkedAt: null, gaps: [] });
+    expect(response.body).toEqual({
+      checkedAt: null,
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 50,
+    });
   });
 
   it('does not follow a redirect from models.dev', async () => {
@@ -178,7 +234,13 @@ describe('Catalog Gaps API (e2e)', () => {
 
     const response = await listGaps().expect(200);
 
-    expect(response.body).toEqual({ checkedAt: null, gaps: [] });
+    expect(response.body).toEqual({
+      checkedAt: null,
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 50,
+    });
     expect(modelsDev.requests.map((received) => received.path)).toEqual(['/api.json']);
   });
 

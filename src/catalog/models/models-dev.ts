@@ -1,10 +1,10 @@
 export interface ModelsDevModel {
   id: string;
   name: string;
-  releaseDate: string;
+  releaseDate: string | null;
 }
 
 export interface ModelsDevSnapshot {
   checkedAt: Date;
-  newestModelsByProviderId: Map<string, ModelsDevModel[]>;
+  modelsByProviderId: Map<string, ModelsDevModel[]>;
 }

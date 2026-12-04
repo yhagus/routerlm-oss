@@ -1,12 +1,16 @@
-export interface CatalogGap {
+export interface NewestUpstreamModel {
   providerSlug: string;
   providerName: string;
   upstreamModelId: string;
   name: string;
-  releaseDate: string;
+  releaseDate: string | null;
+  held: boolean;
 }
 
-export interface CatalogGapReport {
+export interface CatalogGapPage {
   checkedAt: Date | null;
-  gaps: CatalogGap[];
+  items: NewestUpstreamModel[];
+  total: number;
+  page: number;
+  pageSize: number;
 }

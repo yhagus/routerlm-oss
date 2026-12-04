@@ -6,7 +6,6 @@ import type { Env } from '@/config/schemas/env.schema';
 import type { ModelsDevModel, ModelsDevSnapshot } from '@/catalog/models/models-dev';
 import { MODELS_DEV_HTTP_CLIENT } from './models-dev-http-client';
 
-const NEWEST_MODEL_COUNT = 5;
 const CACHE_LIFETIME_MS = 6 * 60 * 60 * 1000;
 
 const modelsDevApiSchema = z.record(
@@ -31,7 +30,7 @@ export class ModelsDevReader {
     private readonly config: ConfigService<Env, true>,
   ) {}
 
-  async readNewestModels(): Promise<ModelsDevSnapshot | null> {
+  async readModels(): Promise<ModelsDevSnapshot | null> {
     if (this.cached && Date.now() - this.cached.checkedAt.getTime() < CACHE_LIFETIME_MS) {
       return this.cached;
     }
@@ -44,11 +43,11 @@ export class ModelsDevReader {
       return null;
     }
 
-    const newestModelsByProviderId = new Map<string, ModelsDevModel[]>();
+    const modelsByProviderId = new Map<string, ModelsDevModel[]>();
     for (const [providerId, provider] of Object.entries(parsed.data)) {
-      newestModelsByProviderId.set(providerId, newestModelsOf(provider.models ?? {}));
+      modelsByProviderId.set(providerId, modelsOf(provider.models ?? {}));
     }
-    this.cached = { checkedAt: new Date(), newestModelsByProviderId };
+    this.cached = { checkedAt: new Date(), modelsByProviderId };
     return this.cached;
   }
 
@@ -65,15 +64,12 @@ export class ModelsDevReader {
   }
 }
 
-function newestModelsOf(
+function modelsOf(
   models: Record<string, { id: string; name: string; release_date?: string }>,
 ): ModelsDevModel[] {
-  return Object.values(models)
-    .flatMap((model) =>
-      model.release_date === undefined
-        ? []
-        : [{ id: model.id, name: model.name, releaseDate: model.release_date }],
-    )
-    .sort((a, b) => b.releaseDate.localeCompare(a.releaseDate) || a.id.localeCompare(b.id))
-    .slice(0, NEWEST_MODEL_COUNT);
+  return Object.values(models).map((model) => ({
+    id: model.id,
+    name: model.name,
+    releaseDate: model.release_date ?? null,
+  }));
 }

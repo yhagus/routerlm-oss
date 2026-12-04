@@ -12,6 +12,7 @@ import {
   MessageSquareText,
   Network,
   Settings,
+  Sparkles,
   TriangleAlert,
   Users,
 } from '@lucide/vue';
@@ -52,6 +53,7 @@ export const navigationGroups: NavigationGroup[] = [
     items: [
       { label: 'Providers', path: '/providers', icon: Network },
       { label: 'Upstream Models', path: '/upstream-models', icon: Cpu },
+      { label: 'Model Releases', path: '/model-releases', icon: Sparkles },
       { label: 'Pricing Windows', path: '/pricing-windows', icon: CalendarClock },
     ],
   },

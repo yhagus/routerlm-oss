@@ -3,12 +3,10 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { eq, inArray } from 'drizzle-orm';
 import { providers, upstreamModels } from '@/db/schemas';
 import type { Database } from '@/db/schemas/relations';
-import type { CatalogGap, CatalogGapReport } from '@/catalog/models/catalog-gap';
+import type { CatalogGapPage, NewestUpstreamModel } from '@/catalog/models/catalog-gap';
 import { CATALOG_DIRECTORY, loadCatalog } from '@/catalog/models/load-catalog';
 import { ModelsDevReader } from '@/catalog/providers/models-dev-reader';
 import { ListCatalogGapsQuery } from '@/catalog/queries/impl/list-catalog-gaps.query';
-
-const NEWEST_MODELS_CHECKED = 5;
 
 @QueryHandler(ListCatalogGapsQuery)
 export class ListCatalogGapsHandler implements IQueryHandler<ListCatalogGapsQuery> {
@@ -17,9 +15,17 @@ export class ListCatalogGapsHandler implements IQueryHandler<ListCatalogGapsQuer
     private readonly modelsDev: ModelsDevReader,
   ) {}
 
-  async execute(): Promise<CatalogGapReport> {
-    const snapshot = await this.modelsDev.readNewestModels();
-    if (snapshot === null) return { checkedAt: null, gaps: [] };
+  async execute({ pageQuery }: ListCatalogGapsQuery): Promise<CatalogGapPage> {
+    const snapshot = await this.modelsDev.readModels();
+    if (snapshot === null) {
+      return {
+        checkedAt: null,
+        items: [],
+        total: 0,
+        page: pageQuery.page,
+        pageSize: pageQuery.pageSize,
+      };
+    }
 
     const shippedProviders = (await loadCatalog(CATALOG_DIRECTORY)).filter(
       (provider) => provider.modelsDevProviderId !== undefined,
@@ -39,15 +45,15 @@ export class ListCatalogGapsHandler implements IQueryHandler<ListCatalogGapsQuer
         ),
       );
 
-    const newest: Array<CatalogGap & { held: boolean }> = [];
+    const listed: NewestUpstreamModel[] = [];
     for (const shipped of shippedProviders) {
       const rows = stored.filter((row) => row.slug === shipped.slug);
       const providerName = rows[0]?.name;
       if (providerName === undefined || shipped.modelsDevProviderId === undefined) continue;
       const heldModelIds = new Set(rows.map((row) => row.upstreamModelId));
-      const newestModels = snapshot.newestModelsByProviderId.get(shipped.modelsDevProviderId) ?? [];
-      for (const model of newestModels) {
-        newest.push({
+      const models = snapshot.modelsByProviderId.get(shipped.modelsDevProviderId) ?? [];
+      for (const model of models) {
+        listed.push({
           held: heldModelIds.has(model.id),
           providerSlug: shipped.slug,
           providerName,
@@ -58,11 +64,41 @@ export class ListCatalogGapsHandler implements IQueryHandler<ListCatalogGapsQuer
       }
     }
 
-    newest.sort((a, b) => b.releaseDate.localeCompare(a.releaseDate));
-    const gaps = newest
-      .slice(0, NEWEST_MODELS_CHECKED)
-      .filter(({ held }) => !held)
-      .map(({ held: _held, ...gap }) => gap);
-    return { checkedAt: snapshot.checkedAt, gaps };
+    listed.sort(compareByRelease);
+    const matching = listed
+      .filter((model) => pageQuery.held === undefined || model.held === pageQuery.held)
+      .filter((model) => matchesSearch(model, pageQuery.q));
+    const start = (pageQuery.page - 1) * pageQuery.pageSize;
+    return {
+      checkedAt: snapshot.checkedAt,
+      items: matching.slice(start, start + pageQuery.pageSize),
+      total: matching.length,
+      page: pageQuery.page,
+      pageSize: pageQuery.pageSize,
+    };
   }
+}
+
+function compareByRelease(a: NewestUpstreamModel, b: NewestUpstreamModel): number {
+  if (a.releaseDate === null && b.releaseDate === null) {
+    return byModelIdentity(a, b);
+  }
+  if (a.releaseDate === null) return 1;
+  if (b.releaseDate === null) return -1;
+  return b.releaseDate.localeCompare(a.releaseDate) || byModelIdentity(a, b);
+}
+
+function byModelIdentity(a: NewestUpstreamModel, b: NewestUpstreamModel): number {
+  return (
+    a.upstreamModelId.localeCompare(b.upstreamModelId) ||
+    a.providerSlug.localeCompare(b.providerSlug)
+  );
+}
+
+function matchesSearch(model: NewestUpstreamModel, search: string | undefined): boolean {
+  if (search === undefined) return true;
+  const needle = search.toLowerCase();
+  return [model.providerName, model.name, model.upstreamModelId].some((field) =>
+    field.toLowerCase().includes(needle),
+  );
 }

@@ -48,13 +48,13 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0039 The Catalog ships Pricing Windows, attached once](0039-the-catalog-ships-pricing-windows-attached-once.md)
 - [0040 Validity Periods live on Window Prices, and a model's Window Prices never overlap](0040-validity-periods-and-no-overlapping-window-prices.md)
 - [0067 Reads from third-party hosts fail on a redirect and are not retried](0067-reads-from-third-party-hosts-fail-on-a-redirect-and-are-not.md)
-- [0068 Catalog Gaps are computed against the database and only the five newest models are checked](0068-catalog-gaps-are-computed-against-the-database-and-only-the-five-newest.md)
 - [0069 Provider quirk flags have fixed precedence and lookup rules](0069-provider-quirk-flags-have-fixed-precedence-and-lookup-rules.md)
 - [0097 Plan Coverage is read live from the Provider, not shipped in the Catalog](0097-plan-coverage-is-read-live-from-the-provider-not-shipped-in-the-catalog.md)
 - [0099 Terms Risk flags only Providers the gateway uses by posing as their own client](0099-terms-risk-flags-only-providers-the-gateway-uses-by-posing-as-their-own.md)
 - [0100 Operators choose a Plan from the Plans the Catalog lists for each Provider](0100-operators-choose-a-plan-from-the-plans-the-catalog-lists-for-each.md)
 - [0110 A Provider's own usage numbers live in one flagged Usage Metadata column](0110-a-providers-own-usage-numbers-live-in-one-flagged-usage-metadata-column.md)
 - [0111 WorkBuddy's Plan Coverage ships in the Catalog, and an operator sets its Plan](0111-workbuddys-plan-coverage-ships-in-the-catalog-and-an-operator-sets-its-plan.md)
+- [0112 The whole models.dev snapshot is listed as a paginated Catalog Gaps page](0112-the-whole-models-dev-snapshot-is-listed-as-a-paginated-catalog-gaps-page.md)
 
 ## control-plane
 
@@ -282,3 +282,4 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 
 - [0016 A Provider has an optional image Protocol beside its chat Protocol](0016-a-provider-has-an-optional-image-protocol.md): superseded by 0026
 - [0026 A Provider has one endpoint per Model Kind, each with its own Protocol and base URL](0026-a-provider-has-one-endpoint-per-model-kind.md): superseded by 0095
+- [0068 Catalog Gaps are computed against the database and only the five newest models are checked](0068-catalog-gaps-are-computed-against-the-database-and-only-the-five-newest.md): superseded by 0112
