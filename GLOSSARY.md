@@ -39,7 +39,7 @@ The most requests per minute an API Key may send, set by the Integration that ow
 _Avoid_: Rate limit, RPM, throttle
 
 **Concurrency Limit**:
-The most requests an API Key, or Attempts a Provider Account, may have in flight at once across the whole gateway. An API Key's is set like its Request Rate; a Provider Account's is set by a User; unset means unlimited. A request past it is never refused at once: it waits for a slot, first come first served, and is refused only when it has waited longer than the gateway allows. A Provider Account at its limit is passed over like one in Cooldown, so a request waits for a Provider Account only when every one that could serve it is at its limit, and then takes the first slot that frees on any of them. A request is in flight from when it is admitted until its response has been fully sent or its client has gone, a realtime session for as long as it is open; an Attempt only until its upstream response ends.
+The most requests an API Key, or Attempts a Provider Account, may have in flight at once across the whole gateway. An API Key's is set like its Request Rate; a Provider Account's is set by a User; unset means unlimited. A request past it is never refused at once: it waits for a slot, first come first served, and is refused only when it has waited longer than the gateway allows. A Provider Account at its limit is passed over like one in Cooldown, so a request waits for a Provider Account only when every one that could serve it is at its limit, and then takes the first slot that frees on any of them. A request is in flight from when it is admitted until its response has been fully sent or its client has gone; an Attempt only until its upstream response ends.
 _Avoid_: Max concurrency, in-flight limit, parallelism, queue
 
 **Waiting Request**:
@@ -124,7 +124,7 @@ Something an Upstream Model can do that a request may need, such as vision, tool
 _Avoid_: Feature, modality
 
 **Model Kind**:
-What an Upstream Model or a Model does: chat (text, reasoning and tool calls), image (generates or edits images), video (generates a video), speech (reads text aloud), transcription (turns recorded audio into text) or realtime (a live two-way voice conversation). A Model's Routes all point at Upstream Models of its Kind, and it only serves requests of its Kind.
+What an Upstream Model or a Model does: chat (text, reasoning and tool calls), image (generates or edits images), video (generates a video), speech (reads text aloud) or transcription (turns recorded audio into text). A Model's Routes all point at Upstream Models of its Kind, and it only serves requests of its Kind.
 _Avoid_: Modality, model type, endpoint type
 
 **Service Tier**:
