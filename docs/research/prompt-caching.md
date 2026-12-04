@@ -1,6 +1,6 @@
 # Prompt caching per Provider
 
-Research date: 2026-11-15, for ticket #18 (spec #2, "Cache behavior"); Google Gemini, Fireworks AI, Fireworks Nexus, OpenRouter, Z.ai, OpenAI Codex and Tencent TokenHub added 2026-11-29; River added 2026-12-04; Hinoki added 2026-12-04; Amazon Bedrock added 2026-12-04. Sources are each Provider's own documentation. It decides the caching quirks in `src/catalog/data/*.json`: `acceptsPromptCacheKey` and `acceptsCacheControl` (openai-chat) and `cacheMarkerLimit` (anthropic-messages).
+Research date: 2026-11-15, for ticket #18 (spec #2, "Cache behavior"); Google Gemini, Fireworks AI, Fireworks Nexus, OpenRouter, Z.ai, OpenAI Codex and Tencent TokenHub added 2026-11-29; River added 2026-12-04; Hinoki added 2026-12-04; Amazon Bedrock added 2026-12-04; BytePlus added 2026-12-04.
 
 The Catalog seeder never updates existing rows, so an install seeded before this change gets these quirks only through an edit on the Providers page.
 
@@ -26,6 +26,7 @@ The Catalog seeder never updates existing rows, so an install seeded before this
 | River | openai-chat, openai-responses | Automatic prefix matching (seen live) | n/a | Not documented | Not documented | none |
 | Hinoki | openai-chat, anthropic-messages, openai-responses | Automatic prefix matching (seen live) | n/a | Not documented | Not documented | none |
 | Amazon Bedrock | openai-chat, openai-responses | Per model: OpenAI GPT caches implicitly and explicitly, open-weight models mostly not documented | OpenAI GPT 4, 1,024 tokens; others by model | Not documented | No `prompt_cache_key` documented | none |
+| BytePlus | openai-chat, openai-responses, anthropic-messages | Implicit automatic, cannot be disabled; explicit cache only through the Responses API | n/a | Threshold by model, not documented | Yes, `prompt_cache_key` as a routing hint | `acceptsPromptCacheKey` |
 
 ## OpenAI
 
@@ -150,3 +151,12 @@ The Catalog seeder never updates existing rows, so an install seeded before this
 - Nothing documents `prompt_cache_key` on the OpenAI-compatible route, so `acceptsPromptCacheKey` is not set: sending it would be a guess.
 - Not tested live: no AWS account was available on 2026-12-04.
 - Sources: [Prompt caching](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html), [Chat Completions API](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-chat-completions.html), [Model cards](https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards.html).
+
+## BytePlus
+
+- ModelArk's implicit cache is on by default for supported models, "cannot be disabled" on Chat completions and Responses, and needs no `cache_control`. It has no storage fee, and a first request is billed at the ordinary input price, so there is no cache-write price.
+- `prompt_cache_key` is documented as an optional routing-affinity hint; leaving it out does not turn caching off. Quirk: `acceptsPromptCacheKey`, so the gateway sends the Conversation's key.
+- Explicit caching is the other mode, only on the Responses API (`store` plus `expire_at`), is mutually exclusive with the implicit cache, and charges $0.0083 per million tokens per hour for storage. The gateway does not set it.
+- Cached tokens are reported as `usage.prompt_tokens_details.cached_tokens` on Chat completions, `usage.input_tokens_details.cached_tokens` on Responses, and `usage.cache_read_input_tokens` on Anthropic Messages, where `cache_creation_input_tokens` is always 0.
+- Not live-checked: no key was available on 2026-12-04, so this section is from BytePlus's docs alone.
+- Sources: [Context cache](https://docs.byteplus.com/en/docs/modelark/context-cache), [Prompt cache key](https://docs.byteplus.com/en/docs/modelark/prompt-cache-key).

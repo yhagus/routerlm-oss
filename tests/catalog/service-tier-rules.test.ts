@@ -39,7 +39,7 @@ describe('Catalog Service Tier rules', () => {
       .map((provider) => provider.slug)
       .sort();
 
-    expect(withTiers).toEqual(['amazon-bedrock', 'openai', 'openai-codex']);
+    expect(withTiers).toEqual(['amazon-bedrock', 'byteplus', 'openai', 'openai-codex']);
   });
 
   it('refuses Service Tier values on a Protocol that never sends a tier', async () => {

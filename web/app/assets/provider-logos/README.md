@@ -37,3 +37,6 @@ same shape (one `currentColor` fill, no styles or comments):
   `currentColor` paths with the viewBox squared off around them.
 - `hinoki.svg` is hinoki.security's `/assets/beta/logomark.svg`, kept as its
   one `currentColor` path.
+- `byteplus.svg` is the mark in byteplus.com's footer logo
+  (`byteplus_logo_footer.svg`), with its white fill turned into
+  `currentColor`.

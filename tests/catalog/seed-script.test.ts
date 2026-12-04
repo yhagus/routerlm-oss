@@ -44,6 +44,7 @@ describe('db:seed script (e2e)', () => {
         'amazon-bedrock',
         'anthropic',
         'bitdeer-ai',
+        'byteplus',
         'cent-ai',
         'clinepass',
         'commandcode',

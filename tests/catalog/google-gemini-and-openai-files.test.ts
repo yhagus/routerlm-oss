@@ -60,6 +60,7 @@ describe('The Google Gemini and OpenAI Catalog files', () => {
       'amazon-bedrock': 'amazon-bedrock',
       anthropic: 'anthropic',
       'bitdeer-ai': undefined,
+      byteplus: 'byteplus',
       clinepass: 'cline-pass',
       commandcode: undefined,
       deepseek: 'deepseek',

@@ -1,0 +1,429 @@
+{
+  "slug": "byteplus",
+  "name": "BytePlus",
+  "logo": "byteplus",
+  "termsRisk": false,
+  "verified": false,
+  "endpoints": [
+    {
+      "kind": "chat",
+      "protocol": "openai-chat",
+      "baseUrl": "https://ark.ap-southeast.bytepluses.com/api/v3"
+    },
+    {
+      "kind": "chat",
+      "protocol": "openai-responses",
+      "baseUrl": "https://ark.ap-southeast.bytepluses.com/api/v3"
+    },
+    {
+      "kind": "chat",
+      "protocol": "anthropic-messages",
+      "baseUrl": "https://ark.ap-southeast.bytepluses.com/api/compatible/v1"
+    }
+  ],
+  "authStyle": "bearer",
+  "modelsDevProviderId": "byteplus",
+  "quirks": {
+    "acceptsPromptCacheKey": true
+  },
+  "serviceTierValues": {
+    "fast": "fast",
+    "flex": "flex"
+  },
+  "credentialKinds": ["api-key"],
+  "pricingWindows": [
+    {
+      "name": "BytePlus Off-Peak",
+      "timeZone": "Asia/Shanghai",
+      "ranges": [
+        {
+          "weekdays": [1, 2, 3, 4, 5],
+          "start": "00:00",
+          "end": "09:00"
+        },
+        {
+          "weekdays": [1, 2, 3, 4, 5],
+          "start": "12:00",
+          "end": "14:00"
+        },
+        {
+          "weekdays": [1, 2, 3, 4, 5],
+          "start": "18:00",
+          "end": "24:00"
+        },
+        {
+          "weekdays": [6, 7],
+          "start": "00:00",
+          "end": "24:00"
+        }
+      ],
+      "notes": "Every hour outside BytePlus's peak hours, which are Monday to Friday 09:00-12:00 and 14:00-18:00 Asia/Shanghai."
+    }
+  ],
+  "source": {
+    "urls": [
+      "https://docs.byteplus.com/en/docs/modelark/base-url-and-authentication",
+      "https://docs.byteplus.com/en/docs/modelark/model-list",
+      "https://docs.byteplus.com/en/docs/modelark/model-pricing",
+      "https://docs.byteplus.com/en/docs/modelark/context-cache",
+      "https://docs.byteplus.com/en/docs/modelark/messages-api",
+      "https://docs.byteplus.com/en/docs/legal/docs-customer-agreement",
+      "https://docs.byteplus.com/en/docs/legal/docs-service-specific-terms",
+      "https://docs.byteplus.com/en/docs/modelark/coding-plan-personal-plan-overview",
+      "https://docs.byteplus.com/en/docs/modelark/2278469",
+      "https://models.dev/"
+    ],
+    "retrievedOn": "2026-12-04"
+  },
+  "notes": "BytePlus is ByteDance's international cloud; the inference API is ModelArk, billed per token from a pay-as-you-go balance. This file ships the ap-southeast-1 (Johor) data plane. API keys and model activation are isolated by region, so a Provider Account reaches one region only: an operator using eu-west-1 edits the base URL to https://ark.eu-west.bytepluses.com/api/v3, and to https://ark.eu-west.bytepluses.com/api/compatible/v1 for Anthropic Messages. One bearer ModelArk key reaches the three chat Protocols: Chat Completions and Responses under /api/v3, Anthropic Messages under /api/compatible/v1. Prices are USD per million tokens from BytePlus's ModelArk pricing page, retrieved 2026-12-04, at the Standard tier; the columns hold the peak price and the three DeepSeek V4.1 Flash models attach the BytePlus Off-Peak Pricing Window. Prices above 128,000 input tokens are in each model's notes, as are the batch prices; the Fast and Flex service tiers are in tierPrices where BytePlus publishes them, and the Provider maps them with serviceTierValues. Caching is implicit and on by default, with no cache_control and no cache-write fee, so cacheWritePrice is null everywhere; prompt_cache_key is documented as an optional routing hint, so acceptsPromptCacheKey is set. No Plans: the Coding Plan and Agent Plan are 'Not available for API calls' and their specific terms forbid sharing credentials with any external party, so no companion subscription Provider exists either. Not shipped: gpt-oss-120b, which survives only as a legacy doc page and is absent from the current model list; image (Seedream), video (Seedance), audio and 3D generation, and multimodal embeddings, which have no Protocol in the gateway; and Seed Speech, a separate product on another host with its own key. Kimi and Qwen are not served at all. Terms: Customer Agreement §6.2(1) forbids holding yourself out as an 'MaaS provider, service provider, reseller ... or other distribution arrangements' without BytePlus's prior written consent, which an operator serving Integrations should read; it is not Terms Risk under ADR 0099, because BytePlus documents third-party clients and never asks the gateway to present BytePlus's own client identity, and ADR 0099 also sets aside terms against reselling. BytePlus's international availability excludes the United States, China, India and Russia. Not live-checked: no ModelArk key was available, so the Provider ships Unverified and its endpoints, prices and capabilities are from BytePlus's documentation on 2026-12-04. Release dates are the version dates in the model ids (YYMMDD).",
+  "upstreamModels": [
+    {
+      "upstreamModelId": "dola-seed-2-1-turbo-260628",
+      "name": "Dola Seed 2.1 Turbo",
+      "releaseDate": "2026-06-28",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 262144,
+      "inputPrice": 0.5,
+      "outputPrice": 2.5,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "serviceTiers": ["flex"],
+      "tierPrices": {
+        "flex": {
+          "inputPrice": 0.25,
+          "outputPrice": 1.25,
+          "cacheReadPrice": 0.1
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.byteplus.com/en/docs/modelark/model-list",
+          "https://docs.byteplus.com/en/docs/modelark/model-pricing"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Flex tier is half the input and output price, with cached input unchanged."
+    },
+    {
+      "upstreamModelId": "seed-2-0-lite-260428",
+      "name": "Seed 2.0 Lite",
+      "releaseDate": "2026-04-28",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.25,
+      "outputPrice": 2,
+      "cacheReadPrice": 0.05,
+      "cacheWritePrice": null,
+      "serviceTiers": ["fast"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 0.5,
+          "outputPrice": 4,
+          "cacheReadPrice": 0.1
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.byteplus.com/en/docs/modelark/model-list",
+          "https://docs.byteplus.com/en/docs/modelark/model-pricing"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Prompts over 128,000 input tokens: input 0.5, cached input 0.1 and output 4. Fast tier doubles the Standard price; above 128,000 tokens it is 1 input and 8 output, with cached input unchanged. Batch asks half the Standard price. Audio input is billed at 3.75, or 0.75 when cached, which no Catalog column holds."
+    },
+    {
+      "upstreamModelId": "seed-2-0-mini-260428",
+      "name": "Seed 2.0 Mini",
+      "releaseDate": "2026-04-28",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.1,
+      "outputPrice": 0.4,
+      "cacheReadPrice": 0.02,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.byteplus.com/en/docs/modelark/model-list",
+          "https://docs.byteplus.com/en/docs/modelark/model-pricing"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Prompts over 128,000 input tokens: input 0.2, cached input 0.04 and output 0.8. Audio input is billed at 1.5, or 0.3 when cached, which no Catalog column holds."
+    },
+    {
+      "upstreamModelId": "seed-2-0-pro-260328",
+      "name": "Seed 2.0 Pro",
+      "releaseDate": "2026-03-28",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 262144,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.5,
+      "outputPrice": 3,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.byteplus.com/en/docs/modelark/model-list",
+          "https://docs.byteplus.com/en/docs/modelark/model-pricing"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Prompts over 128,000 input tokens: input 1, cached input 0.2 and output 6. BytePlus's model list names no structured output for this model."
+    },
+    {
+      "upstreamModelId": "seed-2-0-code-preview-260328",
+      "name": "Seed 2.0 Code Preview",
+      "releaseDate": "2026-03-28",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 262144,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.5,
+      "outputPrice": 3,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.byteplus.com/en/docs/modelark/model-list",
+          "https://docs.byteplus.com/en/docs/modelark/model-pricing"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Prompts over 128,000 input tokens: input 1, cached input 0.2 and output 6. BytePlus's model list names no structured output for this model."
+    },
+    {
+      "upstreamModelId": "deepseek-v4-1-flash-economy-261017",
+      "name": "DeepSeek V4.1 Flash Economy",
+      "releaseDate": "2026-10-17",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0.24,
+      "outputPrice": 0.96,
+      "cacheReadPrice": 0.005,
+      "cacheWritePrice": null,
+      "windowPrices": [
+        {
+          "pricingWindow": "BytePlus Off-Peak",
+          "inputPrice": 0.12,
+          "outputPrice": 0.48,
+          "cacheReadPrice": 0.002
+        }
+      ],
+      "source": {
+        "urls": [
+          "https://docs.byteplus.com/en/docs/modelark/model-list",
+          "https://docs.byteplus.com/en/docs/modelark/model-pricing"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "The columns are BytePlus's peak prices; the BytePlus Off-Peak window holds its cheaper ones. Peak hours are Monday to Friday 09:00-12:00 and 14:00-18:00 Asia/Shanghai."
+    },
+    {
+      "upstreamModelId": "deepseek-v4-1-flash-261017",
+      "name": "DeepSeek V4.1 Flash 1017",
+      "releaseDate": "2026-10-17",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0.3,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.006,
+      "cacheWritePrice": null,
+      "windowPrices": [
+        {
+          "pricingWindow": "BytePlus Off-Peak",
+          "inputPrice": 0.15,
+          "outputPrice": 0.6,
+          "cacheReadPrice": 0.003
+        }
+      ],
+      "source": {
+        "urls": [
+          "https://docs.byteplus.com/en/docs/modelark/model-list",
+          "https://docs.byteplus.com/en/docs/modelark/model-pricing"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "The columns are BytePlus's peak prices; the BytePlus Off-Peak window holds its cheaper ones. Peak hours are Monday to Friday 09:00-12:00 and 14:00-18:00 Asia/Shanghai."
+    },
+    {
+      "upstreamModelId": "deepseek-v4-1-flash-260910",
+      "name": "DeepSeek V4.1 Flash",
+      "releaseDate": "2026-09-10",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0.3,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.006,
+      "cacheWritePrice": null,
+      "windowPrices": [
+        {
+          "pricingWindow": "BytePlus Off-Peak",
+          "inputPrice": 0.15,
+          "outputPrice": 0.6,
+          "cacheReadPrice": 0.003
+        }
+      ],
+      "source": {
+        "urls": [
+          "https://docs.byteplus.com/en/docs/modelark/model-list",
+          "https://docs.byteplus.com/en/docs/modelark/model-pricing"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "The columns are BytePlus's peak prices; the BytePlus Off-Peak window holds its cheaper ones. Peak hours are Monday to Friday 09:00-12:00 and 14:00-18:00 Asia/Shanghai."
+    },
+    {
+      "upstreamModelId": "deepseek-v4-pro-ga-260813",
+      "name": "DeepSeek V4 Pro GA",
+      "releaseDate": "2026-08-13",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 1.32,
+      "outputPrice": 3.96,
+      "cacheReadPrice": 0.044,
+      "cacheWritePrice": null,
+      "serviceTiers": ["flex"],
+      "tierPrices": {
+        "flex": {
+          "inputPrice": 0.66,
+          "outputPrice": 1.98,
+          "cacheReadPrice": 0.044
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.byteplus.com/en/docs/modelark/model-list",
+          "https://docs.byteplus.com/en/docs/modelark/model-pricing"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Flex tier is half the input and output price, with cached input unchanged. Batch asks 0.66 input and 1.98 output. BytePlus's model list names no vision for this model."
+    },
+    {
+      "upstreamModelId": "deepseek-v4-flash-ga-260731",
+      "name": "DeepSeek V4 Flash GA",
+      "releaseDate": "2026-07-31",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0.44,
+      "outputPrice": 1.32,
+      "cacheReadPrice": 0.014,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.byteplus.com/en/docs/modelark/model-list",
+          "https://docs.byteplus.com/en/docs/modelark/model-pricing"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "Batch asks 0.22 input and 0.66 output. BytePlus's model list names no vision for this model."
+    },
+    {
+      "upstreamModelId": "deepseek-v4-pro-260425",
+      "name": "DeepSeek V4 Pro",
+      "releaseDate": "2026-04-25",
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 1.32,
+      "outputPrice": 3.96,
+      "cacheReadPrice": 0.044,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.byteplus.com/en/docs/modelark/model-list",
+          "https://docs.byteplus.com/en/docs/modelark/model-pricing"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "BytePlus's model list names neither vision nor structured output for this model; the GA version adds both."
+    },
+    {
+      "upstreamModelId": "deepseek-v4-flash-260425",
+      "name": "DeepSeek V4 Flash",
+      "releaseDate": "2026-04-25",
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0.44,
+      "outputPrice": 1.32,
+      "cacheReadPrice": 0.014,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.byteplus.com/en/docs/modelark/model-list",
+          "https://docs.byteplus.com/en/docs/modelark/model-pricing"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "BytePlus's model list names neither vision nor structured output for this model; the GA version adds both."
+    },
+    {
+      "upstreamModelId": "glm-5-4-261123",
+      "name": "GLM-5.4",
+      "releaseDate": "2026-11-23",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.4,
+      "outputPrice": 4.4,
+      "cacheReadPrice": 0.26,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.byteplus.com/en/docs/modelark/model-list",
+          "https://docs.byteplus.com/en/docs/modelark/model-pricing"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "models.dev does not list this model yet; its row comes from BytePlus's own model list and pricing page."
+    },
+    {
+      "upstreamModelId": "glm-5-3-flash-260828",
+      "name": "GLM-5.3 Flash",
+      "releaseDate": "2026-08-28",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.15,
+      "outputPrice": 0.5,
+      "cacheReadPrice": 0.03,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.byteplus.com/en/docs/modelark/model-list",
+          "https://docs.byteplus.com/en/docs/modelark/model-pricing"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "BytePlus's model list names no structured output for this model."
+    },
+    {
+      "upstreamModelId": "glm-5-2-260617",
+      "name": "GLM-5.2",
+      "releaseDate": "2026-06-17",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.4,
+      "outputPrice": 4.4,
+      "cacheReadPrice": 0.26,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.byteplus.com/en/docs/modelark/model-list",
+          "https://docs.byteplus.com/en/docs/modelark/model-pricing"
+        ],
+        "retrievedOn": "2026-12-04"
+      },
+      "notes": "BytePlus's model list names no vision for this model."
+    }
+  ]
+}
