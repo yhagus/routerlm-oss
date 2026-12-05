@@ -40,6 +40,20 @@ describe('Chat engine readiness (e2e)', () => {
     expect(await engine.health()).toEqual({ status: 'not-ready' });
   });
 
+  it.each(['/v1/chat/completions', '/v1/messages', '/v1/responses'])(
+    'answers %s with 503 not-ready before it holds a snapshot',
+    async (path) => {
+      const response = await fetch(`${engine.baseUrl}${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer rlm_unknown' },
+        body: JSON.stringify({ model: 'smart', messages: [] }),
+      });
+
+      expect(response.status).toBe(503);
+      expect(response.headers.get('x-routerlm-chat-engine')).toBe('not-ready');
+    },
+  );
+
   it('is ready once the worker publishes a snapshot', async () => {
     worker = await startQueueWorker();
 

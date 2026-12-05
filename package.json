@@ -26,7 +26,7 @@
     "check:mirrors": "bun scripts/check-web-mirrors.ts",
     "check:lua-mirrors": "bun scripts/check-lua-mirrors.ts",
     "check:rust-comments": "bun scripts/check-rust-comments.ts",
-    "check": "bun run lint && bun run format:check && bun run typecheck && bun run check:mirrors && bun run check:lua-mirrors && bun run check:redis-keys && bun run check:adr && bun run check:migrations && bun run check:chat-engine-exclusions",
+    "check": "bun run lint && bun run format:check && bun run typecheck && bun run check:mirrors && bun run check:lua-mirrors && bun run check:redis-keys && bun run check:adr && bun run check:migrations && bun run check:chat-engine-exclusions && bun run check:rust-comments",
     "adr:index": "bun scripts/adr/write-index.ts",
     "check:adr": "bun scripts/adr/write-index.ts --check",
     "check:redis-keys": "! grep -rnE --include='*.ts' \"[\\\"'\\`]routerlm:[a-z]\" tests --exclude-dir=support || (echo 'check:redis-keys: a test spells a Redis key; use the helpers in tests/support/redis-state.ts' && false)",
