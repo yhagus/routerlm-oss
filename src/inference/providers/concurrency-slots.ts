@@ -34,7 +34,7 @@ const MS_PER_SECOND = 1000;
 const TAKE_SCRIPT_KEY_COUNT = 4;
 const DESCRIBE_WAITER_SCRIPT_KEY_COUNT = 2;
 
-const TAKE_SCRIPT = `
+export const TAKE_SCRIPT = `
 local time = redis.call('TIME')
 local now = tonumber(time[1]) * 1000 + math.floor(tonumber(time[2]) / 1000)
 local heldLeaseMs = tonumber(ARGV[3])
@@ -63,7 +63,7 @@ if ARGV[4] == '1' then
 end
 return 0`;
 
-const RENEW_SCRIPT = `
+export const RENEW_SCRIPT = `
 local time = redis.call('TIME')
 local now = tonumber(time[1]) * 1000 + math.floor(tonumber(time[2]) / 1000)
 if redis.call('ZADD', KEYS[1], 'XX', 'CH', now + tonumber(ARGV[2]), ARGV[1]) == 1 then
@@ -71,7 +71,7 @@ if redis.call('ZADD', KEYS[1], 'XX', 'CH', now + tonumber(ARGV[2]), ARGV[1]) == 
 end
 return 0`;
 
-const DESCRIBE_WAITER_SCRIPT = `
+export const DESCRIBE_WAITER_SCRIPT = `
 local time = redis.call('TIME')
 local now = tonumber(time[1]) * 1000 + math.floor(tonumber(time[2]) / 1000)
 local waiterLeaseMs = tonumber(ARGV[3])

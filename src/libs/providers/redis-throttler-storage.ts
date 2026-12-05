@@ -8,7 +8,7 @@ type ThrottlerStorageRecord = Awaited<ReturnType<ThrottlerStorage['increment']>>
 export const THROTTLE_KEY_PREFIX = 'routerlm:throttle:';
 const MILLISECONDS_PER_SECOND = 1000;
 
-const INCREMENT_SCRIPT = `
+export const INCREMENT_SCRIPT = `
 local blockedFor = redis.call('PTTL', KEYS[2])
 if blockedFor > 0 then
   return {tonumber(ARGV[2]) + 1, redis.call('PTTL', KEYS[1]), blockedFor}
