@@ -16,6 +16,10 @@ The queue worker publishes the Snapshot (`src/snapshot/models/snapshot.ts`) for 
 
 The worker writes the key, then announces. A reader re-reads the key on any announce message; the message body is informational.
 
+## Before the first snapshot
+
+Until a replica holds a snapshot, its `GET /health` answers 503 and every chat route answers 503 with the header `x-routerlm-chat-engine: not-ready`. Caddy's chat engine tier (`:3100` in the Caddyfiles) re-sends such a request to inference with the body it kept, so a replica that starts under `--scale chat-engine=N` never fails a chat request for lack of a snapshot.
+
 ## Format version
 
 `formatVersion` is `1`. Bump it on any change an older reader would misread: a field removed, renamed or retyped, a value's meaning changed, or a new field the engine must honour to behave like Nest. Adding a field the engine may safely ignore does not bump it. A reader refuses a version it does not know and keeps its previous snapshot.

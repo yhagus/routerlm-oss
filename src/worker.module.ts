@@ -33,7 +33,7 @@ import { SnapshotModule } from '@/snapshot/snapshot.module';
 import { SpendLimitsModule } from '@/spend-limits/spend-limits.module';
 import { OauthSignInPollingProcessor } from '@/upstream/jobs/oauth-sign-in-polling';
 import { UpstreamModule } from '@/upstream/upstream.module';
-import { UsageWriter } from '@/usage/providers/usage-writer';
+import { UsageModule } from '@/usage/usage.module';
 import { UsageProcessor } from '@/usage/jobs/usage.processor';
 
 @Module({
@@ -64,11 +64,11 @@ import { UsageProcessor } from '@/usage/jobs/usage.processor';
     SnapshotModule,
     SpendLimitsModule,
     UpstreamModule,
+    UsageModule.inWorker(),
   ],
   providers: [
     PingProcessor,
     UsageProcessor,
-    UsageWriter,
     ErrorCaptureRetention,
     ErrorCaptureRetentionProcessor,
     QuotaReadingSchedule,

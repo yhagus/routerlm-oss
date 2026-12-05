@@ -10,10 +10,12 @@ import {
   PROVIDER_ACCOUNT_DISABLE_EVENT_KIND,
   PROVIDER_ACCOUNT_EXHAUSTED_EVENT_KIND,
   PROVIDER_ACCOUNT_FAILURE_EVENT_KIND,
-  type ProviderAccountDisablePayload,
-  type ProviderAccountFailurePayload,
   USAGE_LOG_EVENT_KIND,
 } from '@/chat-engine/models/chat-engine-events';
+import type {
+  ProviderAccountDisablePayload,
+  ProviderAccountFailurePayload,
+} from '@/chat-engine/schemas/chat-engine-event.schema';
 import { RedisConnection } from '@/redis/providers/redis-connection';
 import type { UsageJob } from '@/usage/models/usage-job';
 

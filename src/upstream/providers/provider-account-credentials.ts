@@ -22,6 +22,7 @@ import {
   apiKeyCredential,
   CredentialUnavailableError,
   NotAnOauthLoginError,
+  type OauthLoginCredential,
   OauthLoginRefusedError,
   type ProviderAccountCredential,
 } from '@/upstream/models/provider-account-credential';
@@ -92,12 +93,12 @@ export class ProviderAccountCredentials {
 
   credentialAfterRejection(
     providerAccountId: string,
-    rejected: ProviderAccountCredential,
+    rejectedAccessToken: string,
     options: CredentialReadOptions = DISABLES_REFUSED_LOGIN,
-  ): Promise<ProviderAccountCredential> {
+  ): Promise<OauthLoginCredential> {
     return this.refreshed(
       providerAccountId,
-      (current) => current.accessToken === rejected.secret,
+      (current) => current.accessToken === rejectedAccessToken,
       options,
     );
   }
@@ -106,11 +107,11 @@ export class ProviderAccountCredentials {
     providerAccountId: string,
     isStale: (login: StoredLogin) => boolean,
     options: CredentialReadOptions,
-  ): Promise<ProviderAccountCredential> {
+  ): Promise<OauthLoginCredential> {
     return this.refreshLock.run(providerAccountId, async () => {
       const stored = await this.read(providerAccountId);
       if (stored.kind !== 'oauth-login') {
-        throw new NotAnOauthLoginError('Provider Account holds no OAuth Login');
+        throw new NotAnOauthLoginError();
       }
       if (!isStale(stored.login)) {
         return loginCredential(stored.login);
@@ -221,8 +222,9 @@ function loginCredential({
   expiresAt,
   endpoint,
   accountId,
-}: StoredLogin): ProviderAccountCredential {
+}: StoredLogin): OauthLoginCredential {
   return {
+    kind: 'oauth-login',
     secret: accessToken,
     identityHeaders: identityHeadersOf(endpoint, accountId),
     promptCacheKeyHeaderNames: promptCacheKeyHeaderNamesOf(endpoint),
