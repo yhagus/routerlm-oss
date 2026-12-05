@@ -20,8 +20,6 @@ export interface BothEnginesChatClient {
   stop(): Promise<void>;
 }
 
-export { isRustChatEngine };
-
 const SNAPSHOT_LIMIT_MS = 4000;
 const POLL_INTERVAL_MS = 20;
 
