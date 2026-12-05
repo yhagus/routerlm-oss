@@ -61,3 +61,7 @@ No import climbs with `../`, inside a module or out of it: code in `src/` is imp
 ### Web: Nuxt first-party first
 
 In `web/`, apply the same principle: prefer official `@nuxt/*` modules and patterns documented on https://nuxt.com/docs over hand-rolled ones.
+
+### Web: design context lives in `web/`
+
+The product and design records for the dashboard are `web/PRODUCT.md`, `web/DESIGN.md` and `web/.impeccable/`. Run the impeccable skill against `web` (`--target web`, or from `web/`): from the repo root it finds no PRODUCT.md and would start `init`. Never create a PRODUCT.md or DESIGN.md at the repo root.
