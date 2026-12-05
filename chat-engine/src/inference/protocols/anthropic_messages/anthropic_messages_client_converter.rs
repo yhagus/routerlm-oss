@@ -124,10 +124,13 @@ fn error_type_of(code: GatewayErrorCode) -> &'static str {
             "invalid_request_error"
         }
         GatewayErrorCode::InvalidApiKey => "authentication_error",
+        GatewayErrorCode::SpendLimitReached => "billing_error",
         GatewayErrorCode::ModelNotAllowed => "permission_error",
         GatewayErrorCode::ModelNotFound => "not_found_error",
         GatewayErrorCode::RequestTooLarge => "request_too_large",
-        GatewayErrorCode::UpstreamRateLimited => "rate_limit_error",
+        GatewayErrorCode::RequestRateExceeded
+        | GatewayErrorCode::ConcurrencyWaitExceeded
+        | GatewayErrorCode::UpstreamRateLimited => "rate_limit_error",
         GatewayErrorCode::UpstreamError | GatewayErrorCode::UpstreamTimeout => "api_error",
     }
 }
