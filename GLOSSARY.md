@@ -31,7 +31,7 @@ The credential an Integration presents to manage its API Keys and read its usage
 _Avoid_: Integration key, service token, client secret
 
 **Spend Limit**:
-The most Cost an API Key may run up, set by the Integration that owns it. Once reached, new requests are refused; requests already running may finish and go slightly past it. A Customer's money or balance is never kept by the gateway, only this limit and what the key has spent against it.
+The most Cost an API Key, or one of its Model Allowances, may run up, set by the Integration that owns it. Once reached, new requests are refused; requests already running may finish and go slightly past it. A Customer's money or balance is never kept by the gateway, only this limit and what the key has spent against it.
 _Avoid_: Balance, credit, budget, quota
 
 **Request Rate**:
@@ -41,6 +41,10 @@ _Avoid_: Rate limit, RPM, throttle
 **Concurrency Limit**:
 The most requests an API Key, or Attempts a Provider Account, may have in flight at once across the whole gateway. An API Key's is set like its Request Rate; a Provider Account's is set by a User; unset means unlimited. A request past it is never refused at once: it waits for a slot, first come first served, and is refused only when it has waited longer than the gateway allows. A Provider Account at its limit is passed over like one in Cooldown, so a request waits for a Provider Account only when every one that could serve it is at its limit, and then takes the first slot that frees on any of them. A request is in flight from when it is admitted until its response has been fully sent or its client has gone; an Attempt only until its upstream response ends.
 _Avoid_: Max concurrency, in-flight limit, parallelism, queue
+
+**Model Allowance**:
+A set of Models on one API Key that share their own Spend Limit, Request Rate and Concurrency Limit, set like the key's own. A key may have several; a Model sits in at most one of a key's Model Allowances. A request to a Model in one must stay within both the Model Allowance and the key's own limits, which cap the key as a whole; a request to a Model in none, or through Direct Upstream Access, is held only by the key's own. A Model Allowance limits and never grants access: its Models must already be allowed to the key, and removing it takes its Models away from the key too, so ending one never leaves them unlimited. What it has spent stays with it, whichever Models it holds. One Model Allowance over several Models sells them shared; one per Model sells them dedicated. Renewal and expiry belong to whoever owns the key, who sets a new limit or removes the Model Allowance.
+_Avoid_: Credit, package, bucket, sub-limit, model quota
 
 **Waiting Request**:
 A request that has been admitted but is waiting for a slot under a Concurrency Limit, either its API Key's or that of the Provider Accounts that could serve it. It stops being one the moment it takes a slot, is refused for waiting too long, or its client goes; what became of it is then found in its Usage Log or Error Capture.

@@ -15,6 +15,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0102 API Keys may be granted Direct Upstream Access as `upstream/<provider>/<name>`](0102-api-keys-may-be-granted-direct-upstream-access-as-upstream-provider-name.md)
 - [0103 A request past a Concurrency Limit waits for a slot instead of being refused](0103-a-request-past-a-concurrency-limit-waits-for-a-slot-instead-of-being-refused.md)
 - [0107 An opt-in Response Cache keeps answers that only the same request can read](0107-an-opt-in-response-cache-keeps-answers-only-the-same-request-can-read.md)
+- [0116 Model Allowances layer limits per set of Models on an API Key](0116-model-allowances-layer-limits-per-set-of-models-on-an-api-key.md)
 
 ## app
 
@@ -57,6 +58,10 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0111 WorkBuddy's Plan Coverage ships in the Catalog, and an operator sets its Plan](0111-workbuddys-plan-coverage-ships-in-the-catalog-and-an-operator-sets-its-plan.md)
 - [0112 The whole models.dev snapshot is listed as a paginated Catalog Gaps page](0112-the-whole-models-dev-snapshot-is-listed-as-a-paginated-catalog-gaps-page.md)
 
+## chat-engine
+
+- [0116 Model Allowances layer limits per set of Models on an API Key](0116-model-allowances-layer-limits-per-set-of-models-on-an-api-key.md)
+
 ## control-plane
 
 - [0033 Integrations manage API Keys through one contract served over HTTP and gRPC, while inference stays HTTP](0033-integrations-manage-keys-through-one-contract-over-http-and-grpc.md)
@@ -66,6 +71,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0074 The control plane's gRPC adapter is mapped onto the HTTP adapter's bodies so one set of schemas checks both](0074-the-control-plane-s-grpc-adapter-is-mapped-onto-the-http-adapter.md)
 - [0075 An Integration's API Keys are paged by created_at and id, compared in SQL](0075-an-integration-s-api-keys-are-paged-by-created-at-and-id.md)
 - [0102 API Keys may be granted Direct Upstream Access as `upstream/<provider>/<name>`](0102-api-keys-may-be-granted-direct-upstream-access-as-upstream-provider-name.md)
+- [0116 Model Allowances layer limits per set of Models on an API Key](0116-model-allowances-layer-limits-per-set-of-models-on-an-api-key.md)
 
 ## db
 
@@ -125,6 +131,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0107 An opt-in Response Cache keeps answers that only the same request can read](0107-an-opt-in-response-cache-keeps-answers-only-the-same-request-can-read.md)
 - [0114 An experimental Rust chat engine serves the chat endpoints behind a setting](0114-an-experimental-rust-chat-engine-serves-the-chat-endpoints-behind-a-setting.md)
 - [0115 How the Rust chat engine departs from Nest where Rust forces it](0115-how-the-rust-chat-engine-departs-from-nest-where-rust-forces-it.md)
+- [0116 Model Allowances layer limits per set of Models on an API Key](0116-model-allowances-layer-limits-per-set-of-models-on-an-api-key.md)
 
 ## integrations
 
@@ -205,6 +212,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 
 - [0034 The gateway keeps no Customer records, only Spend Limits and Request Rates on API Keys](0034-the-gateway-keeps-no-customer-records-only-limits-on-api-keys.md)
 - [0035 What an API Key has spent is counted with its Usage Log, and Redis only holds a flag](0035-spend-is-counted-with-the-usage-log-and-flagged-in-redis.md)
+- [0116 Model Allowances layer limits per set of Models on an API Key](0116-model-allowances-layer-limits-per-set-of-models-on-an-api-key.md)
 
 ## tests
 
@@ -261,6 +269,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0064 Integrations pull Usage Logs after a (transaction id, sequence) cursor, only past finished transactions](0064-integrations-pull-usage-logs-after-a-transaction-id-sequence-cursor-only-past.md)
 - [0107 An opt-in Response Cache keeps answers that only the same request can read](0107-an-opt-in-response-cache-keeps-answers-only-the-same-request-can-read.md)
 - [0110 A Provider's own usage numbers live in one flagged Usage Metadata column](0110-a-providers-own-usage-numbers-live-in-one-flagged-usage-metadata-column.md)
+- [0116 Model Allowances layer limits per set of Models on an API Key](0116-model-allowances-layer-limits-per-set-of-models-on-an-api-key.md)
 
 ## users
 

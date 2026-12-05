@@ -26,3 +26,5 @@ An Integration also has a ceiling of allowed Models; its keys' allowed Models mu
 - A Customer whose one balance covers several API Keys must have it split across their Spend Limits by the Integration, or be given one key.
 - Disabling an Integration revokes its secret and refuses all its keys without deleting them; deleting it for good is a separate action.
 - A User can revoke an Integration's key from the dashboard in an emergency, but its limits and Models are the Integration's to change.
+
+- Amended by ADR 0116: an API Key may also have Model Allowances, each with its own Spend Limit, Request Rate and Concurrency Limit over a set of Models, under the key's own limits.
