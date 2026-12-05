@@ -45,7 +45,10 @@ export class UpdateApiKeyHandler implements ICommandHandler<UpdateApiKeyCommand>
       if (changes.allowedModelIds) {
         await assertHeldModelsRemainAllowed(tx, id, changes.allowedModelIds);
       }
-      await tx.update(apiKeys).set(changes).where(eq(apiKeys.id, id));
+      await tx
+        .update(apiKeys)
+        .set(changes)
+        .where(and(eq(apiKeys.id, id), isNull(apiKeys.revokedAt)));
     });
     if (changes.spendLimit !== undefined) {
       await this.spendLimitFlags.recompute(id);

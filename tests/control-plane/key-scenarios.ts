@@ -586,6 +586,42 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
         ).resolves.toMatchObject({ ok: true });
       });
 
+      it("refuses removing a Model a Model Allowance holds from the key's allowed Models", async () => {
+        const { issued, inserted } = await keyWithModels(2);
+        await expect(
+          client.createModelAllowance(acme.secret, issued.apiKey.id, {
+            modelIds: [inserted[0].id],
+          }),
+        ).resolves.toMatchObject({ ok: true });
+
+        await expect(
+          client.updateKey(acme.secret, issued.apiKey.id, {
+            allowedModelIds: [inserted[1].id],
+          }),
+        ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
+        await expect(client.getKey(acme.secret, issued.apiKey.id)).resolves.toMatchObject({
+          ok: true,
+          body: {
+            allowedModelIds: [inserted[0].id, inserted[1].id],
+            modelAllowances: [expect.objectContaining({ modelIds: [inserted[0].id] })],
+          },
+        });
+      });
+
+      it('answers NOT_FOUND for a malformed Model Allowance id', async () => {
+        const { issued } = await keyWithModels(1);
+        const notFound = { ok: false, code: 'NOT_FOUND' };
+
+        await expect(
+          client.updateModelAllowance(acme.secret, issued.apiKey.id, 'not-a-uuid', {
+            spendLimit: 5,
+          }),
+        ).resolves.toEqual(notFound);
+        await expect(
+          client.deleteModelAllowance(acme.secret, issued.apiKey.id, 'not-a-uuid'),
+        ).resolves.toEqual(notFound);
+      });
+
       it('refuses a twenty-first Model Allowance', async () => {
         const inserted = await modelsOf(21);
         const allowedModelIds = inserted.map((model) => model.id);

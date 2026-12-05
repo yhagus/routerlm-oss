@@ -41,14 +41,18 @@ export async function modelAllowancesByKey(
   return byKey;
 }
 
+export function assertModelAllowanceId(id: string): void {
+  if (!z.uuid().safeParse(id).success) {
+    throw modelAllowanceNotFound();
+  }
+}
+
 export async function findModelAllowance(
   db: Database,
   apiKeyId: string,
   id: string,
 ): Promise<ModelAllowance> {
-  if (!z.uuid().safeParse(id).success) {
-    throw modelAllowanceNotFound();
-  }
+  assertModelAllowanceId(id);
   const [found] = await db
     .select(allowanceColumns)
     .from(apiKeyAllowances)

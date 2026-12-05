@@ -5,6 +5,7 @@ import type { Database } from '@/db/schemas/relations';
 import { apiKeys } from '@/db/schemas';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { SpendLimitFlags } from '@/spend-limits/providers/spend-limit-flags';
+import { assertHeldModelsRemainAllowed } from '@/api-keys/models/model-allowances';
 import { ControlPlaneError } from '@/control-plane/models/control-plane-error';
 import type { CustomerApiKey } from '@/control-plane/models/customer-api-key';
 import {
@@ -38,20 +39,35 @@ export class UpdateCustomerApiKeyHandler implements ICommandHandler<UpdateCustom
     if (changes.directUpstreamAccess !== undefined) {
       assertDirectUpstreamAccessWithinCeiling(integration, changes.directUpstreamAccess);
     }
-    const updated = await this.db
-      .update(apiKeys)
-      .set(changes)
-      .where(
-        and(
-          eq(apiKeys.id, id),
-          eq(apiKeys.integrationId, integrationId),
-          isNull(apiKeys.revokedAt),
-        ),
-      )
-      .returning({ id: apiKeys.id });
-    if (updated.length === 0) {
-      throw new ControlPlaneError('FAILED_PRECONDITION', REVOKED_MESSAGE);
-    }
+    await this.db.transaction(async (tx) => {
+      const [current] = await tx
+        .select({ id: apiKeys.id })
+        .from(apiKeys)
+        .where(
+          and(
+            eq(apiKeys.id, id),
+            eq(apiKeys.integrationId, integrationId),
+            isNull(apiKeys.revokedAt),
+          ),
+        )
+        .for('update');
+      if (!current) {
+        throw new ControlPlaneError('FAILED_PRECONDITION', REVOKED_MESSAGE);
+      }
+      if (changes.allowedModelIds) {
+        await assertHeldModelsRemainAllowed(tx, id, changes.allowedModelIds);
+      }
+      await tx
+        .update(apiKeys)
+        .set(changes)
+        .where(
+          and(
+            eq(apiKeys.id, id),
+            eq(apiKeys.integrationId, integrationId),
+            isNull(apiKeys.revokedAt),
+          ),
+        );
+    });
     if (changes.spendLimit !== undefined) {
       await this.spendLimitFlags.recompute(id);
     }

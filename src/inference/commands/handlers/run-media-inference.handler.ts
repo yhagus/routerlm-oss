@@ -1,5 +1,5 @@
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
-import { allowanceForModel, type ModelAllowanceLimits } from '@/api-keys/models/api-key';
+import type { ModelAllowanceLimits } from '@/api-keys/models/api-key';
 import { CLIENT_PROTOCOL_KINDS, type ModelKind, type ParameterPolicy } from '@/db/schemas';
 import {
   isUpstreamModelUsable,
@@ -83,12 +83,11 @@ export class RunMediaInferenceHandler implements ICommandHandler<RunMediaInferen
       const request = command.contract.parseRequest(body);
       meter.requestParsed(false);
       const destination = this.resolve(command, request, meter);
-      if (command.caller.kind === 'api-key' && destination.model !== null) {
-        allowance = allowanceForModel(command.caller.principal, destination.model.id);
+      if (destination.model !== null) {
+        allowance = this.callerLimits.modelAllowanceFor(command.caller, destination.model.id);
         if (allowance !== null) {
           meter.modelAllowanceResolved({ id: allowance.id, label: allowance.label });
-          await this.callerLimits.assertWithinModelAllowanceSpendLimit(allowance);
-          await this.callerLimits.assertWithinModelAllowanceRequestRate(allowance);
+          await this.callerLimits.admitModelAllowance(allowance);
         }
       }
       await this.callerLimits.assertWithinRequestRate(command.caller);

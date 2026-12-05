@@ -83,13 +83,6 @@ export class SpendLimitFlags {
     });
   }
 
-  async writeAllowance(allowanceId: string, isReached: boolean): Promise<void> {
-    await this.writeFlagOf(allowanceFlagKeyOf(allowanceId), isReached, {
-      what: 'Model Allowance',
-      id: allowanceId,
-    });
-  }
-
   private async writeFlagOf(
     key: string,
     isReached: boolean,

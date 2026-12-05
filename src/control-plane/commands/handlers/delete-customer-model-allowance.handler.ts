@@ -8,6 +8,7 @@ import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { SpendLimitFlags } from '@/spend-limits/providers/spend-limit-flags';
 import { findUnrevokedCustomerApiKey } from '@/control-plane/models/customer-api-keys';
 import {
+  assertModelAllowanceId,
   lockCustomerApiKeyForAllowanceWrite,
   modelAllowanceNotFound,
 } from '@/control-plane/models/model-allowances';
@@ -27,6 +28,7 @@ export class DeleteCustomerModelAllowanceHandler implements ICommandHandler<Dele
     allowanceId,
   }: DeleteCustomerModelAllowanceCommand): Promise<void> {
     const { integrationId } = integration;
+    assertModelAllowanceId(allowanceId);
     await findUnrevokedCustomerApiKey(
       this.db,
       integrationId,

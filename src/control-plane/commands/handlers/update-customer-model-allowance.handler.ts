@@ -16,6 +16,7 @@ import {
   findUnrevokedCustomerApiKey,
 } from '@/control-plane/models/customer-api-keys';
 import {
+  assertModelAllowanceId,
   findModelAllowance,
   lockCustomerApiKeyForAllowanceWrite,
   modelAllowanceNotFound,
@@ -37,6 +38,7 @@ export class UpdateCustomerModelAllowanceHandler implements ICommandHandler<Upda
     changes,
   }: UpdateCustomerModelAllowanceCommand): Promise<ModelAllowance> {
     const { integrationId } = integration;
+    assertModelAllowanceId(allowanceId);
     await findUnrevokedCustomerApiKey(
       this.db,
       integrationId,

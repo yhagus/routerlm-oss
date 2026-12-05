@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectThrottlerStorage, minutes, type ThrottlerStorage } from '@nestjs/throttler';
-import type { ApiKeyPrincipal, ModelAllowanceLimits } from '@/api-keys/models/api-key';
+import {
+  allowanceForModel,
+  type ApiKeyPrincipal,
+  type ModelAllowanceLimits,
+} from '@/api-keys/models/api-key';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { SpendLimitFlags } from '@/spend-limits/providers/spend-limit-flags';
 import {
@@ -76,6 +80,18 @@ export class CallerLimits {
         'client',
       );
     }
+  }
+
+  modelAllowanceFor(caller: InferenceCaller, modelId: string): ModelAllowanceLimits | null {
+    if (caller.kind !== 'api-key') {
+      return null;
+    }
+    return allowanceForModel(caller.principal, modelId);
+  }
+
+  async admitModelAllowance(allowance: ModelAllowanceLimits): Promise<void> {
+    await this.assertWithinModelAllowanceSpendLimit(allowance);
+    await this.assertWithinModelAllowanceRequestRate(allowance);
   }
 
   async assertWithinModelAllowanceSpendLimit(allowance: ModelAllowanceLimits): Promise<void> {
