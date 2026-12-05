@@ -2,6 +2,7 @@ import { Authenticate, CurrentUser } from '@nestjs/authentication';
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -11,13 +12,24 @@ import {
   Query,
   UseFilters,
 } from '@nestjs/common';
+import type {
+  ModelAllowanceChanges,
+  NewModelAllowance,
+} from '@/api-keys/schemas/model-allowance.schema';
+import {
+  modelAllowanceChangesSchema,
+  newModelAllowanceSchema,
+} from '@/api-keys/schemas/model-allowance.schema';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import type { IntegrationPrincipal } from '@/integrations/models/integration';
 import { IntegrationSecretAuth } from '@/integrations/providers/integration-secret-auth';
 import { CreateCustomerApiKeyCommand } from './commands/impl/create-customer-api-key.command';
+import { CreateCustomerModelAllowanceCommand } from './commands/impl/create-customer-model-allowance.command';
+import { DeleteCustomerModelAllowanceCommand } from './commands/impl/delete-customer-model-allowance.command';
 import { RevokeCustomerApiKeyCommand } from './commands/impl/revoke-customer-api-key.command';
 import { RotateCustomerApiKeyCommand } from './commands/impl/rotate-customer-api-key.command';
 import { UpdateCustomerApiKeyCommand } from './commands/impl/update-customer-api-key.command';
+import { UpdateCustomerModelAllowanceCommand } from './commands/impl/update-customer-model-allowance.command';
 import { ControlPlaneExceptionFilter } from './filters/control-plane-exception.filter';
 import {
   type ApiKeyJson,
@@ -30,6 +42,8 @@ import {
   listKeysResponseJsonOf,
   listModelsResponseJsonOf,
   listUsageLogsResponseJsonOf,
+  type ModelAllowanceJson,
+  modelAllowanceJsonOf,
 } from './models/proto-json';
 import { GetCustomerApiKeyQuery } from './queries/impl/get-customer-api-key.query';
 import { ListCustomerApiKeysQuery } from './queries/impl/list-customer-api-keys.query';
@@ -115,6 +129,43 @@ export class ControlPlaneController {
   ): Promise<ApiKeyJson> {
     const apiKey = await this.commandBus.execute(new RevokeCustomerApiKeyCommand(integration, id));
     return apiKeyJsonOf(apiKey);
+  }
+
+  @Post('keys/:id/allowances')
+  async createModelAllowance(
+    @CurrentUser() integration: IntegrationPrincipal,
+    @Param('id') id: string,
+    @Body({ schema: newModelAllowanceSchema }) allowance: NewModelAllowance,
+  ): Promise<ModelAllowanceJson> {
+    const created = await this.commandBus.execute(
+      new CreateCustomerModelAllowanceCommand(integration, id, allowance),
+    );
+    return modelAllowanceJsonOf(created);
+  }
+
+  @Patch('keys/:id/allowances/:allowanceId')
+  async updateModelAllowance(
+    @CurrentUser() integration: IntegrationPrincipal,
+    @Param('id') id: string,
+    @Param('allowanceId') allowanceId: string,
+    @Body({ schema: modelAllowanceChangesSchema }) changes: ModelAllowanceChanges,
+  ): Promise<ModelAllowanceJson> {
+    const updated = await this.commandBus.execute(
+      new UpdateCustomerModelAllowanceCommand(integration, id, allowanceId, changes),
+    );
+    return modelAllowanceJsonOf(updated);
+  }
+
+  @Delete('keys/:id/allowances/:allowanceId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteModelAllowance(
+    @CurrentUser() integration: IntegrationPrincipal,
+    @Param('id') id: string,
+    @Param('allowanceId') allowanceId: string,
+  ): Promise<void> {
+    await this.commandBus.execute(
+      new DeleteCustomerModelAllowanceCommand(integration, id, allowanceId),
+    );
   }
 
   @Get('models')

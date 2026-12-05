@@ -48,7 +48,35 @@ export interface KeySettingsMessage {
 
 export interface CreateKeyRequest extends KeySettingsMessage {
   customerId?: string;
+  modelAllowances?: ModelAllowanceSettingsMessage[];
 }
+
+export interface ModelAllowanceSettingsMessage {
+  label?: string;
+  modelIds?: string[];
+  spendLimit?: number;
+  requestRate?: number;
+  concurrencyLimit?: number;
+}
+
+export interface CreateModelAllowanceRequest {
+  keyId?: string;
+  allowance?: ModelAllowanceSettingsMessage;
+}
+
+export interface UpdateModelAllowanceRequest {
+  keyId?: string;
+  id?: string;
+  allowance?: ModelAllowanceSettingsMessage;
+  updateMask?: { paths?: string[] };
+}
+
+export interface DeleteModelAllowanceRequest {
+  keyId?: string;
+  id?: string;
+}
+
+export type DeleteModelAllowanceResponse = Record<string, never>;
 
 export interface UpdateKeyRequest {
   id?: string;
@@ -122,7 +150,11 @@ export function newKeyJsonOf(request: CreateKeyRequest): object {
 const lowerCamelCaseOf = (fieldName: string): string =>
   fieldName.replaceAll(/_([a-z])/g, (_match, letter: string) => letter.toUpperCase());
 
-const UNSET_VALUES: Record<string, unknown> = { allowedModelIds: [], directUpstreamAccess: false };
+const UNSET_VALUES: Record<string, unknown> = {
+  allowedModelIds: [],
+  modelIds: [],
+  directUpstreamAccess: false,
+};
 
 const unsetValueOf = (field: string): unknown => UNSET_VALUES[field] ?? null;
 
@@ -131,6 +163,15 @@ export function keyChangesJsonOf(request: UpdateKeyRequest): object {
     ...request.key,
     expiresAt: optionalIsoStringOf(request.key?.expiresAt),
   };
+  const changes = (request.updateMask?.paths ?? []).map((path) => {
+    const field = lowerCamelCaseOf(path);
+    return [field, settings[field] ?? unsetValueOf(field)];
+  });
+  return Object.fromEntries(changes);
+}
+
+export function modelAllowanceChangesJsonOf(request: UpdateModelAllowanceRequest): object {
+  const settings: Record<string, unknown> = { ...request.allowance };
   const changes = (request.updateMask?.paths ?? []).map((path) => {
     const field = lowerCamelCaseOf(path);
     return [field, settings[field] ?? unsetValueOf(field)];

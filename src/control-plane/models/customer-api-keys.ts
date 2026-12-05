@@ -10,6 +10,7 @@ import { apiKeys } from '@/db/schemas';
 import type { IntegrationPrincipal } from '@/integrations/models/integration';
 import { apiKeyNotFound, ControlPlaneError } from './control-plane-error';
 import type { CustomerApiKey } from './customer-api-key';
+import { modelAllowancesByKey } from './model-allowances';
 
 const customerApiKeyColumns = {
   id: apiKeys.id,
@@ -40,12 +41,19 @@ export async function selectCustomerApiKeys(
     .where(and(eq(apiKeys.integrationId, integrationId), where))
     .orderBy(...NEWEST_KEYS_FIRST);
   const rows = limit === undefined ? await query : await query.limit(limit);
-  return rows.map(customerApiKeyOf);
+  const keys = rows.map(customerApiKeyOf);
+  const allowances = await modelAllowancesByKey(
+    db,
+    keys.map((key) => key.id),
+  );
+  return keys.map((key) => ({ ...key, modelAllowances: allowances.get(key.id) ?? [] }));
 }
 
-type CustomerApiKeyRow = Omit<CustomerApiKey, 'customerId'> & { customerId: string | null };
+type CustomerApiKeyRow = Omit<CustomerApiKey, 'customerId' | 'modelAllowances'> & {
+  customerId: string | null;
+};
 
-function customerApiKeyOf(row: CustomerApiKeyRow): CustomerApiKey {
+function customerApiKeyOf(row: CustomerApiKeyRow): Omit<CustomerApiKey, 'modelAllowances'> {
   const { customerId } = row;
   if (customerId === null) {
     throw new Error(`API Key ${row.id} was issued by an Integration but names no Customer`);
