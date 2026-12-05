@@ -229,18 +229,60 @@ describe('Error Captures written for failed requests (e2e)', () => {
     expect((await writtenCaptures()).captures).toEqual([]);
   });
 
-  it('stores the client request without its prompts while "Capture request prompts" is off', async () => {
+  async function withPromptCaptureOff(act: () => Promise<void>): Promise<void> {
     await db.delete(settings).where(eq(settings.key, 'captureRequestPrompts'));
     await db.insert(settings).values({ key: 'captureRequestPrompts', value: false });
     await app.get(SnapshotService).changed();
     try {
-      await chat({ ...CHAT_REQUEST, model: 'missing' }).expect(404);
-
-      const [capture] = (await writtenCaptures()).captures;
-      expect(JSON.parse(capture.requestBody)).toEqual({ model: 'missing', messages: [] });
+      await act();
     } finally {
       await db.delete(settings).where(eq(settings.key, 'captureRequestPrompts'));
       await app.get(SnapshotService).changed();
     }
+  }
+
+  it('stores the client request without its prompts while "Capture request prompts" is off', async () => {
+    await withPromptCaptureOff(async () => {
+      await chat({ ...CHAT_REQUEST, model: 'missing' }).expect(404);
+
+      const [capture] = (await writtenCaptures()).captures;
+      expect(JSON.parse(capture.requestBody)).toEqual({ model: 'missing', messages: [] });
+    });
+  });
+
+  it('captures a failed Attempt with no credentials and no prompt while "Capture request prompts" is off', async () => {
+    await withPromptCaptureOff(async () => {
+      upstream.reply({
+        kind: 'json',
+        status: 500,
+        body: { error: { message: `Upstream rejected key ${UPSTREAM_KEY}` } },
+        headers: { 'set-cookie': 'upstream-session=xyz', 'x-echoed-key': UPSTREAM_KEY },
+      });
+
+      await chat(CHAT_REQUEST).expect(502);
+
+      const written = await writtenCaptures();
+      expect(written.captures).toHaveLength(1);
+      const [capture] = written.captures;
+      expect(capture).toMatchObject({
+        attemptId: written.attempts[0].id,
+        requestHeaders: expect.objectContaining({
+          authorization: '[REDACTED]',
+          cookie: '[REDACTED]',
+        }),
+        responseHeaders: expect.objectContaining({
+          'set-cookie': '[REDACTED]',
+          'x-echoed-key': '[REDACTED]',
+        }),
+      });
+      expect(JSON.parse(capture.requestBody)).toEqual({ model: 'smart', messages: [] });
+      expect(capture.responseBody).toContain('Upstream rejected key [REDACTED]');
+      const stored = JSON.stringify(capture);
+      expect(stored).not.toContain(PROMPT_TEXT);
+      expect(stored).not.toContain(apiKey);
+      expect(stored).not.toContain(UPSTREAM_KEY);
+      expect(stored).not.toContain('dashboard-session');
+      expect(stored).not.toContain('upstream-session');
+    });
   });
 });
