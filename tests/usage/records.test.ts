@@ -28,7 +28,7 @@ import {
   UPSTREAM_MODEL_ID,
 } from '@tests/support/inference';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
-import { untilUsageQueueIsDrained } from '@tests/support/usage-queue';
+import { untilUsageQueueIsDrained, usageLogsQueuedBy } from '@tests/support/usage-queue';
 import type { ChatClient } from '@tests/support/chat-client';
 
 const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
@@ -318,13 +318,15 @@ describe('Usage Logs and Attempts (e2e)', () => {
       status: 200,
       body: JSON.parse(openAiChatFixture('upstream-response-tool-call.json')),
     });
-    const enqueued = vi.spyOn(usageQueue, 'add');
+    let responseText = '';
 
-    const response = await chat(CHAT_REQUEST).expect(200);
+    const queued = await usageLogsQueuedBy(usageQueue, async () => {
+      ({ text: responseText } = await chat(CHAT_REQUEST).expect(200));
+    });
 
-    expect(response.text).toContain(RESPONSE_TEXT);
-    expect(enqueued).toHaveBeenCalledOnce();
-    const jobPayload = JSON.stringify(enqueued.mock.calls[0][1]);
+    expect(responseText).toContain(RESPONSE_TEXT);
+    expect(queued).toHaveLength(1);
+    const jobPayload = JSON.stringify(queued[0].payload);
     expect(jobPayload).not.toContain(PROMPT_TEXT);
     expect(jobPayload).not.toContain(RESPONSE_TEXT);
     expect(jobPayload).not.toContain('Paris');

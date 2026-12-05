@@ -3,6 +3,7 @@ import type { NestNodeApplication } from '@nestjs/platform-node';
 import request, { type Test } from 'supertest';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { type ChatEngine, listeningUrlOf, startChatEngine, startQueueWorker } from './chat-engine';
+import { isRustChatEngine } from './chat-engine-mode';
 import { readPublishedSnapshot } from './chat-engine-snapshot';
 
 export type ChatPath = '/v1/chat/completions' | '/v1/messages' | '/v1/responses';
@@ -13,13 +14,30 @@ export interface ChatClient {
   stop(): Promise<void>;
 }
 
-export const isRustChatEngine = process.env.TEST_CHAT_ENGINE === 'rust';
+export interface BothEnginesChatClient {
+  nest: ChatClient;
+  engine: ChatClient;
+  stop(): Promise<void>;
+}
+
+export { isRustChatEngine };
 
 const SNAPSHOT_LIMIT_MS = 4000;
 const POLL_INTERVAL_MS = 20;
 
 export async function startChatClient(app: NestNodeApplication): Promise<ChatClient> {
   return isRustChatEngine ? startRustChatClient(app) : startNestChatClient(app);
+}
+
+export async function startBothEnginesChatClient(
+  app: NestNodeApplication,
+): Promise<BothEnginesChatClient> {
+  if (!isRustChatEngine) {
+    throw new Error('Both engines run only in Rust mode (TEST_CHAT_ENGINE=rust)');
+  }
+  const engine = await startRustChatClient(app);
+  const nest = await startNestChatClient(app);
+  return { nest, engine, stop: () => engine.stop() };
 }
 
 async function startNestChatClient(app: NestNodeApplication): Promise<ChatClient> {
