@@ -37,6 +37,7 @@
     "test:docker": "bun scripts/test-docker.ts",
     "test:rust": "TEST_CHAT_ENGINE=rust bun scripts/test-docker.ts",
     "test:changed": "bun scripts/test-changed.ts",
+    "chat-engine:sweep": "bun scripts/chat-engine-sweep.ts",
     "perf:k6": "sh tests/k6/benchmark.sh",
     "perf:k6:run": "sh tests/k6/run.sh",
     "perf:k6:limit": "sh tests/k6/find-limit.sh",
