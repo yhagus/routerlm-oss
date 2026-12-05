@@ -313,3 +313,25 @@ pub(crate) fn invalid_discriminator(
         ),
     );
 }
+
+/// `.optional()`: absent is fine; anything else, `null` included, is checked.
+pub(crate) fn optional<'v, T>(
+    value: Option<&'v Value>,
+    check: impl FnOnce(&'v Value) -> Option<T>,
+) -> Option<Option<T>> {
+    match value {
+        None => Some(None),
+        Some(value) => check(value).map(Some),
+    }
+}
+
+/// `.nullish()`: absent and `null` are fine.
+pub(crate) fn nullish<'v, T>(
+    value: Option<&'v Value>,
+    check: impl FnOnce(&'v Value) -> Option<T>,
+) -> Option<Option<T>> {
+    match value {
+        None | Some(Value::Null) => Some(None),
+        Some(value) => check(value).map(Some),
+    }
+}

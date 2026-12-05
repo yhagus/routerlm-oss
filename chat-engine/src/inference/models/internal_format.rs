@@ -7,10 +7,6 @@ use serde_json::{Map, Value};
 
 /// How long a Provider keeps a marked prefix cached (`CacheMarker.ttl`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[expect(
-    dead_code,
-    reason = "set by the Anthropic Messages client Protocol (#129)"
-)]
 pub(crate) enum CacheTtl {
     FiveMinutes,
     OneHour,

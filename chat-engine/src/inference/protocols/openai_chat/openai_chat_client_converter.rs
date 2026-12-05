@@ -19,7 +19,7 @@ use crate::inference::protocols::openai_chat::openai_chat_usage::{finish_reason_
 use crate::libs::models::js_json::to_js_json;
 use crate::libs::models::zod_issues::{
     Issues, Path, PathSegment, array, at, boolean, invalid_discriminator, invalid_union, literal,
-    non_empty_string, number, object, one_of, positive_int, record, string,
+    non_empty_string, nullish, number, object, one_of, optional, positive_int, record, string,
 };
 
 const COMPLETION_ID_PREFIX: &str = "chatcmpl-";
@@ -412,28 +412,6 @@ fn parse_request_schema(body: Option<&Value>, issues: &mut Issues) -> Option<Inf
     })
 }
 
-/// `.optional()`: absent is fine; anything else, `null` included, is checked.
-fn optional<'v, T>(
-    value: Option<&'v Value>,
-    check: impl FnOnce(&'v Value) -> Option<T>,
-) -> Option<Option<T>> {
-    match value {
-        None => Some(None),
-        Some(value) => check(value).map(Some),
-    }
-}
-
-/// `.nullish()`: absent and `null` are fine.
-fn nullish<'v, T>(
-    value: Option<&'v Value>,
-    check: impl FnOnce(&'v Value) -> Option<T>,
-) -> Option<Option<T>> {
-    match value {
-        None | Some(Value::Null) => Some(None),
-        Some(value) => check(value).map(Some),
-    }
-}
-
 type ParsedMessages = (Vec<TextPart>, Vec<InferenceMessage>);
 
 fn parse_messages(
@@ -645,7 +623,7 @@ fn image_part_of(part: &Value) -> Option<UserContentPart> {
 }
 
 /// `DATA_URL` (`^data:([^;,]+);base64,(.*)$`): inline base64 images.
-fn image_source_of(url: &str) -> ImageSource {
+pub(crate) fn image_source_of(url: &str) -> ImageSource {
     let inline = url.strip_prefix(DATA_URL_PREFIX).and_then(|rest| {
         let media_type_end = rest.find([';', ','])?;
         let (media_type, data) = rest.split_at(media_type_end);
@@ -713,7 +691,7 @@ fn parse_tool(value: &Value, path: &Path, issues: &mut Issues) -> Option<Functio
 }
 
 /// `EMPTY_PARAMETERS_SCHEMA`.
-fn empty_parameters_schema() -> Map<String, Value> {
+pub(crate) fn empty_parameters_schema() -> Map<String, Value> {
     let mut schema = Map::new();
     schema.insert("type".to_owned(), json!("object"));
     schema.insert("properties".to_owned(), json!({}));
