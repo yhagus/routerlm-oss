@@ -10,6 +10,9 @@ export function whereFilter(filter: UsageFilter): SQL | undefined {
     filter.from === undefined ? undefined : gte(usageLogs.createdAt, filter.from),
     filter.to === undefined ? undefined : lt(usageLogs.createdAt, filter.to),
     filter.modelId === undefined ? undefined : inArray(usageLogs.modelId, filter.modelId),
+    filter.modelAllowanceId === undefined
+      ? undefined
+      : inArray(usageLogs.modelAllowanceId, filter.modelAllowanceId),
     callerCondition(filter),
     customerCondition(filter),
     filter.status === undefined ? undefined : or(...filter.status.map(statusCondition)),
