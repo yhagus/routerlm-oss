@@ -70,4 +70,12 @@ describe('Chat engine events (e2e)', () => {
 
     expect(await db.select().from(usageLogs)).toEqual([]);
   });
+
+  it('acknowledges an event of an unknown kind without writing', async () => {
+    await appendChatEngineEvent(app, { ...usageLogEvent(), kind: 'provider-account-renamed' });
+
+    await untilChatEngineEventsHandled(app);
+
+    expect(await db.select().from(usageLogs)).toEqual([]);
+  });
 });

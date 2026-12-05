@@ -13,6 +13,7 @@ import { ApiKeysModule } from '@/api-keys/api-keys.module';
 import { IntegrationsModule } from '@/integrations/integrations.module';
 import { AppController } from '@/app.controller';
 import { AuthModule } from '@/auth/auth.module';
+import { ChatEngineModule } from '@/chat-engine/chat-engine.module';
 import { ClosedDashboardApiModule } from '@/backend-roles/closed-dashboard-api.module';
 import { ControlPlaneModule } from '@/control-plane/control-plane.module';
 import { CatalogGapsModule } from '@/catalog/catalog-gaps.module';
@@ -78,8 +79,8 @@ const DASHBOARD_ONLY_IMPORTS: ModuleImport[] = [
 ];
 
 const ROLE_IMPORTS: Record<BackendRole, ModuleImport[]> = {
-  all: [InferenceModule.overHttp(), ...DASHBOARD_ONLY_IMPORTS],
-  inference: [InferenceModule.overHttp(), ClosedDashboardApiModule],
+  all: [InferenceModule.overHttp(), ChatEngineModule.overHttp(), ...DASHBOARD_ONLY_IMPORTS],
+  inference: [InferenceModule.overHttp(), ChatEngineModule.overHttp(), ClosedDashboardApiModule],
   admin: [InferenceModule, ...DASHBOARD_ONLY_IMPORTS],
 };
 

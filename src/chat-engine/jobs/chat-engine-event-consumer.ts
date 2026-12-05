@@ -5,14 +5,21 @@ import {
   Logger,
   type OnApplicationBootstrap,
 } from '@nestjs/common';
+import { CommandBus } from '@nestjs/cqrs';
 import type { Redis } from 'ioredis';
 import {
   CHAT_ENGINE_EVENT_FIELD,
   CHAT_ENGINE_EVENTS_GROUP,
   CHAT_ENGINE_EVENTS_STREAM,
   chatEngineEventOf,
+  type ProviderAccountEvent,
+  type ProviderAccountFailurePayload,
 } from '@/chat-engine/models/chat-engine-events';
+import { AppliedChatEngineEvents } from '@/chat-engine/providers/applied-chat-engine-events';
+import { ReadProviderAccountQuotaCommand } from '@/quota-meters/commands/impl/read-provider-account-quota.command';
 import { RedisConnection } from '@/redis/providers/redis-connection';
+import { disabledReasonOf } from '@/upstream/models/disabled-reason';
+import { ProviderAccountHealth } from '@/upstream/providers/provider-account-health';
 import { UsageWriter } from '@/usage/providers/usage-writer';
 
 const READ_COUNT = 100;
@@ -40,6 +47,9 @@ export class ChatEngineEventConsumer implements OnApplicationBootstrap, BeforeAp
   constructor(
     redis: RedisConnection,
     private readonly usageWriter: UsageWriter,
+    private readonly providerAccountHealth: ProviderAccountHealth,
+    private readonly commandBus: CommandBus,
+    private readonly appliedEvents: AppliedChatEngineEvents,
   ) {
     this.reader = redis.createBlockingConnection();
   }
@@ -155,6 +165,11 @@ export class ChatEngineEventConsumer implements OnApplicationBootstrap, BeforeAp
         case 'usage-log':
           await this.usageWriter.writeUsage(event.payload);
           break;
+        case 'provider-account-failure':
+        case 'provider-account-disable':
+        case 'provider-account-exhausted':
+          await this.appliedEvents.applyOnce(event.id, () => this.applyProviderAccountEvent(event));
+          break;
       }
     } catch (error) {
       this.logger.error(
@@ -163,6 +178,41 @@ export class ChatEngineEventConsumer implements OnApplicationBootstrap, BeforeAp
       return;
     }
     await this.acknowledge(streamId);
+  }
+
+  private async applyProviderAccountEvent({ kind, payload }: ProviderAccountEvent): Promise<void> {
+    switch (kind) {
+      case 'provider-account-failure':
+        await this.providerAccountHealth.recordFailure(
+          payload.providerAccountId,
+          payload.lastError,
+        );
+        return;
+      case 'provider-account-disable':
+        await this.providerAccountHealth.disable(
+          payload.providerAccountId,
+          disabledReasonOf(payload.cause, payload.upstreamStatus),
+          payload.lastError,
+        );
+        return;
+      case 'provider-account-exhausted':
+        await this.recordExhaustionAndReadQuota(payload);
+        return;
+    }
+  }
+
+  private async recordExhaustionAndReadQuota({
+    providerAccountId,
+    lastError,
+  }: ProviderAccountFailurePayload): Promise<void> {
+    await this.providerAccountHealth.recordFailure(providerAccountId, lastError);
+    try {
+      await this.commandBus.execute(new ReadProviderAccountQuotaCommand(providerAccountId));
+    } catch (error) {
+      this.logger.warn(
+        `Quota of Exhausted Provider Account ${providerAccountId} not read: ${String(error)}`,
+      );
+    }
   }
 
   private async acknowledge(streamId: string): Promise<void> {

@@ -55,7 +55,7 @@ import { UsageProcessor } from '@/usage/jobs/usage.processor';
     }),
     BullModule.registerQueue(...QUEUE_NAMES.map((name) => ({ name }))),
     CqrsModule.forRoot(),
-    ChatEngineModule,
+    ChatEngineModule.inWorker(),
     LibsModule,
     PlansModule,
     QuotaMetersModule,

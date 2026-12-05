@@ -16,7 +16,7 @@ import type { StoredAffinity } from '@/inference/schemas/affinity.schema';
 const MS_PER_MINUTE = 60_000;
 const NOT_REPORTED = '';
 
-const WRITE_ADDING_PROMPT_CACHE_COUNTS_SCRIPT = `
+export const WRITE_ADDING_PROMPT_CACHE_COUNTS_SCRIPT = `
 local stored = cjson.decode(ARGV[1])
 local totals = cjson.null
 local previous = redis.call('GET', KEYS[1])

@@ -6,7 +6,7 @@ import { BackgroundWork } from '@/libs/providers/background-work';
 import type { SnapshotProviderAccount } from '@/snapshot/models/snapshot';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { MarkProviderAccountExhaustedCommand } from '@/upstream/commands/impl/mark-provider-account-exhausted.command';
-import { SIGN_IN_AGAIN_REASON } from '@/upstream/models/oauth-login';
+import { DISABLING_REFUSAL_COUNT, disabledReasonOf } from '@/upstream/models/disabled-reason';
 import {
   apiKeyCredential,
   CredentialUnavailableError,
@@ -57,8 +57,6 @@ import { ConcurrencySlots } from './concurrency-slots';
 export const MAX_ATTEMPTS_PER_REQUEST = 5;
 
 const MS_PER_SECOND = 1000;
-
-const DISABLING_REFUSAL_COUNT = 3;
 
 const DISABLES_REFUSED_LOGIN: CredentialReadOptions = { disablesRefusedLogin: true };
 const LEAVES_REFUSED_LOGIN_ENABLED: CredentialReadOptions = { disablesRefusedLogin: false };
@@ -336,9 +334,10 @@ export class AttemptRunner {
         this.backgroundWork.run(
           this.providerAccountHealth.disable(
             providerAccount.id,
-            providerAccount.credential.kind === 'oauth-login'
-              ? SIGN_IN_AGAIN_REASON
-              : `The upstream refused this key (HTTP ${failure.upstreamStatus ?? 'unknown'})`,
+            disabledReasonOf(
+              providerAccount.credential.kind === 'oauth-login' ? 'sign-in-again' : 'refused-key',
+              failure.upstreamStatus,
+            ),
             lastError,
           ),
         );
@@ -447,7 +446,7 @@ export class AttemptRunner {
       this.backgroundWork.run(
         this.providerAccountHealth.disable(
           providerAccountId,
-          `The upstream refused this account's requests ${DISABLING_REFUSAL_COUNT} times in a row (repeated refusals, HTTP 403)`,
+          disabledReasonOf('repeated-refusals', failure.upstreamStatus),
           lastError,
         ),
       );
