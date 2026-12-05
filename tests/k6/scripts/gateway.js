@@ -3,6 +3,12 @@ import { check, sleep } from 'k6';
 import { Counter } from 'k6/metrics';
 
 const BASE_URL = __ENV.BASE_URL || 'http://backend:3000';
+const CHAT_ENGINE_URL = __ENV.CHAT_ENGINE_URL || '';
+const CHAT_ENGINE_PATHS = new Set((__ENV.CHAT_ENGINE_PATHS || '').split(',').filter(Boolean));
+
+function baseUrlFor(path) {
+  return CHAT_ENGINE_URL && CHAT_ENGINE_PATHS.has(path) ? CHAT_ENGINE_URL : BASE_URL;
+}
 const API_KEY = __ENV.PERF_API_KEY;
 const PROFILE = __ENV.PROFILE || 'smoke';
 const SCENARIO = __ENV.SCENARIO || 'mixed';
@@ -428,7 +434,7 @@ let sampled = 0;
 export function call() {
   const spec = SCENARIOS[__ENV.SCENARIO_NAME];
   payload ??= JSON.stringify(spec.body());
-  const response = http.post(`${BASE_URL}${spec.path}`, payload, {
+  const response = http.post(`${baseUrlFor(spec.path)}${spec.path}`, payload, {
     headers: HEADERS,
     timeout: '120s',
     responseCallback: http.expectedStatuses(spec.expect),

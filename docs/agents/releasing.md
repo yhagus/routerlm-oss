@@ -1,11 +1,11 @@
 # Releasing
 
-A release is a `chore(release): vX.Y.Z` commit on `main` and a pushed `vX.Y.Z` tag. The tag starts `.github/workflows/release.yml`, which publishes the images and creates the GitHub Release. The CHANGELOG section of that version, without its heading, becomes the release text, so write the section as the release page should read.
+A release is a `chore(release): vX.Y.Z` commit on `main` and a pushed `vX.Y.Z` tag. The tag starts `.github/workflows/release.yml`, which publishes the images (backend, web and chat engine) and creates the GitHub Release. The CHANGELOG section of that version, without its heading, becomes the release text, so write the section as the release page should read.
 
 ## Steps
 
 1. Pick the version from the Conventional Commits since the last tag (`git describe --tags --abbrev=0`): a `BREAKING CHANGE` footer or `!` means major, any `feat` means minor, otherwise patch. A migration that the previous release's code cannot run against (a dropped or renamed column or table) is a breaking change: Swarm deploys roll one task at a time, so the previous release runs on the new schema for a while (ADR 0108).
-2. Set `version` in both `package.json` and `web/package.json`.
+2. Set `version` in both `package.json` and `web/package.json`, and in `chat-engine/Cargo.toml` (the Rust chat engine ships at the release's version, ADR 0114). Then run `cargo update --workspace --manifest-path chat-engine/Cargo.toml` so `chat-engine/Cargo.lock` records it too; it changes only the crate's own entry. The release workflow refuses a tag that any of the three files disagrees with.
 3. Add the section at the top of `CHANGELOG.md` in the format below.
 4. Run `bun run check`, commit `chore(release): vX.Y.Z`, and push `main`.
 5. Tag and push: `git tag -a vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z`. Watch the run with `gh run watch`. Done when the Release workflow is green and the release page shows the section.

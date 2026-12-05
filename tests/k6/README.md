@@ -71,6 +71,18 @@ port, with no load balancer. `TOPOLOGY=cluster bun run perf:k6` benchmarks it.
 simultaneous outbound requests per process capped it at about 107 req/s (one
 process) or 213 req/s (two) with the paced upstream, whatever its CPU.
 
+### Against the Rust chat engine
+
+`CHAT_ENGINE=rust bun run perf:k6` (or `perf:k6:run`) also builds and starts the
+experimental Rust chat engine (ADR 0114) under the `rust-chat` compose profile,
+with the same budget as one gateway VM (2 CPU / 2 GB), and k6 sends it the chat
+endpoints it serves: today `POST /v1/chat/completions` only (`CHAT_ENGINE_PATHS`
+in `run.sh`). Every other request still goes to the gateway, which also answers
+the engine's internal API. The benchmark table then has a "Rust chat engine"
+row, so its CPU and memory compare with the gateway's from a `CHAT_ENGINE=nest`
+run of the same scenario. Unlike production, nothing falls back to the gateway:
+an engine failure shows as a failed request.
+
 Change the load with `BENCH_RAW_VUS` (default 300) and `BENCH_MIXED_VUS` (default 1800).
 
 ## Custom runs
@@ -88,6 +100,7 @@ reports whether the backend was OOM-killed, and removes the stack afterwards.
 | Variable                | Values                                                                                    | Default |
 | ----------------------- | ----------------------------------------------------------------------------------------- | ------- |
 | `TOPOLOGY`              | `dual`, `single`, `cluster` (see "Benchmark")                                             | `dual`  |
+| `CHAT_ENGINE`           | `nest`, or `rust` to send the chat endpoints the Rust chat engine serves to it            | `nest`  |
 | `PROFILE`               | `smoke` (30 s), `load` (about 4.5 min), `stress` (about 5.5 min, steps up)                | `smoke` |
 | `SCENARIO`              | `raw`, `mixed`, `edge`, `upstream`, `all` (mixed + edge + upstream), or one scenario name | `mixed` |
 | `UPSTREAM_LATENCY_MS`   | paced upstream: wait before the first token                                               | `200`   |
