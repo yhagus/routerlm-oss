@@ -13,6 +13,7 @@ mod error_captures;
 mod health;
 mod inference;
 mod libs;
+mod pricing_windows;
 mod redis;
 mod response_cache;
 mod snapshot;

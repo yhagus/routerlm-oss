@@ -9,6 +9,7 @@ pub(crate) mod internal_format;
 pub(crate) mod parameter_policy;
 pub(crate) mod prompt_cache_key;
 pub(crate) mod quota_exhausted_error;
+pub(crate) mod request_prices;
 pub(crate) mod route_selection;
 pub(crate) mod service_tier;
 pub(crate) mod upstream_request_id;
