@@ -11,6 +11,7 @@ import {
   timestampMessageOf,
   timestampOf,
 } from '@/control-plane/models/proto-grpc';
+import type { ModelAllowanceJson } from '@/control-plane/models/proto-json';
 import type { ControlPlaneClient, ControlPlaneOutcome } from './control-plane-client';
 
 const READY_TIMEOUT_MS = 20_000;
@@ -71,6 +72,10 @@ function keySettingsMessageOf(settings: object): object {
   return Object.fromEntries(entries);
 }
 
+function modelAllowanceSettingsOf(settings: object): object {
+  return Object.fromEntries(Object.entries(settings).filter(([, field]) => field !== null));
+}
+
 const snakeCaseOf = (name: string): string =>
   name.replaceAll(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 
@@ -126,6 +131,20 @@ export async function grpcControlPlaneClient(
     rotateKey: (secret, id) => call('RotateKey', secret, { id }),
     revokeKey: (secret, id) => call('RevokeKey', secret, { id }),
     getKey: (secret, id) => call('GetKey', secret, { id }),
+    createModelAllowance: (secret, keyId, allowance) =>
+      call<ModelAllowanceJson>('CreateModelAllowance', secret, {
+        keyId,
+        allowance: modelAllowanceSettingsOf(allowance),
+      }),
+    updateModelAllowance: (secret, keyId, allowanceId, changes) =>
+      call<ModelAllowanceJson>('UpdateModelAllowance', secret, {
+        keyId,
+        id: allowanceId,
+        allowance: modelAllowanceSettingsOf(changes),
+        updateMask: { paths: Object.keys(changes).map(snakeCaseOf) },
+      }),
+    deleteModelAllowance: (secret, keyId, allowanceId) =>
+      call('DeleteModelAllowance', secret, { keyId, id: allowanceId }),
     listKeys: (secret, query = {}) => call('ListKeys', secret, query),
     listModels: (secret) => call('ListModels', secret, {}),
     listUsageLogs: (secret, query = {}) => call('ListUsageLogs', secret, query),

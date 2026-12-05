@@ -67,11 +67,15 @@ export function describeUsageScenarios(transport: ControlPlaneTransport): void {
     }
 
     it("returns a Customer's request with what the Integration bills by, and nothing of what served it", async () => {
+      const modelAllowanceId = crypto.randomUUID();
+      const modelAllowanceLabel = 'Frontier';
       const [usageLog] = await db
         .insert(usageLogs)
         .values({
           ...usageLogOf(acmeCaller),
           modelName: 'acme-large',
+          modelAllowanceId,
+          modelAllowanceLabel,
           routeId: crypto.randomUUID(),
           upstreamModelId: crypto.randomUUID(),
           upstreamModelName: 'acme-large-2026',
@@ -114,6 +118,8 @@ export function describeUsageScenarios(transport: ControlPlaneTransport): void {
           durationMs: 1800,
           cancelled: false,
           incomplete: false,
+          modelAllowanceId,
+          modelAllowanceLabel,
         },
       ]);
     });
@@ -135,6 +141,8 @@ export function describeUsageScenarios(transport: ControlPlaneTransport): void {
           errorOrigin: 'client',
         }),
       ]);
+      expect(page.usageLogs[0]).not.toHaveProperty('modelAllowanceId');
+      expect(page.usageLogs[0]).not.toHaveProperty('modelAllowanceLabel');
     });
 
     it('pages oldest first after the cursor, and answers the same cursor when nothing is new', async () => {

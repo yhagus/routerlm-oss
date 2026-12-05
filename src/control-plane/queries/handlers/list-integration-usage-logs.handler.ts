@@ -43,6 +43,8 @@ const INTEGRATION_USAGE_LOG_COLUMNS = {
   durationMs: usageLogs.durationMs,
   isCancelled: usageLogs.isCancelled,
   isIncomplete: usageLogs.isIncomplete,
+  modelAllowanceId: usageLogs.modelAllowanceId,
+  modelAllowanceLabel: usageLogs.modelAllowanceLabel,
 } satisfies Record<keyof IntegrationUsageLogRow, unknown>;
 
 @QueryHandler(ListIntegrationUsageLogsQuery)

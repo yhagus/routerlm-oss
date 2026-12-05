@@ -1,3 +1,13 @@
+export interface ModelAllowance {
+  id: string;
+  label: string | null;
+  modelIds: string[];
+  spendLimit: number | null;
+  spent: number;
+  requestRate: number | null;
+  concurrencyLimit: number | null;
+}
+
 export interface CustomerApiKey {
   id: string;
   keyId: string;
@@ -12,6 +22,7 @@ export interface CustomerApiKey {
   spent: number;
   requestRate: number | null;
   concurrencyLimit: number | null;
+  modelAllowances: ModelAllowance[];
 }
 
 export interface IssuedCustomerApiKey {

@@ -5,10 +5,17 @@ import { GrpcMethod, Payload } from '@nestjs/microservices';
 import { z } from 'zod';
 import type { IntegrationPrincipal } from '@/integrations/models/integration';
 import { IntegrationSecretAuth } from '@/integrations/providers/integration-secret-auth';
+import {
+  modelAllowanceChangesSchema,
+  newModelAllowanceSchema,
+} from '@/api-keys/schemas/model-allowance.schema';
 import { CreateCustomerApiKeyCommand } from './commands/impl/create-customer-api-key.command';
+import { CreateCustomerModelAllowanceCommand } from './commands/impl/create-customer-model-allowance.command';
+import { DeleteCustomerModelAllowanceCommand } from './commands/impl/delete-customer-model-allowance.command';
 import { RevokeCustomerApiKeyCommand } from './commands/impl/revoke-customer-api-key.command';
 import { RotateCustomerApiKeyCommand } from './commands/impl/rotate-customer-api-key.command';
 import { UpdateCustomerApiKeyCommand } from './commands/impl/update-customer-api-key.command';
+import { UpdateCustomerModelAllowanceCommand } from './commands/impl/update-customer-model-allowance.command';
 import { ControlPlaneGrpcExceptionFilter } from './filters/control-plane-grpc-exception.filter';
 import { ControlPlaneError } from './models/control-plane-error';
 import { CONTROL_PLANE_SERVICE } from './models/control-plane-grpc';
@@ -16,6 +23,9 @@ import {
   type ApiKeyMessage,
   apiKeyMessageOf,
   type CreateKeyRequest,
+  type CreateModelAllowanceRequest,
+  type DeleteModelAllowanceRequest,
+  type DeleteModelAllowanceResponse,
   type IssuedKeyMessage,
   issuedKeyMessageOf,
   type KeyIdRequest,
@@ -28,9 +38,12 @@ import {
   type ListUsageLogsRequest,
   type ListUsageLogsResponseMessage,
   listUsageLogsResponseMessageOf,
+  modelAllowanceChangesJsonOf,
   newKeyJsonOf,
   type UpdateKeyRequest,
+  type UpdateModelAllowanceRequest,
 } from './models/proto-grpc';
+import { type ModelAllowanceJson, modelAllowanceJsonOf } from './models/proto-json';
 import { GetCustomerApiKeyQuery } from './queries/impl/get-customer-api-key.query';
 import { ListCustomerApiKeysQuery } from './queries/impl/list-customer-api-keys.query';
 import { ListIntegrationModelsQuery } from './queries/impl/list-integration-models.query';
@@ -127,6 +140,49 @@ export class ControlPlaneGrpcController {
     const page = parsedRequest(customerApiKeyPageQuerySchema, request);
     const keys = await this.queryBus.execute(new ListCustomerApiKeysQuery(integration, page));
     return listKeysResponseMessageOf(keys);
+  }
+
+  @GrpcMethod(CONTROL_PLANE_SERVICE, 'CreateModelAllowance')
+  async createModelAllowance(
+    @Payload() request: CreateModelAllowanceRequest,
+    @CurrentUser() integration: IntegrationPrincipal,
+  ): Promise<ModelAllowanceJson> {
+    const allowance = parsedRequest(newModelAllowanceSchema, request.allowance ?? {});
+    const created = await this.commandBus.execute(
+      new CreateCustomerModelAllowanceCommand(integration, request.keyId ?? '', allowance),
+    );
+    return modelAllowanceJsonOf(created);
+  }
+
+  @GrpcMethod(CONTROL_PLANE_SERVICE, 'UpdateModelAllowance')
+  async updateModelAllowance(
+    @Payload() request: UpdateModelAllowanceRequest,
+    @CurrentUser() integration: IntegrationPrincipal,
+  ): Promise<ModelAllowanceJson> {
+    const changes = parsedRequest(
+      modelAllowanceChangesSchema,
+      modelAllowanceChangesJsonOf(request),
+    );
+    const updated = await this.commandBus.execute(
+      new UpdateCustomerModelAllowanceCommand(
+        integration,
+        request.keyId ?? '',
+        request.id ?? '',
+        changes,
+      ),
+    );
+    return modelAllowanceJsonOf(updated);
+  }
+
+  @GrpcMethod(CONTROL_PLANE_SERVICE, 'DeleteModelAllowance')
+  async deleteModelAllowance(
+    @Payload() request: DeleteModelAllowanceRequest,
+    @CurrentUser() integration: IntegrationPrincipal,
+  ): Promise<DeleteModelAllowanceResponse> {
+    await this.commandBus.execute(
+      new DeleteCustomerModelAllowanceCommand(integration, request.keyId ?? '', request.id ?? ''),
+    );
+    return {};
   }
 
   @GrpcMethod(CONTROL_PLANE_SERVICE, 'ListModels')

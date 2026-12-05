@@ -1,6 +1,21 @@
-import type { CustomerApiKey, CustomerApiKeyPage, IssuedCustomerApiKey } from './customer-api-key';
+import type {
+  CustomerApiKey,
+  CustomerApiKeyPage,
+  IssuedCustomerApiKey,
+  ModelAllowance,
+} from './customer-api-key';
 import type { IntegrationModel, IntegrationPricingWindow } from './integration-model';
 import type { IntegrationUsageLog, IntegrationUsageLogPage } from './integration-usage-log';
+
+export interface ModelAllowanceJson {
+  id: string;
+  label?: string;
+  modelIds: string[];
+  spendLimit?: number;
+  spent: number;
+  requestRate?: number;
+  concurrencyLimit?: number;
+}
 
 export interface ApiKeyJson {
   id: string;
@@ -16,6 +31,7 @@ export interface ApiKeyJson {
   spent: number;
   requestRate?: number;
   concurrencyLimit?: number;
+  modelAllowances: ModelAllowanceJson[];
 }
 
 export interface IssuedKeyJson {
@@ -95,6 +111,8 @@ export interface UsageLogJson {
   durationMs: number;
   cancelled: boolean;
   incomplete: boolean;
+  modelAllowanceId?: string;
+  modelAllowanceLabel?: string;
 }
 
 export interface ListUsageLogsResponseJson {
@@ -122,6 +140,19 @@ export function apiKeyJsonOf(apiKey: CustomerApiKey): ApiKeyJson {
     spent: apiKey.spent,
     requestRate: apiKey.requestRate ?? undefined,
     concurrencyLimit: apiKey.concurrencyLimit ?? undefined,
+    modelAllowances: apiKey.modelAllowances.map(modelAllowanceJsonOf),
+  };
+}
+
+export function modelAllowanceJsonOf(allowance: ModelAllowance): ModelAllowanceJson {
+  return {
+    id: allowance.id,
+    label: allowance.label ?? undefined,
+    modelIds: allowance.modelIds,
+    spendLimit: allowance.spendLimit ?? undefined,
+    spent: allowance.spent,
+    requestRate: allowance.requestRate ?? undefined,
+    concurrencyLimit: allowance.concurrencyLimit ?? undefined,
   };
 }
 
@@ -165,6 +196,8 @@ export function usageLogJsonOf(usageLog: IntegrationUsageLog): UsageLogJson {
     durationMs: usageLog.durationMs,
     cancelled: usageLog.isCancelled,
     incomplete: usageLog.isIncomplete,
+    modelAllowanceId: usageLog.modelAllowanceId ?? undefined,
+    modelAllowanceLabel: usageLog.modelAllowanceLabel ?? undefined,
   };
 }
 
