@@ -57,8 +57,14 @@ const GATEWAY_BY_TOPOLOGY = {
 const gatewayOfTopology = GATEWAY_BY_TOPOLOGY[process.env.TOPOLOGY ?? 'dual'];
 if (!gatewayOfTopology) throw new Error('TOPOLOGY must be dual, single or cluster');
 
+const chatEngineNodes =
+  process.env.CHAT_ENGINE === 'rust'
+    ? [node('Rust chat engine', /chat-engine-1/, 'chat-engine')]
+    : [];
+
 const NODES = [
   gatewayOfTopology(),
+  ...chatEngineNodes,
   node('Worker', /worker-1/, 'worker'),
   node('PostgreSQL', /-db-1/, 'db'),
   node('Redis', /redis-1/, 'redis'),

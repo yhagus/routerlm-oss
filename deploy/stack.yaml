@@ -28,6 +28,10 @@
 #       --ctorigdstport "$p" -j DROP
 #   done
 #
+# The experimental Rust chat engine (ADR 0114) has no replicas by default. To
+# turn it on, set EXPERIMENTAL_CHAT_ENGINE=rust and CHAT_ENGINE_REPLICAS=1 (or
+# more) in .env and rerun swarm-deploy.sh; set nest and 0 to turn it off.
+#
 # Postgres is not part of the stack: DATABASE_URL points at your own server.
 #
 # Zero-downtime upgrades (ADR 0108): every app service updates start-first,
@@ -80,6 +84,17 @@ services:
     environment:
       ROUTERLM_API_ADDRESS: ${ROUTERLM_API_ADDRESS:-:3000}
       ROUTERLM_DASHBOARD_ADDRESS: ${ROUTERLM_DASHBOARD_ADDRESS:-:3001}
+      EXPERIMENTAL_CHAT_ENGINE: ${EXPERIMENTAL_CHAT_ENGINE:-nest}
+    # The same check as compose.yaml's: nest or rust, or Caddy stops.
+    command:
+      - sh
+      - -c
+      - |
+        case "$$EXPERIMENTAL_CHAT_ENGINE" in
+          nest | rust) ;;
+          *) echo "caddy: EXPERIMENTAL_CHAT_ENGINE must be nest or rust, not '$$EXPERIMENTAL_CHAT_ENGINE'" >&2; exit 1 ;;
+        esac
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
     ports:
       - { target: 3000, published: "${BACKEND_PORT:-3000}", protocol: tcp, mode: host }
       - { target: 3001, published: "${WEB_PORT:-3001}", protocol: tcp, mode: host }
@@ -150,6 +165,34 @@ services:
       CONTROL_PLANE_PORT: ${CONTROL_PLANE_PORT:-}
     stop_grace_period: 30s
     deploy:
+      update_config: *rolling-update
+      rollback_config: *rolling-rollback
+      restart_policy: *restart
+
+  # The experimental Rust chat engine (ADR 0114). Swarm has no compose
+  # profiles, so it is off by having no replicas, the way INFERENCE_REPLICAS
+  # sizes inference: set CHAT_ENGINE_REPLICAS and EXPERIMENTAL_CHAT_ENGINE=rust
+  # to turn it on. Caddy finds each replica through tasks.chat-engine and falls
+  # back to inference while there is none.
+  chat-engine:
+    image: ghcr.io/yhagus/routerlm-chat-engine:${ROUTERLM_VERSION:-latest}
+    environment:
+      REDIS_URL: redis://redis:6379
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      TRUST_PROXY: ${ROUTERLM_SUBNET:-172.29.84.0/24}
+      CHAT_ENGINE_INTERNAL_API_URL: http://inference:3000
+      SNAPSHOT_RELOAD_INTERVAL_MS: ${SNAPSHOT_RELOAD_INTERVAL_MS:-30000}
+      PORT: 3100
+    healthcheck:
+      # The image is distroless: the engine binary probes its own /health.
+      test: ["CMD", "/usr/local/bin/chat-engine", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    stop_grace_period: 5m
+    deploy:
+      replicas: ${CHAT_ENGINE_REPLICAS:-0}
       update_config: *rolling-update
       rollback_config: *rolling-rollback
       restart_policy: *restart

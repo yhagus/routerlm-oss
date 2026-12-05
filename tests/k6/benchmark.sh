@@ -5,6 +5,7 @@
 #   2. Upstream -> Gateway -> Client a paced upstream (200 ms, then 100 tokens/s)
 # Needs only Docker and Bun. About 6 minutes in all, most of it building.
 #   TOPOLOGY=dual         dual (default), single or cluster: see run.sh
+#   CHAT_ENGINE=nest      nest (default) or rust: see run.sh
 #   BENCH_RAW_VUS=300     VUs of scenario 1
 #   BENCH_MIXED_VUS=1800  VUs of scenario 2
 cd "$(dirname "$0")" || exit 1

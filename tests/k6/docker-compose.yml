@@ -218,6 +218,35 @@ services:
       redis:
         condition: service_healthy
 
+  # The experimental Rust chat engine (ADR 0114), under the same budget as one
+  # gateway VM. CHAT_ENGINE=rust (run.sh) starts it and sends it the chat
+  # endpoints it serves; it reads the snapshot the worker publishes.
+  chat-engine:
+    profiles: [rust-chat]
+    build:
+      context: ../../chat-engine
+    image: routerlm-oss-k6-chat-engine
+    environment:
+      REDIS_URL: redis://redis:6379
+      ENCRYPTION_KEY: dGVzdC1vbmx5LWVuY3J5cHRpb24ta2V5LTMyLWJ5dGU=
+      # run.sh sets it to the topology's gateway.
+      CHAT_ENGINE_INTERNAL_API_URL: ${CHAT_ENGINE_INTERNAL_API_URL:-http://lb:8080}
+      PORT: 3100
+    cpus: 2
+    mem_limit: 2g
+    memswap_limit: 2g
+    healthcheck:
+      # The image is distroless: the engine binary probes its own /health.
+      test: ['CMD', '/usr/local/bin/chat-engine', 'healthcheck']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    depends_on:
+      redis:
+        condition: service_healthy
+      worker:
+        condition: service_started
+
   k6:
     image: grafana/k6:latest
     # Root, so the mounted results folder is writable on Linux hosts too.
@@ -226,6 +255,9 @@ services:
     environment:
       # run.sh sets BASE_URL for the topology.
       BASE_URL: ${BASE_URL:-http://lb:8080}
+      # run.sh sets these with CHAT_ENGINE=rust.
+      CHAT_ENGINE_URL: ${CHAT_ENGINE_URL:-}
+      CHAT_ENGINE_PATHS: ${CHAT_ENGINE_PATHS:-}
       PERF_API_KEY: ${PERF_API_KEY:-rlm_0123456789abcdef_perfperfperfperfperfperfperfperfperfperfper}
       PROFILE: ${PROFILE:-smoke}
       SCENARIO: ${SCENARIO:-mixed}

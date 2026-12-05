@@ -8,6 +8,8 @@
 #                http://localhost:3001  -> web
 #   inference -> BACKEND_ROLE=inference, reloads on change, no host port
 #   admin     -> BACKEND_ROLE=admin, reloads on change, no host port
+#   chat-engine -> experimental Rust chat engine, rust-chat profile only;
+#                EXPERIMENTAL_CHAT_ENGINE=rust sends it POST /v1/chat/completions
 #   web       -> nuxt dev; reaches admin's /api on the compose network only
 #   db        -> postgres://routerlm:routerlm@localhost:5432/routerlm
 #   redis     -> redis://localhost:6379
@@ -59,6 +61,18 @@ services:
     ports:
       - "${BACKEND_PORT:-3000}:3000"
       - "${WEB_PORT:-3001}:3001"
+    environment:
+      EXPERIMENTAL_CHAT_ENGINE: ${EXPERIMENTAL_CHAT_ENGINE:-nest}
+    # The same check as deploy/compose.yaml's: nest or rust, or Caddy stops.
+    command:
+      - sh
+      - -c
+      - |
+        case "$$EXPERIMENTAL_CHAT_ENGINE" in
+          nest | rust) ;;
+          *) echo "caddy: EXPERIMENTAL_CHAT_ENGINE must be nest or rust, not '$$EXPERIMENTAL_CHAT_ENGINE'" >&2; exit 1 ;;
+        esac
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile
@@ -152,6 +166,32 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # The experimental Rust chat engine (ADR 0114), built from chat-engine/ and
+  # started only under the rust-chat profile. No hot reload: rebuild it with
+  # `docker compose --profile rust-chat up -d --build chat-engine`.
+  chat-engine:
+    build:
+      context: ./chat-engine
+    profiles: [rust-chat]
+    environment:
+      REDIS_URL: redis://redis:6379
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in .env to the output of `openssl rand -base64 32` (see README)}
+      TRUST_PROXY: ${ROUTERLM_SUBNET:-172.29.84.0/24}
+      CHAT_ENGINE_INTERNAL_API_URL: http://inference:3000
+      SNAPSHOT_RELOAD_INTERVAL_MS: ${SNAPSHOT_RELOAD_INTERVAL_MS:-30000}
+      PORT: 3100
+    healthcheck:
+      # The image is distroless: the engine binary probes its own /health.
+      test: ["CMD", "/usr/local/bin/chat-engine", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    depends_on:
+      - redis
+      - inference
+    restart: unless-stopped
+
   web:
     build:
       context: ./web
@@ -175,24 +215,65 @@ services:
 configs:
   caddyfile:
     content: |
+      # Loopback is trusted so the internal chat engine tiers below keep the
+      # client's X-Forwarded-For.
       {
       	auto_https off
+      	servers {
+      		trusted_proxies static 127.0.0.1/32 ::1/128
+      	}
+      }
+
+      # Every inference replica, found through the compose DNS, balanced by least
+      # connections, skipped for 30s after a failed request (ADR 0094).
+      (inference-upstreams) {
+      	dynamic a inference 3000 {
+      		refresh 5s
+      	}
+      	lb_policy least_conn
+      	lb_try_duration 5s
+      	fail_duration 30s
+      }
+
+      # EXPERIMENTAL_CHAT_ENGINE picks one of these two snippets by name (ADR 0114).
+      # Any other value names no snippet, so Caddy refuses to load this file.
+      (chat-engine-nest) {
+      }
+
+      # POST /v1/chat/completions goes to the chat engine tier first and to the
+      # inference tier second. Caddy's active health checks do not cover dynamic
+      # upstreams, so each tier is a loopback site holding its own dynamic pool, and
+      # the checks run against the tiers: the chat engine tier is down when its
+      # /health answers 503 (no snapshot yet) or not at all.
+      (chat-engine-rust) {
+      	@chat-engine {
+      		method POST
+      		path /v1/chat/completions
+      	}
+      	handle @chat-engine {
+      		reverse_proxy 127.0.0.1:3100 127.0.0.1:3101 {
+      			lb_policy first
+      			health_uri /health
+      			health_interval 2s
+      			health_timeout 2s
+      		}
+      	}
       }
 
       :3000 {
+      	import chat-engine-{$$EXPERIMENTAL_CHAT_ENGINE:nest}
       	@inference path /v1/* /health
       	handle @inference {
       		reverse_proxy {
-      			dynamic a inference 3000 {
-      				refresh 5s
-      			}
-      			lb_policy least_conn
-      			lb_try_duration 5s
-      			fail_duration 30s
+      			import inference-upstreams
       		}
       	}
       	handle /integration/v1/* {
       		reverse_proxy admin:3000
+      	}
+      	# Nest's internal API for the chat engine stays on the compose network.
+      	handle /internal/* {
+      		respond 404
       	}
       	handle {
       		respond 404
@@ -202,6 +283,38 @@ configs:
       :3001 {
       	reverse_proxy web:3000
       }
+
+      # The chat engine tier: every chat-engine replica, balanced by least
+      # connections. A request it cannot deliver (no replica, or a refused
+      # connection) goes to inference with its body untouched; a replica that
+      # refused is skipped for 30s. A stream that breaks midway is not retried.
+      :3100 {
+      	bind 127.0.0.1
+      	reverse_proxy {
+      		dynamic a chat-engine 3100 {
+      			refresh 5s
+      		}
+      		lb_policy least_conn
+      		fail_duration 30s
+      		header_up X-Forwarded-For {header.X-Forwarded-For}
+      	}
+      	handle_errors 502 503 {
+      		reverse_proxy {
+      			import inference-upstreams
+      			header_up X-Forwarded-For {header.X-Forwarded-For}
+      		}
+      	}
+      }
+
+      # The inference tier, for when the chat engine tier reports not ready.
+      :3101 {
+      	bind 127.0.0.1
+      	reverse_proxy {
+      		import inference-upstreams
+      		header_up X-Forwarded-For {header.X-Forwarded-For}
+      	}
+      }
+
 
 networks:
   default:
