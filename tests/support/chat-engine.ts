@@ -18,7 +18,9 @@ const ANSWER_LIMIT_MS = 10_000;
 const STOP_LIMIT_MS = 5000;
 const POLL_INTERVAL_MS = 50;
 
-export type ChatEngineHealth = { status: 'ok'; publishedAt?: string } | { status: 'not-ready' };
+export type ChatEngineHealth =
+  | { status: 'ok'; publishedAt: string }
+  | { status: 'not-ready'; publishedAt?: undefined };
 
 export interface ChatEngine {
   baseUrl: string;

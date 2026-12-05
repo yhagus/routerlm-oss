@@ -29,15 +29,22 @@ describe('Chat engine during a queue worker outage (e2e)', () => {
 
   it('stays ready on its last snapshot after the worker stops', async () => {
     const worker = await startQueueWorker();
-    await vi.waitFor(async () => expect(await engine.health()).toEqual({ status: 'ok' }), {
-      timeout: READY_LIMIT_MS,
-    });
+    await vi.waitFor(
+      async () =>
+        expect(await engine.health()).toMatchObject({
+          status: 'ok',
+          publishedAt: expect.any(String),
+        }),
+      {
+        timeout: READY_LIMIT_MS,
+      },
+    );
 
     await worker.close();
     await new Promise((resolve) =>
       setTimeout(resolve, SNAPSHOT_RELOAD_INTERVAL_MS * RELOADS_WHILE_THE_WORKER_IS_DOWN),
     );
 
-    expect(await engine.health()).toEqual({ status: 'ok' });
+    expect(await engine.health()).toMatchObject({ status: 'ok', publishedAt: expect.any(String) });
   });
 });

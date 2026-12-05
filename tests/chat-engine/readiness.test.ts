@@ -43,9 +43,16 @@ describe('Chat engine readiness (e2e)', () => {
   it('is ready once the worker publishes a snapshot', async () => {
     worker = await startQueueWorker();
 
-    await vi.waitFor(async () => expect(await engine.health()).toEqual({ status: 'ok' }), {
-      timeout: READY_LIMIT_MS,
-    });
+    await vi.waitFor(
+      async () =>
+        expect(await engine.health()).toMatchObject({
+          status: 'ok',
+          publishedAt: expect.any(String),
+        }),
+      {
+        timeout: READY_LIMIT_MS,
+      },
+    );
   });
 
   it('loads the snapshot a dashboard change publishes', async () => {
@@ -60,7 +67,7 @@ describe('Chat engine readiness (e2e)', () => {
       publishedAt = published.publishedAt;
     });
 
-    await vi.waitFor(() => expect(engine.output()).toContain(`published_at=${publishedAt}`), {
+    await vi.waitFor(async () => expect((await engine.health()).publishedAt).toBe(publishedAt), {
       timeout: READY_LIMIT_MS,
     });
   });

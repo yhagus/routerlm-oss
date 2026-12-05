@@ -78,6 +78,5 @@ async function untilEngineHoldsSnapshotPublishedAfter(
 
 async function holdsSnapshot(engine: ChatEngine, publishedAt: string): Promise<boolean> {
   const health = await engine.health();
-  if (health.status === 'ok' && health.publishedAt === publishedAt) return true;
-  return engine.output().includes(`published_at=${publishedAt}`);
+  return health.status === 'ok' && health.publishedAt === publishedAt;
 }
