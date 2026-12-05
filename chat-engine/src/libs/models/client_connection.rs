@@ -54,7 +54,7 @@ fn truncated_to_utf16_units(text: &str, length: usize) -> String {
 }
 
 fn client_ip_of(headers: &HeaderMap, socket_ip: IpAddr, trust_proxy: &TrustProxy) -> String {
-    let socket_address = socket_ip.to_string();
+    let socket_address = socket_ip.to_canonical().to_string();
     if matches!(trust_proxy, TrustProxy::Disabled) {
         return socket_address;
     }
