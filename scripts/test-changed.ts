@@ -60,6 +60,9 @@ function testTargets(file: string): string[] {
   if (root === 'src' && folder !== undefined) {
     return TESTS_FOR_MODULES_NAMED_DIFFERENTLY[folder] ?? [`tests/${folder}`];
   }
+  if (root === 'chat-engine') {
+    return ['tests/chat-engine'];
+  }
   return [];
 }
 
