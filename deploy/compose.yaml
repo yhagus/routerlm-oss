@@ -34,8 +34,8 @@
 #
 # Experimental Rust chat engine (ADR 0114): set EXPERIMENTAL_CHAT_ENGINE=rust
 # and COMPOSE_PROFILES=rust-chat in .env, then `docker compose up -d`. Caddy
-# then sends POST /v1/chat/completions to chat-engine and falls back to
-# inference whenever it cannot. Set it back to nest and run
+# then sends POST /v1/chat/completions, /v1/messages and /v1/responses to
+# chat-engine and falls back to inference whenever it cannot. Set it back to nest and run
 # `docker compose up -d` again to turn it off.
 #
 # Upgrade: set ROUTERLM_VERSION in .env (or download the newer compose.yaml),
@@ -199,8 +199,8 @@ services:
     restart: unless-stopped
 
   # The experimental Rust chat engine (ADR 0114), started only under the
-  # rust-chat profile. EXPERIMENTAL_CHAT_ENGINE=rust sends it
-  # POST /v1/chat/completions; Caddy falls back to inference while it is
+  # rust-chat profile. EXPERIMENTAL_CHAT_ENGINE=rust sends it the three chat
+  # endpoints; Caddy falls back to inference while it is
   # missing, refuses connections or has no snapshot yet. One process uses all
   # the container's CPUs: add capacity with `--scale chat-engine=N`.
   chat-engine:
@@ -273,15 +273,16 @@ configs:
       (chat-engine-nest) {
       }
 
-      # POST /v1/chat/completions goes to the chat engine tier first and to the
-      # inference tier second. Caddy's active health checks do not cover dynamic
-      # upstreams, so each tier is a loopback site holding its own dynamic pool, and
-      # the checks run against the tiers: the chat engine tier is down when its
-      # /health answers 503 (no snapshot yet) or not at all.
+      # POST /v1/chat/completions, /v1/messages and /v1/responses go to the
+      # chat engine tier first and to the inference tier second. Caddy's active
+      # health checks do not cover dynamic upstreams, so each tier is a loopback
+      # site holding its own dynamic pool, and the checks run against the tiers:
+      # the chat engine tier is down when its /health answers 503 (no snapshot
+      # yet) or not at all.
       (chat-engine-rust) {
       	@chat-engine {
       		method POST
-      		path /v1/chat/completions
+      		path /v1/chat/completions /v1/messages /v1/responses
       	}
       	handle @chat-engine {
       		reverse_proxy 127.0.0.1:3100 127.0.0.1:3101 {

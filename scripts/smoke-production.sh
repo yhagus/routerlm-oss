@@ -4,9 +4,10 @@
 # /integration/v1 to admin, keeps /api and /internal off the API port, and
 # serves the web app. Then it checks the experimental Rust chat engine's
 # routing (ADR 0114): with EXPERIMENTAL_CHAT_ENGINE=rust and the rust-chat
-# profile, chat completions reach chat-engine; unset, they reach inference;
-# with the engine stopped, they fall back to inference; any other value stops
-# Caddy. Removes the stack and its volumes afterwards, pass or fail.
+# profile, chat completions, messages and responses reach chat-engine and
+# /v1/models stays on inference; unset, they reach inference; with the engine
+# stopped, they fall back to inference; any other value stops Caddy.
+# Removes the stack and its volumes afterwards, pass or fail.
 #
 #   ROUTERLM_VERSION=<local tag> scripts/smoke-production.sh
 #
@@ -84,14 +85,33 @@ fi
 echo "ok: migrate exited 0"
 
 # --- Rust chat engine routing (ADR 0114) -------------------------------------
-# A chat completion with an unknown API Key answers 401 from whichever engine
-# gets it, and the failure Caddy answers when it reaches none. Stopping
-# inference tells the two engines apart.
-chat_status() {
-  curl -s -o /dev/null -w '%{http_code}' -X POST \
+# Each chat endpoint answers an unknown API Key with 401 in its own error
+# envelope, from whichever engine gets it: an Anthropic authentication_error
+# on /v1/messages, an OpenAI invalid_request_error on the other two. Caddy's
+# own failure (502 or 503) carries neither. Stopping inference tells the two
+# engines apart.
+OPENAI_UNAUTHORIZED='401 invalid_request_error'
+ANTHROPIC_UNAUTHORIZED='401 authentication_error'
+UNREACHABLE='50[23]'
+
+chat_answer() { # path, JSON body; prints the status and the error type, if any
+  answer="$(curl -s -w ' %{http_code}' -X POST \
     -H 'Authorization: Bearer rlm_smoke_unknown_key' -H 'Content-Type: application/json' \
-    -d '{"model":"smoke","messages":[{"role":"user","content":"hi"}]}' \
-    "http://localhost:$BACKEND_PORT/v1/chat/completions"
+    -d "$2" "http://localhost:$BACKEND_PORT$1")"
+  error_type="$(grep -o '"type": *"[a-z_]*_error"' <<<"$answer" | head -n 1 | cut -d '"' -f 4 || true)"
+  echo "${answer##* }${error_type:+ $error_type}"
+}
+
+chat_completion_answer() {
+  chat_answer /v1/chat/completions '{"model":"smoke","messages":[{"role":"user","content":"hi"}]}'
+}
+
+message_answer() {
+  chat_answer /v1/messages '{"model":"smoke","max_tokens":16,"messages":[{"role":"user","content":"hi"}]}'
+}
+
+response_answer() {
+  chat_answer /v1/responses '{"model":"smoke","input":"hi"}'
 }
 
 get_status() { # url
@@ -112,25 +132,31 @@ eventually() { # status pattern (a case pattern), label, command printing a stat
   return 1
 }
 
+every_chat_endpoint() { # label, pattern for the OpenAI endpoints, pattern for /v1/messages
+  eventually "$2" "chat completions $1" chat_completion_answer
+  eventually "$3" "messages $1" message_answer
+  eventually "$2" "responses $1" response_answer
+}
+
 recreate_caddy() { # runs with the caller's EXPERIMENTAL_CHAT_ENGINE
   "${compose[@]}" up -d --no-deps caddy >/dev/null 2>&1
 }
 
-eventually 401 "chat completions answer with the engine on" chat_status
+every_chat_endpoint "answer with the engine on" "$OPENAI_UNAUTHORIZED" "$ANTHROPIC_UNAUTHORIZED"
 
 "${compose[@]}" stop inference >/dev/null 2>&1
-eventually 401 "chat completions reach chat-engine with inference stopped" chat_status
-eventually '50[23]' "other /v1 paths stay on inference" get_status "http://localhost:$BACKEND_PORT/v1/models"
+every_chat_endpoint "reach chat-engine with inference stopped" "$OPENAI_UNAUTHORIZED" "$ANTHROPIC_UNAUTHORIZED"
+eventually "$UNREACHABLE" "/v1/models stays on inference" get_status "http://localhost:$BACKEND_PORT/v1/models"
 
 (unset EXPERIMENTAL_CHAT_ENGINE; recreate_caddy)
-eventually '50[23]' "with the setting unset, chat completions do not reach chat-engine" chat_status
+every_chat_endpoint "do not reach chat-engine with the setting unset" "$UNREACHABLE" "$UNREACHABLE"
 "${compose[@]}" start inference >/dev/null 2>&1
 wait_for "http://localhost:$BACKEND_PORT/health" "inference /health again"
-eventually 401 "with the setting unset, chat completions reach inference" chat_status
+every_chat_endpoint "reach inference with the setting unset" "$OPENAI_UNAUTHORIZED" "$ANTHROPIC_UNAUTHORIZED"
 
 "${compose[@]}" stop chat-engine >/dev/null 2>&1
 recreate_caddy
-eventually 401 "with chat-engine stopped, chat completions fall back to inference" chat_status
+every_chat_endpoint "fall back to inference with chat-engine stopped" "$OPENAI_UNAUTHORIZED" "$ANTHROPIC_UNAUTHORIZED"
 
 if EXPERIMENTAL_CHAT_ENGINE=bogus "${compose[@]}" run --rm --no-deps caddy >/dev/null 2>&1; then
   echo "Caddy started with EXPERIMENTAL_CHAT_ENGINE=bogus" >&2

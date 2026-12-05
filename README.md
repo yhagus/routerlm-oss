@@ -169,7 +169,7 @@ Each role keeps a snapshot of API Keys, Models, Routes and Provider Accounts in 
 
 An experimental second chat engine, written in Rust, can serve the chat endpoints in place of Nest so its cost per stream can be measured ([ADR 0114](docs/adr/0114-an-experimental-rust-chat-engine-serves-the-chat-endpoints-behind-a-setting.md)). Nest stays the default, and nothing changes until you turn it on.
 
-**What it covers.** Today only `POST /v1/chat/completions`. `/v1/messages` and `/v1/responses` follow later; every other endpoint always stays on Nest.
+**What it covers.** All three chat endpoints: `POST /v1/chat/completions`, `POST /v1/messages` and `POST /v1/responses`. Every other endpoint always stays on Nest.
 
 **Turn it on.** In the `.env` next to `compose.yaml`, set:
 
@@ -178,9 +178,9 @@ EXPERIMENTAL_CHAT_ENGINE=rust
 COMPOSE_PROFILES=rust-chat
 ```
 
-then run `docker compose up -d`. The `rust-chat` profile starts the `chat-engine` container, and Caddy sends chat completions to it. Add capacity with `docker compose up -d --scale chat-engine=N`, which Caddy balances by least connections. On Docker Swarm, set `CHAT_ENGINE_REPLICAS` instead of the profile and rerun `swarm-deploy.sh`.
+then run `docker compose up -d`. The `rust-chat` profile starts the `chat-engine` container, and Caddy sends the chat endpoints to it. Add capacity with `docker compose up -d --scale chat-engine=N`, which Caddy balances by least connections. On Docker Swarm, set `CHAT_ENGINE_REPLICAS` instead of the profile and rerun `swarm-deploy.sh`.
 
-**Falling back.** Caddy sends a chat completion to Nest instead while the engine is not running, refuses connections, or has not loaded its snapshot yet, so a stopped engine never stops chat. A stream that breaks midway still fails.
+**Falling back.** Caddy sends a chat request to Nest instead while the engine is not running, refuses connections, or has not loaded its snapshot yet, so a stopped engine never stops chat. A stream that breaks midway still fails.
 
 **Turn it off.** Set `EXPERIMENTAL_CHAT_ENGINE=nest` and restart Caddy with `docker compose up -d` (a plain `docker compose restart` keeps the old setting). Any value other than `nest` or `rust` stops Caddy from starting.
 
