@@ -60,9 +60,7 @@ pub(crate) struct SnapshotModelAllowance {
     pub(crate) label: Option<String>,
     pub(crate) model_ids: Vec<String>,
     pub(crate) spend_limit: Option<f64>,
-    #[allow(dead_code)]
     pub(crate) request_rate: Option<u64>,
-    #[allow(dead_code)]
     pub(crate) concurrency_limit: Option<u64>,
 }
 

@@ -126,6 +126,7 @@ fn error_type_of(code: GatewayErrorCode) -> &'static str {
         GatewayErrorCode::InvalidApiKey => "authentication_error",
         GatewayErrorCode::SpendLimitReached => "billing_error",
         GatewayErrorCode::ModelAllowanceSpendLimitReached => "billing_error",
+        GatewayErrorCode::ModelAllowanceRequestRateExceeded => "rate_limit_error",
         GatewayErrorCode::ModelNotAllowed => "permission_error",
         GatewayErrorCode::ModelNotFound => "not_found_error",
         GatewayErrorCode::RequestTooLarge => "request_too_large",

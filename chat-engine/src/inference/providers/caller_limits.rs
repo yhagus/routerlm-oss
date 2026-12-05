@@ -34,28 +34,57 @@ impl CallerLimits {
         }
     }
 
-    pub(crate) async fn assert_within_limits(
+    pub(crate) async fn wait_for_slots(
+        &self,
+        principal: &ApiKeyPrincipal,
+        allowance: Option<&SnapshotModelAllowance>,
+        wait: &mut SlotWait<'_>,
+        meter: &mut UsageMeter,
+    ) -> Result<Vec<HeldSlot>, AnswerError> {
+        let mut held = Vec::new();
+        if let Some(allowance) = allowance {
+            held.push(
+                self.take_slot(SlotHolder::of_model_allowance(allowance), wait, meter)
+                    .await?,
+            );
+        }
+        held.push(
+            self.take_slot(SlotHolder::of_api_key(principal), wait, meter)
+                .await?,
+        );
+        Ok(held)
+    }
+
+    pub(crate) async fn assert_within_spend_limit(
         &self,
         principal: &ApiKeyPrincipal,
     ) -> Result<(), AnswerError> {
-        if principal.spend_limit.is_some() {
-            let is_reached = self
-                .spend_limit_flags
-                .is_reached(&principal.api_key_id)
-                .await
-                .map_err(|error| {
-                    AnswerError::Internal(format!(
-                        "the Spend Limit of API Key {} could not be checked: {error}",
-                        principal.api_key_id
-                    ))
-                })?;
-            if is_reached {
-                return Err(AnswerError::Gateway(GatewayError::client(
-                    GatewayErrorCode::SpendLimitReached,
-                    "This API Key has reached its Spend Limit",
-                )));
-            }
+        if principal.spend_limit.is_none() {
+            return Ok(());
         }
+        let is_reached = self
+            .spend_limit_flags
+            .is_reached(&principal.api_key_id)
+            .await
+            .map_err(|error| {
+                AnswerError::Internal(format!(
+                    "the Spend Limit of API Key {} could not be checked: {error}",
+                    principal.api_key_id
+                ))
+            })?;
+        if is_reached {
+            return Err(AnswerError::Gateway(GatewayError::client(
+                GatewayErrorCode::SpendLimitReached,
+                "This API Key has reached its Spend Limit",
+            )));
+        }
+        Ok(())
+    }
+
+    pub(crate) async fn assert_within_request_rate(
+        &self,
+        principal: &ApiKeyPrincipal,
+    ) -> Result<(), AnswerError> {
         if self.is_past_request_rate(principal).await {
             return Err(AnswerError::Gateway(GatewayError::client(
                 GatewayErrorCode::RequestRateExceeded,
@@ -94,17 +123,29 @@ impl CallerLimits {
         Ok(())
     }
 
-    pub(crate) async fn wait_for_slot(
+    pub(crate) async fn assert_within_model_allowance_request_rate(
         &self,
-        principal: &ApiKeyPrincipal,
+        allowance: &SnapshotModelAllowance,
+    ) -> Result<(), AnswerError> {
+        if self.is_past_model_allowance_request_rate(allowance).await {
+            return Err(AnswerError::Gateway(
+                GatewayError::client_for_model_allowance(
+                    GatewayErrorCode::ModelAllowanceRequestRateExceeded,
+                    "This Model Allowance has taken more requests this minute than its Request Rate allows",
+                    allowance.id.clone(),
+                ),
+            ));
+        }
+        Ok(())
+    }
+
+    async fn take_slot(
+        &self,
+        holder: SlotHolder,
         wait: &mut SlotWait<'_>,
         meter: &mut UsageMeter,
     ) -> Result<HeldSlot, AnswerError> {
-        if principal.concurrency_limit.is_none() {
-            return Ok(HeldSlot::uncounted());
-        }
-        let holders = [SlotHolder::of_api_key(principal)];
-        match self.slots.take_first_free(&holders, wait, meter).await {
+        match self.slots.take_first_free(&[holder], wait, meter).await {
             Ok(taken) => Ok(taken.slot),
             Err(failure) => Err(AnswerError::from(failure)),
         }
@@ -114,9 +155,28 @@ impl CallerLimits {
         let Some(request_rate) = principal.request_rate else {
             return false;
         };
+        self.increment_request_rate(
+            &format!("{}:{request_rate}", principal.api_key_id),
+            request_rate,
+        )
+        .await
+    }
+
+    async fn is_past_model_allowance_request_rate(
+        &self,
+        allowance: &SnapshotModelAllowance,
+    ) -> bool {
+        let Some(request_rate) = allowance.request_rate else {
+            return false;
+        };
+        self.increment_request_rate(&format!("{}:{request_rate}", allowance.id), request_rate)
+            .await
+    }
+
+    async fn increment_request_rate(&self, key: &str, request_rate: u64) -> bool {
         self.throttler
             .increment(
-                &format!("{}:{request_rate}", principal.api_key_id),
+                key,
                 REQUEST_RATE_WINDOW,
                 request_rate,
                 NO_BLOCK,

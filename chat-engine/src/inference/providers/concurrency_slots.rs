@@ -433,6 +433,9 @@ fn waits_for_of(holders: &[SlotHolder]) -> Value {
         Some(first) if first.kind == SlotHolderKind::ApiKey => {
             json!({ "kind": "api-key", "apiKeyId": first.id })
         }
+        Some(first) if first.kind == SlotHolderKind::ModelAllowance => {
+            json!({ "kind": "model-allowance", "modelAllowanceId": first.id })
+        }
         _ => json!({
             "kind": "provider-accounts",
             "providerAccountIds": holders.iter().map(|holder| holder.id.as_str()).collect::<Vec<_>>(),
