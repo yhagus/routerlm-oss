@@ -2,11 +2,11 @@
 //! `src/inference/commands/handlers/run-inference.handler.ts`: parse, resolve
 //! the destination, run the Attempts, write the answer.
 //!
-//! Extension points for the tickets that follow, in the order Nest runs them:
-//! Spend Limit and Request Rate before parsing (`CALLER LIMITS` below), the
-//! Response Cache lookup and the Concurrency Limit wait between resolving and
-//! serving (`RESPONSE CACHE`, `CONCURRENCY`). A streamed answer is relayed by
-//! `relay_stream`.
+//! Before parsing, the API Key's Spend Limit and Request Rate; between
+//! resolving and serving, the Response Cache lookup and the wait for the API
+//! Key's Concurrency Limit slot. A JSON answer gives its slots back before it
+//! is written; a streamed answer is relayed by `relay_stream`, which holds
+//! them until the stream ends.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -24,6 +24,7 @@ use crate::inference::models::attempt_failure::gateway_error_for;
 use crate::inference::models::automatic_cache_breakpoints::{
     DEFAULT_CACHE_MARKER_LIMIT, with_automatic_cache_breakpoints,
 };
+use crate::inference::models::concurrency_slot::SlotWait;
 use crate::inference::models::destination::{
     ClientModelTarget, Destination, assert_kind_served_here, client_model_target_of,
 };
@@ -48,40 +49,31 @@ use crate::inference::protocols::upstream_protocol_converter::{
     UpstreamProtocolConverter, UpstreamTarget,
 };
 use crate::inference::providers::attempt_runner::{
-    AnswerError, AttemptRunner, AttemptSender, PreparedAttempt, after_failed_attempt,
+    AnswerError, AttemptRunner, AttemptSender, FirstAnswer, PreparedAttempt, after_failed_attempt,
 };
+use crate::inference::providers::caller_limits::CallerLimits;
+use crate::inference::providers::concurrency_slots::HeldSlot;
 use crate::inference::providers::upstream_client::{
     AttemptError, AttemptTimeouts, DEFAULT_TIMEOUTS, UpstreamCall, UpstreamClient, UpstreamStream,
 };
 use crate::libs::models::js_json::to_js_json;
+use crate::response_cache::models::response_cache_question::{
+    AskedRequest, ResponseCacheOutcome, ResponseCacheQuestion, is_lookup_skipped,
+    response_cache_question_of,
+};
+use crate::response_cache::providers::response_cache::ResponseCache;
 use crate::snapshot::models::snapshot::{Snapshot, SnapshotModel, SnapshotUpstreamModel};
 
 /// The Kind the chat endpoints serve (`CLIENT_PROTOCOL_KINDS`).
 const CHAT_KIND: &str = "chat";
-const CACHE_CONTROL: &str = "cache-control";
-const NO_CACHE_DIRECTIVE: &str = "no-cache";
 const ANTHROPIC_MESSAGES_PROTOCOL: &str = "anthropic-messages";
 
 /// The providers a chat request uses.
 pub(crate) struct InferenceProviders {
     pub(crate) attempts: AttemptRunner,
     pub(crate) upstream: UpstreamClient,
-}
-
-/// `ResponseCacheOutcome`, sent as `x-routerlm-response-cache`.
-#[derive(Clone, Copy, Debug)]
-pub(crate) enum ResponseCacheOutcome {
-    Miss,
-    Bypass,
-}
-
-impl ResponseCacheOutcome {
-    pub(crate) fn as_str(self) -> &'static str {
-        match self {
-            Self::Miss => "miss",
-            Self::Bypass => "bypass",
-        }
-    }
+    pub(crate) caller_limits: CallerLimits,
+    pub(crate) response_cache: ResponseCache,
 }
 
 /// A served request's answer: JSON, or a stream still to relay.
@@ -89,8 +81,20 @@ pub(crate) enum InferenceAnswer<'s> {
     Json {
         json: String,
         response_cache: Option<ResponseCacheOutcome>,
+        /// What to keep the answer under once its Usage Log is written
+        /// (`ResponseCache.keep`); `None` for a hit or a request never kept.
+        to_keep: Option<ResponseCacheQuestion>,
     },
     Stream(Box<StreamedAnswer<'s>>),
+}
+
+/// `ResponseCacheUse`.
+enum ResponseCacheUse {
+    Ineligible,
+    Eligible {
+        question: ResponseCacheQuestion,
+        is_lookup_skipped: bool,
+    },
 }
 
 /// An Attempt's answer, before it is written for the client.
@@ -105,12 +109,14 @@ struct OpenedStream {
     writer: Box<dyn ClientStreamWriter>,
 }
 
-/// An opened upstream stream, the writer of the client's events, and the
-/// Attempt it belongs to (Nest's stream `AttemptResult`).
+/// An opened upstream stream, the writer of the client's events, the
+/// Attempt it belongs to (Nest's stream `AttemptResult`), and the
+/// Concurrency Limit slots held until the stream ends.
 pub(crate) struct StreamedAnswer<'s> {
     upstream: UpstreamStream,
     writer: Box<dyn ClientStreamWriter>,
     target: AttemptTarget<'s>,
+    held_slots: [HeldSlot; 2],
 }
 
 /// How a relayed stream ended for the client.
@@ -137,7 +143,10 @@ pub(crate) async fn execute<'s>(
     command: RunInference<'_>,
     meter: &mut UsageMeter,
 ) -> Result<InferenceAnswer<'s>, AnswerError> {
-    // CALLER LIMITS: Spend Limit, then Request Rate (`CallerLimits.assertWithinLimits`).
+    providers
+        .caller_limits
+        .assert_within_limits(command.principal)
+        .await?;
     let client_request = command
         .converter
         .parse_request(command.body)
@@ -146,33 +155,75 @@ pub(crate) async fn execute<'s>(
     meter.tools_defined(client_request.tools.len());
     let destination = resolve_named_model(snapshot, &client_request, command.principal, meter)
         .map_err(AnswerError::Gateway)?;
-    // RESPONSE CACHE: lookup for an eligible request (`ResponseCache.lookup`), then
-    // CONCURRENCY: the API Key's slot (`CallerLimits.waitForSlot`).
-    let response_cache =
-        response_cache_outcome_of(command.principal, &client_request, command.headers);
-    let answer = serve(
+    let cache_use = response_cache_use_of(&command, &client_request, &destination);
+    if let ResponseCacheUse::Eligible {
+        question,
+        is_lookup_skipped: false,
+    } = &cache_use
+        && let Some(cached) = providers.response_cache.lookup(question).await
+    {
+        meter.answered_from_response_cache(
+            cached.usage,
+            cached.finish_reason,
+            cached.tool_call_count,
+        );
+        return Ok(InferenceAnswer::Json {
+            json: cached.body,
+            response_cache: Some(ResponseCacheOutcome::Hit),
+            to_keep: None,
+        });
+    }
+    let mut wait = SlotWait::new(meter.received_instant(), command.client_gone);
+    let api_key_slot = providers
+        .caller_limits
+        .wait_for_slot(command.principal, &mut wait, meter)
+        .await?;
+    let first = serve(
         providers,
         snapshot,
         &command,
         &client_request,
         &destination,
         meter,
+        &mut wait,
     )
     .await?;
-    Ok(match answer {
-        (ChatAnswer::Response(body), _) => InferenceAnswer::Json {
-            json: to_js_json(&body),
-            response_cache,
-        },
-        (ChatAnswer::Stream(opened), target) => {
-            let OpenedStream { upstream, writer } = *opened;
-            InferenceAnswer::Stream(Box::new(StreamedAnswer {
-                upstream,
-                writer,
-                target,
-            }))
+    let FirstAnswer {
+        answer,
+        target,
+        provider_account_slot,
+    } = first;
+    let opened = match answer {
+        ChatAnswer::Stream(opened) => opened,
+        ChatAnswer::Response(body) => {
+            let (response_cache, to_keep) = match cache_use {
+                ResponseCacheUse::Ineligible => (None, None),
+                ResponseCacheUse::Eligible {
+                    question,
+                    is_lookup_skipped,
+                } => {
+                    let outcome = if is_lookup_skipped {
+                        ResponseCacheOutcome::Bypass
+                    } else {
+                        ResponseCacheOutcome::Miss
+                    };
+                    (Some(outcome), Some(question))
+                }
+            };
+            return Ok(InferenceAnswer::Json {
+                json: to_js_json(&body),
+                response_cache,
+                to_keep,
+            });
         }
-    })
+    };
+    let OpenedStream { upstream, writer } = *opened;
+    Ok(InferenceAnswer::Stream(Box::new(StreamedAnswer {
+        upstream,
+        writer,
+        target,
+        held_slots: [api_key_slot, provider_account_slot],
+    })))
 }
 
 /// `relayStream`: the stream's events written for the client, then its end,
@@ -189,6 +240,7 @@ pub(crate) async fn relay_stream(
         mut upstream,
         mut writer,
         target,
+        held_slots: _held_until_relayed,
     } = *streamed;
     let mut text = writer.start();
     loop {
@@ -243,30 +295,31 @@ async fn send_text(client: &mpsc::Sender<Bytes>, meter: &mut UsageMeter, text: S
     }
 }
 
-/// `responseCacheUseOf` for a named Model on a chat Protocol: whether the
-/// answer would be looked up (`miss`) or the client skipped the lookup
-/// (`bypass`). `None` for a request the Response Cache never keeps.
-fn response_cache_outcome_of(
-    principal: &ApiKeyPrincipal,
+/// `responseCacheUseOf`: a non-streamed request from an API Key with the
+/// Response Cache on, asked under the Model's Parameter Policy.
+fn response_cache_use_of(
+    command: &RunInference<'_>,
     request: &InferenceRequest,
-    headers: &HeaderMap,
-) -> Option<ResponseCacheOutcome> {
-    if !principal.has_response_cache || request.stream.is_some() {
-        return None;
+    destination: &Destination<'_>,
+) -> ResponseCacheUse {
+    if !command.principal.has_response_cache || request.stream.is_some() {
+        return ResponseCacheUse::Ineligible;
     }
-    let is_lookup_skipped = headers
-        .get(CACHE_CONTROL)
-        .and_then(|value| value.to_str().ok())
-        .is_some_and(|value| {
-            value
-                .split(',')
-                .any(|directive| directive.trim().eq_ignore_ascii_case(NO_CACHE_DIRECTIVE))
-        });
-    Some(if is_lookup_skipped {
-        ResponseCacheOutcome::Bypass
-    } else {
-        ResponseCacheOutcome::Miss
-    })
+    let policed = destination.model.map(|model| {
+        apply_parameter_policy(request, &ParameterPolicy::of(&model.parameter_policy))
+    });
+    let question = response_cache_question_of(&AskedRequest {
+        client_protocol: command.converter.protocol(),
+        api_key_id: &command.principal.api_key_id,
+        model_id: &destination.id,
+        model_name: &destination.name,
+        parsed: request,
+        policed: policed.as_ref().unwrap_or(request),
+    });
+    ResponseCacheUse::Eligible {
+        question,
+        is_lookup_skipped: is_lookup_skipped(command.headers),
+    }
 }
 
 /// `resolveNamedModel`.
@@ -351,7 +404,8 @@ async fn serve<'s>(
     client_request: &InferenceRequest,
     destination: &Destination<'s>,
     meter: &mut UsageMeter,
-) -> Result<(ChatAnswer, AttemptTarget<'s>), AnswerError> {
+    wait: &mut SlotWait<'_>,
+) -> Result<FirstAnswer<'s, ChatAnswer>, AnswerError> {
     let context = ResponseContext {
         request_id: Uuid::new_v4().simple().to_string(),
         model_name: destination.name.clone(),
@@ -373,7 +427,7 @@ async fn serve<'s>(
     };
     providers
         .attempts
-        .answer(destination, meter, &sender, command.client_gone)
+        .answer(destination, meter, &sender, wait)
         .await
 }
 

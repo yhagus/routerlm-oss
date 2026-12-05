@@ -11,6 +11,9 @@ pub(crate) struct ApiKeyPrincipal {
     pub(crate) has_direct_upstream_access: bool,
     pub(crate) customer: Option<KeyCustomer>,
     pub(crate) has_response_cache: bool,
+    pub(crate) spend_limit: Option<f64>,
+    pub(crate) request_rate: Option<u64>,
+    pub(crate) concurrency_limit: Option<u64>,
 }
 
 /// `mayUseModel`: the key's own allowance and its Integration's ceiling both
