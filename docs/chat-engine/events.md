@@ -2,7 +2,7 @@
 
 The Rust chat engine writes nothing to PostgreSQL (ADR 0114). After it answers the client, it appends an event to a Redis Stream, and one consumer group in the queue worker runs the Nest write path for it. This page is the contract between the two: the Nest side owns it, and the Rust producer follows it.
 
-- Consumer: `ChatEngineEventConsumer` (`src/chat-engine/jobs/chat-engine-event-consumer.ts`), registered only in the queue worker through `ChatEngineModule`.
+- Consumer: `ChatEngineEventConsumer` (`src/chat-engine/jobs/chat-engine-event-consumer.ts`), registered only in the queue worker through `ChatEngineModule.inWorker()`.
 - Envelope parser and constants: `src/chat-engine/models/chat-engine-events.ts`.
 - Test support: `tests/support/chat-engine-events.ts` appends events the way the engine does.
 

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { NestNodeApplication } from '@nestjs/platform-node';
 import request from 'supertest';
 import { createTestApp } from '@tests/support/test-app';
@@ -59,6 +60,18 @@ describe('BACKEND_ROLE (e2e)', () => {
 
       expect(inference.body).toEqual(unknownRouteBody('/v1/models'));
       expect(root.body).toEqual(unknownRouteBody('/'));
+    });
+
+    it('answers the chat engine internal API like an unknown route', async () => {
+      const internalPath = `/internal/chat-engine/api-keys/${randomUUID()}/spend-limit-flag`;
+
+      const internal = await request(app.getHttpServer()).post(internalPath).expect(404);
+
+      expect(internal.body).toEqual({
+        statusCode: 404,
+        error: 'Not Found',
+        message: `Cannot POST ${internalPath}`,
+      });
     });
   });
 

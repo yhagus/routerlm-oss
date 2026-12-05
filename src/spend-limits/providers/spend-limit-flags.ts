@@ -43,7 +43,7 @@ export class SpendLimitFlags {
   async write(apiKeyId: string, isReached: boolean): Promise<void> {
     try {
       await this.redis.set(
-        flagKey(apiKeyId),
+        spendLimitFlagKeyOf(apiKeyId),
         isReached ? REACHED : NOT_REACHED,
         'EX',
         FLAG_TTL_SECONDS,
@@ -57,13 +57,13 @@ export class SpendLimitFlags {
 
   private async readFlag(apiKeyId: string): Promise<string | null> {
     try {
-      return await this.redis.get(flagKey(apiKeyId));
+      return await this.redis.get(spendLimitFlagKeyOf(apiKeyId));
     } catch {
       return null;
     }
   }
 }
 
-function flagKey(apiKeyId: string): string {
+export function spendLimitFlagKeyOf(apiKeyId: string): string {
   return FLAG_KEY_PREFIX + apiKeyId;
 }
