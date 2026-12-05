@@ -36,6 +36,15 @@ service ControlPlane {
   rpc RotateKey(RotateKeyRequest) returns (IssuedKey);
   // POST /integration/v1/keys/{id}/revoke. Revoking a revoked key changes nothing.
   rpc RevokeKey(RevokeKeyRequest) returns (ApiKey);
+  // POST /integration/v1/keys/{key_id}/allowances, body: the request. Answers 201.
+  rpc CreateModelAllowance(CreateModelAllowanceRequest) returns (ModelAllowance);
+  // PATCH /integration/v1/keys/{key_id}/allowances/{id}, body: `allowance`. Over
+  // HTTP the update mask is the set of fields present in the body; a field sent
+  // as null is cleared. The update mask over gRPC must name at least one field.
+  rpc UpdateModelAllowance(UpdateModelAllowanceRequest) returns (ModelAllowance);
+  // DELETE /integration/v1/keys/{key_id}/allowances/{id}. Answers 204.
+  // Takes the Model Allowance's Models out of the key's Allowed Models.
+  rpc DeleteModelAllowance(DeleteModelAllowanceRequest) returns (DeleteModelAllowanceResponse);
   // GET /integration/v1/keys/{id}
   rpc GetKey(GetKeyRequest) returns (ApiKey);
   // GET /integration/v1/keys?customerId=&pageSize=&pageToken=
@@ -72,6 +81,36 @@ message ApiKey {
   bool direct_upstream_access = 12;
   // Requests in flight at once. Unset means no limit.
   optional int32 concurrency_limit = 13;
+  // The key's Model Allowances, oldest first.
+  repeated ModelAllowance model_allowances = 14;
+}
+
+// Limits on a set of the key's Models, under the key's own limits. A Model sits
+// in at most one Model Allowance of its key.
+message ModelAllowance {
+  // The Model Allowance's id, as every other operation names it.
+  string id = 1;
+  // Unset when it has no label.
+  optional string label = 2;
+  // Model ids, all listed in the key's Allowed Models. At least one.
+  repeated string model_ids = 3;
+  // USD. Unset means no Spend Limit.
+  optional double spend_limit = 4;
+  // USD of Cost counted against the Spend Limit.
+  double spent = 5;
+  // Requests per minute. Unset means no limit.
+  optional int32 request_rate = 6;
+  // Requests in flight at once. Unset means no limit.
+  optional int32 concurrency_limit = 7;
+}
+
+// What a Model Allowance is set up with: on create, and as the body of an update.
+message ModelAllowanceSettings {
+  optional string label = 1;
+  repeated string model_ids = 2;
+  optional double spend_limit = 3;
+  optional int32 request_rate = 4;
+  optional int32 concurrency_limit = 5;
 }
 
 // What a key is set up with: on create, and as the body of an update.
@@ -109,6 +148,9 @@ message CreateKeyRequest {
   bool direct_upstream_access = 7;
   // Requests in flight at once, at least 1. Unset means no limit.
   optional int32 concurrency_limit = 8;
+  // At most 20, non-overlapping, each naming Models listed in
+  // `allowed_model_ids` and within the Integration's allowed Models.
+  repeated ModelAllowanceSettings model_allowances = 9;
 }
 
 message UpdateKeyRequest {
@@ -132,6 +174,31 @@ message RevokeKeyRequest {
 message GetKeyRequest {
   string id = 1;
 }
+
+message CreateModelAllowanceRequest {
+  // The key the Model Allowance belongs to.
+  string key_id = 1;
+  ModelAllowanceSettings allowance = 2;
+}
+
+message UpdateModelAllowanceRequest {
+  string key_id = 1;
+  // The Model Allowance's id.
+  string id = 2;
+  ModelAllowanceSettings allowance = 3;
+  // Which fields of `allowance` to change; at least one. A listed field left
+  // unset is cleared (label, Spend Limit, Request Rate, Concurrency Limit) or
+  // emptied (Models), and Models at least one means it is never emptied.
+  google.protobuf.FieldMask update_mask = 4;
+}
+
+message DeleteModelAllowanceRequest {
+  string key_id = 1;
+  // The Model Allowance's id.
+  string id = 2;
+}
+
+message DeleteModelAllowanceResponse {}
 
 message ListKeysRequest {
   // Only this Customer's keys.
@@ -262,6 +329,10 @@ message UsageLog {
   int32 duration_ms = 25;
   bool cancelled = 26;
   bool incomplete = 27;
+  // The Model Allowance the request was charged to, as it was at request time;
+  // each unset when the Model sat in no Model Allowance.
+  optional string model_allowance_id = 28;
+  optional string model_allowance_label = 29;
 }
 
 message ListUsageLogsResponse {

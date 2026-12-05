@@ -7,6 +7,7 @@ import type {
   ListKeysResponseJson,
   ListModelsResponseJson,
   ListUsageLogsResponseJson,
+  ModelAllowanceJson,
 } from '@/control-plane/models/proto-json';
 
 export type ControlPlaneOutcome<T> =
@@ -22,6 +23,22 @@ export interface ControlPlaneClient {
   rotateKey(secret: string, id: string): Promise<ControlPlaneOutcome<IssuedKeyJson>>;
   revokeKey(secret: string, id: string): Promise<ControlPlaneOutcome<ApiKeyJson>>;
   getKey(secret: string, id: string): Promise<ControlPlaneOutcome<ApiKeyJson>>;
+  createModelAllowance(
+    secret: string,
+    keyId: string,
+    allowance: object,
+  ): Promise<ControlPlaneOutcome<ModelAllowanceJson>>;
+  updateModelAllowance(
+    secret: string,
+    keyId: string,
+    allowanceId: string,
+    changes: object,
+  ): Promise<ControlPlaneOutcome<ModelAllowanceJson>>;
+  deleteModelAllowance(
+    secret: string,
+    keyId: string,
+    allowanceId: string,
+  ): Promise<ControlPlaneOutcome<unknown>>;
   listKeys(
     secret: string,
     query?: { customerId?: string; pageSize?: number; pageToken?: string },
@@ -57,6 +74,15 @@ export function httpControlPlaneClient(app: NestNodeApplication): ControlPlaneCl
     rotateKey: (secret, id) => send(request(server).post(`${PREFIX}/keys/${id}/rotate`), secret),
     revokeKey: (secret, id) => send(request(server).post(`${PREFIX}/keys/${id}/revoke`), secret),
     getKey: (secret, id) => send(request(server).get(`${PREFIX}/keys/${id}`), secret),
+    createModelAllowance: (secret, keyId, allowance) =>
+      send(request(server).post(`${PREFIX}/keys/${keyId}/allowances`).send(allowance), secret),
+    updateModelAllowance: (secret, keyId, allowanceId, changes) =>
+      send(
+        request(server).patch(`${PREFIX}/keys/${keyId}/allowances/${allowanceId}`).send(changes),
+        secret,
+      ),
+    deleteModelAllowance: (secret, keyId, allowanceId) =>
+      send(request(server).delete(`${PREFIX}/keys/${keyId}/allowances/${allowanceId}`), secret),
     listKeys: (secret, query = {}) =>
       send(request(server).get(`${PREFIX}/keys`).query(query), secret),
     listModels: (secret) => send(request(server).get(`${PREFIX}/models`), secret),
