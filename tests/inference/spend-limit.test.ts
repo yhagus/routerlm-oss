@@ -15,7 +15,7 @@ import { createIntegration } from '@tests/support/integrations';
 import { truncateTables } from '@tests/support/truncate';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
 import { writtenUsageLogs } from '@tests/support/usage-logs';
-import { untilUsageQueueIsDrained } from '@tests/support/usage-queue';
+import { untilUsageQueueIsDrained, usageLogsQueuedBy } from '@tests/support/usage-queue';
 import type { ChatClient } from '@tests/support/chat-client';
 
 const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
@@ -180,13 +180,10 @@ describe('Spend Limit of an API Key (e2e)', () => {
 
   it("counts a retried usage job's Cost once", async () => {
     const { id, key } = await controlPlane().issueKey(1);
-    await usageQueue.pause();
     upstreamAnswers();
-    await chat(key).expect(200);
-    const [job] = await usageQueue.getWaiting();
-    await usageQueue.add(job.name, job.data);
+    const [usageLog] = await usageLogsQueuedBy(usageQueue, () => chat(key).expect(200));
 
-    await usageQueue.resume();
+    await usageLog.deliverAgain();
     await untilUsageQueueIsDrained(usageQueue);
 
     expect(await controlPlane().spentBy(id)).toBeCloseTo(REQUEST_COST);
