@@ -8,6 +8,7 @@ import {
   type ApiKeyStatus,
   type ApiKeySummary,
   apiKeyStatus,
+  modelAllowanceName,
   requestRateLabel,
   spendLimitLabel,
 } from '~/lib/api-keys';
@@ -43,6 +44,12 @@ const columns: DataTableColumn<ApiKeyRow>[] = [
   { id: 'name', header: 'Name', enableHiding: false, accessorFn: (row) => row.name },
   { id: 'customer', header: 'Customer', accessorFn: (row) => row.customerId ?? '' },
   { id: 'keyId', header: 'Key id', accessorFn: (row) => `rlm_${row.keyId}` },
+  {
+    id: 'modelAllowances',
+    header: 'Model Allowances',
+    accessorFn: (row) =>
+      row.modelAllowances.map((allowance) => modelAllowanceName(allowance)).join(', '),
+  },
   { id: 'spendLimit', header: 'Spend Limit' },
   { id: 'requestRate', header: 'Request Rate' },
   { id: 'concurrencyLimit', header: 'Concurrency Limit' },
@@ -122,6 +129,9 @@ async function revoke(): Promise<void> {
     </template>
     <template #cell-keyId="{ row: apiKey }">
       <span class="tabular">rlm_{{ apiKey.keyId }}_…</span>
+    </template>
+    <template #cell-modelAllowances="{ row: apiKey }">
+      <ModelAllowancesCell :allowances="apiKey.modelAllowances" />
     </template>
     <template #cell-spendLimit="{ row: apiKey }">
       <span class="tabular">{{ spendLimitLabel(apiKey) }}</span>

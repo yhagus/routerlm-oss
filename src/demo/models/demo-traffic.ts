@@ -46,8 +46,19 @@ export interface TrafficModel {
   routes: TrafficRoute[];
 }
 
+export interface TrafficAllowance {
+  id: string;
+  label: string | null;
+  modelIds: string[];
+}
+
 export type TrafficSource =
-  | { kind: 'api-key'; apiKeyId: string; apiKeyName: string }
+  | {
+      kind: 'api-key';
+      apiKeyId: string;
+      apiKeyName: string;
+      allowances: TrafficAllowance[];
+    }
   | { kind: 'playground'; userId: string; userEmail: string };
 
 export interface TrafficCaller {
@@ -176,10 +187,16 @@ export function generateDemoTraffic(
     }
     traffic.attempts.push(...failedAttempts.map((failed) => failed.attempt));
 
+    const allowance =
+      source.kind === 'api-key'
+        ? (source.allowances.find((each) => each.modelIds.includes(model.modelId)) ?? null)
+        : null;
     const base = {
       id: usageLogId,
       createdAt,
       ...attribution(source),
+      modelAllowanceId: allowance?.id ?? null,
+      modelAllowanceLabel: allowance?.label ?? null,
       ...requestNames,
       requestedModelName: model.modelName,
       modelId: model.modelId,

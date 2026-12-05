@@ -16,6 +16,7 @@ import {
 } from '@/db/schemas/upstream';
 import {
   MAX_CONCURRENCY_LIMIT,
+  MAX_MODEL_ALLOWANCES,
   MAX_REQUEST_RATE,
   MAX_SPEND_LIMIT_USD,
 } from '@/api-keys/schemas/api-key.schema';
@@ -172,6 +173,11 @@ const MIRRORS: Mirror[] = [
     backend: [String(MAX_REQUEST_RATE)],
   },
   {
+    name: 'MAX_MODEL_ALLOWANCES',
+    webFile: 'web/app/lib/api-keys.ts',
+    backend: [String(MAX_MODEL_ALLOWANCES)],
+  },
+  {
     name: 'MAX_CONCURRENCY_LIMIT',
     webFile: 'web/app/lib/concurrencyLimit.ts',
     backend: [String(MAX_CONCURRENCY_LIMIT)],
@@ -222,6 +228,11 @@ const TYPE_MIRRORS: TypeMirror[] = [
       backendFile: 'src/usage/models/usage.ts',
     }),
   ),
+  {
+    name: 'ModelAllowanceSummary',
+    webFile: 'web/app/lib/api-keys.ts',
+    backendFile: 'src/api-keys/models/api-key.ts',
+  },
   {
     name: 'IntegrationModel',
     webFile: 'web/app/lib/integrations.ts',

@@ -314,6 +314,50 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
     expect(byBoth.body.items).toEqual([expect.objectContaining({ id: acmeCustomer.id })]);
   });
 
+  it('filters by Model Allowance', async () => {
+    const packageA = randomUUID();
+    const packageB = randomUUID();
+    const createdAt = new Date('2026-11-02T10:00:00Z');
+    const [inA] = await db
+      .insert(usageLogs)
+      .values([
+        {
+          ...SERVED_REQUEST,
+          createdAt,
+          ...smart,
+          modelAllowanceId: packageA,
+          modelAllowanceLabel: 'Package A',
+        },
+        {
+          ...SERVED_REQUEST,
+          createdAt,
+          ...fast,
+          modelAllowanceId: packageA,
+          modelAllowanceLabel: 'Package A',
+        },
+        {
+          ...SERVED_REQUEST,
+          createdAt,
+          ...smart,
+          modelAllowanceId: packageB,
+          modelAllowanceLabel: 'Package B',
+        },
+        { ...SERVED_REQUEST, createdAt, ...smart },
+      ])
+      .returning({ id: usageLogs.id });
+
+    const response = await getUsage(`?modelAllowanceId=${packageA}`).expect(200);
+    const both = await getUsage(`?modelAllowanceId=${packageA},${packageB}`).expect(200);
+
+    expect(response.body.total).toBe(2);
+    expect(response.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: inA.id, modelAllowanceLabel: 'Package A' }),
+      ]),
+    );
+    expect(both.body.total).toBe(3);
+  });
+
   it('filters on Playground requests', async () => {
     const [{ id: adaId }] = await db.select({ id: users.id }).from(users);
     const createdAt = new Date('2026-11-02T10:00:00Z');

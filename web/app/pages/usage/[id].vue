@@ -79,6 +79,20 @@ function routingFacts(log: UsageLogDetail): Fact[] {
     { label: 'Provider Account', value: log.providerAccountName ?? '—' },
     { label: 'Upstream Protocol', value: log.upstreamProtocol ?? '—' },
     { label: 'Tier', value: log.serviceTier ? SERVICE_TIER_LABELS[log.serviceTier] : 'Default' },
+    ...(log.modelAllowanceId
+      ? [
+          {
+            label: 'Model Allowance',
+            value: log.modelAllowanceLabel ?? 'Unnamed Model Allowance',
+          },
+          {
+            label: 'Model Allowance id',
+            value: log.modelAllowanceId,
+            isNumeric: true,
+            isStacked: true,
+          },
+        ]
+      : []),
   ];
 }
 

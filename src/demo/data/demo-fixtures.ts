@@ -149,6 +149,16 @@ export const DEMO_MODELS: DemoModel[] = [
 
 export type ModelMix = Partial<Record<DemoModelName, number>>;
 
+export interface DemoModelAllowance {
+  label: string | null;
+  modelNames: DemoModelName[];
+  deletedModelCount?: number;
+  spendLimit: number | null;
+  spent: number;
+  requestRate: number | null;
+  concurrencyLimit: number | null;
+}
+
 export interface DemoCaller {
   apiKeyName: string | null;
   weight: number;
@@ -157,6 +167,9 @@ export interface DemoCaller {
   userAgent: string;
   clientIp: string;
   models: ModelMix;
+  integrationName?: string;
+  customerId?: string;
+  allowances?: DemoModelAllowance[];
 }
 
 export const DEMO_CALLERS: DemoCaller[] = [
@@ -177,6 +190,62 @@ export const DEMO_CALLERS: DemoCaller[] = [
     userAgent: 'Cursor/2.8.1',
     clientIp: '10.20.0.27',
     models: { coder: 5, smart: 3, fast: 2 },
+    allowances: [
+      {
+        label: 'Package - Smart',
+        modelNames: ['smart'],
+        spendLimit: 25,
+        spent: 6.42,
+        requestRate: 120,
+        concurrencyLimit: 3,
+      },
+      {
+        label: 'Package - Coder',
+        modelNames: ['coder'],
+        spendLimit: null,
+        spent: 1.8,
+        requestRate: null,
+        concurrencyLimit: null,
+      },
+      {
+        label: 'Package - Retired',
+        modelNames: [],
+        deletedModelCount: 1,
+        spendLimit: 5,
+        spent: 2.5,
+        requestRate: null,
+        concurrencyLimit: null,
+      },
+    ],
+  },
+  {
+    apiKeyName: 'Acme - Starter',
+    weight: 8,
+    clientProtocol: 'openai-chat',
+    streamedShare: 0.9,
+    userAgent: 'acme-sdk/1.4.0',
+    clientIp: '10.50.0.8',
+    models: { smart: 3, fast: 4, coder: 1 },
+    integrationName: 'Acme Cloud',
+    customerId: 'cus_acme_starter',
+    allowances: [
+      {
+        label: 'Package A - Smart',
+        modelNames: ['smart'],
+        spendLimit: 15,
+        spent: 4.25,
+        requestRate: 60,
+        concurrencyLimit: 2,
+      },
+      {
+        label: 'Package B - Fast',
+        modelNames: ['fast'],
+        spendLimit: 10,
+        spent: 9.1,
+        requestRate: 180,
+        concurrencyLimit: 5,
+      },
+    ],
   },
   {
     apiKeyName: 'Internal tools',

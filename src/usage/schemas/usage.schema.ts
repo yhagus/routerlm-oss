@@ -37,6 +37,7 @@ export const usageFilterSchema = z.object({
   integrationId: commaSeparated(z.uuid()).optional(),
   customerId: customerIdFilterSchema.optional(),
   apiKeyId: commaSeparated(z.uuid()).optional(),
+  modelAllowanceId: commaSeparated(z.uuid()).optional(),
   status: commaSeparated(z.enum(USAGE_STATUSES)).optional(),
   errorOrigin: commaSeparated(z.enum(ERROR_ORIGINS)).optional(),
   serviceTier: commaSeparated(z.enum(SERVICE_TIERS)).optional(),

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { PasswordHasher } from '@nestjs/authentication';
 import { CommandBus, CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
@@ -6,9 +7,11 @@ import type { PgTable } from 'drizzle-orm/pg-core';
 import { SeedCatalogCommand } from '@/catalog/commands/impl/seed-catalog.command';
 import type { Database } from '@/db/schemas/relations';
 import {
+  apiKeyAllowances,
   apiKeys,
   attempts,
   errorCaptures,
+  integrations,
   modelGroupMembers,
   modelGroups,
   models,
@@ -36,6 +39,7 @@ import {
 } from '@/demo/data/demo-fixtures';
 import {
   generateDemoTraffic,
+  type TrafficAllowance,
   type TrafficCaller,
   type TrafficModel,
   type TrafficProviderAccount,
@@ -50,6 +54,7 @@ const APP_TABLES: PgTable[] = [
   usageLogs,
   quotaMeters,
   apiKeys,
+  integrations,
   sessions,
   users,
   routes,
@@ -88,7 +93,7 @@ export class SeedDemoHandler implements ICommandHandler<SeedDemoCommand> {
     await this.createQuotaMeters(accountsBySlug, now);
     const trafficModels = await this.createModels(accountsBySlug);
     await this.createModelGroups(trafficModels);
-    const callers = await this.createCallers(user);
+    const callers = await this.createCallers(user, trafficModels);
 
     const traffic = generateDemoTraffic(now, trafficModels, callers);
     for (const batch of batchesOf(traffic.usageLogs)) {
@@ -234,8 +239,13 @@ export class SeedDemoHandler implements ICommandHandler<SeedDemoCommand> {
     }
   }
 
-  private async createCallers(user: DemoUser): Promise<TrafficCaller[]> {
+  private async createCallers(
+    user: DemoUser,
+    trafficModels: ReadonlyMap<DemoModelName, TrafficModel>,
+  ): Promise<TrafficCaller[]> {
     const callers: TrafficCaller[] = [];
+    const integrationIds = new Map<string, string>();
+    const allModelIds = [...trafficModels.values()].map((model) => model.modelId);
     for (const caller of DEMO_CALLERS) {
       if (caller.apiKeyName === null) {
         callers.push({
@@ -244,6 +254,19 @@ export class SeedDemoHandler implements ICommandHandler<SeedDemoCommand> {
         });
         continue;
       }
+      const integrationId = caller.integrationName
+        ? await this.integrationIdOf(caller.integrationName, allModelIds, user, integrationIds)
+        : null;
+      const allowanceModels = (caller.allowances ?? []).map((allowance) => ({
+        allowance,
+        modelIds: [
+          ...allowance.modelNames.map(
+            (name) => requireValue(trafficModels, name, 'Demo Model').modelId,
+          ),
+          ...Array.from({ length: allowance.deletedModelCount ?? 0 }, () => randomUUID()),
+        ],
+      }));
+      const allowedModelIds = [...new Set(allowanceModels.flatMap((each) => each.modelIds))];
       const { key, id: keyId, hash } = this.apiKeyGenerator.generate();
       const [created] = await this.db
         .insert(apiKeys)
@@ -253,14 +276,64 @@ export class SeedDemoHandler implements ICommandHandler<SeedDemoCommand> {
           hash,
           encryptedKey: this.keyCipher.encrypt(key, API_KEY_CIPHER_PURPOSE),
           createdById: user.id,
+          integrationId,
+          customerId: caller.customerId ?? null,
+          allowedModelIds,
+          spendLimit: integrationId === null ? null : 40,
+          requestRate: integrationId === null ? null : 300,
+          concurrencyLimit: integrationId === null ? null : 8,
         })
         .returning({ id: apiKeys.id });
+      const allowances: TrafficAllowance[] = [];
+      for (const { allowance, modelIds } of allowanceModels) {
+        const [row] = await this.db
+          .insert(apiKeyAllowances)
+          .values({
+            apiKeyId: created.id,
+            label: allowance.label,
+            modelIds,
+            spendLimit: allowance.spendLimit,
+            spent: allowance.spent,
+            requestRate: allowance.requestRate,
+            concurrencyLimit: allowance.concurrencyLimit,
+          })
+          .returning({ id: apiKeyAllowances.id });
+        allowances.push({ id: row.id, label: allowance.label, modelIds });
+      }
       callers.push({
-        source: { kind: 'api-key', apiKeyId: created.id, apiKeyName: caller.apiKeyName },
+        source: {
+          kind: 'api-key',
+          apiKeyId: created.id,
+          apiKeyName: caller.apiKeyName,
+          allowances,
+        },
         caller,
       });
     }
     return callers;
+  }
+
+  private async integrationIdOf(
+    name: string,
+    allowedModelIds: string[],
+    user: DemoUser,
+    known: Map<string, string>,
+  ): Promise<string> {
+    const existing = known.get(name);
+    if (existing) return existing;
+    const { id: keyId, hash } = this.apiKeyGenerator.generate();
+    const [created] = await this.db
+      .insert(integrations)
+      .values({
+        name,
+        keyId,
+        hash,
+        allowedModelIds,
+        createdById: user.id,
+      })
+      .returning({ id: integrations.id });
+    known.set(name, created.id);
+    return created.id;
   }
 
   private async providerIdsBySlug(): Promise<Map<string, string>> {

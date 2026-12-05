@@ -15,6 +15,7 @@ import {
   type CreatedApiKey,
   isIntegrationOwned,
   type ModelChoice,
+  modelAllowanceName,
   requestRateLabel,
   spendLimitLabel,
 } from '~/lib/api-keys';
@@ -98,6 +99,12 @@ const columns: DataTableColumn<ApiKeyRow>[] = [
   { id: 'integration', header: 'Integration', accessorFn: (row) => row.integration?.name ?? '' },
   { id: 'customer', header: 'Customer', accessorFn: (row) => row.customerId ?? '' },
   { id: 'allowedModels', header: 'Allowed Models', accessorFn: allowedAccessLabel },
+  {
+    id: 'modelAllowances',
+    header: 'Model Allowances',
+    accessorFn: (row) =>
+      row.modelAllowances.map((allowance) => modelAllowanceName(allowance)).join(', '),
+  },
   { id: 'spendLimit', header: 'Spend Limit' },
   { id: 'requestRate', header: 'Request Rate' },
   { id: 'concurrencyLimit', header: 'Concurrency Limit' },
@@ -324,6 +331,9 @@ function handleAction(apiKey: ApiKeyRow, id: ApiKeyActionId): void {
       <template #cell-integration="{ row: apiKey }">{{ apiKey.integration?.name ?? '—' }}</template>
       <template #cell-customer="{ row: apiKey }">
         <span class="tabular">{{ apiKey.customerId ?? '—' }}</span>
+      </template>
+      <template #cell-modelAllowances="{ row: apiKey }">
+        <ModelAllowancesCell :allowances="apiKey.modelAllowances" />
       </template>
       <template #cell-spendLimit="{ row: apiKey }">
         <span class="tabular">{{ spendLimitLabel(apiKey) }}</span>
