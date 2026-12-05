@@ -455,6 +455,7 @@ function writeError(error: GatewayError): unknown {
       type: errorTypeOf(error.status),
       param: null,
       code: error.code,
+      ...(error.modelAllowanceId === undefined ? {} : { modelAllowanceId: error.modelAllowanceId }),
     },
   };
 }

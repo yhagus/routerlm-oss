@@ -9,6 +9,7 @@ const SNAPSHOT_NAME_COLUMNS = [
   'provider_name',
   'provider_account_name',
   'api_key_name',
+  'model_allowance_label',
   'user_email',
   'integration_name',
   'customer_id',

@@ -6,6 +6,7 @@ import { apiKeyAllowances } from '@/db/schemas';
 import type { Database } from '@/db/schemas/relations';
 import { assertModelsExist } from '@/libs/models/allowed-models';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
+import { SpendLimitFlags } from '@/spend-limits/providers/spend-limit-flags';
 import type { ModelAllowanceSummary } from '@/api-keys/models/api-key';
 import { assertUserOwnsKey, findUnrevokedApiKey } from '@/api-keys/models/find-unrevoked-api-key';
 import {
@@ -23,6 +24,7 @@ export class UpdateModelAllowanceHandler implements ICommandHandler<UpdateModelA
   constructor(
     @InjectDrizzle() private readonly db: Database,
     private readonly snapshot: SnapshotService,
+    private readonly spendLimitFlags: SpendLimitFlags,
   ) {}
 
   async execute({
@@ -52,6 +54,9 @@ export class UpdateModelAllowanceHandler implements ICommandHandler<UpdateModelA
       }
       await tx.update(apiKeyAllowances).set(changes).where(eq(apiKeyAllowances.id, allowanceId));
     });
+    if (changes.spendLimit !== undefined) {
+      await this.spendLimitFlags.recomputeAllowance(allowanceId);
+    }
     await this.snapshot.changed();
     return selectModelAllowanceSummary(this.db, allowanceId);
   }

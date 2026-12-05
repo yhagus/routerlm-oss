@@ -78,6 +78,10 @@ const callerSchema = z.discriminatedUnion('kind', [
     customer: z
       .object({ integrationId: z.string(), integrationName: z.string(), customerId: z.string() })
       .nullable(),
+    modelAllowance: z
+      .object({ id: z.uuid(), label: z.string().nullable() })
+      .nullable()
+      .default(null),
   }),
   z.object({ kind: z.literal('playground'), userId: z.string(), userEmail: z.string() }),
   z.object({ kind: z.literal('unidentified') }),

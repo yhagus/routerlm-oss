@@ -50,6 +50,7 @@ export const GATEWAY_ERROR_CODES = [
   'video_not_found',
   'video_not_ready',
   'spend_limit_reached',
+  'model_allowance_spend_limit_reached',
   'request_rate_exceeded',
   'concurrency_wait_exceeded',
 ] as const;
@@ -90,6 +91,8 @@ export const usageLogs = pgTable(
     createdAt: at('created_at').notNull(),
     apiKeyId: uuid('api_key_id'),
     apiKeyName: text('api_key_name'),
+    modelAllowanceId: uuid('model_allowance_id'),
+    modelAllowanceLabel: text('model_allowance_label'),
     integrationId: uuid('integration_id'),
     integrationName: text('integration_name'),
     customerId: text('customer_id'),
@@ -155,6 +158,10 @@ export const usageLogs = pgTable(
   (table) => [
     index('usage_logs_created_at_idx').on(table.createdAt),
     index('usage_logs_api_key_id_created_at_idx').on(table.apiKeyId, table.createdAt),
+    index('usage_logs_model_allowance_id_created_at_idx').on(
+      table.modelAllowanceId,
+      table.createdAt,
+    ),
     index('usage_logs_model_id_created_at_idx').on(table.modelId, table.createdAt),
     index('usage_logs_upstream_model_id_created_at_idx').on(table.upstreamModelId, table.createdAt),
     index('usage_logs_error_origin_created_at_idx').on(table.errorOrigin, table.createdAt),

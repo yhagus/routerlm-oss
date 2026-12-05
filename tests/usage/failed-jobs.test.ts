@@ -20,7 +20,13 @@ function unwritableUsageJob(): UsageJob {
   return {
     usageLogId: randomUUID(),
     receivedAt: new Date().toISOString(),
-    caller: { kind: 'api-key', apiKeyId: randomUUID(), apiKeyName: 'Deleted key', customer: null },
+    caller: {
+      kind: 'api-key',
+      apiKeyId: randomUUID(),
+      apiKeyName: 'Deleted key',
+      customer: null,
+      modelAllowance: null,
+    },
     modelId: null,
     modelName: null,
     requestedModelName: null,

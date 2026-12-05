@@ -83,6 +83,7 @@ export class UsageMeter {
   private modelId: string | null = null;
   private modelName: string | null = null;
   private requestedModelName: string | null = null;
+  private modelAllowance: { id: string; label: string | null } | null = null;
   private errorCode: GatewayErrorCode | null = null;
   private errorOrigin: ErrorOrigin | null = null;
   private readonly attempts: AttemptRecord[] = [];
@@ -130,6 +131,10 @@ export class UsageMeter {
   modelResolved(modelId: string, modelName: string): void {
     this.modelId = modelId;
     this.modelName = modelName;
+  }
+
+  modelAllowanceResolved(allowance: { id: string; label: string | null }): void {
+    this.modelAllowance = allowance;
   }
 
   attemptStarted(
@@ -311,6 +316,12 @@ export class UsageMeter {
 
   whenFinished(listener: (job: UsageJob) => void): void {
     this.finishListeners.push(listener);
+  }
+
+  private callerOf(): UsageCaller {
+    return this.caller.kind === 'api-key'
+      ? { ...this.caller, modelAllowance: this.modelAllowance }
+      : this.caller;
   }
 
   finish(httpStatus: number, isCancelled: boolean): UsageJob {

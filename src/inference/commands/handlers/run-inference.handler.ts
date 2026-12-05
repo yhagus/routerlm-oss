@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingHttpHeaders } from 'node:http';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
+import { allowanceForModel } from '@/api-keys/models/api-key';
 import { CLIENT_PROTOCOL_KINDS, type ModelKind } from '@/db/schemas';
 import { quirksSentThrough } from '@/libs/models/provider-protocols';
 import {
@@ -160,6 +161,13 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
       meter.requestParsed(clientRequest.stream !== null);
       meter.toolsDefined(clientRequest.tools.length);
       const destination = this.resolve(target, clientRequest, converter, caller, meter);
+      if (caller.kind === 'api-key' && destination.model !== null) {
+        const allowance = allowanceForModel(caller.principal, destination.model.id);
+        if (allowance !== null) {
+          meter.modelAllowanceResolved({ id: allowance.id, label: allowance.label });
+          await this.callerLimits.assertWithinModelAllowanceSpendLimit(allowance);
+        }
+      }
       const cacheUse = responseCacheUseOf(
         target,
         caller,

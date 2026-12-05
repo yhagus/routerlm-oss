@@ -862,6 +862,7 @@ function writeStreamError(error: GatewayError): string {
     code: error.code,
     message: error.message,
     param: null,
+    ...(error.modelAllowanceId === undefined ? {} : { modelAllowanceId: error.modelAllowanceId }),
   });
 }
 

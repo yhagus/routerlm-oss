@@ -5,6 +5,7 @@ export const GATEWAY_ERROR_STATUS = {
   no_capable_route: 400,
   invalid_api_key: 401,
   spend_limit_reached: 402,
+  model_allowance_spend_limit_reached: 402,
   model_not_allowed: 403,
   model_not_found: 404,
   request_too_large: 413,
@@ -26,6 +27,7 @@ export class GatewayError extends Error {
     readonly code: GatewayErrorCode,
     message: string,
     readonly origin: ErrorOrigin,
+    readonly modelAllowanceId?: string,
   ) {
     super(message);
     this.name = 'GatewayError';
