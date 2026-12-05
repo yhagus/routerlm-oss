@@ -1,17 +1,25 @@
+import { getQueueToken } from '@nestjs/bullmq';
 import type { INestApplicationContext } from '@nestjs/common';
 import type { NestNodeApplication } from '@nestjs/platform-node';
+import type { Queue } from 'bullmq';
+import { sql } from 'drizzle-orm';
+import { USAGE_QUEUE } from '@/queue/models/queue-names';
 import { usageLogs } from '@/db/schemas';
 import type { Database } from '@/db/schemas/relations';
-import { startQueueWorker } from '@tests/support/chat-engine';
 import {
   appendChatEngineEvent,
   deleteChatEngineEvents,
   untilChatEngineEventsHandled,
   usageLogEvent,
 } from '@tests/support/chat-engine-events';
-import { createTestApp } from '@tests/support/test-app';
 import { truncateTables } from '@tests/support/truncate';
-import { sql } from 'drizzle-orm';
+import { untilUsageQueueIsDrained } from '@tests/support/usage-queue';
+
+const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
+redisUrl.pathname = `/${(process.pid % 15) + 1}`;
+process.env.REDIS_URL = redisUrl.toString();
+const { createTestApp } = await import('@tests/support/test-app');
+const { startQueueWorker } = await import('@tests/support/chat-engine');
 
 describe('Chat engine events (e2e)', () => {
   let app: NestNodeApplication;
@@ -25,6 +33,7 @@ describe('Chat engine events (e2e)', () => {
   });
 
   beforeEach(async () => {
+    await untilUsageQueueIsDrained(app.get<Queue>(getQueueToken(USAGE_QUEUE)));
     await truncateTables(app, sql.raw('usage_logs'));
   });
 

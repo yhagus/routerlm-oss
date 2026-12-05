@@ -1,15 +1,24 @@
+import { getQueueToken } from '@nestjs/bullmq';
 import type { INestApplicationContext } from '@nestjs/common';
 import type { NestNodeApplication } from '@nestjs/platform-node';
+import type { Queue } from 'bullmq';
 import { sql } from 'drizzle-orm';
+import { USAGE_QUEUE } from '@/queue/models/queue-names';
 import type { Database } from '@/db/schemas/relations';
-import { startQueueWorker } from '@tests/support/chat-engine';
-import { type ChatClient, startChatClient } from '@tests/support/chat-client';
+import type { ChatClient } from '@tests/support/chat-client';
 import { FakeUpstream, openAiChatFixture } from '@tests/support/fake-upstream';
 import { insertApiKey, insertOpenAiChatModel, UPSTREAM_KEY } from '@tests/support/inference';
-import { createTestApp } from '@tests/support/test-app';
 import { truncateTables } from '@tests/support/truncate';
+import { untilUsageQueueIsDrained } from '@tests/support/usage-queue';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
 import { writtenUsageLog } from '@tests/support/usage-logs';
+
+const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
+redisUrl.pathname = `/${(process.pid % 15) + 1}`;
+process.env.REDIS_URL = redisUrl.toString();
+const { createTestApp } = await import('@tests/support/test-app');
+const { startQueueWorker } = await import('@tests/support/chat-engine');
+const { startChatClient } = await import('@tests/support/chat-client');
 
 const CHAT_REQUEST = { model: 'smart', messages: [{ role: 'user', content: 'Hello' }] };
 const FORGED_CLIENT_IP = '203.0.113.9';
@@ -31,6 +40,7 @@ describe('Chat requests the chat engine serves (e2e)', () => {
 
   beforeEach(async () => {
     upstream.reset();
+    await untilUsageQueueIsDrained(app.get<Queue>(getQueueToken(USAGE_QUEUE)));
     await truncateTables(app, sql.raw('usage_logs'), worker);
     await deleteAllUpstreamData(app);
     await insertOpenAiChatModel(app, db, { modelName: 'smart', baseUrl: upstream.baseUrl });
