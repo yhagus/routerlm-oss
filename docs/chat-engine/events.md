@@ -4,6 +4,7 @@ The Rust chat engine writes nothing to PostgreSQL (ADR 0114). After it answers t
 
 - Consumer: `ChatEngineEventConsumer` (`src/chat-engine/jobs/chat-engine-event-consumer.ts`), registered only in the queue worker through `ChatEngineModule`.
 - Envelope parser and constants: `src/chat-engine/models/chat-engine-events.ts`.
+- Applied-once ledger for Provider Account events: `src/chat-engine/providers/applied-chat-engine-events.ts`.
 - Test support: `tests/support/chat-engine-events.ts` appends events the way the engine does.
 
 ## Redis
@@ -40,7 +41,7 @@ The producer caps the stream with `MAXLEN ~ 100000` (approximate trimming, which
 | --- | --- | --- |
 | `id` | string, UUID | Identifies this event in logs. A redelivery of the same event carries the same id. |
 | `formatVersion` | integer | The envelope and payload format, `1` today. |
-| `kind` | string | What the payload is. `usage-log` today; Provider Account failures, disables and exhausted quota reads follow (#126). |
+| `kind` | string | What the payload is: `usage-log`, `provider-account-failure`, `provider-account-disable` or `provider-account-exhausted`. |
 | `payload` | object | The kind's payload. |
 
 ### Versioning
@@ -52,6 +53,10 @@ A worker that reads an unknown `formatVersion` or an unknown `kind` logs a warni
 ## Idempotency
 
 A write skips an event that was already handled. For `usage-log` the key is `payload.usageLogId`: it is the Usage Log row's primary key, and the worker inserts with `ON CONFLICT DO NOTHING` and skips the Attempts, Error Captures and API Key spend of a row that already exists. The engine generates `usageLogId` once per client request and puts the same value in every redelivery or re-append of that request's event. Two different requests must never share one.
+
+Provider Account events are applied once per event `id`. Before running one, the worker sets `routerlm:chat-engine:applied-event:<id>` with `SET ... NX PX 30000`; a delivery that finds the key already set is acknowledged without running. Once the event ran, the key is rewritten to live one hour, longer than the last redelivery can come (5 deliveries, each after 60 seconds idle and a 30-second sweep). If running fails, the key is deleted so the redelivery runs it; if the worker crashes mid-run, the 30-second claim expires before another worker reclaims the entry at 60 seconds idle. A Redis key rather than a table, because the events touch only rows that already exist and the duplicates come within minutes: an engine re-append after a lost `XADD` reply, or a redelivery after a worker crash. The ledger matters most for disables: without it, a redelivery could disable again an account an operator re-enabled in between.
+
+The engine therefore generates one `id` per observed failure and reuses it in every re-append of that event. Two failures, even of the same account a millisecond apart, get two ids.
 
 ## `usage-log` payload
 
@@ -110,3 +115,54 @@ TokenUsage: `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`
 AttemptRecord: the six ServingTarget fields of ServedBy (`routeId` through `providerAccountName`), plus `startedAt` (ISO string), `upstreamProtocol` (`UPSTREAM_PROTOCOLS` or null), `upstreamStatus` (integer or null), `failureReason` (`RECORDED_ATTEMPT_FAILURES` or null), `durationMs` (integer), `upstreamRequestId` (string or null).
 
 ErrorCaptureRecord: `requestCaptureId` (UUID), `request` (`{ headers: { [name]: string }, body: string }`), `failedAttempts` (array of `{ captureId: UUID, attemptIndex: integer into attempts, upstreamResponse: null | { headers, body } }`).
+
+## Provider Account events
+
+When an Attempt fails, the Nest inference path (`AttemptRunner.afterFailedAttempt`, `src/inference/providers/attempt-runner.ts`) writes to Redis inline and to PostgreSQL in the background. The engine splits the same work the same way: it does the Redis writes itself, before it moves to the next Attempt, so the next request on either engine skips the account; and it appends one event for the PostgreSQL part, which the worker runs through the same Nest code.
+
+Which event, by Attempt failure reason (the `ATTEMPT_FAILURE_REASONS` values):
+
+| Failure | Engine writes to Redis | Engine appends |
+| --- | --- | --- |
+| `bad_request`, `not_in_plan` | nothing | nothing |
+| `rate_limited`, `server_error`, `timeout`, `connection_error`, `stream_interrupted` | a Cooldown | `provider-account-failure` |
+| `unauthorized` with upstream status 403, refusal count below 3 | a refusal count, then a Cooldown | `provider-account-failure` |
+| `unauthorized` with upstream status 403, third refusal | a refusal count, then the reset of the count | `provider-account-disable`, cause `repeated-refusals` |
+| `unauthorized`, any other status, API Key account | nothing | `provider-account-disable`, cause `refused-key` |
+| `unauthorized`, any other status, OAuth Login account (after the one retry with a refreshed login) | nothing | `provider-account-disable`, cause `sign-in-again` |
+| `exhausted` | the Exhausted mark | `provider-account-exhausted` |
+
+`lastError` in every payload is `<failure reason>: <failure message>`, as Nest builds it; the worker cuts it to 500 characters. Every field is present.
+
+### `provider-account-failure` payload
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `providerAccountId` | UUID string | The Provider Account the Attempt failed on. |
+| `lastError` | string | Shown as the account's last error. |
+
+The worker runs `ProviderAccountHealth.recordFailure`: it sets the account's `lastError` and `lastErrorAt` (the time the worker ran it). There is no failure counter in PostgreSQL; the Cooldown streak lives in Redis.
+
+### `provider-account-disable` payload
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `providerAccountId` | UUID string | The Provider Account to disable. |
+| `cause` | `refused-key`, `repeated-refusals` or `sign-in-again` | Why; see the table above. |
+| `upstreamStatus` | integer or null | The upstream's HTTP status; part of the `refused-key` reason. |
+| `lastError` | string | Shown as the account's last error. |
+
+The worker runs `ProviderAccountHealth.disable` with the reason Nest writes for that cause (`disabledReasonOf` in `src/upstream/models/disabled-reason.ts`), so the dashboard shows the same text whichever engine saw the failure. Disabling also reloads the Snapshot, which reaches the engine through the snapshot key. The engine sends causes, not reason text: the text stays in one place.
+
+### `provider-account-exhausted` payload
+
+The same two fields as `provider-account-failure`. The worker records the failure, then runs `ReadProviderAccountQuotaCommand`, which stores the Quota Meters and sets or ends the Exhausted mark from them (or records the quota error). A failed reading is logged and the event acknowledged, as on Nest. `MarkProviderAccountExhaustedCommand` writes only to Redis, so the engine does that step itself and the event carries no `until`.
+
+### Redis writes the engine does itself
+
+These are the keys of `CooldownStore` (`src/upstream/providers/cooldown-store.ts`); account ids are UUIDs and times are Unix milliseconds.
+
+- Cooldown (`startCooldown`): `INCR routerlm:cooldown-streak:<id>` gives the streak; the duration is `min(5000 * 2^(streak-1), 300000)` ms, raised to the upstream's `Retry-After` (seconds or an HTTP date) capped at one hour (`cooldownDurationMs` in `src/upstream/models/cooldown.ts`). Then in one `MULTI`: `PEXPIRE routerlm:cooldown-streak:<id> <duration + 600000>` and `SET routerlm:cooldown:<id> "<endsAt>:<reason>" PX <duration>`.
+- Refusal count (`countRefusal`): `INCR routerlm:refusal-count:<id>` then `PEXPIRE ... 3600000`. At 3 the engine `DEL`s it and disables instead of starting a Cooldown. A successful Attempt `DEL`s it too (`resetRefusalsAfterSuccess`).
+- Exhausted mark (`markExhausted`): `SET routerlm:cooldown:<id> "<until>:exhausted" PX <until - now>`, skipped when `until` is not in the future. `until` is the upstream error's `resets_at` (Unix seconds) when it has one (`exhaustedUntilOf` in `src/inference/models/quota-exhausted-error.ts`), otherwise now plus 60 seconds, the time the quota reading takes to set it properly.
+- Both engines read `routerlm:cooldown:<id>` to skip an account; a Nest replica may keep its local copy for up to 1 second (`LOCAL_COPY_MAX_AGE_MS`).
