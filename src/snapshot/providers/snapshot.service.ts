@@ -10,11 +10,13 @@ import { QueryBus } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import type { Redis } from 'ioredis';
+import { type Observable, ReplaySubject } from 'rxjs';
 import type { Env } from '@/config/schemas/env.schema';
 import type { Database } from '@/db/schemas/relations';
 import { BackgroundWork } from '@/libs/providers/background-work';
 import { publishPrivateUpstreamsAllowed } from '@/libs/models/private-upstreams-policy';
 import { RedisConnection } from '@/redis/providers/redis-connection';
+import { ShowConcurrencyWaitQuery } from '@/settings/queries/impl/show-concurrency-wait.query';
 import { ShowAffinityGraceQuery } from '@/settings/queries/impl/show-affinity-grace.query';
 import { ShowResponseCacheTtlQuery } from '@/settings/queries/impl/show-response-cache-ttl.query';
 import { ShowAffinityIdleTimeQuery } from '@/settings/queries/impl/show-affinity-idle-time.query';
@@ -37,6 +39,7 @@ export class SnapshotService implements OnApplicationBootstrap, OnApplicationShu
   private readonly subscriber: Redis;
   private readonly instanceId = randomUUID();
   private snapshot: Snapshot = EMPTY_SNAPSHOT;
+  private readonly reloadedSnapshots = new ReplaySubject<Snapshot>(1);
   private lastReload: Promise<unknown> = Promise.resolve();
   private retryTimer: NodeJS.Timeout | undefined;
 
@@ -54,6 +57,10 @@ export class SnapshotService implements OnApplicationBootstrap, OnApplicationShu
 
   get current(): Snapshot {
     return this.snapshot;
+  }
+
+  get reloads(): Observable<Snapshot> {
+    return this.reloadedSnapshots.asObservable();
   }
 
   async onApplicationBootstrap(): Promise<void> {
@@ -79,6 +86,7 @@ export class SnapshotService implements OnApplicationBootstrap, OnApplicationShu
 
   onApplicationShutdown(): void {
     clearTimeout(this.retryTimer);
+    this.reloadedSnapshots.complete();
   }
 
   async changed(): Promise<void> {
@@ -111,6 +119,7 @@ export class SnapshotService implements OnApplicationBootstrap, OnApplicationShu
       try {
         this.snapshot = await loadSnapshot(this.db, await this.readSettings());
         publishPrivateUpstreamsAllowed(this.snapshot.allowsPrivateUpstreams);
+        this.reloadedSnapshots.next(this.snapshot);
         return true;
       } catch (error) {
         this.logger.error(`Snapshot reload failed; keeping the previous one: ${String(error)}`);
@@ -129,6 +138,7 @@ export class SnapshotService implements OnApplicationBootstrap, OnApplicationShu
       affinityIdleTime,
       affinityGrace,
       responseCacheTtl,
+      concurrencyWait,
     ] = await Promise.all([
       this.queryBus.execute(new ShowTermsRiskProvidersQuery()),
       this.queryBus.execute(new ShowPrivateUpstreamsQuery()),
@@ -136,6 +146,7 @@ export class SnapshotService implements OnApplicationBootstrap, OnApplicationShu
       this.queryBus.execute(new ShowAffinityIdleTimeQuery()),
       this.queryBus.execute(new ShowAffinityGraceQuery()),
       this.queryBus.execute(new ShowResponseCacheTtlQuery()),
+      this.queryBus.execute(new ShowConcurrencyWaitQuery()),
     ]);
     return {
       allowsTermsRiskProviders: termsRiskProviders.allowed,
@@ -144,6 +155,7 @@ export class SnapshotService implements OnApplicationBootstrap, OnApplicationShu
       affinityIdleMinutes: affinityIdleTime.minutes,
       affinityGraceSeconds: affinityGrace.seconds,
       responseCacheTtlSeconds: responseCacheTtl.seconds,
+      concurrencyWaitSeconds: concurrencyWait.seconds,
     };
   }
 }
