@@ -128,20 +128,23 @@ const modelLabels = computed(
   () => new Map(modelOptions.value.map((option) => [option.value, option.label])),
 );
 
-const allowanceModelChoices = computed(() => {
-  const allowed = props.apiKey
-    ? props.apiKey.allowedModels
-    : allowedModelIds.value.map((id) => ({
-        id,
-        name: props.modelChoices?.find((choice) => choice.id === id)?.name ?? null,
-      }));
-  return allowed
-    .filter((model) => model.name !== null)
-    .map((model) => ({
-      value: model.id,
-      label: modelLabels.value.get(model.id) ?? model.name ?? 'Deleted Model',
-    }));
+const allowedModelNames = computed(() => {
+  const names = new Map<string, string | null>();
+  for (const model of props.apiKey?.allowedModels ?? []) names.set(model.id, model.name);
+  for (const choice of props.modelChoices ?? []) {
+    if (!names.has(choice.id)) names.set(choice.id, choice.name);
+  }
+  return names;
 });
+
+const allowanceModelChoices = computed(() =>
+  allowedModelIds.value
+    .filter((id) => (allowedModelNames.value.get(id) ?? null) !== null)
+    .map((id) => ({
+      value: id,
+      label: modelLabels.value.get(id) ?? allowedModelNames.value.get(id) ?? 'Deleted Model',
+    })),
+);
 
 function modelLabel(id: string): string {
   return modelLabels.value.get(id) ?? 'Deleted Model';
@@ -185,6 +188,10 @@ function requestRemoveAllowance(row: AllowanceRow): void {
 }
 
 function dropAllowance(row: AllowanceRow): void {
+  if (row.id !== null) {
+    const removed = new Set(row.modelIds);
+    allowedModelIds.value = allowedModelIds.value.filter((id) => !removed.has(id));
+  }
   allowances.value = allowances.value.filter((other) => other.key !== row.key);
   if (removing.value?.key === row.key) removing.value = null;
 }
@@ -297,26 +304,29 @@ const hasKeyChanges = computed(() => Object.keys(changes.value).length > 0);
 const hasChanges = computed(() => hasKeyChanges.value || hasAllowanceChanges.value);
 const isTurningResponseCacheOff = computed(() => changes.value.responseCache === false);
 
-async function saveAllowances(): Promise<void> {
-  const apiKey = props.apiKey;
-  if (!apiKey) return;
-  for (const original of apiKey.modelAllowances) {
-    if (allowances.value.some((row) => row.id === original.id)) continue;
-    await $dashboardApi(`/api-keys/${apiKey.id}/allowances/${original.id}`, { method: 'DELETE' });
+async function deleteRemovedAllowances(apiKeyId: string): Promise<void> {
+  const original = props.apiKey?.modelAllowances ?? [];
+  for (const entry of original) {
+    if (allowances.value.some((row) => row.id === entry.id)) continue;
+    await $dashboardApi(`/api-keys/${apiKeyId}/allowances/${entry.id}`, { method: 'DELETE' });
   }
+}
+
+async function saveRemainingAllowances(apiKeyId: string): Promise<void> {
+  const original = props.apiKey?.modelAllowances ?? [];
   for (const row of allowances.value) {
     if (row.id === null) {
-      await $dashboardApi(`/api-keys/${apiKey.id}/allowances`, {
+      await $dashboardApi(`/api-keys/${apiKeyId}/allowances`, {
         method: 'POST',
         body: allowanceBodyOf(row),
       });
       continue;
     }
-    const original = apiKey.modelAllowances.find((entry) => entry.id === row.id);
-    if (!original) continue;
-    const patch = allowancePatchOf(row, original);
+    const entry = original.find((each) => each.id === row.id);
+    if (!entry) continue;
+    const patch = allowancePatchOf(row, entry);
     if (Object.keys(patch).length === 0) continue;
-    await $dashboardApi(`/api-keys/${apiKey.id}/allowances/${row.id}`, {
+    await $dashboardApi(`/api-keys/${apiKeyId}/allowances/${row.id}`, {
       method: 'PATCH',
       body: patch,
     });
@@ -328,13 +338,15 @@ async function submit(): Promise<void> {
   error.value = '';
   try {
     if (props.apiKey) {
-      await saveAllowances();
+      const apiKeyId = props.apiKey.id;
+      await deleteRemovedAllowances(apiKeyId);
       const updated = hasKeyChanges.value
-        ? await $dashboardApi<ApiKeySummary>(`/api-keys/${props.apiKey.id}`, {
+        ? await $dashboardApi<ApiKeySummary>(`/api-keys/${apiKeyId}`, {
             method: 'PATCH',
             body: changes.value,
           })
         : props.apiKey;
+      await saveRemainingAllowances(apiKeyId);
       emit('updated', updated);
     } else {
       const created = await $dashboardApi<CreatedApiKey>('/api-keys', {
