@@ -60,7 +60,7 @@ const SHARED_IMPORTS: ModuleImport[] = [
   PricingWindowsModule,
   RoutingModule,
   ModelGroupsModule,
-  UsageModule,
+  UsageModule.overHttp(),
   SettingsModule,
   QuotaMetersModule,
   PlansModule,

@@ -39,7 +39,7 @@ import { VideoTaskReader } from './providers/video-task-reader';
     SnapshotModule,
     SpendLimitsModule,
     UpstreamModule,
-    UsageModule,
+    UsageModule.overHttp(),
   ],
   providers: [
     ...CommandHandlers,
