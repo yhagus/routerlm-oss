@@ -7,29 +7,28 @@ use redis::aio::ConnectionManager;
 use serde::Deserialize;
 use thiserror::Error;
 
-use crate::snapshot::models::snapshot::{PublishedSnapshot, SUPPORTED_FORMAT_VERSION};
-
-/// The Redis key the queue worker writes the snapshot to.
-pub(crate) const SNAPSHOT_KEY: &str = "routerlm:chat-engine:snapshot";
+use crate::snapshot::models::published_snapshot::{
+    PUBLISHED_SNAPSHOT_FORMAT_VERSION, PUBLISHED_SNAPSHOT_KEY, PublishedSnapshot,
+};
 
 /// Bounds one read, reconnect attempts included.
 const READ_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Error)]
 pub(crate) enum LoadSnapshotError {
-    #[error("reading {SNAPSHOT_KEY} failed: {0}")]
+    #[error("reading {PUBLISHED_SNAPSHOT_KEY} failed: {0}")]
     Read(#[from] redis::RedisError),
-    #[error("reading {SNAPSHOT_KEY} timed out after {READ_TIMEOUT:?}")]
+    #[error("reading {PUBLISHED_SNAPSHOT_KEY} timed out after {READ_TIMEOUT:?}")]
     TimedOut,
-    #[error("{SNAPSHOT_KEY} is absent; the queue worker has not published a snapshot")]
+    #[error("{PUBLISHED_SNAPSHOT_KEY} is absent; the queue worker has not published a snapshot")]
     Absent,
-    #[error("{SNAPSHOT_KEY} is not a snapshot blob: {0}")]
+    #[error("{PUBLISHED_SNAPSHOT_KEY} is not a snapshot blob: {0}")]
     Malformed(#[from] serde_json::Error),
     #[error(
-        "{SNAPSHOT_KEY} has formatVersion {0}; this engine reads only {SUPPORTED_FORMAT_VERSION}"
+        "{PUBLISHED_SNAPSHOT_KEY} has formatVersion {0}; this engine reads only {PUBLISHED_SNAPSHOT_FORMAT_VERSION}"
     )]
     UnknownFormatVersion(u64),
-    #[error("parsing {SNAPSHOT_KEY} did not finish: {0}")]
+    #[error("parsing {PUBLISHED_SNAPSHOT_KEY} did not finish: {0}")]
     ParseInterrupted(#[from] tokio::task::JoinError),
 }
 
@@ -45,7 +44,7 @@ pub(crate) async fn load_snapshot(
     mut connection: ConnectionManager,
 ) -> Result<PublishedSnapshot, LoadSnapshotError> {
     let mut get = redis::cmd("GET");
-    get.arg(SNAPSHOT_KEY);
+    get.arg(PUBLISHED_SNAPSHOT_KEY);
     let read = get.query_async::<Option<Vec<u8>>>(&mut connection);
     let blob = tokio::time::timeout(READ_TIMEOUT, read)
         .await
@@ -57,7 +56,7 @@ pub(crate) async fn load_snapshot(
 
 fn parse(blob: &[u8]) -> Result<PublishedSnapshot, LoadSnapshotError> {
     let FormatVersionOnly { format_version } = serde_json::from_slice(blob)?;
-    if format_version != SUPPORTED_FORMAT_VERSION {
+    if format_version != PUBLISHED_SNAPSHOT_FORMAT_VERSION {
         return Err(LoadSnapshotError::UnknownFormatVersion(format_version));
     }
     Ok(serde_json::from_slice(blob)?)

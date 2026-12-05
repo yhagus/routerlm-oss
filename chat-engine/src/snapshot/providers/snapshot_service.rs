@@ -14,11 +14,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::redis::providers::redis_connection::RedisConnection;
 use crate::snapshot::models::load_snapshot::load_snapshot;
-use crate::snapshot::models::snapshot::PublishedSnapshot;
-
-/// The channel the queue worker announces a new snapshot on. Any message
-/// triggers a reload; its body is not read.
-pub(crate) const SNAPSHOT_PUBLISHED_CHANNEL: &str = "routerlm:chat-engine:snapshot-published";
+use crate::snapshot::models::published_snapshot::{PublishedSnapshot, SNAPSHOT_PUBLISHED_CHANNEL};
 
 const FIRST_RESUBSCRIBE_DELAY: Duration = Duration::from_millis(100);
 const MAX_RESUBSCRIBE_DELAY: Duration = Duration::from_secs(5);

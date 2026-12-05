@@ -1,11 +1,19 @@
-//! The snapshot the queue worker publishes for the engine
-//! (`docs/chat-engine/snapshot-format.md` on the Nest side).
+//! The snapshot the queue worker publishes for the engine, the counterpart of
+//! `src/snapshot/models/published-snapshot.ts` and
+//! `docs/chat-engine/snapshot-format.md`.
 
 use serde::Deserialize;
 
 /// The only `formatVersion` this engine reads. A blob with another version
 /// is refused and the engine keeps the snapshot it holds.
-pub(crate) const SUPPORTED_FORMAT_VERSION: u64 = 1;
+pub(crate) const PUBLISHED_SNAPSHOT_FORMAT_VERSION: u64 = 1;
+
+/// The Redis key the queue worker writes the snapshot to.
+pub(crate) const PUBLISHED_SNAPSHOT_KEY: &str = "routerlm:chat-engine:snapshot";
+
+/// The channel the queue worker announces a new snapshot on. Any message
+/// triggers a reload; its body is not read.
+pub(crate) const SNAPSHOT_PUBLISHED_CHANNEL: &str = "routerlm:chat-engine:snapshot-published";
 
 /// A published snapshot as stored under the snapshot key.
 #[derive(Debug, Deserialize)]
