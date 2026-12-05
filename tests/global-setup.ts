@@ -1,8 +1,14 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
+import { buildChatEngine } from './support/chat-engine-build';
+import { isRustChatEngine } from './support/chat-engine-mode';
 
 export default async function setup(): Promise<void> {
+  await Promise.all([prepareTestDatabase(), isRustChatEngine ? buildChatEngine() : undefined]);
+}
+
+async function prepareTestDatabase(): Promise<void> {
   const databaseUrl = new URL(requireTestDatabaseUrl());
   const databaseName = databaseUrl.pathname.slice(1);
 
