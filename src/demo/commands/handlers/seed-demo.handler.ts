@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { PasswordHasher } from '@nestjs/authentication';
 import { CommandBus, CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
@@ -258,9 +259,12 @@ export class SeedDemoHandler implements ICommandHandler<SeedDemoCommand> {
         : null;
       const allowanceModels = (caller.allowances ?? []).map((allowance) => ({
         allowance,
-        modelIds: allowance.modelNames.map(
-          (name) => requireValue(trafficModels, name, 'Demo Model').modelId,
-        ),
+        modelIds: [
+          ...allowance.modelNames.map(
+            (name) => requireValue(trafficModels, name, 'Demo Model').modelId,
+          ),
+          ...Array.from({ length: allowance.deletedModelCount ?? 0 }, () => randomUUID()),
+        ],
       }));
       const allowedModelIds = [...new Set(allowanceModels.flatMap((each) => each.modelIds))];
       const { key, id: keyId, hash } = this.apiKeyGenerator.generate();

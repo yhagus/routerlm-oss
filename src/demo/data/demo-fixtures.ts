@@ -152,6 +152,7 @@ export type ModelMix = Partial<Record<DemoModelName, number>>;
 export interface DemoModelAllowance {
   label: string | null;
   modelNames: DemoModelName[];
+  deletedModelCount?: number;
   spendLimit: number | null;
   spent: number;
   requestRate: number | null;
@@ -203,6 +204,15 @@ export const DEMO_CALLERS: DemoCaller[] = [
         modelNames: ['coder'],
         spendLimit: null,
         spent: 1.8,
+        requestRate: null,
+        concurrencyLimit: null,
+      },
+      {
+        label: 'Package - Retired',
+        modelNames: [],
+        deletedModelCount: 1,
+        spendLimit: 5,
+        spent: 2.5,
         requestRate: null,
         concurrencyLimit: null,
       },
