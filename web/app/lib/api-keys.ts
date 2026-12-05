@@ -5,6 +5,8 @@ export const MAX_SPEND_LIMIT_USD = 99_999_999;
 
 export const MAX_REQUEST_RATE = 2_147_483_647;
 
+export const MAX_MODEL_ALLOWANCES = 20;
+
 export interface ModelChoice {
   id: string;
   name: string;
@@ -27,6 +29,17 @@ export interface ApiKeySummary {
   lastRotatedAt: string | null;
   integration: { id: string; name: string } | null;
   customerId: string | null;
+  spendLimit: number | null;
+  spent: number;
+  requestRate: number | null;
+  concurrencyLimit: number | null;
+  modelAllowances: ModelAllowanceSummary[];
+}
+
+export interface ModelAllowanceSummary {
+  id: string;
+  label: string | null;
+  models: { id: string; name: string | null }[];
   spendLimit: number | null;
   spent: number;
   requestRate: number | null;
@@ -92,13 +105,25 @@ export function localDateOf(expiresAt: string | null): string {
   return expiresAt ? new Date(expiresAt).toLocaleDateString('en-CA') : '';
 }
 
-export function spendLimitLabel(apiKey: ApiKeySummary): string {
-  const limit = apiKey.spendLimit === null ? 'no limit' : formatCost(apiKey.spendLimit);
-  return `${formatCost(apiKey.spent)} of ${limit}`;
+export function spendLimitLabel(limit: Pick<ApiKeySummary, 'spendLimit' | 'spent'>): string {
+  const value = limit.spendLimit === null ? 'no limit' : formatCost(limit.spendLimit);
+  return `${formatCost(limit.spent)} of ${value}`;
 }
 
-export function requestRateLabel(apiKey: ApiKeySummary): string {
-  return apiKey.requestRate === null ? 'No limit' : `${formatCount(apiKey.requestRate)} / min`;
+export function requestRateLabel(limit: Pick<ApiKeySummary, 'requestRate'>): string {
+  return limit.requestRate === null ? 'No limit' : `${formatCount(limit.requestRate)} / min`;
+}
+
+export function modelAllowanceName(allowance: ModelAllowanceSummary): string {
+  return allowance.label ?? 'Unnamed Model Allowance';
+}
+
+export function modelAllowanceModelsLabel(allowance: ModelAllowanceSummary): string {
+  return allowance.models.map((model) => model.name ?? 'Deleted Model').join(', ') || 'No Models';
+}
+
+export function hasDeletedModel(allowance: ModelAllowanceSummary): boolean {
+  return allowance.models.some((model) => model.name === null);
 }
 
 export const API_KEY_CONFIRM_COPY = {

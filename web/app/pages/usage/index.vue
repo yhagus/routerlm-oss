@@ -3,7 +3,7 @@ import { Check, Eye, SearchX, X } from '@lucide/vue';
 import { useDocumentVisibility, useIntervalFn, useLocalStorage } from '@vueuse/core';
 import { computed, nextTick, ref, watch } from 'vue';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import type { ApiKeySummary, ModelChoice } from '~/lib/api-keys';
+import { type ApiKeySummary, type ModelChoice, modelAllowanceName } from '~/lib/api-keys';
 import {
   creditCostTextOf,
   differingServedModelName,
@@ -48,6 +48,7 @@ useHead({ title: 'Usage' });
 const timeRange = useQueryParam<TimeRange>('range', { default: '24h', isValid: isTimeRange });
 const modelFilter = useQueryList('model', { isValid: isUuid });
 const apiKeyFilter = useQueryList('key', { isValid: isApiKeyChoice, order: [PLAYGROUND] });
+const modelAllowanceFilter = useQueryList('modelAllowance', { isValid: isUuid });
 const statusFilter = useQueryList('status', {
   isValid: oneOf(USAGE_STATUSES),
   order: USAGE_STATUSES,
@@ -87,6 +88,7 @@ function pickTimeRange(value: string): void {
 function clearFilters(): void {
   modelFilter.value = [];
   apiKeyFilter.value = [];
+  modelAllowanceFilter.value = [];
   statusFilter.value = [];
   errorOriginFilter.value = [];
   serviceTierFilter.value = [];
@@ -154,6 +156,15 @@ const apiKeyOptions = computed(() => {
   ];
   return [...known, ...missingOptions(apiKeyFilter.value, known)];
 });
+const modelAllowanceOptions = computed(() => {
+  const known = (apiKeys.value ?? []).flatMap((apiKey) =>
+    apiKey.modelAllowances.map((allowance) => ({
+      value: allowance.id,
+      label: `${modelAllowanceName(allowance)} · ${apiKey.name}`,
+    })),
+  );
+  return [...known, ...missingOptions(modelAllowanceFilter.value, known)];
+});
 const statusOptions = USAGE_STATUSES.map((value) => ({ value, label: USAGE_STATUS_LABELS[value] }));
 const errorOriginOptions = ERROR_ORIGINS.map((value) => ({
   value,
@@ -172,6 +183,7 @@ const responseCacheOptions = RESPONSE_CACHE_CHOICES.map((value) => ({
 const activeFilters = computed<ActiveFilter[]>(() => [
   ...listFilterTokens('Model', modelFilter, modelOptions.value),
   ...listFilterTokens('API Key', apiKeyFilter, apiKeyOptions.value),
+  ...listFilterTokens('Model Allowance', modelAllowanceFilter, modelAllowanceOptions.value),
   ...listFilterTokens('Status', statusFilter, statusOptions),
   ...listFilterTokens('Error Origin', errorOriginFilter, errorOriginOptions),
   ...listFilterTokens('Tier', serviceTierFilter, serviceTierOptions),
@@ -184,6 +196,7 @@ const filterQuery = computed(() => ({
   from: from.value,
   modelId: listParam(modelFilter.value),
   apiKeyId: listParam(apiKeyFilter.value.filter((value) => value !== PLAYGROUND)),
+  modelAllowanceId: listParam(modelAllowanceFilter.value),
   isPlayground: apiKeyFilter.value.includes(PLAYGROUND) ? true : undefined,
   status: listParam(statusFilter.value),
   errorOrigin: listParam(errorOriginFilter.value),
@@ -356,6 +369,16 @@ function columnClass(columnId: string): Record<string, boolean> {
             label="Filter by API Key"
             placeholder="All API Keys"
             noun="API Keys"
+          />
+        </div>
+        <div class="data-table-filter">
+          <span class="data-table-filter__label" aria-hidden="true">Model Allowance</span>
+          <AppMultiSelect
+            v-model="modelAllowanceFilter"
+            :options="modelAllowanceOptions"
+            label="Filter by Model Allowance"
+            placeholder="Any Model Allowance"
+            noun="Model Allowances"
           />
         </div>
         <div class="data-table-filter">
