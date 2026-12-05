@@ -51,6 +51,7 @@ export const GATEWAY_ERROR_CODES = [
   'video_not_ready',
   'spend_limit_reached',
   'model_allowance_spend_limit_reached',
+  'model_allowance_request_rate_exceeded',
   'request_rate_exceeded',
   'concurrency_wait_exceeded',
 ] as const;

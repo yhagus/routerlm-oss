@@ -106,7 +106,7 @@ pub(crate) struct StreamedAnswer<'s> {
     upstream: UpstreamStream,
     writer: Box<dyn ClientStreamWriter>,
     target: AttemptTarget<'s>,
-    held_slots: [HeldSlot; 2],
+    held_slots: Vec<HeldSlot>,
     cooldowns: Arc<CooldownStore>,
 }
 
@@ -132,7 +132,7 @@ pub(crate) async fn execute<'s>(
 ) -> Result<InferenceAnswer<'s>, AnswerError> {
     providers
         .caller_limits
-        .assert_within_limits(command.principal)
+        .assert_within_spend_limit(command.principal)
         .await?;
     let client_request =
         command
@@ -146,15 +146,25 @@ pub(crate) async fn execute<'s>(
     meter.tools_defined(client_request.tools.len());
     let destination = resolve_named_model(snapshot, &client_request, command.principal, meter)
         .map_err(AnswerError::Gateway)?;
+    let mut allowance = None;
     if let Some(model) = destination.model
-        && let Some(allowance) = allowance_for_model(command.principal, &model.id)
+        && let Some(found) = allowance_for_model(command.principal, &model.id)
     {
-        meter.model_allowance_resolved(allowance.id.clone(), allowance.label.clone());
+        meter.model_allowance_resolved(found.id.clone(), found.label.clone());
         providers
             .caller_limits
-            .assert_within_model_allowance_spend_limit(allowance)
+            .assert_within_model_allowance_spend_limit(found)
             .await?;
+        providers
+            .caller_limits
+            .assert_within_model_allowance_request_rate(found)
+            .await?;
+        allowance = Some(found);
     }
+    providers
+        .caller_limits
+        .assert_within_request_rate(command.principal)
+        .await?;
     let cache_use = response_cache_use_of(&command, &client_request, &destination);
     if let ResponseCacheUse::Eligible {
         question,
@@ -174,9 +184,9 @@ pub(crate) async fn execute<'s>(
         });
     }
     let mut wait = SlotWait::new(meter.received_instant(), command.client_gone);
-    let api_key_slot = providers
+    let mut held_slots = providers
         .caller_limits
-        .wait_for_slot(command.principal, &mut wait, meter)
+        .wait_for_slots(command.principal, allowance, &mut wait, meter)
         .await?;
     let first = serve(
         providers,
@@ -218,11 +228,12 @@ pub(crate) async fn execute<'s>(
         }
     };
     let OpenedStream { upstream, writer } = *opened;
+    held_slots.push(provider_account_slot);
     Ok(InferenceAnswer::Stream(Box::new(StreamedAnswer {
         upstream,
         writer,
         target,
-        held_slots: [api_key_slot, provider_account_slot],
+        held_slots,
         cooldowns: providers.attempts.cooldowns(),
     })))
 }

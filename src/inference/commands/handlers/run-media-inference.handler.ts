@@ -1,5 +1,5 @@
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
-import { allowanceForModel } from '@/api-keys/models/api-key';
+import { allowanceForModel, type ModelAllowanceLimits } from '@/api-keys/models/api-key';
 import { CLIENT_PROTOCOL_KINDS, type ModelKind, type ParameterPolicy } from '@/db/schemas';
 import {
   isUpstreamModelUsable,
@@ -28,9 +28,9 @@ import type {
 import { withMediaPlaceholders } from '@/inference/models/media-placeholders';
 import { effectiveParameterPolicy, isWatermarkedUnder } from '@/inference/models/parameter-policy';
 import {
+  type HeldSlot,
   SlotWait,
   SlotWaitAbandonedError,
-  UNCOUNTED_SLOT,
 } from '@/inference/models/concurrency-slot';
 import { failedRequestUsage, requestOwnerOf } from '@/inference/models/request-usage';
 import { type AttemptTarget, endpointOf, routePath } from '@/inference/models/route-selection';
@@ -76,20 +76,23 @@ export class RunMediaInferenceHandler implements ICommandHandler<RunMediaInferen
       onUsage(job);
     };
     const wait = new SlotWait(connection.signal, meter);
-    let apiKeySlot = UNCOUNTED_SLOT;
+    let heldSlots: HeldSlot[] = [];
+    let allowance: ModelAllowanceLimits | null = null;
     try {
-      await this.callerLimits.assertWithinLimits(command.caller);
+      await this.callerLimits.assertWithinSpendLimit(command.caller);
       const request = command.contract.parseRequest(body);
       meter.requestParsed(false);
       const destination = this.resolve(command, request, meter);
       if (command.caller.kind === 'api-key' && destination.model !== null) {
-        const allowance = allowanceForModel(command.caller.principal, destination.model.id);
+        allowance = allowanceForModel(command.caller.principal, destination.model.id);
         if (allowance !== null) {
           meter.modelAllowanceResolved({ id: allowance.id, label: allowance.label });
           await this.callerLimits.assertWithinModelAllowanceSpendLimit(allowance);
+          await this.callerLimits.assertWithinModelAllowanceRequestRate(allowance);
         }
       }
-      apiKeySlot = await this.callerLimits.waitForSlot(command.caller, wait);
+      await this.callerLimits.assertWithinRequestRate(command.caller);
+      heldSlots = await this.callerLimits.waitForSlots(command.caller, allowance, wait);
       const reply = await this.serve(command, request, destination, meter, wait);
       record(meter.finish(HTTP_OK, false));
       return reply;
@@ -99,7 +102,9 @@ export class RunMediaInferenceHandler implements ICommandHandler<RunMediaInferen
       }
       throw error;
     } finally {
-      apiKeySlot.release();
+      for (const slot of heldSlots) {
+        slot.release();
+      }
     }
   }
 

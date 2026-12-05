@@ -8,6 +8,7 @@ pub(crate) enum GatewayErrorCode {
     InvalidApiKey,
     SpendLimitReached,
     ModelAllowanceSpendLimitReached,
+    ModelAllowanceRequestRateExceeded,
     ModelNotAllowed,
     ModelNotFound,
     RequestTooLarge,
@@ -27,6 +28,7 @@ impl GatewayErrorCode {
             Self::InvalidApiKey => "invalid_api_key",
             Self::SpendLimitReached => "spend_limit_reached",
             Self::ModelAllowanceSpendLimitReached => "model_allowance_spend_limit_reached",
+            Self::ModelAllowanceRequestRateExceeded => "model_allowance_request_rate_exceeded",
             Self::ModelNotAllowed => "model_not_allowed",
             Self::ModelNotFound => "model_not_found",
             Self::RequestTooLarge => "request_too_large",
@@ -48,6 +50,7 @@ impl GatewayErrorCode {
             Self::ModelNotFound => 404,
             Self::RequestTooLarge => 413,
             Self::RequestRateExceeded
+            | Self::ModelAllowanceRequestRateExceeded
             | Self::ConcurrencyWaitExceeded
             | Self::UpstreamRateLimited => 429,
             Self::UpstreamError => 502,

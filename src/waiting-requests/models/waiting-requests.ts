@@ -2,6 +2,7 @@ import type { WaitsFor } from '@/inference/schemas/waiting-request.schema';
 
 export type WaitingHolder =
   | { kind: 'api-key'; id: string; apiKeyName: string | null }
+  | { kind: 'model-allowance'; id: string; label: string | null }
   | {
       kind: 'provider-account';
       id: string;

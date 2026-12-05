@@ -9,6 +9,7 @@ export const GATEWAY_ERROR_STATUS = {
   model_not_allowed: 403,
   model_not_found: 404,
   request_too_large: 413,
+  model_allowance_request_rate_exceeded: 429,
   request_rate_exceeded: 429,
   concurrency_wait_exceeded: 429,
   upstream_rate_limited: 429,

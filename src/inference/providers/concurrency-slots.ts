@@ -414,5 +414,8 @@ function waitsForOf(holders: SlotHolder[]): WaitsFor {
   if (first.kind === 'api-key') {
     return { kind: 'api-key', apiKeyId: first.id };
   }
+  if (first.kind === 'model-allowance') {
+    return { kind: 'model-allowance', modelAllowanceId: first.id };
+  }
   return { kind: 'provider-accounts', providerAccountIds: holders.map(({ id }) => id) };
 }

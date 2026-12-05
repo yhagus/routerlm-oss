@@ -2,6 +2,7 @@ import { formatCount } from '~/lib/usage';
 
 export type WaitingHolder =
   | { kind: 'api-key'; id: string; apiKeyName: string | null }
+  | { kind: 'model-allowance'; id: string; label: string | null }
   | {
       kind: 'provider-account';
       id: string;
@@ -32,6 +33,7 @@ export type WaitingRequestCaller =
 
 export type WaitsFor =
   | { kind: 'api-key'; apiKeyId: string }
+  | { kind: 'model-allowance'; modelAllowanceId: string }
   | { kind: 'provider-accounts'; providerAccountIds: string[] };
 
 export interface PlaceInLine {
@@ -74,6 +76,7 @@ export function apiKeyNameOf(name: string | null): string {
 
 export function holderLabel(holder: WaitingHolder): string {
   if (holder.kind === 'api-key') return `API Key ${apiKeyNameOf(holder.apiKeyName)}`;
+  if (holder.kind === 'model-allowance') return `Model Allowance ${holder.label ?? holder.id}`;
   if (holder.providerAccountName === null) return 'Deleted Provider Account';
   return `${holder.providerName ?? 'Deleted Provider'} · ${holder.providerAccountName}`;
 }
@@ -100,6 +103,7 @@ export function holderLink(holder: WaitingHolder): string | undefined {
   if (holder.kind === 'api-key') {
     return holder.apiKeyName === null ? undefined : apiKeyLink(holder.apiKeyName);
   }
+  if (holder.kind === 'model-allowance') return undefined;
   return holder.providerName === null ? undefined : providerLink(holder.providerName);
 }
 

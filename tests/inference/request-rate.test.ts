@@ -8,7 +8,7 @@ import type { Database } from '@/db/schemas/relations';
 import { RedisConnection } from '@/redis/providers/redis-connection';
 import { createApiKey } from '@tests/support/api-keys';
 import { FakeUpstream, openAiChatFixture } from '@tests/support/fake-upstream';
-import { insertOpenAiChatModel } from '@tests/support/inference';
+import { insertDashScopeImageModel, insertOpenAiChatModel } from '@tests/support/inference';
 import { createIntegration } from '@tests/support/integrations';
 import { truncateTables } from '@tests/support/truncate';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
@@ -53,6 +53,7 @@ describe('Request Rate of an API Key (e2e)', () => {
     await deleteAllUpstreamData(app, worker);
     await truncateTables(app, sql.raw('integrations, api_keys, usage_logs'), worker);
     await insertOpenAiChatModel(app, db, { modelName: 'smart', baseUrl: upstream.baseUrl });
+    await insertDashScopeImageModel(app, db, { modelName: 'painter', baseUrl: upstream.baseUrl });
     adaCookie = await setUpFirstUser(app, ADA);
     acme = await createIntegration(app, adaCookie, { name: 'Acme SaaS' });
   });
@@ -190,7 +191,7 @@ describe('Request Rate of an API Key (e2e)', () => {
     const images = await request(server)
       .post('/v1/images/generations')
       .set('Authorization', `Bearer ${key}`)
-      .send({ model: 'smart', prompt: 'A lighthouse' })
+      .send({ model: 'painter', prompt: 'A lighthouse' })
       .expect(429);
     await untilUsageQueueIsDrained(usageQueue);
 

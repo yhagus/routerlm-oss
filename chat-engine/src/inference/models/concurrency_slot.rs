@@ -5,11 +5,12 @@ use tokio_util::sync::CancellationToken;
 use crate::api_keys::models::api_key::ApiKeyPrincipal;
 use crate::inference::models::gateway_error::{GatewayError, GatewayErrorCode};
 use crate::inference::models::route_selection::AttemptTarget;
-use crate::snapshot::models::snapshot::Snapshot;
+use crate::snapshot::models::snapshot::{Snapshot, SnapshotModelAllowance};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum SlotHolderKind {
     ApiKey,
+    ModelAllowance,
     ProviderAccount,
 }
 
@@ -17,6 +18,7 @@ impl SlotHolderKind {
     pub(crate) fn as_str(self) -> &'static str {
         match self {
             Self::ApiKey => "api-key",
+            Self::ModelAllowance => "model-allowance",
             Self::ProviderAccount => "provider-account",
         }
     }
@@ -36,6 +38,15 @@ impl SlotHolder {
             kind: SlotHolderKind::ApiKey,
             id: principal.api_key_id.clone(),
             limit_at_start: principal.concurrency_limit,
+            upstream_model_id: None,
+        }
+    }
+
+    pub(crate) fn of_model_allowance(allowance: &SnapshotModelAllowance) -> Self {
+        Self {
+            kind: SlotHolderKind::ModelAllowance,
+            id: allowance.id.clone(),
+            limit_at_start: allowance.concurrency_limit,
             upstream_model_id: None,
         }
     }
@@ -60,6 +71,12 @@ impl SlotHolder {
                 .values()
                 .find(|api_key| api_key.id == self.id)
                 .map(|api_key| api_key.concurrency_limit),
+            SlotHolderKind::ModelAllowance => snapshot
+                .api_keys_by_key_id
+                .values()
+                .flat_map(|api_key| api_key.model_allowances.iter())
+                .find(|allowance| allowance.id == self.id)
+                .map(|allowance| allowance.concurrency_limit),
             SlotHolderKind::ProviderAccount => self
                 .upstream_model_id
                 .as_ref()
@@ -113,6 +130,10 @@ pub(crate) fn slot_wait_exceeded_error(kind: SlotHolderKind) -> GatewayError {
         SlotHolderKind::ApiKey => GatewayError::client(
             GatewayErrorCode::ConcurrencyWaitExceeded,
             "This API Key had as many requests in flight as its Concurrency Limit allows for longer than the gateway waits",
+        ),
+        SlotHolderKind::ModelAllowance => GatewayError::client(
+            GatewayErrorCode::ConcurrencyWaitExceeded,
+            "This Model Allowance had as many requests in flight as its Concurrency Limit allows for longer than the gateway waits",
         ),
         SlotHolderKind::ProviderAccount => GatewayError::gateway(
             GatewayErrorCode::ConcurrencyWaitExceeded,

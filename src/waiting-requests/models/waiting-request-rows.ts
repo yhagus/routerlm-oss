@@ -20,8 +20,14 @@ export interface NamedProviderAccount {
   concurrencyLimit: number | null;
 }
 
+export interface NamedModelAllowance {
+  label: string | null;
+  concurrencyLimit: number | null;
+}
+
 export interface WaitingDirectory {
   apiKeys: Map<string, NamedApiKey>;
+  modelAllowances: Map<string, NamedModelAllowance>;
   providerAccounts: Map<string, NamedProviderAccount>;
   integrationNames: Map<string, string>;
   userEmails: Map<string, string>;
@@ -30,6 +36,9 @@ export interface WaitingDirectory {
 export function holdersWaitedFor(waitsFor: WaitsFor): SlotHolderRef[] {
   if (waitsFor.kind === 'api-key') {
     return [{ kind: 'api-key', id: waitsFor.apiKeyId }];
+  }
+  if (waitsFor.kind === 'model-allowance') {
+    return [{ kind: 'model-allowance', id: waitsFor.modelAllowanceId }];
   }
   return waitsFor.providerAccountIds.map((id) => ({ kind: 'provider-account', id }));
 }
@@ -130,6 +139,13 @@ function waitingHolderOf(holder: SlotHolderRef, directory: WaitingDirectory): Wa
       apiKeyName: directory.apiKeys.get(holder.id)?.name ?? null,
     };
   }
+  if (holder.kind === 'model-allowance') {
+    return {
+      kind: 'model-allowance',
+      id: holder.id,
+      label: directory.modelAllowances.get(holder.id)?.label ?? null,
+    };
+  }
   const account = directory.providerAccounts.get(holder.id);
   return {
     kind: 'provider-account',
@@ -142,6 +158,9 @@ function waitingHolderOf(holder: SlotHolderRef, directory: WaitingDirectory): Wa
 function limitOf(holder: SlotHolderRef, directory: WaitingDirectory): number | null {
   if (holder.kind === 'api-key') {
     return directory.apiKeys.get(holder.id)?.concurrencyLimit ?? null;
+  }
+  if (holder.kind === 'model-allowance') {
+    return directory.modelAllowances.get(holder.id)?.concurrencyLimit ?? null;
   }
   return directory.providerAccounts.get(holder.id)?.concurrencyLimit ?? null;
 }
