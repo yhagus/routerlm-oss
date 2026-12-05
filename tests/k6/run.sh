@@ -46,8 +46,8 @@ case "$CHAT_ENGINE" in
     gateways="$gateways chat-engine"
     services="$services chat-engine"
     export CHAT_ENGINE_URL="http://chat-engine:3100"
-    # The chat endpoints the engine serves today (ADR 0114); add each one it ports.
-    export CHAT_ENGINE_PATHS="/v1/chat/completions"
+    # The chat endpoints the engine serves (ADR 0114): all three.
+    export CHAT_ENGINE_PATHS="/v1/chat/completions,/v1/messages,/v1/responses"
     # Its internal API is the gateway's, wherever this topology serves it.
     export CHAT_ENGINE_INTERNAL_API_URL="$BASE_URL"
     docker compose build chat-engine || exit 1

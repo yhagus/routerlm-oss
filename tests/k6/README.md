@@ -76,9 +76,11 @@ process) or 213 req/s (two) with the paced upstream, whatever its CPU.
 `CHAT_ENGINE=rust bun run perf:k6` (or `perf:k6:run`) also builds and starts the
 experimental Rust chat engine (ADR 0114) under the `rust-chat` compose profile,
 with the same budget as one gateway VM (2 CPU / 2 GB), and k6 sends it the chat
-endpoints it serves: today `POST /v1/chat/completions` only (`CHAT_ENGINE_PATHS`
-in `run.sh`). Every other request still goes to the gateway, which also answers
-the engine's internal API. The benchmark table then has a "Rust chat engine"
+endpoints it serves: `POST /v1/chat/completions`, `/v1/messages` and
+`/v1/responses` (`CHAT_ENGINE_PATHS` in `run.sh`), so the `messages`,
+`responses`, `raw-messages` and `raw-responses` scenarios measure it too.
+Every other request still goes to the gateway, which also answers the engine's
+internal API. The benchmark table then has a "Rust chat engine"
 row, so its CPU and memory compare with the gateway's from a `CHAT_ENGINE=nest`
 run of the same scenario. Unlike production, nothing falls back to the gateway:
 an engine failure shows as a failed request.
