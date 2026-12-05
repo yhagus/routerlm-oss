@@ -10,6 +10,9 @@ const DEFAULT_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CRATE = 'chat-engine';
 const SOURCE_FOLDER = `${CRATE}/src`;
 const TOML_FILES = [`${CRATE}/Cargo.toml`, `${CRATE}/rust-toolchain.toml`];
+const HASH_LINE_FILES = [`${CRATE}/Dockerfile`, `${CRATE}/.dockerignore`, `${CRATE}/.gitignore`];
+const HASH_LINE_COMMENT = /^\s*#/;
+const DOCKERFILE_PARSER_DIRECTIVE = /^#\s*(?:syntax|escape|check)\s*=/;
 const RAW_STRING_START = /^b?r(#*)"/;
 const CHAR_LITERAL = /^b?'(?:[^'\\\n]|\\(?:[nrt0\\'"]|x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]{1,6}\}))'/;
 
@@ -106,6 +109,26 @@ function tomlCommentLines(source: string): number[] {
   return lines;
 }
 
+function hashLineCommentLines(source: string): number[] {
+  return source
+    .split('\n')
+    .flatMap((line, index) =>
+      HASH_LINE_COMMENT.test(line) && !DOCKERFILE_PARSER_DIRECTIVE.test(line) ? [index + 1] : [],
+    );
+}
+
+function commentsInFiles(
+  root: string,
+  files: readonly string[],
+  commentLinesOf: (source: string) => number[],
+): Comment[] {
+  return files
+    .filter((file) => existsSync(`${root}${file}`))
+    .flatMap((file) =>
+      commentLinesOf(readFileSync(`${root}${file}`, 'utf8')).map((line) => ({ file, line })),
+    );
+}
+
 function rustFilesIn(root: string): string[] {
   return readdirSync(`${root}${SOURCE_FOLDER}`, { recursive: true, encoding: 'utf8' })
     .filter((file) => file.endsWith('.rs'))
@@ -114,13 +137,11 @@ function rustFilesIn(root: string): string[] {
 }
 
 function commentsIn(root: string): Comment[] {
-  const rustComments = rustFilesIn(root).flatMap((file) =>
-    rustCommentLines(readFileSync(`${root}${file}`, 'utf8')).map((line) => ({ file, line })),
-  );
-  const tomlComments = TOML_FILES.filter((file) => existsSync(`${root}${file}`)).flatMap((file) =>
-    tomlCommentLines(readFileSync(`${root}${file}`, 'utf8')).map((line) => ({ file, line })),
-  );
-  return [...rustComments, ...tomlComments];
+  return [
+    ...commentsInFiles(root, rustFilesIn(root), rustCommentLines),
+    ...commentsInFiles(root, TOML_FILES, tomlCommentLines),
+    ...commentsInFiles(root, HASH_LINE_FILES, hashLineCommentLines),
+  ];
 }
 
 const root =
