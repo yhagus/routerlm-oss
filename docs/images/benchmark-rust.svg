@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="438" viewBox="0 0 880 438" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
 <rect width="880" height="438" rx="14" fill="#0f172a"/>
 <text x="32" y="44" font-size="20" font-weight="700" fill="#f8fafc">RouterLM with the Rust chat engine: end-to-end scenario</text>
-<text x="32" y="68" font-size="13" fill="#94a3b8">k6, 60 s, 2.2 s upstream answer, Apple M3 Pro in Docker (4 CPUs). Rust chat engine: 1 container of 2 CPUs.</text>
+<text x="32" y="68" font-size="13" fill="#94a3b8">k6, 60 s, 2.2 s upstream answer, Apple M3 Pro in Docker (2 CPUs, 4 GB). Rust chat engine: 1 container of 2 CPUs.</text>
 <rect x="32" y="90" width="152" height="78" rx="10" fill="#1e293b"/><text x="108" y="130" font-size="28" font-weight="700" text-anchor="middle" fill="#f8fafc">1,800</text><text x="108" y="153" font-size="12" text-anchor="middle" fill="#94a3b8">virtual users</text>
 <rect x="196" y="90" width="152" height="78" rx="10" fill="#1e293b"/><text x="272" y="130" font-size="28" font-weight="700" text-anchor="middle" fill="#f8fafc">724</text><text x="272" y="153" font-size="12" text-anchor="middle" fill="#94a3b8">requests / s</text>
 <rect x="360" y="90" width="152" height="78" rx="10" fill="#1e293b"/><text x="436" y="130" font-size="28" font-weight="700" text-anchor="middle" fill="#4ade80">0</text><text x="436" y="153" font-size="12" text-anchor="middle" fill="#94a3b8">failed requests</text>

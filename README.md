@@ -205,7 +205,7 @@ The same scenario with the experimental Rust chat engine serving the chat endpoi
 | Nest gateway (2 processes) | 644 | 2.37 s / 3.47 s | 1.33 cores (67%) | 472 MiB |
 | Rust chat engine | 724 | 2.21 s / 2.33 s | 0.56 cores (28%) | 155 MiB |
 
-Both runs give the node serving chat 2 CPUs / 2 GB. With the Rust chat engine, the Nest gateway still runs but only answers the engine's internal API. The two charts come from separate runs, which can differ by about 20% on a laptop.
+Both runs give the node serving chat 2 CPUs / 2 GB. With the Rust chat engine, the Nest gateway still runs but only answers the engine's internal API. The two charts come from separate runs on different Docker VMs (the Nest run had 4 CPUs, the Rust run 2 CPUs and 4 GB shared by the whole stack), so read them as a first look, not a final comparison.
 
 <details>
 <summary><b>Test setup</b></summary>
