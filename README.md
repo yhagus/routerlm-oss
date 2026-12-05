@@ -196,6 +196,17 @@ We measured the gateway with [k6](https://k6.io) against a fake upstream, so the
 
 End-to-end scenario: the fake upstream waits 200 ms, then streams 200 tokens at 100 tokens/s. Each virtual user (VU) sends its next request as soon as the last one ends. The run lasted one minute on a fresh stack.
 
+The same scenario with the experimental Rust chat engine serving the chat endpoints (`EXPERIMENTAL_CHAT_ENGINE=rust`):
+
+<img alt="Benchmark with the Rust chat engine: 1,800 virtual users, 724 requests per second, 0 failed requests, and CPU use per node" src="docs/images/benchmark-rust.svg" width="100%" />
+
+| Node serving chat | Requests / s | Median / p95 latency | CPU | Memory |
+| ----------------- | ------------ | -------------------- | --- | ------ |
+| Nest gateway (2 processes) | 644 | 2.37 s / 3.47 s | 1.33 cores (67%) | 472 MiB |
+| Rust chat engine | 724 | 2.21 s / 2.33 s | 0.56 cores (28%) | 155 MiB |
+
+Both runs give the node serving chat 2 CPUs / 2 GB. With the Rust chat engine, the Nest gateway still runs but only answers the engine's internal API. The two charts come from separate runs, which can differ by about 20% on a laptop.
+
 <details>
 <summary><b>Test setup</b></summary>
 
@@ -205,7 +216,7 @@ End-to-end scenario: the fake upstream waits 200 ms, then streams 200 tokens at 
 - **PostgreSQL:** 1 CPU / 1 GB.
 - **Redis:** 0.5 CPU / 512 MB.
 
-Run the same test with `TOPOLOGY=cluster bun run perf:k6`. [tests/k6/README.md](tests/k6/README.md) describes the setup and the other scenarios.
+Run the same test with `TOPOLOGY=cluster bun run perf:k6`, and against the Rust chat engine with `TOPOLOGY=cluster CHAT_ENGINE=rust bun run perf:k6`. [tests/k6/README.md](tests/k6/README.md) describes the setup and the other scenarios.
 
 </details>
 
