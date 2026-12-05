@@ -5,25 +5,20 @@ import type { Database } from '@/db/schemas/relations';
 import { FakeUpstream, openAiChatFixture } from '@tests/support/fake-upstream';
 import { insertApiKey, insertOpenAiChatModel } from '@tests/support/inference';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
-import type { ChatClient } from '@tests/support/chat-client';
 
 process.env.REDIS_URL = 'redis://localhost:1';
 const { createTestApp } = await import('@tests/support/test-app');
 const { PingProducer } = await import('@/queue/jobs/ping.producer');
-const { startChatClient } = await import('@tests/support/chat-client');
 
 describe('Queue with Redis unreachable (e2e)', () => {
   let app: NestNodeApplication;
-  let chatClient: ChatClient;
   let db: Database;
 
   beforeEach(async () => {
     ({ app, db } = await createTestApp());
-    chatClient = await startChatClient(app);
   });
 
   afterEach(async () => {
-    await chatClient.stop();
     await app.close();
   });
 
@@ -49,7 +44,7 @@ describe('Queue with Redis unreachable (e2e)', () => {
       body: JSON.parse(openAiChatFixture('upstream-response-tool-call.json')),
     });
 
-    await chatClient
+    await request(app.getHttpServer())
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${key}`)
       .send({ model: 'smart', messages: [{ role: 'user', content: 'Hello' }] })
