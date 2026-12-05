@@ -1,5 +1,13 @@
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  selectsOnlySkippedTestFiles,
+  testFileFiltersOf,
+} from '@tests/support/chat-engine-selection';
+import { junitSuitesIn, testsRunIn } from './junit-report';
 
 function freePort(): Promise<number> {
   return new Promise((resolvePort, reject) => {
@@ -22,7 +30,11 @@ const COMPOSE_ENV = {
   TEST_DB_PORT: String(dbPort),
   TEST_REDIS_PORT: String(redisPort),
 };
+const VITEST_ARGUMENTS = process.argv.slice(2);
+const reportFolder = mkdtempSync(join(tmpdir(), 'routerlm-test-docker-'));
+const JUNIT_REPORT = process.env.TEST_JUNIT_REPORT ?? join(reportFolder, 'junit.xml');
 const TEST_ENV = {
+  TEST_JUNIT_REPORT: JUNIT_REPORT,
   DATABASE_URL: `postgres://routerlm:routerlm@localhost:${dbPort}/routerlm`,
   TEST_DATABASE_URL: `postgres://routerlm:routerlm@localhost:${dbPort}/routerlm_test`,
   REDIS_URL: `redis://localhost:${redisPort}`,
@@ -43,7 +55,22 @@ function runTests(): number {
     console.error('test:docker: the test services did not become healthy.');
     return upStatus;
   }
-  return run('bun', ['run', 'test', ...process.argv.slice(2)], { ...process.env, ...TEST_ENV });
+  const testStatus = run('bun', ['run', 'test', ...VITEST_ARGUMENTS], {
+    ...process.env,
+    ...TEST_ENV,
+  });
+  return testStatus === 0 ? statusAfterCountingTests() : testStatus;
+}
+
+function statusAfterCountingTests(): number {
+  const suites = junitSuitesIn(JUNIT_REPORT);
+  if (suites === undefined || testsRunIn(suites) > 0) return 0;
+  if (selectsOnlySkippedTestFiles(testFileFiltersOf(VITEST_ARGUMENTS))) {
+    console.log('test:docker: every selected file is excluded on the Rust chat engine.');
+    return 0;
+  }
+  console.error('test:docker: vitest ran 0 tests; check the file filters and -t pattern.');
+  return 1;
 }
 
 process.on('SIGINT', () => {});
@@ -64,6 +91,7 @@ try {
   exitCode = runTests();
 } finally {
   tearDown();
+  rmSync(reportFolder, { recursive: true, force: true });
 }
 console.log(`test:docker: tests ${exitCode === 0 ? 'passed' : `failed (exit ${exitCode})`}.`);
 process.exit(exitCode);

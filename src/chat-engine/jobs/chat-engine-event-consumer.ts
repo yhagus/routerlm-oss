@@ -11,10 +11,15 @@ import {
   CHAT_ENGINE_EVENT_FIELD,
   CHAT_ENGINE_EVENTS_GROUP,
   CHAT_ENGINE_EVENTS_STREAM,
+  type ChatEngineEventKind,
   chatEngineEventOf,
-  type ProviderAccountEvent,
-  type ProviderAccountFailurePayload,
+  type KnownChatEngineEvent,
+  PROVIDER_ACCOUNT_DISABLE_EVENT_KIND,
+  PROVIDER_ACCOUNT_EXHAUSTED_EVENT_KIND,
+  PROVIDER_ACCOUNT_FAILURE_EVENT_KIND,
+  USAGE_LOG_EVENT_KIND,
 } from '@/chat-engine/models/chat-engine-events';
+import type { ProviderAccountFailurePayload } from '@/chat-engine/schemas/chat-engine-event.schema';
 import { AppliedChatEngineEvents } from '@/chat-engine/providers/applied-chat-engine-events';
 import { ReadProviderAccountQuotaCommand } from '@/quota-meters/commands/impl/read-provider-account-quota.command';
 import { RedisConnection } from '@/redis/providers/redis-connection';
@@ -28,6 +33,8 @@ const STALE_IDLE_MS = 60_000;
 const RECLAIM_INTERVAL_MS = 30_000;
 const MAX_DELIVERIES = 5;
 const RETRY_DELAY_MS = 1000;
+const MISSING_GROUP_ERROR = 'NOGROUP';
+const EXISTING_GROUP_ERROR = 'BUSYGROUP';
 
 interface StreamEntry {
   streamId: string;
@@ -74,7 +81,7 @@ export class ChatEngineEventConsumer implements OnApplicationBootstrap, BeforeAp
         }
       } catch (error) {
         if (this.isStopping) return;
-        if (String(error).includes('NOGROUP')) this.hasGroup = false;
+        if (String(error).includes(MISSING_GROUP_ERROR)) this.hasGroup = false;
         this.logger.warn(`Reading chat engine events failed: ${String(error)}`);
         await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
       }
@@ -92,7 +99,7 @@ export class ChatEngineEventConsumer implements OnApplicationBootstrap, BeforeAp
         'MKSTREAM',
       );
     } catch (error) {
-      if (!String(error).includes('BUSYGROUP')) throw error;
+      if (!String(error).includes(EXISTING_GROUP_ERROR)) throw error;
     }
     this.hasGroup = true;
   }
@@ -149,56 +156,52 @@ export class ChatEngineEventConsumer implements OnApplicationBootstrap, BeforeAp
     }
   }
 
+  private readonly applyEventOfKind: {
+    [Kind in ChatEngineEventKind]: (event: KnownChatEngineEvent<Kind>) => Promise<void>;
+  } = {
+    [USAGE_LOG_EVENT_KIND]: ({ payload }) => this.usageWriter.writeUsage(payload),
+    [PROVIDER_ACCOUNT_FAILURE_EVENT_KIND]: ({ id, payload }) =>
+      this.appliedEvents.applyOnce(id, () =>
+        this.providerAccountHealth.recordFailure(payload.providerAccountId, payload.lastError),
+      ),
+    [PROVIDER_ACCOUNT_DISABLE_EVENT_KIND]: ({ id, payload }) =>
+      this.appliedEvents.applyOnce(id, () =>
+        this.providerAccountHealth.disable(
+          payload.providerAccountId,
+          disabledReasonOf(payload.cause, payload.upstreamStatus),
+          payload.lastError,
+        ),
+      ),
+    [PROVIDER_ACCOUNT_EXHAUSTED_EVENT_KIND]: ({ id, payload }) =>
+      this.appliedEvents.applyOnce(id, () => this.recordExhaustionAndReadQuota(payload)),
+  };
+
   private async handle({ streamId, serializedEvent }: StreamEntry): Promise<void> {
     const event =
       serializedEvent === null
         ? { kind: 'malformed' as const }
         : chatEngineEventOf(serializedEvent);
-    try {
-      switch (event.kind) {
-        case 'malformed':
-          this.logger.warn(`Skipping malformed chat engine event ${streamId}`);
-          break;
-        case 'unsupported':
-          this.logger.warn(`Skipping chat engine event ${event.id}: unsupported ${event.reason}`);
-          break;
-        case 'usage-log':
-          await this.usageWriter.writeUsage(event.payload);
-          break;
-        case 'provider-account-failure':
-        case 'provider-account-disable':
-        case 'provider-account-exhausted':
-          await this.appliedEvents.applyOnce(event.id, () => this.applyProviderAccountEvent(event));
-          break;
+    if (event.kind === 'malformed') {
+      this.logger.warn(`Skipping malformed chat engine event ${streamId}`);
+    } else if (event.kind === 'unsupported') {
+      this.logger.warn(`Skipping chat engine event ${event.id}: unsupported ${event.reason}`);
+    } else {
+      try {
+        await this.apply(event);
+      } catch (error) {
+        this.logger.error(
+          `Chat engine event ${streamId} failed and will be retried: ${String(error)}`,
+        );
+        return;
       }
-    } catch (error) {
-      this.logger.error(
-        `Chat engine event ${streamId} failed and will be retried: ${String(error)}`,
-      );
-      return;
     }
     await this.acknowledge(streamId);
   }
 
-  private async applyProviderAccountEvent({ kind, payload }: ProviderAccountEvent): Promise<void> {
-    switch (kind) {
-      case 'provider-account-failure':
-        await this.providerAccountHealth.recordFailure(
-          payload.providerAccountId,
-          payload.lastError,
-        );
-        return;
-      case 'provider-account-disable':
-        await this.providerAccountHealth.disable(
-          payload.providerAccountId,
-          disabledReasonOf(payload.cause, payload.upstreamStatus),
-          payload.lastError,
-        );
-        return;
-      case 'provider-account-exhausted':
-        await this.recordExhaustionAndReadQuota(payload);
-        return;
-    }
+  private apply<Kind extends ChatEngineEventKind>(
+    event: KnownChatEngineEvent<Kind>,
+  ): Promise<void> {
+    return this.applyEventOfKind[event.kind](event);
   }
 
   private async recordExhaustionAndReadQuota({

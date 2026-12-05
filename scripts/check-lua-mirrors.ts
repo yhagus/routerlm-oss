@@ -1,52 +1,32 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
-import {
-  DESCRIBE_WAITER_SCRIPT,
-  RENEW_SCRIPT,
-  TAKE_SCRIPT,
-} from '@/inference/providers/concurrency-slots';
-import { WRITE_ADDING_PROMPT_CACHE_COUNTS_SCRIPT } from '@/inference/providers/affinity-store';
-import { INCREMENT_SCRIPT } from '@/libs/providers/redis-throttler-storage';
+import ts from 'typescript';
 
 interface NestLuaScript {
   nestFile: string;
   name: string;
-  script: string;
+  script: string | undefined;
 }
 
-const CHAT_PATH_SCRIPTS: NestLuaScript[] = [
-  {
-    nestFile: 'src/libs/providers/redis-throttler-storage.ts',
-    name: 'INCREMENT_SCRIPT',
-    script: INCREMENT_SCRIPT,
-  },
-  {
-    nestFile: 'src/inference/providers/concurrency-slots.ts',
-    name: 'TAKE_SCRIPT',
-    script: TAKE_SCRIPT,
-  },
-  {
-    nestFile: 'src/inference/providers/concurrency-slots.ts',
-    name: 'RENEW_SCRIPT',
-    script: RENEW_SCRIPT,
-  },
-  {
-    nestFile: 'src/inference/providers/concurrency-slots.ts',
-    name: 'DESCRIBE_WAITER_SCRIPT',
-    script: DESCRIBE_WAITER_SCRIPT,
-  },
-  {
-    nestFile: 'src/inference/providers/affinity-store.ts',
-    name: 'WRITE_ADDING_PROMPT_CACHE_COUNTS_SCRIPT',
-    script: WRITE_ADDING_PROMPT_CACHE_COUNTS_SCRIPT,
-  },
-];
-
+const NEST_SOURCE_ROOT = 'src';
+const NEST_ONLY_SCRIPTS = new Set([
+  'src/redis/providers/redis-lock-store.ts ACQUIRE_SCRIPT',
+  'src/redis/providers/redis-lock-store.ts RENEW_SCRIPT',
+  'src/redis/providers/redis-lock-store.ts RELEASE_SCRIPT',
+  'src/waiting-requests/providers/waiting-lines.ts COUNT_SCRIPT',
+  'src/waiting-requests/providers/waiting-lines.ts DESCRIPTIONS_SCRIPT',
+  'src/waiting-requests/providers/waiting-lines.ts LINES_SCRIPT',
+]);
 const RUST_SOURCE_ROOT = 'chat-engine/src';
+const SCRIPT_NAME = /(?:^|_)SCRIPT$/;
 const SCRIPT_SUFFIX = /_SCRIPT$/;
 
 function snakeCase(kebabCase: string): string {
   return kebabCase.replaceAll('-', '_');
+}
+
+function idOf({ nestFile, name }: NestLuaScript): string {
+  return `${nestFile} ${name}`;
 }
 
 function rustCopyOf({ nestFile, name }: NestLuaScript): string {
@@ -60,24 +40,53 @@ function withoutOuterNewlines(script: string): string {
   return script.replace(/^\n/, '').replace(/\n$/, '');
 }
 
-function luaFilesIn(directory: string): string[] {
+function filesIn(directory: string, extension: string): string[] {
   return readdirSync(directory, { recursive: true, encoding: 'utf8' })
-    .filter((file) => file.endsWith('.lua'))
-    .map((file) => `${directory}/${file}`);
+    .filter((file) => file.endsWith(extension))
+    .map((file) => `${directory}/${file}`)
+    .toSorted();
 }
 
-const problems: string[] = [];
-const notPortedYet: string[] = [];
+function scriptsDeclaredIn(nestFile: string): NestLuaScript[] {
+  const source = ts.createSourceFile(
+    nestFile,
+    readFileSync(nestFile, 'utf8'),
+    ts.ScriptTarget.Latest,
+  );
+  const scripts: NestLuaScript[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
+      const name = node.name.text;
+      if (SCRIPT_NAME.test(name)) {
+        const script =
+          node.initializer !== undefined && ts.isNoSubstitutionTemplateLiteral(node.initializer)
+            ? node.initializer.text
+            : undefined;
+        scripts.push({ nestFile, name, script });
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return scripts;
+}
 
-for (const nestScript of CHAT_PATH_SCRIPTS) {
-  const declaration = `export const ${nestScript.name} = `;
-  if (!readFileSync(nestScript.nestFile, 'utf8').includes(declaration)) {
-    problems.push(`${nestScript.nestFile}: no \`${declaration}\` found.`);
+const discovered = filesIn(NEST_SOURCE_ROOT, '.ts').flatMap(scriptsDeclaredIn);
+const chatPathScripts = discovered.filter((script) => !NEST_ONLY_SCRIPTS.has(idOf(script)));
+const problems: string[] = [];
+
+for (const nestScript of chatPathScripts) {
+  const rustFile = rustCopyOf(nestScript);
+  if (nestScript.script === undefined) {
+    problems.push(
+      `${nestScript.nestFile}: ${nestScript.name} is not a plain template literal, so it cannot be compared with ${rustFile}. Write the script without \${} substitutions.`,
+    );
     continue;
   }
-  const rustFile = rustCopyOf(nestScript);
   if (!existsSync(rustFile)) {
-    notPortedYet.push(`${rustFile} (${nestScript.nestFile} ${nestScript.name})`);
+    problems.push(
+      `${rustFile} is missing: copy ${nestScript.name} from ${nestScript.nestFile} into it unchanged (docs/chat-engine/lua-scripts.md).`,
+    );
     continue;
   }
   if (
@@ -89,11 +98,19 @@ for (const nestScript of CHAT_PATH_SCRIPTS) {
   }
 }
 
-const expectedRustFiles = new Set(CHAT_PATH_SCRIPTS.map(rustCopyOf));
-for (const rustFile of luaFilesIn(RUST_SOURCE_ROOT)) {
+const expectedRustFiles = new Set(chatPathScripts.map(rustCopyOf));
+for (const rustFile of filesIn(RUST_SOURCE_ROOT, '.lua')) {
   if (expectedRustFiles.has(rustFile)) continue;
   problems.push(
-    `${rustFile}: no Nest script maps to it. Add the Nest constant to CHAT_PATH_SCRIPTS in scripts/check-lua-mirrors.ts, or name the file by the rule in docs/chat-engine/lua-scripts.md.`,
+    `${rustFile}: no Nest script maps to it. Name the file by the rule in docs/chat-engine/lua-scripts.md.`,
+  );
+}
+
+const discoveredIds = new Set(discovered.map(idOf));
+for (const nestOnly of NEST_ONLY_SCRIPTS) {
+  if (discoveredIds.has(nestOnly)) continue;
+  problems.push(
+    `${nestOnly}: listed in NEST_ONLY_SCRIPTS in scripts/check-lua-mirrors.ts but not found; remove the entry.`,
   );
 }
 
@@ -101,10 +118,6 @@ if (problems.length > 0) {
   console.error(problems.join('\n'));
   process.exit(1);
 }
-for (const rustFile of notPortedYet) {
-  console.log(`check-lua-mirrors: not ported yet: ${rustFile}`);
-}
-const portedCount = CHAT_PATH_SCRIPTS.length - notPortedYet.length;
 console.log(
-  `check-lua-mirrors: ${portedCount} of ${CHAT_PATH_SCRIPTS.length} chat path Lua scripts are ported and match Nest.`,
+  `check-lua-mirrors: ${chatPathScripts.length} chat path Lua scripts match their Rust copies.`,
 );

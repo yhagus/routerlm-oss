@@ -7,12 +7,10 @@ import {
 import {
   CredentialUnavailableError,
   NotAnOauthLoginError,
+  type OauthLoginCredential,
   OauthLoginRefusedError,
-  type ProviderAccountCredential,
 } from '@/upstream/models/provider-account-credential';
 import { ProviderAccountCredentials } from '@/upstream/providers/provider-account-credentials';
-
-const NOT_AN_OAUTH_LOGIN = 'Provider Account holds no OAuth Login';
 
 @CommandHandler(ReadOauthLoginTokenCommand)
 export class ReadOauthLoginTokenHandler implements ICommandHandler<ReadOauthLoginTokenCommand> {
@@ -22,10 +20,7 @@ export class ReadOauthLoginTokenHandler implements ICommandHandler<ReadOauthLogi
     providerAccountId,
     rejectedAccessToken,
   }: ReadOauthLoginTokenCommand): Promise<OauthLoginToken> {
-    const credential = await this.readCredential(providerAccountId, rejectedAccessToken);
-    if (credential.expiresAt === null) {
-      throw new NotFoundException(NOT_AN_OAUTH_LOGIN);
-    }
+    const credential = await this.readLoginCredential(providerAccountId, rejectedAccessToken);
     return {
       accessToken: credential.secret,
       expiresAt: credential.expiresAt,
@@ -34,36 +29,31 @@ export class ReadOauthLoginTokenHandler implements ICommandHandler<ReadOauthLogi
     };
   }
 
-  private async readCredential(
+  private async readLoginCredential(
     providerAccountId: string,
     rejectedAccessToken: string | null,
-  ): Promise<ProviderAccountCredential> {
+  ): Promise<OauthLoginCredential> {
     try {
-      if (rejectedAccessToken === null) {
-        return await this.credentials.credentialOf(providerAccountId);
+      if (rejectedAccessToken !== null) {
+        return await this.credentials.credentialAfterRejection(
+          providerAccountId,
+          rejectedAccessToken,
+        );
       }
-      return await this.credentials.credentialAfterRejection(
-        providerAccountId,
-        rejectedCredentialOf(rejectedAccessToken),
-      );
+      const credential = await this.credentials.credentialOf(providerAccountId);
+      if (credential.kind !== 'oauth-login') {
+        throw new NotAnOauthLoginError();
+      }
+      return credential;
     } catch (error) {
       throw asHttpRefusal(error);
     }
   }
 }
 
-function rejectedCredentialOf(accessToken: string): ProviderAccountCredential {
-  return {
-    secret: accessToken,
-    identityHeaders: {},
-    promptCacheKeyHeaderNames: [],
-    expiresAt: null,
-  };
-}
-
 function asHttpRefusal(error: unknown): unknown {
   if (error instanceof NotAnOauthLoginError) {
-    return new NotFoundException(NOT_AN_OAUTH_LOGIN);
+    return new NotFoundException(error.message);
   }
   if (error instanceof OauthLoginRefusedError) {
     return new ConflictException(error.message);

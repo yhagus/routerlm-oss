@@ -1,6 +1,13 @@
-import { z } from 'zod';
-import { DISABLE_CAUSES } from '@/upstream/models/disabled-reason';
+import type { z } from 'zod';
+import {
+  chatEngineEventEnvelopeSchema,
+  type ProviderAccountDisablePayload,
+  providerAccountDisablePayloadSchema,
+  type ProviderAccountFailurePayload,
+  providerAccountFailurePayloadSchema,
+} from '@/chat-engine/schemas/chat-engine-event.schema';
 import type { UsageJob } from '@/usage/models/usage-job';
+import { usageJobSchema } from '@/usage/schemas/usage-job.schema';
 
 export const CHAT_ENGINE_EVENTS_STREAM = 'routerlm:chat-engine:events';
 export const CHAT_ENGINE_EVENTS_GROUP = 'queue-worker';
@@ -14,51 +21,42 @@ export const PROVIDER_ACCOUNT_FAILURE_EVENT_KIND = 'provider-account-failure';
 export const PROVIDER_ACCOUNT_DISABLE_EVENT_KIND = 'provider-account-disable';
 export const PROVIDER_ACCOUNT_EXHAUSTED_EVENT_KIND = 'provider-account-exhausted';
 
-const envelopeSchema = z.object({
-  id: z.uuid(),
-  formatVersion: z.number().int(),
-  kind: z.string(),
-  payload: z.unknown(),
-});
+export interface ChatEngineEventPayloads {
+  [USAGE_LOG_EVENT_KIND]: UsageJob;
+  [PROVIDER_ACCOUNT_FAILURE_EVENT_KIND]: ProviderAccountFailurePayload;
+  [PROVIDER_ACCOUNT_DISABLE_EVENT_KIND]: ProviderAccountDisablePayload;
+  [PROVIDER_ACCOUNT_EXHAUSTED_EVENT_KIND]: ProviderAccountFailurePayload;
+}
 
-const usageLogPayloadSchema = z.custom<UsageJob>(
-  (value) => typeof value === 'object' && value !== null && 'usageLogId' in value,
-);
+export type ChatEngineEventKind = keyof ChatEngineEventPayloads;
 
-const providerAccountFailurePayloadSchema = z.object({
-  providerAccountId: z.uuid(),
-  lastError: z.string(),
-});
+export interface KnownChatEngineEvent<Kind extends ChatEngineEventKind = ChatEngineEventKind> {
+  id: string;
+  kind: Kind;
+  payload: ChatEngineEventPayloads[Kind];
+}
 
-const providerAccountDisablePayloadSchema = providerAccountFailurePayloadSchema.extend({
-  cause: z.enum(DISABLE_CAUSES),
-  upstreamStatus: z.number().int().nullable(),
-});
+export type ChatEngineEvent =
+  | KnownChatEngineEvent
+  | { kind: 'unsupported'; id: string; reason: string }
+  | { kind: 'malformed' };
 
-export type ProviderAccountFailurePayload = z.infer<typeof providerAccountFailurePayloadSchema>;
-export type ProviderAccountDisablePayload = z.infer<typeof providerAccountDisablePayloadSchema>;
+const PAYLOAD_SCHEMAS: { [Kind in ChatEngineEventKind]: z.ZodType<ChatEngineEventPayloads[Kind]> } =
+  {
+    [USAGE_LOG_EVENT_KIND]: usageJobSchema,
+    [PROVIDER_ACCOUNT_FAILURE_EVENT_KIND]: providerAccountFailurePayloadSchema,
+    [PROVIDER_ACCOUNT_DISABLE_EVENT_KIND]: providerAccountDisablePayloadSchema,
+    [PROVIDER_ACCOUNT_EXHAUSTED_EVENT_KIND]: providerAccountFailurePayloadSchema,
+  };
 
-export type ChatEngineEvent = { id: string } & (
-  | { kind: typeof USAGE_LOG_EVENT_KIND; payload: UsageJob }
-  | { kind: typeof PROVIDER_ACCOUNT_FAILURE_EVENT_KIND; payload: ProviderAccountFailurePayload }
-  | { kind: typeof PROVIDER_ACCOUNT_DISABLE_EVENT_KIND; payload: ProviderAccountDisablePayload }
-  | { kind: typeof PROVIDER_ACCOUNT_EXHAUSTED_EVENT_KIND; payload: ProviderAccountFailurePayload }
-  | { kind: 'unsupported'; reason: string }
-);
-
-export type ProviderAccountEvent = Extract<
-  ChatEngineEvent,
-  { payload: ProviderAccountFailurePayload }
->;
-
-export function chatEngineEventOf(serialized: string): ChatEngineEvent | { kind: 'malformed' } {
+export function chatEngineEventOf(serialized: string): ChatEngineEvent {
   let parsed: unknown;
   try {
     parsed = JSON.parse(serialized);
   } catch {
     return { kind: 'malformed' };
   }
-  const envelope = envelopeSchema.safeParse(parsed);
+  const envelope = chatEngineEventEnvelopeSchema.safeParse(parsed);
   if (!envelope.success) {
     return { kind: 'malformed' };
   }
@@ -66,30 +64,25 @@ export function chatEngineEventOf(serialized: string): ChatEngineEvent | { kind:
   if (formatVersion !== CHAT_ENGINE_EVENT_FORMAT_VERSION) {
     return { id, kind: 'unsupported', reason: `format version ${formatVersion}` };
   }
-  switch (kind) {
-    case USAGE_LOG_EVENT_KIND: {
-      const usageJob = usageLogPayloadSchema.safeParse(payload);
-      if (!usageJob.success) {
-        return { id, kind: 'unsupported', reason: 'a usage-log payload without usageLogId' };
-      }
-      return { id, kind, payload: usageJob.data };
-    }
-    case PROVIDER_ACCOUNT_FAILURE_EVENT_KIND:
-    case PROVIDER_ACCOUNT_EXHAUSTED_EVENT_KIND: {
-      const failure = providerAccountFailurePayloadSchema.safeParse(payload);
-      if (!failure.success) {
-        return { id, kind: 'unsupported', reason: `a ${kind} payload of the wrong shape` };
-      }
-      return { id, kind, payload: failure.data };
-    }
-    case PROVIDER_ACCOUNT_DISABLE_EVENT_KIND: {
-      const disable = providerAccountDisablePayloadSchema.safeParse(payload);
-      if (!disable.success) {
-        return { id, kind: 'unsupported', reason: `a ${kind} payload of the wrong shape` };
-      }
-      return { id, kind, payload: disable.data };
-    }
-    default:
-      return { id, kind: 'unsupported', reason: `kind ${kind}` };
+  if (!isChatEngineEventKind(kind)) {
+    return { id, kind: 'unsupported', reason: `kind ${kind}` };
   }
+  return knownEventOf(id, kind, payload);
+}
+
+function isChatEngineEventKind(kind: string): kind is ChatEngineEventKind {
+  return Object.hasOwn(PAYLOAD_SCHEMAS, kind);
+}
+
+function knownEventOf<Kind extends ChatEngineEventKind>(
+  id: string,
+  kind: Kind,
+  payload: unknown,
+): ChatEngineEvent {
+  const parsedPayload = PAYLOAD_SCHEMAS[kind].safeParse(payload);
+  if (!parsedPayload.success) {
+    return { id, kind: 'unsupported', reason: `a ${kind} payload of the wrong shape` };
+  }
+  const event: KnownChatEngineEvent<Kind> = { id, kind, payload: parsedPayload.data };
+  return event;
 }

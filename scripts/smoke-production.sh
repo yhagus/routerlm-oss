@@ -143,6 +143,7 @@ recreate_caddy() { # runs with the caller's EXPERIMENTAL_CHAT_ENGINE
 }
 
 every_chat_endpoint "answer with the engine on" "$OPENAI_UNAUTHORIZED" "$ANTHROPIC_UNAUTHORIZED"
+eventually 401 "/v1/models reaches inference with the engine on" get_status "http://localhost:$BACKEND_PORT/v1/models"
 
 "${compose[@]}" stop inference >/dev/null 2>&1
 every_chat_endpoint "reach chat-engine with inference stopped" "$OPENAI_UNAUTHORIZED" "$ANTHROPIC_UNAUTHORIZED"
