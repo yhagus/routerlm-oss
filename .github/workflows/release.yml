@@ -1,6 +1,7 @@
 # Publishes a release when a vX.Y.Z tag is pushed:
-#   1. CI on the tagged commit, and the tag checked against both package.json versions
-#   2. per architecture, on a native runner: build both images, boot
+#   1. CI on the tagged commit, and the tag checked against both package.json
+#      versions and chat-engine/Cargo.toml's
+#   2. per architecture, on a native runner: build the three images, boot
 #      deploy/compose.yaml against them (scripts/smoke-production.sh), then
 #      push them by digest
 #   3. merge the digests into multi-arch tags (2.1.0, 2.1, 2, latest) and
@@ -30,6 +31,7 @@ concurrency:
 env:
   BACKEND_IMAGE: ghcr.io/${{ github.repository_owner }}/routerlm-backend
   WEB_IMAGE: ghcr.io/${{ github.repository_owner }}/routerlm-web
+  CHAT_ENGINE_IMAGE: ghcr.io/${{ github.repository_owner }}/routerlm-chat-engine
 
 jobs:
   ci:
@@ -43,7 +45,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: version
-        name: Check the tag against package.json and the CHANGELOG
+        name: Check the tag against package.json, Cargo.toml and the CHANGELOG
         run: |
           version="${GITHUB_REF_NAME#v}"
           for file in package.json web/package.json; do
@@ -53,6 +55,11 @@ jobs:
               exit 1
             fi
           done
+          crate_version="$(sed -n 's/^version = "\(.*\)"$/\1/p' chat-engine/Cargo.toml | head -n 1)"
+          if [ "$crate_version" != "$version" ]; then
+            echo "::error file=chat-engine/Cargo.toml::version is $crate_version, but the tag is $GITHUB_REF_NAME"
+            exit 1
+          fi
           if ! grep -qE "^# v${version//./\\.}( |$)" CHANGELOG.md; then
             echo "::error file=CHANGELOG.md::no '# v$version' section"
             exit 1
@@ -107,6 +114,16 @@ jobs:
           tags: ${{ env.WEB_IMAGE }}:smoke
           cache-from: type=gha,scope=web-${{ env.ARCH }}
           cache-to: type=gha,scope=web-${{ env.ARCH }},mode=max
+      - name: Build the chat engine image for the smoke test
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: chat-engine
+          target: production
+          platforms: ${{ matrix.platform }}
+          load: true
+          tags: ${{ env.CHAT_ENGINE_IMAGE }}:smoke
+          cache-from: type=gha,scope=chat-engine-${{ env.ARCH }}
+          cache-to: type=gha,scope=chat-engine-${{ env.ARCH }},mode=max
 
       - name: Smoke-test deploy/compose.yaml
         run: scripts/smoke-production.sh
@@ -132,14 +149,25 @@ jobs:
           platforms: ${{ matrix.platform }}
           outputs: type=image,name=${{ env.WEB_IMAGE }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=web-${{ env.ARCH }}
+      - name: Push the chat engine image by digest
+        id: chat-engine
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: chat-engine
+          target: production
+          platforms: ${{ matrix.platform }}
+          outputs: type=image,name=${{ env.CHAT_ENGINE_IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=chat-engine-${{ env.ARCH }}
 
       - name: Record the digests
         run: |
-          mkdir -p digests/backend digests/web
-          touch "digests/backend/${BACKEND_DIGEST#sha256:}" "digests/web/${WEB_DIGEST#sha256:}"
+          mkdir -p digests/backend digests/web digests/chat-engine
+          touch "digests/backend/${BACKEND_DIGEST#sha256:}" "digests/web/${WEB_DIGEST#sha256:}" \
+            "digests/chat-engine/${CHAT_ENGINE_DIGEST#sha256:}"
         env:
           BACKEND_DIGEST: ${{ steps.backend.outputs.digest }}
           WEB_DIGEST: ${{ steps.web.outputs.digest }}
+          CHAT_ENGINE_DIGEST: ${{ steps.chat-engine.outputs.digest }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: digests-${{ env.ARCH }}
@@ -157,7 +185,7 @@ jobs:
       attestations: write
     strategy:
       matrix:
-        image: [backend, web]
+        image: [backend, web, chat-engine]
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -171,7 +199,13 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Pick the image name
-        run: echo "IMAGE=$( [ "$NAME" = backend ] && echo "$BACKEND_IMAGE" || echo "$WEB_IMAGE" )" >> "$GITHUB_ENV"
+        run: |
+          case "$NAME" in
+            backend) image="$BACKEND_IMAGE" ;;
+            web) image="$WEB_IMAGE" ;;
+            chat-engine) image="$CHAT_ENGINE_IMAGE" ;;
+          esac
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
         env:
           NAME: ${{ matrix.image }}
       # A prerelease tag only gets its exact version; latest and the minor and
