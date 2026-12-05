@@ -8,20 +8,22 @@ use serde_json::{Map, Value, json};
 use crate::inference::models::gateway_error::{GatewayError, GatewayErrorCode};
 use crate::inference::models::internal_format::{
     AssistantContentPart, FunctionTool, ImageSource, InferenceMessage, InferenceRequest,
-    InferenceResponse, Reasoning, ReasoningEffort, ResponseFormat, StreamOptions, TextPart,
-    ToolCallPart, ToolChoice, UserContentPart,
+    InferenceResponse, InferenceStreamEvent, Reasoning, ReasoningEffort, ResponseFormat,
+    StreamOptions, TextPart, TokenUsage, ToolCallPart, ToolChoice, UserContentPart,
 };
 use crate::inference::models::service_tier::service_tier_of_openai_client;
 use crate::inference::protocols::client_protocol_converter::{
-    ClientProtocolConverter, ResponseContext,
+    ClientProtocolConverter, ClientStreamWriter, ResponseContext,
 };
 use crate::inference::protocols::openai_chat::openai_chat_usage::{finish_reason_of, write_usage};
+use crate::libs::models::js_json::to_js_json;
 use crate::libs::models::zod_issues::{
     Issues, Path, PathSegment, array, at, boolean, invalid_discriminator, invalid_union, literal,
     non_empty_string, number, object, one_of, positive_int, record, string,
 };
 
 const COMPLETION_ID_PREFIX: &str = "chatcmpl-";
+const STREAM_END_EVENT: &str = "data: [DONE]\n\n";
 const DATA_URL_PREFIX: &str = "data:";
 const BASE64_MARKER: &str = ";base64,";
 const SUPPORTED_CONTENT_PARTS: [&str; 2] = ["text", "image_url"];
@@ -63,7 +65,9 @@ impl ClientProtocolConverter for OpenAiChatClientConverter {
         for part in &response.content {
             match part {
                 AssistantContentPart::Text(part) => text.push_str(&part.text),
-                AssistantContentPart::Reasoning { text: reasoned } => reasoning.push_str(reasoned),
+                AssistantContentPart::Reasoning { text: reasoned, .. } => {
+                    reasoning.push_str(reasoned);
+                }
                 AssistantContentPart::ToolCall(call) => tool_calls.push(call),
             }
         }
@@ -93,11 +97,8 @@ impl ClientProtocolConverter for OpenAiChatClientConverter {
                 .collect();
             message.insert("tool_calls".to_owned(), Value::Array(written));
         }
-        json!({
-            "id": format!("{COMPLETION_ID_PREFIX}{}", context.request_id),
-            "object": "chat.completion",
-            "created": context.created_at.unix_timestamp(),
-            "model": context.model_name,
+        let mut written = response_header(context, "chat.completion");
+        written.extend(json_object(json!({
             "choices": [{
                 "index": 0,
                 "message": message,
@@ -105,7 +106,24 @@ impl ClientProtocolConverter for OpenAiChatClientConverter {
                 "finish_reason": finish_reason_of(response.stop_reason),
             }],
             "usage": write_usage(&response.usage),
+        })));
+        Value::Object(written)
+    }
+
+    fn start_stream(
+        &self,
+        request: &InferenceRequest,
+        context: &ResponseContext,
+    ) -> Box<dyn ClientStreamWriter> {
+        Box::new(OpenAiChatStreamWriter {
+            header: response_header(context, "chat.completion.chunk"),
+            is_usage_requested: request.stream.is_some_and(|stream| stream.includes_usage),
+            usage: None,
         })
+    }
+
+    fn write_stream_error(&self, error: &GatewayError) -> String {
+        server_sent_event(&self.write_error(error))
     }
 
     fn write_error(&self, error: &GatewayError) -> Value {
@@ -117,6 +135,107 @@ impl ClientProtocolConverter for OpenAiChatClientConverter {
                 "code": error.code.as_str(),
             }
         })
+    }
+}
+
+/// `responseHeader`: the fields every answer and chunk of one request share.
+fn response_header(context: &ResponseContext, object: &str) -> Map<String, Value> {
+    json_object(json!({
+        "id": format!("{COMPLETION_ID_PREFIX}{}", context.request_id),
+        "object": object,
+        "created": context.created_at.unix_timestamp(),
+        "model": context.model_name,
+    }))
+}
+
+fn json_object(value: Value) -> Map<String, Value> {
+    match value {
+        Value::Object(object) => object,
+        _ => Map::new(),
+    }
+}
+
+fn server_sent_event(data: &Value) -> String {
+    format!("data: {}\n\n", to_js_json(data))
+}
+
+/// `OpenAiChatStreamWriter`: one chunk per event, then the usage chunk the
+/// client asked for and `[DONE]`.
+struct OpenAiChatStreamWriter {
+    header: Map<String, Value>,
+    is_usage_requested: bool,
+    usage: Option<TokenUsage>,
+}
+
+impl ClientStreamWriter for OpenAiChatStreamWriter {
+    fn start(&mut self) -> String {
+        self.chunk(json!({ "role": "assistant", "content": "" }), None)
+    }
+
+    fn write(&mut self, event: &InferenceStreamEvent) -> Result<String, GatewayError> {
+        Ok(match event {
+            InferenceStreamEvent::TextDelta { text } => self.chunk(json!({ "content": text }), None),
+            InferenceStreamEvent::ReasoningDelta { text } => {
+                self.chunk(json!({ "reasoning_content": text }), None)
+            }
+            InferenceStreamEvent::ToolCallStart { index, id, name } => self.chunk(
+                json!({
+                    "tool_calls": [{
+                        "index": index,
+                        "id": id,
+                        "type": "function",
+                        "function": { "name": name, "arguments": "" },
+                    }],
+                }),
+                None,
+            ),
+            InferenceStreamEvent::ToolCallDelta {
+                index,
+                arguments_delta,
+            } => self.chunk(
+                json!({
+                    "tool_calls": [{ "index": index, "function": { "arguments": arguments_delta } }],
+                }),
+                None,
+            ),
+            InferenceStreamEvent::Finish { stop_reason } => {
+                self.chunk(json!({}), Some(finish_reason_of(*stop_reason)))
+            }
+            InferenceStreamEvent::Usage(report) => {
+                self.usage = Some(report.usage);
+                String::new()
+            }
+            InferenceStreamEvent::ReasoningSignature { .. } => String::new(),
+        })
+    }
+
+    fn end(&mut self) -> String {
+        let usage_chunk = match self.usage.filter(|_| self.is_usage_requested) {
+            Some(usage) => {
+                let mut chunk = self.header.clone();
+                chunk.insert("choices".to_owned(), json!([]));
+                chunk.insert("usage".to_owned(), write_usage(&usage));
+                server_sent_event(&Value::Object(chunk))
+            }
+            None => String::new(),
+        };
+        format!("{usage_chunk}{STREAM_END_EVENT}")
+    }
+}
+
+impl OpenAiChatStreamWriter {
+    fn chunk(&self, delta: Value, finish_reason: Option<&str>) -> String {
+        let mut chunk = self.header.clone();
+        chunk.insert(
+            "choices".to_owned(),
+            json!([{
+                "index": 0,
+                "delta": delta,
+                "logprobs": null,
+                "finish_reason": finish_reason,
+            }]),
+        );
+        server_sent_event(&Value::Object(chunk))
     }
 }
 
@@ -398,6 +517,7 @@ fn parse_assistant_message(
     if let Some(reasoning) = reasoning.filter(|reasoning| !reasoning.is_empty()) {
         content.push(AssistantContentPart::Reasoning {
             text: reasoning.to_owned(),
+            signature: None,
         });
     }
     // `if (message.content)`: an empty string adds nothing, an empty array does.
@@ -453,7 +573,7 @@ fn parse_tool_calls(value: &Value, path: &Path, issues: &mut Issues) -> Option<V
 /// `textContentSchema`: a string, or text parts.
 fn text_content(value: Option<&Value>, path: &Path, issues: &mut Issues) -> Option<Vec<TextPart>> {
     match value {
-        Some(Value::String(text)) => Some(vec![TextPart { text: text.clone() }]),
+        Some(Value::String(text)) => Some(vec![TextPart::new(text.clone())]),
         Some(Value::Array(parts)) => {
             let texts: Option<Vec<TextPart>> = parts.iter().map(text_part_of).collect();
             if texts.is_none() {
@@ -474,9 +594,7 @@ fn text_part_of(part: &Value) -> Option<TextPart> {
         return None;
     }
     let text = part.get("text").and_then(Value::as_str)?;
-    Some(TextPart {
-        text: text.to_owned(),
-    })
+    Some(TextPart::new(text))
 }
 
 /// The user message content: a string, or text and image parts.
@@ -487,7 +605,7 @@ fn user_content(
 ) -> Option<Vec<UserContentPart>> {
     let parts = match value {
         Some(Value::String(text)) => {
-            return Some(vec![UserContentPart::Text(TextPart { text: text.clone() })]);
+            return Some(vec![UserContentPart::Text(TextPart::new(text.clone()))]);
         }
         Some(Value::Array(parts)) => parts,
         _ => {
@@ -522,6 +640,7 @@ fn image_part_of(part: &Value) -> Option<UserContentPart> {
         .filter(|url| !url.is_empty())?;
     Some(UserContentPart::Image {
         source: image_source_of(url),
+        cache_marker: None,
     })
 }
 
@@ -589,6 +708,7 @@ fn parse_tool(value: &Value, path: &Path, issues: &mut Issues) -> Option<Functio
         description: description?.map(str::to_owned),
         parameters: parameters?.cloned().unwrap_or_else(empty_parameters_schema),
         strict: strict?,
+        cache_marker: None,
     })
 }
 

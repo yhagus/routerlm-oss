@@ -5,12 +5,47 @@
 
 use serde_json::{Map, Value};
 
-// Cache markers (`CacheMarker`) join the format with the Anthropic Messages
-// client and automatic cache breakpoints; the OpenAI chat client never sets one.
+/// How long a Provider keeps a marked prefix cached (`CacheMarker.ttl`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[expect(
+    dead_code,
+    reason = "set by the Anthropic Messages client Protocol (#129)"
+)]
+pub(crate) enum CacheTtl {
+    FiveMinutes,
+    OneHour,
+}
+
+impl CacheTtl {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::FiveMinutes => "5m",
+            Self::OneHour => "1h",
+        }
+    }
+}
+
+/// `CacheMarker`: the end of a prefix the Provider should cache. Set by the
+/// Anthropic Messages client and by automatic cache breakpoints.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct CacheMarker {
+    pub(crate) ttl: Option<CacheTtl>,
+}
 
 #[derive(Clone, Debug)]
 pub(crate) struct TextPart {
     pub(crate) text: String,
+    pub(crate) cache_marker: Option<CacheMarker>,
+}
+
+impl TextPart {
+    /// A part without a cache marker.
+    pub(crate) fn new(text: impl Into<String>) -> Self {
+        Self {
+            text: text.into(),
+            cache_marker: None,
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -22,7 +57,19 @@ pub(crate) enum ImageSource {
 #[derive(Clone, Debug)]
 pub(crate) enum UserContentPart {
     Text(TextPart),
-    Image { source: ImageSource },
+    Image {
+        source: ImageSource,
+        cache_marker: Option<CacheMarker>,
+    },
+}
+
+impl UserContentPart {
+    pub(crate) fn cache_marker(&self) -> Option<CacheMarker> {
+        match self {
+            Self::Text(part) => part.cache_marker,
+            Self::Image { cache_marker, .. } => *cache_marker,
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -35,7 +82,12 @@ pub(crate) struct ToolCallPart {
 #[derive(Clone, Debug)]
 pub(crate) enum AssistantContentPart {
     Text(TextPart),
-    Reasoning { text: String },
+    /// `signature` is what the Protocol that issued the reasoning needs to
+    /// accept it back (ADR 0045).
+    Reasoning {
+        text: String,
+        signature: Option<String>,
+    },
     ToolCall(ToolCallPart),
 }
 
@@ -59,6 +111,7 @@ pub(crate) struct FunctionTool {
     pub(crate) description: Option<String>,
     pub(crate) parameters: Map<String, Value>,
     pub(crate) strict: Option<bool>,
+    pub(crate) cache_marker: Option<CacheMarker>,
 }
 
 #[derive(Clone, Debug)]
@@ -152,7 +205,6 @@ impl ServiceTier {
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct StreamOptions {
-    #[expect(dead_code, reason = "read by the client stream writer (#128)")]
     pub(crate) includes_usage: bool,
 }
 
@@ -181,10 +233,6 @@ pub(crate) enum StopReason {
     End,
     MaxTokens,
     ToolCalls,
-    #[expect(
-        dead_code,
-        reason = "reported by the Anthropic Messages upstream converter"
-    )]
     StopSequence,
     ContentFilter,
     Other,
@@ -206,6 +254,41 @@ pub(crate) struct TokenUsage {
 pub(crate) struct InferenceResponse {
     pub(crate) content: Vec<AssistantContentPart>,
     pub(crate) stop_reason: StopReason,
+    pub(crate) usage: TokenUsage,
+    pub(crate) served_tier_value: Option<String>,
+    pub(crate) served_model_name: Option<String>,
+}
+
+/// `InferenceStreamEvent`: one step of a streamed answer, in any Protocol.
+#[derive(Clone, Debug)]
+pub(crate) enum InferenceStreamEvent {
+    TextDelta {
+        text: String,
+    },
+    ReasoningDelta {
+        text: String,
+    },
+    ReasoningSignature {
+        signature: String,
+    },
+    ToolCallStart {
+        index: f64,
+        id: String,
+        name: String,
+    },
+    ToolCallDelta {
+        index: f64,
+        arguments_delta: String,
+    },
+    Finish {
+        stop_reason: StopReason,
+    },
+    Usage(UsageReport),
+}
+
+/// The usage an upstream reported, with the tier and model it says served.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct UsageReport {
     pub(crate) usage: TokenUsage,
     pub(crate) served_tier_value: Option<String>,
     pub(crate) served_model_name: Option<String>,

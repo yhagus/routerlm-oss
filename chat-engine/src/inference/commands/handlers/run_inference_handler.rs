@@ -5,19 +5,25 @@
 //! Extension points for the tickets that follow, in the order Nest runs them:
 //! Spend Limit and Request Rate before parsing (`CALLER LIMITS` below), the
 //! Response Cache lookup and the Concurrency Limit wait between resolving and
-//! serving (`RESPONSE CACHE`, `CONCURRENCY`), and the stream relay where a
-//! streamed request is turned away (`STREAMING`).
+//! serving (`RESPONSE CACHE`, `CONCURRENCY`). A streamed answer is relayed by
+//! `relay_stream`.
 
 use std::sync::Arc;
 use std::time::Duration;
 
+use axum::body::Bytes;
 use axum::http::HeaderMap;
 use serde_json::Value;
 use time::OffsetDateTime;
+use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
 use crate::api_keys::models::api_key::ApiKeyPrincipal;
+use crate::inference::models::attempt_failure::gateway_error_for;
+use crate::inference::models::automatic_cache_breakpoints::{
+    DEFAULT_CACHE_MARKER_LIMIT, with_automatic_cache_breakpoints,
+};
 use crate::inference::models::destination::{
     ClientModelTarget, Destination, assert_kind_served_here, client_model_target_of,
 };
@@ -33,7 +39,7 @@ use crate::inference::models::route_selection::{
 use crate::inference::models::service_tier::service_tier_sent_to;
 use crate::inference::models::usage_meter::UsageMeter;
 use crate::inference::protocols::client_protocol_converter::{
-    ClientProtocolConverter, ResponseContext,
+    ClientProtocolConverter, ClientStreamWriter, ResponseContext,
 };
 use crate::inference::protocols::converters::{
     quirks_sent_through, upstream_auth_headers, upstream_protocol_converter,
@@ -42,10 +48,10 @@ use crate::inference::protocols::upstream_protocol_converter::{
     UpstreamProtocolConverter, UpstreamTarget,
 };
 use crate::inference::providers::attempt_runner::{
-    AnswerError, AttemptRunner, AttemptSender, PreparedAttempt,
+    AnswerError, AttemptRunner, AttemptSender, PreparedAttempt, after_failed_attempt,
 };
 use crate::inference::providers::upstream_client::{
-    AttemptError, DEFAULT_TOTAL_TIMEOUT, UpstreamCall, UpstreamClient,
+    AttemptError, AttemptTimeouts, DEFAULT_TIMEOUTS, UpstreamCall, UpstreamClient, UpstreamStream,
 };
 use crate::libs::models::js_json::to_js_json;
 use crate::snapshot::models::snapshot::{Snapshot, SnapshotModel, SnapshotUpstreamModel};
@@ -54,6 +60,7 @@ use crate::snapshot::models::snapshot::{Snapshot, SnapshotModel, SnapshotUpstrea
 const CHAT_KIND: &str = "chat";
 const CACHE_CONTROL: &str = "cache-control";
 const NO_CACHE_DIRECTIVE: &str = "no-cache";
+const ANTHROPIC_MESSAGES_PROTOCOL: &str = "anthropic-messages";
 
 /// The providers a chat request uses.
 pub(crate) struct InferenceProviders {
@@ -77,10 +84,40 @@ impl ResponseCacheOutcome {
     }
 }
 
-/// A served request's JSON answer.
-pub(crate) struct InferenceAnswer {
-    pub(crate) json: String,
-    pub(crate) response_cache: Option<ResponseCacheOutcome>,
+/// A served request's answer: JSON, or a stream still to relay.
+pub(crate) enum InferenceAnswer<'s> {
+    Json {
+        json: String,
+        response_cache: Option<ResponseCacheOutcome>,
+    },
+    Stream(Box<StreamedAnswer<'s>>),
+}
+
+/// An Attempt's answer, before it is written for the client.
+enum ChatAnswer {
+    Response(Value),
+    Stream(Box<OpenedStream>),
+}
+
+/// An opened upstream stream and the writer of the client's events.
+struct OpenedStream {
+    upstream: UpstreamStream,
+    writer: Box<dyn ClientStreamWriter>,
+}
+
+/// An opened upstream stream, the writer of the client's events, and the
+/// Attempt it belongs to (Nest's stream `AttemptResult`).
+pub(crate) struct StreamedAnswer<'s> {
+    upstream: UpstreamStream,
+    writer: Box<dyn ClientStreamWriter>,
+    target: AttemptTarget<'s>,
+}
+
+/// How a relayed stream ended for the client.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum RelayEnd {
+    Relayed,
+    ClientCancelled,
 }
 
 /// One chat request an API Key sent.
@@ -92,13 +129,14 @@ pub(crate) struct RunInference<'r> {
     pub(crate) client_gone: &'r CancellationToken,
 }
 
-/// `execute`, up to the answer's text; the caller records the Usage Log.
-pub(crate) async fn execute(
+/// `execute`, up to the answer's text or its stream; the caller relays a
+/// stream and records the Usage Log.
+pub(crate) async fn execute<'s>(
     providers: &InferenceProviders,
-    snapshot: &Snapshot,
+    snapshot: &'s Snapshot,
     command: RunInference<'_>,
     meter: &mut UsageMeter,
-) -> Result<InferenceAnswer, AnswerError> {
+) -> Result<InferenceAnswer<'s>, AnswerError> {
     // CALLER LIMITS: Spend Limit, then Request Rate (`CallerLimits.assertWithinLimits`).
     let client_request = command
         .converter
@@ -108,17 +146,11 @@ pub(crate) async fn execute(
     meter.tools_defined(client_request.tools.len());
     let destination = resolve_named_model(snapshot, &client_request, command.principal, meter)
         .map_err(AnswerError::Gateway)?;
-    if client_request.stream.is_some() {
-        // STREAMING: the stream relay joins with #128.
-        return Err(AnswerError::Internal(
-            "streamed requests are not served by the chat engine yet".to_owned(),
-        ));
-    }
     // RESPONSE CACHE: lookup for an eligible request (`ResponseCache.lookup`), then
     // CONCURRENCY: the API Key's slot (`CallerLimits.waitForSlot`).
     let response_cache =
         response_cache_outcome_of(command.principal, &client_request, command.headers);
-    let body = serve(
+    let answer = serve(
         providers,
         snapshot,
         &command,
@@ -127,10 +159,88 @@ pub(crate) async fn execute(
         meter,
     )
     .await?;
-    Ok(InferenceAnswer {
-        json: to_js_json(&body),
-        response_cache,
+    Ok(match answer {
+        (ChatAnswer::Response(body), _) => InferenceAnswer::Json {
+            json: to_js_json(&body),
+            response_cache,
+        },
+        (ChatAnswer::Stream(opened), target) => {
+            let OpenedStream { upstream, writer } = *opened;
+            InferenceAnswer::Stream(Box::new(StreamedAnswer {
+                upstream,
+                writer,
+                target,
+            }))
+        }
     })
+}
+
+/// `relayStream`: the stream's events written for the client, then its end,
+/// or the error event of an upstream that broke off (no Fallback once the
+/// client has bytes). Ends early, without a word, when the client leaves.
+pub(crate) async fn relay_stream(
+    streamed: Box<StreamedAnswer<'_>>,
+    converter: &'static dyn ClientProtocolConverter,
+    snapshot: &Snapshot,
+    meter: &mut UsageMeter,
+    client: &mpsc::Sender<Bytes>,
+) -> RelayEnd {
+    let StreamedAnswer {
+        mut upstream,
+        mut writer,
+        target,
+    } = *streamed;
+    let mut text = writer.start();
+    loop {
+        let batch = tokio::select! {
+            biased;
+            () = client.closed() => return RelayEnd::ClientCancelled,
+            batch = upstream.next_batch() => batch,
+        };
+        let events = match batch {
+            Ok(Some(events)) => events,
+            Ok(None) => break,
+            Err(failure) => {
+                meter.attempt_failed(&failure);
+                after_failed_attempt(&failure, &target);
+                let error = gateway_error_for(&failure);
+                meter.failed_with(&error);
+                text.push_str(&converter.write_stream_error(&error));
+                return send_text(client, meter, text).await;
+            }
+        };
+        for event in &events {
+            meter.stream_event_relayed(event, snapshot);
+            match writer.write(event) {
+                Ok(written) => text.push_str(&written),
+                Err(error) => {
+                    meter.attempt_interrupted();
+                    meter.failed_with(&error);
+                    text.push_str(&converter.write_stream_error(&error));
+                    return send_text(client, meter, text).await;
+                }
+            }
+        }
+        if send_text(client, meter, std::mem::take(&mut text)).await == RelayEnd::ClientCancelled {
+            return RelayEnd::ClientCancelled;
+        }
+    }
+    meter.attempt_succeeded();
+    text.push_str(&writer.end());
+    send_text(client, meter, text).await
+}
+
+/// `encodedFor` and the `yield`: counts the bytes, then hands them to the
+/// client. Empty text sends nothing.
+async fn send_text(client: &mpsc::Sender<Bytes>, meter: &mut UsageMeter, text: String) -> RelayEnd {
+    if text.is_empty() {
+        return RelayEnd::Relayed;
+    }
+    meter.response_written(text.len());
+    match client.send(Bytes::from(text)).await {
+        Ok(()) => RelayEnd::Relayed,
+        Err(_closed) => RelayEnd::ClientCancelled,
+    }
 }
 
 /// `responseCacheUseOf` for a named Model on a chat Protocol: whether the
@@ -234,14 +344,14 @@ fn resolve_upstream_model<'s>(
 }
 
 /// `serve`: the Attempts, then the client's answer.
-async fn serve(
+async fn serve<'s>(
     providers: &InferenceProviders,
-    snapshot: &Snapshot,
+    snapshot: &'s Snapshot,
     command: &RunInference<'_>,
     client_request: &InferenceRequest,
-    destination: &Destination<'_>,
+    destination: &Destination<'s>,
     meter: &mut UsageMeter,
-) -> Result<Value, AnswerError> {
+) -> Result<(ChatAnswer, AttemptTarget<'s>), AnswerError> {
     let context = ResponseContext {
         request_id: Uuid::new_v4().simple().to_string(),
         model_name: destination.name.clone(),
@@ -289,7 +399,7 @@ struct ChatAttemptRequest {
 
 impl AttemptSender for ChatAttempts<'_, '_> {
     type Request = ChatAttemptRequest;
-    type Answer = Value;
+    type Answer = ChatAnswer;
 
     fn prepare(
         &self,
@@ -305,7 +415,12 @@ impl AttemptSender for ChatAttempts<'_, '_> {
                 upstream_model.provider.slug, upstream_model.kind
             ));
         };
-        let request = upstream_request_for(self.client_request, self.model, target);
+        let request = upstream_request_for(
+            self.client_request,
+            self.model,
+            target,
+            converter.protocol(),
+        )?;
         let sent_service_tier =
             service_tier_sent_to(request.service_tier, upstream_model, converter.protocol());
         Ok(PreparedAttempt {
@@ -328,7 +443,7 @@ impl AttemptSender for ChatAttempts<'_, '_> {
         prepared: PreparedAttempt<ChatAttemptRequest>,
         provider_account_key: &str,
         meter: &mut UsageMeter,
-    ) -> Result<Value, AttemptError> {
+    ) -> Result<ChatAnswer, AttemptError> {
         let attempt = prepared.request;
         let provider = &target.upstream_model.provider;
         let quirks = provider
@@ -348,6 +463,7 @@ impl AttemptSender for ChatAttempts<'_, '_> {
             target: UpstreamTarget {
                 base_url: attempt.base_url,
                 upstream_model_id: target.upstream_model.upstream_model_id.clone(),
+                max_output_tokens: target.upstream_model.max_output_tokens,
                 quirks,
                 prompt_cache_key: Some(self.prompt_cache_key.clone()),
                 service_tier_value: attempt.service_tier_value,
@@ -357,11 +473,28 @@ impl AttemptSender for ChatAttempts<'_, '_> {
                 provider_account_key,
             )],
             forwarded_headers,
-            total_timeout: target
-                .route
-                .and_then(|route| route.total_timeout_ms)
-                .map_or(DEFAULT_TOTAL_TIMEOUT, Duration::from_millis),
+            timeouts: timeouts_of(target),
         };
+        if attempt.request.stream.is_some() {
+            let upstream = self
+                .providers
+                .upstream
+                .open_stream(call, self.command.client_gone, |sent| {
+                    meter.parameters_sent(sent);
+                })
+                .await?;
+            meter.attempt_answered(
+                upstream.upstream_status,
+                upstream.upstream_request_id.clone(),
+            );
+            return Ok(ChatAnswer::Stream(Box::new(OpenedStream {
+                upstream,
+                writer: self
+                    .command
+                    .converter
+                    .start_stream(&attempt.request, &self.context),
+            })));
+        }
         let completed = self
             .providers
             .upstream
@@ -372,23 +505,45 @@ impl AttemptSender for ChatAttempts<'_, '_> {
         meter.attempt_answered(completed.upstream_status, completed.upstream_request_id);
         meter.response_received(&completed.response, self.snapshot);
         meter.attempt_succeeded();
-        Ok(self.command.converter.write_response(
+        Ok(ChatAnswer::Response(self.command.converter.write_response(
             &completed.response,
             &attempt.request,
             &self.context,
-        ))
+        )))
+    }
+}
+
+/// The Attempt's timeouts: the Route's, or the defaults.
+fn timeouts_of(target: &AttemptTarget<'_>) -> AttemptTimeouts {
+    let route_timeout =
+        |timeout_ms: fn(&crate::snapshot::models::snapshot::SnapshotRoute) -> Option<u64>,
+         default: Duration| {
+            target
+                .route
+                .and_then(timeout_ms)
+                .map_or(default, Duration::from_millis)
+        };
+    AttemptTimeouts {
+        connect: route_timeout(|route| route.connect_timeout_ms, DEFAULT_TIMEOUTS.connect),
+        first_token: route_timeout(
+            |route| route.first_token_timeout_ms,
+            DEFAULT_TIMEOUTS.first_token,
+        ),
+        total: route_timeout(|route| route.total_timeout_ms, DEFAULT_TIMEOUTS.total),
     }
 }
 
 /// `upstreamRequestFor`: the client's request under the effective Parameter
-/// Policy of the Model and the Route.
+/// Policy of the Model and the Route, with automatic cache breakpoints when
+/// the Model asks for them. Fails when the Provider's quirks are invalid.
 fn upstream_request_for(
     client_request: &InferenceRequest,
     model: Option<&SnapshotModel>,
     target: &AttemptTarget<'_>,
-) -> InferenceRequest {
+    upstream_protocol: &str,
+) -> Result<InferenceRequest, String> {
     let Some(model) = model else {
-        return client_request.clone();
+        return Ok(client_request.clone());
     };
     let route_override = target
         .route
@@ -398,7 +553,25 @@ fn upstream_request_for(
         &ParameterPolicy::of(&model.parameter_policy),
         route_override.as_ref(),
     );
-    apply_parameter_policy(client_request, &policy)
+    let policed = apply_parameter_policy(client_request, &policy);
+    with_cache_breakpoints_for(model, &target.upstream_model, upstream_protocol, policed)
+}
+
+/// `withCacheBreakpointsFor`: markers only for an Anthropic Messages endpoint.
+fn with_cache_breakpoints_for(
+    model: &SnapshotModel,
+    upstream_model: &SnapshotUpstreamModel,
+    upstream_protocol: &str,
+    request: InferenceRequest,
+) -> Result<InferenceRequest, String> {
+    if !model.has_automatic_cache_breakpoints || upstream_protocol != ANTHROPIC_MESSAGES_PROTOCOL {
+        return Ok(request);
+    }
+    let quirks = upstream_model.provider.valid_quirks()?;
+    let marker_limit = quirks
+        .cache_marker_limit
+        .unwrap_or(DEFAULT_CACHE_MARKER_LIMIT);
+    Ok(with_automatic_cache_breakpoints(request, marker_limit))
 }
 
 /// `forwardedClientHeadersOf`: the client headers a Provider asks for.
