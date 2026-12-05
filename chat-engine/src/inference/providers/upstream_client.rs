@@ -495,8 +495,8 @@ fn headers_of(headers: &reqwest::header::HeaderMap) -> BTreeMap<String, String> 
 /// A request that got no response: Nest's message for a refused private
 /// upstream, else the client's error.
 fn send_failure(error: reqwest::Error) -> AttemptFailedError {
-    let message = private_upstream_refusal_of(&error)
-        .map_or_else(|| error.to_string(), ToString::to_string);
+    let message =
+        private_upstream_refusal_of(&error).map_or_else(|| error.to_string(), ToString::to_string);
     AttemptFailedError::new(AttemptFailureReason::ConnectionError, message)
 }
 

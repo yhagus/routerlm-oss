@@ -42,9 +42,7 @@ use crate::inference::models::usage_meter::UsageMeter;
 use crate::inference::protocols::client_protocol_converter::{
     ClientProtocolConverter, ClientStreamWriter, ResponseContext,
 };
-use crate::inference::protocols::converters::{
-    quirks_sent_through, upstream_auth_headers, upstream_protocol_converter,
-};
+use crate::inference::protocols::converters::{quirks_sent_through, upstream_protocol_converter};
 use crate::inference::protocols::upstream_protocol_converter::{
     UpstreamProtocolConverter, UpstreamTarget,
 };
@@ -63,6 +61,7 @@ use crate::response_cache::models::response_cache_question::{
 };
 use crate::response_cache::providers::response_cache::ResponseCache;
 use crate::snapshot::models::snapshot::{Snapshot, SnapshotModel, SnapshotUpstreamModel};
+use crate::upstream::models::provider_account_credential::ProviderAccountCredential;
 use crate::upstream::providers::cooldown_store::CooldownStore;
 
 /// The Kind the chat endpoints serve (`CLIENT_PROTOCOL_KINDS`).
@@ -499,11 +498,11 @@ impl AttemptSender for ChatAttempts<'_, '_> {
     async fn send(
         &self,
         target: &AttemptTarget<'_>,
-        prepared: PreparedAttempt<ChatAttemptRequest>,
-        provider_account_key: &str,
+        prepared: &PreparedAttempt<ChatAttemptRequest>,
+        credential: &ProviderAccountCredential,
         meter: &mut UsageMeter,
     ) -> Result<ChatAnswer, AttemptError> {
-        let attempt = prepared.request;
+        let attempt = &prepared.request;
         let provider = &target.upstream_model.provider;
         let quirks = provider
             .valid_quirks()
@@ -520,17 +519,14 @@ impl AttemptSender for ChatAttempts<'_, '_> {
             converter: attempt.converter,
             request: &attempt.request,
             target: UpstreamTarget {
-                base_url: attempt.base_url,
+                base_url: attempt.base_url.clone(),
                 upstream_model_id: target.upstream_model.upstream_model_id.clone(),
                 max_output_tokens: target.upstream_model.max_output_tokens,
                 quirks,
                 prompt_cache_key: Some(self.prompt_cache_key.clone()),
-                service_tier_value: attempt.service_tier_value,
+                service_tier_value: attempt.service_tier_value.clone(),
             },
-            auth_headers: vec![upstream_auth_headers(
-                provider.auth_style,
-                provider_account_key,
-            )],
+            auth_headers: credential.auth_headers(provider.auth_style, &self.prompt_cache_key),
             forwarded_headers,
             timeouts: timeouts_of(target),
             allows_private_upstreams: self.snapshot.allows_private_upstreams,

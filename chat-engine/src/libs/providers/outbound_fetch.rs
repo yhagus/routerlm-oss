@@ -78,8 +78,9 @@ impl Resolve for PublicAddressResolver {
     fn resolve(&self, name: Name) -> Resolving {
         let hostname = name.as_str().to_owned();
         Box::pin(async move {
-            let addresses: Vec<SocketAddr> =
-                tokio::net::lookup_host((hostname.as_str(), 0)).await?.collect();
+            let addresses: Vec<SocketAddr> = tokio::net::lookup_host((hostname.as_str(), 0))
+                .await?
+                .collect();
             if addresses
                 .iter()
                 .any(|address| is_private_address(address.ip()))
@@ -87,7 +88,8 @@ impl Resolve for PublicAddressResolver {
                 return Err(Box::new(PrivateUpstreamError {
                     hostname,
                     reason: RESOLVES_PRIVATE_REASON,
-                }) as Box<dyn std::error::Error + Send + Sync>);
+                })
+                    as Box<dyn std::error::Error + Send + Sync>);
             }
             let addresses: Addrs = Box::new(addresses.into_iter());
             Ok(addresses)

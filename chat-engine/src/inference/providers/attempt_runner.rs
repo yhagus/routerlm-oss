@@ -32,12 +32,15 @@ use crate::inference::models::usage_meter::UsageMeter;
 use crate::inference::providers::concurrency_slots::{ConcurrencySlots, HeldSlot};
 use crate::inference::providers::upstream_client::AttemptError;
 use crate::snapshot::models::snapshot::{ProviderAccountCredentialSource, SnapshotProviderAccount};
+use crate::upstream::models::provider_account_credential::ProviderAccountCredential;
 use crate::upstream::models::provider_account_event::{
     DisableCause, ProviderAccountChange, ProviderAccountDisablePayload, ProviderAccountEvent,
     ProviderAccountFailurePayload, last_error_of,
 };
 use crate::upstream::providers::cooldown_store::{Cooldown, CooldownStore};
-use crate::upstream::providers::provider_key_cipher::ProviderKeyCipher;
+use crate::upstream::providers::provider_account_credentials::{
+    CredentialError, ProviderAccountCredentials,
+};
 use crate::usage::jobs::usage_producer::UsageProducer;
 
 /// `MAX_ATTEMPTS_PER_REQUEST`.
@@ -45,6 +48,7 @@ const MAX_ATTEMPTS_PER_REQUEST: usize = 5;
 /// `DISABLING_REFUSAL_COUNT`: 403s in a row that disable a Provider Account.
 const DISABLING_REFUSAL_COUNT: u64 = 3;
 const HTTP_FORBIDDEN: u16 = 403;
+const HTTP_UNAUTHORIZED: u16 = 401;
 
 /// Why a request got no answer.
 pub(crate) enum AnswerError {
@@ -78,14 +82,14 @@ pub(crate) trait AttemptSender {
     async fn send(
         &self,
         target: &AttemptTarget<'_>,
-        prepared: PreparedAttempt<Self::Request>,
-        provider_account_key: &str,
+        prepared: &PreparedAttempt<Self::Request>,
+        credential: &ProviderAccountCredential,
         meter: &mut UsageMeter,
     ) -> Result<Self::Answer, AttemptError>;
 }
 
 pub(crate) struct AttemptRunner {
-    cipher: Arc<ProviderKeyCipher>,
+    credentials: Arc<ProviderAccountCredentials>,
     slots: Arc<ConcurrencySlots>,
     cooldowns: Arc<CooldownStore>,
     /// Hands over the Provider Account events of a request that leaves no
@@ -111,13 +115,13 @@ struct FallbackProgress {
 
 impl AttemptRunner {
     pub(crate) fn new(
-        cipher: Arc<ProviderKeyCipher>,
+        credentials: Arc<ProviderAccountCredentials>,
         slots: Arc<ConcurrencySlots>,
         cooldowns: Arc<CooldownStore>,
         usage: Arc<UsageProducer>,
     ) -> Self {
         Self {
-            cipher,
+            credentials,
             slots,
             cooldowns,
             usage,
@@ -272,7 +276,8 @@ impl AttemptRunner {
         }
     }
 
-    /// `attemptHoldingSlot`.
+    /// `attemptHoldingSlot`: an OAuth Login the Provider answers 401 to is
+    /// refreshed once and the Attempt sent again.
     async fn attempt<Sender: AttemptSender>(
         &self,
         target: &AttemptTarget<'_>,
@@ -280,32 +285,68 @@ impl AttemptRunner {
         sender: &Sender,
     ) -> Result<Sender::Answer, AttemptError> {
         let prepared = sender.prepare(target).map_err(AttemptError::Internal)?;
+        let account = target.provider_account();
         meter.attempt_started(
             target,
             prepared.upstream_protocol,
             prepared.sent_service_tier.clone(),
         );
-        let key = self.credential_of(target.provider_account())?;
-        meter.credential_used(&key);
-        sender.send(target, prepared, &key, meter).await
-    }
-
-    /// `credentialOf`: an API key decrypted from the snapshot. OAuth Logins
-    /// need Nest's internal API (#125); until then their Attempts fail as a
-    /// credential that cannot be read.
-    fn credential_of(&self, account: &SnapshotProviderAccount) -> Result<String, AttemptError> {
-        match &account.credential {
-            ProviderAccountCredentialSource::ApiKey { encrypted_key } => self
-                .cipher
-                .decrypt(encrypted_key)
-                .map_err(|error| AttemptError::Internal(error.to_string())),
-            ProviderAccountCredentialSource::OauthLogin => {
-                Err(AttemptError::Failed(AttemptFailedError::new(
-                    AttemptFailureReason::ConnectionError,
-                    "OAuth Login credentials are not served by the chat engine yet",
-                )))
+        let credential = self
+            .credentials
+            .credential_of(account)
+            .await
+            .map_err(as_attempt_failure)?;
+        meter.credential_used(&credential.secret);
+        let failure = match sender.send(target, &prepared, &credential, meter).await {
+            Err(AttemptError::Failed(failure)) if is_rejected_oauth_login(&failure, account) => {
+                failure
             }
-        }
+            sent => return sent,
+        };
+        tracing::warn!(
+            "The Provider answered 401 to the OAuth Login of Provider Account {}; \
+             refreshing it and trying once more",
+            account.id
+        );
+        meter.attempt_failed(&failure);
+        meter.attempt_started(
+            target,
+            prepared.upstream_protocol,
+            prepared.sent_service_tier.clone(),
+        );
+        let renewed = self
+            .credentials
+            .credential_after_rejection(&account.id, &credential)
+            .await
+            .map_err(as_attempt_failure)?;
+        meter.credential_used(&renewed.secret);
+        sender.send(target, &prepared, &renewed, meter).await
+    }
+}
+
+fn is_rejected_oauth_login(
+    failure: &AttemptFailedError,
+    account: &SnapshotProviderAccount,
+) -> bool {
+    matches!(
+        account.credential,
+        ProviderAccountCredentialSource::OauthLogin
+    ) && failure.upstream_status == Some(HTTP_UNAUTHORIZED)
+}
+
+/// `asAttemptFailure`: a refused login fails the Attempt as `unauthorized`,
+/// one unavailable for now as `connection_error`.
+fn as_attempt_failure(error: CredentialError) -> AttemptError {
+    match error {
+        CredentialError::LoginRefused(message) => AttemptError::Failed(AttemptFailedError::new(
+            AttemptFailureReason::Unauthorized,
+            message,
+        )),
+        CredentialError::Unavailable(message) => AttemptError::Failed(AttemptFailedError::new(
+            AttemptFailureReason::ConnectionError,
+            message,
+        )),
+        CredentialError::Internal(message) => AttemptError::Internal(message),
     }
 }
 

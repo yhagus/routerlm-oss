@@ -46,6 +46,7 @@ use crate::response_cache::providers::response_cache_cipher::ResponseCacheCipher
 use crate::snapshot::providers::snapshot_service::SnapshotService;
 use crate::spend_limits::providers::spend_limit_flags::SpendLimitFlags;
 use crate::upstream::providers::cooldown_store::CooldownStore;
+use crate::upstream::providers::provider_account_credentials::ProviderAccountCredentials;
 use crate::upstream::providers::provider_key_cipher::ProviderKeyCipher;
 use crate::usage::jobs::usage_producer::UsageProducer;
 
@@ -114,7 +115,15 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let state = AppState {
         snapshot: Arc::clone(&snapshot),
         inference: Arc::new(InferenceProviders {
-            attempts: AttemptRunner::new(cipher, Arc::clone(&slots), cooldowns, Arc::clone(&usage)),
+            attempts: AttemptRunner::new(
+                Arc::new(ProviderAccountCredentials::new(
+                    cipher,
+                    Arc::clone(&internal_api),
+                )),
+                Arc::clone(&slots),
+                cooldowns,
+                Arc::clone(&usage),
+            ),
             upstream: UpstreamClient::new()?,
             caller_limits: CallerLimits::new(
                 SpendLimitFlags::new(Arc::clone(&redis), internal_api),
