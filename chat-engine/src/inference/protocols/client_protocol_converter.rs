@@ -13,10 +13,21 @@ pub(crate) struct ResponseContext {
     pub(crate) created_at: OffsetDateTime,
 }
 
+pub(crate) enum ParseRequestError {
+    Refused(GatewayError),
+    Crashed(&'static str),
+}
+
+impl From<GatewayError> for ParseRequestError {
+    fn from(error: GatewayError) -> Self {
+        Self::Refused(error)
+    }
+}
+
 pub(crate) trait ClientProtocolConverter: Send + Sync {
     fn protocol(&self) -> &'static str;
 
-    fn parse_request(&self, body: Option<&Value>) -> Result<InferenceRequest, GatewayError>;
+    fn parse_request(&self, body: Option<&Value>) -> Result<InferenceRequest, ParseRequestError>;
 
     fn write_response(
         &self,

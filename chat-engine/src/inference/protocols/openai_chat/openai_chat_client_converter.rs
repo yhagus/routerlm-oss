@@ -8,13 +8,14 @@ use crate::inference::models::internal_format::{
 };
 use crate::inference::models::service_tier::service_tier_of_openai_client;
 use crate::inference::protocols::client_protocol_converter::{
-    ClientProtocolConverter, ClientStreamWriter, ResponseContext,
+    ClientProtocolConverter, ClientStreamWriter, ParseRequestError, ResponseContext,
 };
 use crate::inference::protocols::openai_chat::openai_chat_usage::{finish_reason_of, write_usage};
 use crate::libs::models::js_json::to_js_json;
 use crate::libs::models::zod_issues::{
-    Issues, Path, PathSegment, array, at, boolean, invalid_discriminator, invalid_union, literal,
-    non_empty_string, nullish, number, object, one_of, optional, positive_int, record, string,
+    Issues, Path, PathSegment, Union, array, array_of, at, boolean, invalid_discriminator,
+    invalid_union, literal, non_empty_string, nullish, number, object, one_of, optional,
+    positive_int, record, string,
 };
 
 const COMPLETION_ID_PREFIX: &str = "chatcmpl-";
@@ -22,6 +23,11 @@ const STREAM_END_EVENT: &str = "data: [DONE]\n\n";
 const DATA_URL_PREFIX: &str = "data:";
 const BASE64_MARKER: &str = ";base64,";
 const SUPPORTED_CONTENT_PARTS: [&str; 2] = ["text", "image_url"];
+const TOOL_CHOICE_MODES: [(&str, ToolChoice); 3] = [
+    ("auto", ToolChoice::Auto),
+    ("none", ToolChoice::None),
+    ("required", ToolChoice::Required),
+];
 const MESSAGE_ROLES: [&str; 5] = ["system", "developer", "user", "assistant", "tool"];
 const RESPONSE_FORMAT_TYPES: [&str; 3] = ["text", "json_object", "json_schema"];
 
@@ -35,16 +41,16 @@ impl ClientProtocolConverter for OpenAiChatClientConverter {
         "openai-chat"
     }
 
-    fn parse_request(&self, body: Option<&Value>) -> Result<InferenceRequest, GatewayError> {
+    fn parse_request(&self, body: Option<&Value>) -> Result<InferenceRequest, ParseRequestError> {
         refuse_out_of_scope_features(body)?;
         let mut issues = Issues::default();
         let parsed = parse_request_schema(body, &mut issues);
         match parsed {
             Some(request) if issues.is_empty() => Ok(request),
-            _ => Err(GatewayError::client(
+            _ => Err(ParseRequestError::Refused(GatewayError::client(
                 GatewayErrorCode::InvalidRequest,
                 format!("Invalid request: {}", issues.prettify()),
-            )),
+            ))),
         }
     }
 
@@ -421,7 +427,7 @@ fn parse_messages(
         }
     }
     if items.is_empty() {
-        issues.add(path, "Too small: expected array to have >=1 items");
+        issues.add_failed_check(path, "Too small: expected array to have >=1 items");
         return None;
     }
     is_valid.then_some((system, messages))
@@ -537,29 +543,15 @@ fn parse_tool_calls(value: &Value, path: &Path, issues: &mut Issues) -> Option<V
 }
 
 fn text_content(value: Option<&Value>, path: &Path, issues: &mut Issues) -> Option<Vec<TextPart>> {
-    match value {
-        Some(Value::String(text)) => Some(vec![TextPart::new(text.clone())]),
-        Some(Value::Array(parts)) => {
-            let texts: Option<Vec<TextPart>> = parts.iter().map(text_part_of).collect();
-            if texts.is_none() {
-                invalid_union(path, issues);
-            }
-            texts
-        }
-        _ => {
-            invalid_union(path, issues);
-            None
-        }
+    let mut union = Union::default();
+    if let Some(text) = union.try_option(|issues| string(value, path, issues)) {
+        return Some(vec![TextPart::new(text)]);
     }
-}
-
-fn text_part_of(part: &Value) -> Option<TextPart> {
-    let part = part.as_object()?;
-    if part.get("type").and_then(Value::as_str) != Some("text") {
-        return None;
+    let texts = union.try_option(|issues| array_of(value, path, issues, text_part));
+    if texts.is_none() {
+        union.fail(path, issues);
     }
-    let text = part.get("text").and_then(Value::as_str)?;
-    Some(TextPart::new(text))
+    texts
 }
 
 fn user_content(
@@ -567,42 +559,63 @@ fn user_content(
     path: &Path,
     issues: &mut Issues,
 ) -> Option<Vec<UserContentPart>> {
-    let parts = match value {
-        Some(Value::String(text)) => {
-            return Some(vec![UserContentPart::Text(TextPart::new(text.clone()))]);
-        }
-        Some(Value::Array(parts)) => parts,
-        _ => {
-            invalid_union(path, issues);
-            return None;
-        }
-    };
-    let content: Option<Vec<UserContentPart>> = parts
-        .iter()
-        .map(|part| {
-            text_part_of(part)
-                .map(UserContentPart::Text)
-                .or_else(|| image_part_of(part))
-        })
-        .collect();
-    if content.is_none() {
-        invalid_union(path, issues);
+    let mut union = Union::default();
+    if let Some(text) = union.try_option(|issues| string(value, path, issues)) {
+        return Some(vec![UserContentPart::Text(TextPart::new(text))]);
     }
-    content
+    let parts = union.try_option(|issues| array_of(value, path, issues, user_part));
+    if parts.is_none() {
+        union.fail(path, issues);
+    }
+    parts
 }
 
-fn image_part_of(part: &Value) -> Option<UserContentPart> {
-    let part = part.as_object()?;
-    if part.get("type").and_then(Value::as_str) != Some("image_url") {
-        return None;
+fn user_part(value: &Value, path: &Path, issues: &mut Issues) -> Option<UserContentPart> {
+    let mut union = Union::default();
+    if let Some(text) = union.try_option(|issues| text_part(value, path, issues)) {
+        return Some(UserContentPart::Text(text));
     }
-    let url = part
-        .get("image_url")
-        .and_then(Value::as_object)
-        .and_then(|image| image.get("url"))
-        .and_then(Value::as_str)
-        .filter(|url| !url.is_empty())?;
-    Some(UserContentPart::Image {
+    let image = union.try_option(|issues| image_part(value, path, issues));
+    if image.is_none() {
+        union.fail(path, issues);
+    }
+    image
+}
+
+fn text_part(value: &Value, path: &Path, issues: &mut Issues) -> Option<TextPart> {
+    let part = object(Some(value), path, issues)?;
+    let is_text = literal(
+        part.get("type"),
+        "text",
+        &at(path, PathSegment::Key("type")),
+        issues,
+    );
+    let text = string(
+        part.get("text"),
+        &at(path, PathSegment::Key("text")),
+        issues,
+    );
+    is_text.then_some(TextPart::new(text?))
+}
+
+fn image_part(value: &Value, path: &Path, issues: &mut Issues) -> Option<UserContentPart> {
+    let part = object(Some(value), path, issues)?;
+    let is_image = literal(
+        part.get("type"),
+        "image_url",
+        &at(path, PathSegment::Key("type")),
+        issues,
+    );
+    let image_path = at(path, PathSegment::Key("image_url"));
+    let url = object(part.get("image_url"), &image_path, issues).and_then(|image| {
+        non_empty_string(
+            image.get("url"),
+            &at(&image_path, PathSegment::Key("url")),
+            issues,
+        )
+    });
+    let url = url?;
+    is_image.then(|| UserContentPart::Image {
         source: image_source_of(url),
         cache_marker: None,
     })
@@ -683,28 +696,35 @@ pub(crate) fn empty_parameters_schema() -> Map<String, Value> {
 }
 
 fn parse_tool_choice(value: &Value, path: &Path, issues: &mut Issues) -> Option<ToolChoice> {
-    let choice = match value {
-        Value::String(choice) => match choice.as_str() {
-            "auto" => Some(ToolChoice::Auto),
-            "none" => Some(ToolChoice::None),
-            "required" => Some(ToolChoice::Required),
-            _ => None,
-        },
-        Value::Object(choice) if choice.get("type").and_then(Value::as_str) == Some("function") => {
-            choice
-                .get("function")
-                .and_then(Value::as_object)
-                .and_then(|function| function.get("name"))
-                .and_then(Value::as_str)
-                .filter(|name| !name.is_empty())
-                .map(|name| ToolChoice::Tool {
-                    name: name.to_owned(),
-                })
-        }
-        _ => None,
-    };
+    let mut union = Union::default();
+    if let Some(choice) =
+        union.try_option(|issues| one_of(Some(value), &TOOL_CHOICE_MODES, path, issues))
+    {
+        return Some(choice);
+    }
+    let choice = union.try_option(|issues| {
+        let choice = object(Some(value), path, issues)?;
+        let is_function = literal(
+            choice.get("type"),
+            "function",
+            &at(path, PathSegment::Key("type")),
+            issues,
+        );
+        let function_path = at(path, PathSegment::Key("function"));
+        let name = object(choice.get("function"), &function_path, issues).and_then(|function| {
+            non_empty_string(
+                function.get("name"),
+                &at(&function_path, PathSegment::Key("name")),
+                issues,
+            )
+        });
+        let name = name?;
+        is_function.then(|| ToolChoice::Tool {
+            name: name.to_owned(),
+        })
+    });
     if choice.is_none() {
-        invalid_union(path, issues);
+        union.fail(path, issues);
     }
     choice
 }

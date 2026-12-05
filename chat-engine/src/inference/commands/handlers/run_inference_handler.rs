@@ -31,7 +31,7 @@ use crate::inference::models::route_selection::{
 use crate::inference::models::service_tier::service_tier_sent_to;
 use crate::inference::models::usage_meter::UsageMeter;
 use crate::inference::protocols::client_protocol_converter::{
-    ClientProtocolConverter, ClientStreamWriter, ResponseContext,
+    ClientProtocolConverter, ClientStreamWriter, ParseRequestError, ResponseContext,
 };
 use crate::inference::protocols::converters::{quirks_sent_through, upstream_protocol_converter};
 use crate::inference::protocols::upstream_protocol_converter::{
@@ -134,10 +134,14 @@ pub(crate) async fn execute<'s>(
         .caller_limits
         .assert_within_limits(command.principal)
         .await?;
-    let client_request = command
-        .converter
-        .parse_request(command.body)
-        .map_err(AnswerError::Gateway)?;
+    let client_request =
+        command
+            .converter
+            .parse_request(command.body)
+            .map_err(|error| match error {
+                ParseRequestError::Refused(error) => AnswerError::Gateway(error),
+                ParseRequestError::Crashed(message) => AnswerError::Internal(message.to_owned()),
+            })?;
     meter.request_parsed(client_request.stream.is_some());
     meter.tools_defined(client_request.tools.len());
     let destination = resolve_named_model(snapshot, &client_request, command.principal, meter)

@@ -8,11 +8,11 @@ use crate::inference::models::internal_format::{
     UserContentPart,
 };
 use crate::inference::protocols::client_protocol_converter::{
-    ClientProtocolConverter, ClientStreamWriter, ResponseContext,
+    ClientProtocolConverter, ClientStreamWriter, ParseRequestError, ResponseContext,
 };
 use crate::libs::models::js_json::{js_string, to_js_json};
 use crate::libs::models::zod_issues::{
-    Issues, Path, PathSegment, array, at, boolean, invalid_discriminator, invalid_union, literal,
+    Issues, Path, PathSegment, Union, array, array_of, at, boolean, invalid_discriminator, literal,
     non_empty_string, nullish, number, object, one_of, optional, positive_int, record, string,
 };
 
@@ -29,6 +29,9 @@ const SUPPORTED_BLOCKS: [&str; 6] = [
 ];
 const SUPPORTED_IMAGE_SOURCES: [&str; 2] = ["base64", "url"];
 const MESSAGE_ROLES: [&str; 2] = ["user", "assistant"];
+const USER_BLOCK_TYPES: [&str; 3] = ["text", "image", "tool_result"];
+const ASSISTANT_BLOCK_TYPES: [&str; 4] = ["text", "thinking", "redacted_thinking", "tool_use"];
+const IMAGE_SOURCE_TYPES: [&str; 2] = ["base64", "url"];
 const TOOL_CHOICE_TYPES: [&str; 4] = ["auto", "any", "tool", "none"];
 const THINKING_TYPES: [&str; 3] = ["enabled", "adaptive", "disabled"];
 const CACHE_TTLS: [(&str, CacheTtl); 2] =
@@ -51,16 +54,16 @@ impl ClientProtocolConverter for AnthropicMessagesClientConverter {
         "anthropic-messages"
     }
 
-    fn parse_request(&self, body: Option<&Value>) -> Result<InferenceRequest, GatewayError> {
+    fn parse_request(&self, body: Option<&Value>) -> Result<InferenceRequest, ParseRequestError> {
         refuse_out_of_scope_features(body)?;
         let mut issues = Issues::default();
         let parsed = parse_request_schema(body, &mut issues);
         match parsed {
             Some(request) if issues.is_empty() => Ok(request),
-            _ => Err(GatewayError::client(
+            _ => Err(ParseRequestError::Refused(GatewayError::client(
                 GatewayErrorCode::InvalidRequest,
                 format!("Invalid request: {}", issues.prettify()),
-            )),
+            ))),
         }
     }
 
@@ -494,75 +497,91 @@ fn cache_marker_of(value: Option<&Value>, path: &Path, issues: &mut Issues) -> O
     is_ephemeral.then_some(CacheMarker { ttl })
 }
 
-fn block_cache_marker(block: &Map<String, Value>) -> Result<Option<CacheMarker>, ()> {
-    match block.get("cache_control") {
-        None | Some(Value::Null) => Ok(None),
-        Some(value) => {
-            let mut ignored = Issues::default();
-            cache_marker_of(Some(value), &Vec::new(), &mut ignored)
-                .filter(|_| ignored.is_empty())
-                .map(Some)
-                .ok_or(())
-        }
-    }
+fn key(path: &Path, name: &'static str) -> Path {
+    at(path, PathSegment::Key(name))
+}
+
+fn block_cache_marker(
+    block: &Map<String, Value>,
+    path: &Path,
+    issues: &mut Issues,
+) -> Option<Option<CacheMarker>> {
+    let cache_control_path = key(path, "cache_control");
+    nullish(block.get("cache_control"), |value| {
+        cache_marker_of(Some(value), &cache_control_path, issues)
+    })
 }
 
 fn system_of(value: &Value, path: &Path, issues: &mut Issues) -> Option<Vec<TextPart>> {
-    let parts = match value {
-        Value::String(text) => Some(vec![TextPart::new(text.clone())]),
-        Value::Array(blocks) => blocks.iter().map(text_block_of).collect(),
-        _ => None,
-    };
+    let mut union = Union::default();
+    if let Some(text) = union.try_option(|issues| string(Some(value), path, issues)) {
+        return Some(vec![TextPart::new(text)]);
+    }
+    let parts = union.try_option(|issues| array_of(Some(value), path, issues, text_block));
     if parts.is_none() {
-        invalid_union(path, issues);
+        union.fail(path, issues);
     }
     parts
 }
 
-fn text_block_of(block: &Value) -> Option<TextPart> {
-    let block = block.as_object()?;
-    if block.get("type").and_then(Value::as_str) != Some("text") {
-        return None;
-    }
-    let text = block.get("text").and_then(Value::as_str)?;
-    Some(TextPart {
+fn text_block(value: &Value, path: &Path, issues: &mut Issues) -> Option<TextPart> {
+    let block = object(Some(value), path, issues)?;
+    let is_text = literal(block.get("type"), "text", &key(path, "type"), issues);
+    let text = string(block.get("text"), &key(path, "text"), issues);
+    let cache_marker = block_cache_marker(block, path, issues);
+    let (text, cache_marker) = (text?, cache_marker?);
+    is_text.then(|| TextPart {
         text: text.to_owned(),
-        cache_marker: block_cache_marker(block).ok()?,
+        cache_marker,
     })
 }
 
-fn image_block_of(block: &Value) -> Option<UserContentPart> {
-    let block = block.as_object()?;
-    if block.get("type").and_then(Value::as_str) != Some("image") {
-        return None;
-    }
-    let source = block.get("source").and_then(Value::as_object)?;
-    let non_empty = |name: &str| {
-        source
-            .get(name)
-            .and_then(Value::as_str)
-            .filter(|text| !text.is_empty())
-    };
-    let source = match source.get("type").and_then(Value::as_str)? {
-        "base64" => ImageSource::Base64 {
-            media_type: non_empty("media_type")?.to_owned(),
-            data: source.get("data").and_then(Value::as_str)?.to_owned(),
-        },
-        "url" => ImageSource::Url {
-            url: non_empty("url")?.to_owned(),
-        },
-        _ => return None,
-    };
-    Some(UserContentPart::Image {
+fn image_block(value: &Value, path: &Path, issues: &mut Issues) -> Option<UserContentPart> {
+    let block = object(Some(value), path, issues)?;
+    let is_image = literal(block.get("type"), "image", &key(path, "type"), issues);
+    let source = image_source(block.get("source"), &key(path, "source"), issues);
+    let cache_marker = block_cache_marker(block, path, issues);
+    let (source, cache_marker) = (source?, cache_marker?);
+    is_image.then_some(UserContentPart::Image {
         source,
-        cache_marker: block_cache_marker(block).ok()?,
+        cache_marker,
     })
 }
 
-fn user_part_of(block: &Value) -> Option<UserContentPart> {
-    text_block_of(block)
-        .map(UserContentPart::Text)
-        .or_else(|| image_block_of(block))
+fn image_source(value: Option<&Value>, path: &Path, issues: &mut Issues) -> Option<ImageSource> {
+    let source = object(value, path, issues)?;
+    match source.get("type").and_then(Value::as_str) {
+        Some("base64") => {
+            let media_type =
+                non_empty_string(source.get("media_type"), &key(path, "media_type"), issues);
+            let data = string(source.get("data"), &key(path, "data"), issues);
+            Some(ImageSource::Base64 {
+                media_type: media_type?.to_owned(),
+                data: data?.to_owned(),
+            })
+        }
+        Some("url") => non_empty_string(source.get("url"), &key(path, "url"), issues).map(|url| {
+            ImageSource::Url {
+                url: url.to_owned(),
+            }
+        }),
+        _ => {
+            invalid_discriminator(path, "type", &IMAGE_SOURCE_TYPES, issues);
+            None
+        }
+    }
+}
+
+fn text_or_image_block(value: &Value, path: &Path, issues: &mut Issues) -> Option<UserContentPart> {
+    let mut union = Union::default();
+    if let Some(text) = union.try_option(|issues| text_block(value, path, issues)) {
+        return Some(UserContentPart::Text(text));
+    }
+    let image = union.try_option(|issues| image_block(value, path, issues));
+    if image.is_none() {
+        union.fail(path, issues);
+    }
+    image
 }
 
 fn parse_messages(
@@ -581,7 +600,7 @@ fn parse_messages(
         }
     }
     if items.is_empty() {
-        issues.add(path, "Too small: expected array to have >=1 items");
+        issues.add_failed_check(path, "Too small: expected array to have >=1 items");
         return None;
     }
     is_valid.then_some(messages)
@@ -594,69 +613,97 @@ fn parse_message(value: &Value, path: &Path, issues: &mut Issues) -> Option<Vec<
         invalid_discriminator(path, "role", &MESSAGE_ROLES, issues);
         return None;
     };
-    let content_path = at(path, PathSegment::Key("content"));
+    let content_path = key(path, "content");
     let content = message.get("content");
-    let parsed = match (role, content) {
-        ("user", Some(Value::String(text))) => Some(vec![InferenceMessage::User {
-            content: vec![UserContentPart::Text(TextPart::new(text.clone()))],
-        }]),
-        ("assistant", Some(Value::String(text))) => Some(vec![InferenceMessage::Assistant {
-            content: vec![AssistantContentPart::Text(TextPart::new(text.clone()))],
-        }]),
-        ("user", Some(Value::Array(blocks))) => user_messages_of(blocks),
-        ("assistant", Some(Value::Array(blocks))) => blocks
-            .iter()
-            .map(assistant_parts_of)
-            .collect::<Option<Vec<_>>>()
-            .map(|parts| {
+    let mut union = Union::default();
+    if let Some(text) = union.try_option(|issues| string(content, &content_path, issues)) {
+        let text = TextPart::new(text);
+        return Some(vec![if role == "user" {
+            InferenceMessage::User {
+                content: vec![UserContentPart::Text(text)],
+            }
+        } else {
+            InferenceMessage::Assistant {
+                content: vec![AssistantContentPart::Text(text)],
+            }
+        }]);
+    }
+    let parsed = union.try_option(|issues| {
+        if role == "user" {
+            array_of(content, &content_path, issues, user_block).map(user_messages_of)
+        } else {
+            array_of(content, &content_path, issues, assistant_block).map(|parts| {
                 vec![InferenceMessage::Assistant {
                     content: parts.into_iter().flatten().collect(),
                 }]
-            }),
-        _ => None,
-    };
+            })
+        }
+    });
     if parsed.is_none() {
-        invalid_union(&content_path, issues);
+        union.fail(&content_path, issues);
     }
     parsed
 }
 
-fn user_messages_of(blocks: &[Value]) -> Option<Vec<InferenceMessage>> {
+enum UserBlock {
+    Part(UserContentPart),
+    ToolResult(InferenceMessage),
+}
+
+fn user_block(value: &Value, path: &Path, issues: &mut Issues) -> Option<UserBlock> {
+    match value.get("type").and_then(Value::as_str) {
+        Some("text") => {
+            text_block(value, path, issues).map(|text| UserBlock::Part(UserContentPart::Text(text)))
+        }
+        Some("image") => image_block(value, path, issues).map(UserBlock::Part),
+        Some("tool_result") => tool_result_block(value, path, issues).map(UserBlock::ToolResult),
+        _ => {
+            object(Some(value), path, issues)?;
+            invalid_discriminator(path, "type", &USER_BLOCK_TYPES, issues);
+            None
+        }
+    }
+}
+
+fn user_messages_of(blocks: Vec<UserBlock>) -> Vec<InferenceMessage> {
     let mut messages = Vec::new();
     let mut user_content = Vec::new();
     for block in blocks {
-        let is_tool_result = block.get("type").and_then(Value::as_str) == Some("tool_result");
-        if !is_tool_result {
-            user_content.push(user_part_of(block)?);
-            continue;
+        match block {
+            UserBlock::Part(part) => user_content.push(part),
+            UserBlock::ToolResult(tool_result) => {
+                if !user_content.is_empty() {
+                    messages.push(InferenceMessage::User {
+                        content: std::mem::take(&mut user_content),
+                    });
+                }
+                messages.push(tool_result);
+            }
         }
-        if !user_content.is_empty() {
-            messages.push(InferenceMessage::User {
-                content: std::mem::take(&mut user_content),
-            });
-        }
-        messages.push(tool_result_of(block.as_object()?)?);
     }
     if !user_content.is_empty() {
         messages.push(InferenceMessage::User {
             content: user_content,
         });
     }
-    Some(messages)
+    messages
 }
 
-fn tool_result_of(block: &Map<String, Value>) -> Option<InferenceMessage> {
-    let tool_call_id = block
-        .get("tool_use_id")
-        .and_then(Value::as_str)
-        .filter(|id| !id.is_empty())?;
-    let mut content = match block.get("content") {
-        None => Vec::new(),
-        Some(Value::String(text)) => vec![UserContentPart::Text(TextPart::new(text.clone()))],
-        Some(Value::Array(parts)) => parts.iter().map(user_part_of).collect::<Option<_>>()?,
-        Some(_) => return None,
-    };
-    let marker = block_cache_marker(block).ok()?;
+fn tool_result_block(value: &Value, path: &Path, issues: &mut Issues) -> Option<InferenceMessage> {
+    let block = object(Some(value), path, issues)?;
+    let is_tool_result = literal(block.get("type"), "tool_result", &key(path, "type"), issues);
+    let tool_call_id =
+        non_empty_string(block.get("tool_use_id"), &key(path, "tool_use_id"), issues);
+    let content_path = key(path, "content");
+    let content = optional(block.get("content"), |content| {
+        tool_result_content(content, &content_path, issues)
+    });
+    let marker = block_cache_marker(block, path, issues);
+    let (tool_call_id, content, marker) = (tool_call_id?, content?, marker?);
+    if !is_tool_result {
+        return None;
+    }
+    let mut content = content.unwrap_or_default();
     if let Some(marker) = marker
         && let Some(last) = content.last_mut()
     {
@@ -668,6 +715,22 @@ fn tool_result_of(block: &Map<String, Value>) -> Option<InferenceMessage> {
     })
 }
 
+fn tool_result_content(
+    value: &Value,
+    path: &Path,
+    issues: &mut Issues,
+) -> Option<Vec<UserContentPart>> {
+    let mut union = Union::default();
+    if let Some(text) = union.try_option(|issues| string(Some(value), path, issues)) {
+        return Some(vec![UserContentPart::Text(TextPart::new(text))]);
+    }
+    let parts = union.try_option(|issues| array_of(Some(value), path, issues, text_or_image_block));
+    if parts.is_none() {
+        union.fail(path, issues);
+    }
+    parts
+}
+
 fn set_cache_marker(part: &mut UserContentPart, marker: CacheMarker) {
     match part {
         UserContentPart::Text(part) => part.cache_marker = Some(marker),
@@ -675,32 +738,42 @@ fn set_cache_marker(part: &mut UserContentPart, marker: CacheMarker) {
     }
 }
 
-fn assistant_parts_of(block: &Value) -> Option<Vec<AssistantContentPart>> {
-    let object = block.as_object()?;
-    let text_of = |name: &str| object.get(name).and_then(Value::as_str);
-    let non_empty = |name: &str| text_of(name).filter(|text| !text.is_empty());
-    match text_of("type")? {
-        "text" => text_block_of(block).map(|part| vec![AssistantContentPart::Text(part)]),
-        "thinking" => {
-            let thinking = text_of("thinking")?;
-            let signature = text_of("signature")?;
+fn assistant_block(
+    value: &Value,
+    path: &Path,
+    issues: &mut Issues,
+) -> Option<Vec<AssistantContentPart>> {
+    let block = object(Some(value), path, issues)?;
+    match block.get("type").and_then(Value::as_str) {
+        Some("text") => {
+            text_block(value, path, issues).map(|part| vec![AssistantContentPart::Text(part)])
+        }
+        Some("thinking") => {
+            let thinking = string(block.get("thinking"), &key(path, "thinking"), issues);
+            let signature = string(block.get("signature"), &key(path, "signature"), issues);
+            let (thinking, signature) = (thinking?, signature?);
             Some(vec![AssistantContentPart::Reasoning {
                 text: thinking.to_owned(),
                 signature: (!signature.is_empty()).then(|| signature.to_owned()),
             }])
         }
-        "redacted_thinking" => Some(Vec::new()),
-        "tool_use" => {
-            let id = non_empty("id")?;
-            let name = non_empty("name")?;
-            let input = object.get("input").filter(|input| input.is_object())?;
+        Some("redacted_thinking") => Some(Vec::new()),
+        Some("tool_use") => {
+            let id = non_empty_string(block.get("id"), &key(path, "id"), issues);
+            let name = non_empty_string(block.get("name"), &key(path, "name"), issues);
+            let input_path = key(path, "input");
+            let input = record(block.get("input"), &input_path, issues);
+            let (id, name, input) = (id?, name?, input?);
             Some(vec![AssistantContentPart::ToolCall(ToolCallPart {
                 id: id.to_owned(),
                 name: name.to_owned(),
-                arguments: to_js_json(input),
+                arguments: to_js_json(&Value::Object(input.clone())),
             })])
         }
-        _ => None,
+        _ => {
+            invalid_discriminator(path, "type", &ASSISTANT_BLOCK_TYPES, issues);
+            None
+        }
     }
 }
 
