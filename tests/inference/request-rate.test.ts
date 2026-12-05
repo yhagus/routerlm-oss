@@ -15,11 +15,13 @@ import { deleteAllUpstreamData } from '@tests/support/upstream';
 import { writtenUsageLogs } from '@tests/support/usage-logs';
 import { untilUsageQueueIsDrained } from '@tests/support/usage-queue';
 import { forgetThrottleCounts } from '@tests/support/redis-state';
+import type { ChatClient } from '@tests/support/chat-client';
 
 const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
 redisUrl.pathname = `/${(process.pid % 15) + 1}`;
 process.env.REDIS_URL = redisUrl.toString();
 const { createTestApp, setUpFirstUser } = await import('@tests/support/test-app');
+const { startChatClient } = await import('@tests/support/chat-client');
 const { WorkerModule } = await import('@/worker.module');
 const { USAGE_QUEUE } = await import('@/queue/models/queue-names');
 
@@ -27,6 +29,7 @@ const ADA = { email: 'ada@example.com', password: "ada's password" };
 
 describe('Request Rate of an API Key (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let worker: TestingModule;
   let upstream: FakeUpstream;
@@ -36,6 +39,7 @@ describe('Request Rate of an API Key (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     usageQueue = app.get<Queue>(getQueueToken(USAGE_QUEUE));
     await usageQueue.obliterate({ force: true });
     worker = await Test.createTestingModule({ imports: [WorkerModule] }).compile();
@@ -57,6 +61,7 @@ describe('Request Rate of an API Key (e2e)', () => {
     await upstream.close();
     await worker.close();
     await usageQueue.obliterate({ force: true });
+    await chatClient.stop();
     await app.close();
   });
 
@@ -77,14 +82,16 @@ describe('Request Rate of an API Key (e2e)', () => {
     };
   }
 
-  function chat(key: string, gateway: NestNodeApplication = app) {
+  function chat(key: string, gateway?: NestNodeApplication) {
     upstream.reply({
       kind: 'json',
       status: 200,
       body: JSON.parse(openAiChatFixture('upstream-response-tool-call.json')),
     });
-    return request(gateway.getHttpServer())
-      .post('/v1/chat/completions')
+    const chatRequest = gateway
+      ? request(gateway.getHttpServer()).post('/v1/chat/completions')
+      : chatClient.post('/v1/chat/completions');
+    return chatRequest
       .set('Authorization', `Bearer ${key}`)
       .send({ model: 'smart', messages: [{ role: 'user', content: 'Hello' }] });
   }
@@ -126,10 +133,10 @@ describe('Request Rate of an API Key (e2e)', () => {
     const { key } = await controlPlane().issueKey(2);
     const { app: secondGateway } = await createTestApp();
     try {
-      await chat(key, app).expect(200);
+      await chat(key).expect(200);
       await chat(key, secondGateway).expect(200);
 
-      await chat(key, app).expect(429);
+      await chat(key).expect(429);
     } finally {
       await secondGateway.close();
     }
@@ -175,7 +182,7 @@ describe('Request Rate of an API Key (e2e)', () => {
     await untilUsageQueueIsDrained(usageQueue);
     await truncateTables(app, sql.raw('usage_logs'), worker);
 
-    const messages = await request(server)
+    const messages = await chatClient
       .post('/v1/messages')
       .set('x-api-key', key)
       .send({ model: 'smart', max_tokens: 16, messages: [{ role: 'user', content: 'Hello' }] })

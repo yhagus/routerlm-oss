@@ -15,7 +15,7 @@ export class RedisConnection implements OnApplicationBootstrap, OnApplicationShu
   private readonly logger = new Logger(RedisConnection.name);
   private readonly url: string;
   readonly client: Redis;
-  private readonly subscribers: Redis[] = [];
+  private readonly dedicatedConnections: Redis[] = [];
 
   constructor(config: ConfigService<Env, true>) {
     this.url = config.get('REDIS_URL', { infer: true });
@@ -36,15 +36,23 @@ export class RedisConnection implements OnApplicationBootstrap, OnApplicationShu
 
   onApplicationShutdown(): void {
     this.client.disconnect();
-    for (const subscriber of this.subscribers) {
-      subscriber.disconnect();
+    for (const connection of this.dedicatedConnections) {
+      connection.disconnect();
     }
   }
 
   createSubscriber(): Redis {
-    const subscriber = this.connection('subscriber', {});
-    this.subscribers.push(subscriber);
-    return subscriber;
+    return this.dedicatedConnection('subscriber');
+  }
+
+  createBlockingConnection(): Redis {
+    return this.dedicatedConnection('blocking');
+  }
+
+  private dedicatedConnection(role: string): Redis {
+    const connection = this.connection(role, {});
+    this.dedicatedConnections.push(connection);
+    return connection;
   }
 
   private connection(role: string, options: RedisOptions): Redis {

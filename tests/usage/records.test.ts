@@ -27,9 +27,9 @@ import {
   setProviderQuirks,
   UPSTREAM_MODEL_ID,
 } from '@tests/support/inference';
-import { portOf } from '@tests/support/port-of';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
 import { untilUsageQueueIsDrained } from '@tests/support/usage-queue';
+import type { ChatClient } from '@tests/support/chat-client';
 
 const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
 redisUrl.pathname = `/${(process.pid % 15) + 1}`;
@@ -37,6 +37,7 @@ process.env.REDIS_URL = redisUrl.toString();
 const { createTestApp, setUpFirstUser } = await import('@tests/support/test-app');
 const { WorkerModule } = await import('@/worker.module');
 const { USAGE_QUEUE } = await import('@/queue/models/queue-names');
+const { startChatClient } = await import('@tests/support/chat-client');
 
 const PROMPT_TEXT = 'Which umbrella should I pack for Lisbon?';
 const RESPONSE_TEXT = 'Checking the weather.';
@@ -53,6 +54,7 @@ const OPS_EMAIL = 'ops@example.com';
 
 describe('Usage Logs and Attempts (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let worker: TestingModule;
   let upstream: FakeUpstream;
@@ -67,6 +69,7 @@ describe('Usage Logs and Attempts (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     usageQueue = app.get<Queue>(getQueueToken(USAGE_QUEUE));
     await usageQueue.obliterate({ force: true });
     worker = await Test.createTestingModule({ imports: [WorkerModule] }).compile();
@@ -99,14 +102,12 @@ describe('Usage Logs and Attempts (e2e)', () => {
     await upstream.close();
     await worker.close();
     await usageQueue.obliterate({ force: true });
+    await chatClient.stop();
     await app.close();
   });
 
   function chat(body: object, key = apiKey) {
-    return request(app.getHttpServer())
-      .post('/v1/chat/completions')
-      .set('Authorization', `Bearer ${key}`)
-      .send(body);
+    return chatClient.post('/v1/chat/completions').set('Authorization', `Bearer ${key}`).send(body);
   }
 
   async function writtenUsageLog() {
@@ -442,11 +443,9 @@ describe('Usage Logs and Attempts (e2e)', () => {
   it('flags a stream the client left as cancelled', async () => {
     const firstChunk = openAiChatFixture('upstream-stream-tool-call.sse').split('\n\n')[0] + '\n\n';
     upstream.reply({ kind: 'stream', events: firstChunk, holdOpen: true });
-    const server = await app.listen(0, '127.0.0.1');
-    const port = portOf(server.address());
     const client = new AbortController();
 
-    const response = await fetch(`http://127.0.0.1:${port}/v1/chat/completions`, {
+    const response = await fetch(`${chatClient.baseUrl}/v1/chat/completions`, {
       method: 'POST',
       headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
       body: JSON.stringify({ ...CHAT_REQUEST, stream: true }),

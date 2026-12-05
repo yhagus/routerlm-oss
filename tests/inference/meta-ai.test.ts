@@ -1,5 +1,4 @@
 import type { NestNodeApplication } from '@nestjs/platform-node';
-import request from 'supertest';
 import { CATALOG_DIRECTORY, loadCatalog } from '@/catalog/models/load-catalog';
 import type { Database } from '@/db/schemas/relations';
 import { FakeUpstream, openAiResponsesFixture } from '@tests/support/fake-upstream';
@@ -11,17 +10,20 @@ import {
 } from '@tests/support/inference';
 import { createTestApp } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const TEXT_REQUEST = { model: 'smart', messages: [{ role: 'user', content: 'Hi' }] };
 
 describe('Inference from Meta AI (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let apiKey: string;
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
   });
 
@@ -43,6 +45,7 @@ describe('Inference from Meta AI (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
@@ -54,7 +57,7 @@ describe('Inference from Meta AI (e2e)', () => {
   }
 
   it("answers a chat completion with the Provider's bearer key, asking for encrypted reasoning and the output limit", async () => {
-    const response = await request(app.getHttpServer())
+    const response = await chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send({ ...TEXT_REQUEST, max_tokens: 64, temperature: 0.5 })

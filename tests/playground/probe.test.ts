@@ -17,6 +17,7 @@ import {
 } from '@tests/support/inference';
 import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 vi.hoisted(() => {
   process.env.PROBE_TIMEOUT_MS = '500';
@@ -63,6 +64,7 @@ interface ListedProviderAccount {
 
 describe('Probe of an Upstream Model (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let adaCookie: string;
@@ -73,6 +75,7 @@ describe('Probe of an Upstream Model (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
   });
 
@@ -94,6 +97,7 @@ describe('Probe of an Upstream Model (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
@@ -292,7 +296,7 @@ describe('Probe of an Upstream Model (e2e)', () => {
     const { key: apiKey } = await insertApiKey(app, db);
     upstream.replyWithCredential(UPSTREAM_KEY, SERVER_ERROR);
     upstream.replyWithCredential(BACKUP_KEY, SUCCESS);
-    await request(app.getHttpServer())
+    await chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send(TEXT_REQUEST)

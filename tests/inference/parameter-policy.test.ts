@@ -16,6 +16,7 @@ import {
 } from '@tests/support/inference';
 import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const OPERATOR = { email: 'ops@example.com', password: 'ops password' };
 
@@ -32,12 +33,14 @@ const ANTHROPIC_MESSAGE: FakeReply = {
 
 describe('Parameter Policy (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let cookie: string;
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
   });
 
@@ -49,6 +52,7 @@ describe('Parameter Policy (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
@@ -75,7 +79,7 @@ describe('Parameter Policy (e2e)', () => {
       body: JSON.parse(openAiChatFixture('upstream-response-tool-call.json')),
     });
 
-    await request(app.getHttpServer())
+    await chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${key}`)
       .send({
@@ -123,7 +127,7 @@ describe('Parameter Policy (e2e)', () => {
       body: JSON.parse(anthropicMessagesFixture('upstream-response-tool-call.json')),
     });
 
-    await request(server)
+    await chatClient
       .post('/v1/messages')
       .set('x-api-key', key)
       .send({
@@ -199,7 +203,7 @@ describe('Parameter Policy (e2e)', () => {
 
     async function chat(body: object): Promise<void> {
       upstream.reply(CHAT_COMPLETION);
-      await request(app.getHttpServer())
+      await chatClient
         .post('/v1/chat/completions')
         .set('Authorization', `Bearer ${key}`)
         .send({ model: CHAT_MODEL, messages: [{ role: 'user', content: 'Hi' }], ...body })
@@ -208,7 +212,7 @@ describe('Parameter Policy (e2e)', () => {
 
     async function createMessage(body: object): Promise<void> {
       upstream.reply(ANTHROPIC_MESSAGE);
-      await request(app.getHttpServer())
+      await chatClient
         .post('/v1/messages')
         .set('x-api-key', key)
         .send({

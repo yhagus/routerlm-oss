@@ -1,6 +1,5 @@
 import type { NestNodeApplication } from '@nestjs/platform-node';
 import { eq } from 'drizzle-orm';
-import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
 import { routes } from '@/db/schemas';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
@@ -14,6 +13,7 @@ import {
 } from '@tests/support/inference';
 import { createTestApp } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const SUCCESS: FakeReply = {
   kind: 'json',
@@ -24,6 +24,7 @@ const SERVER_ERROR: FakeReply = { kind: 'json', status: 503, body: { error: 'ove
 
 describe('Route selection (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let apiKey: string;
@@ -31,6 +32,7 @@ describe('Route selection (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
   });
 
@@ -42,6 +44,7 @@ describe('Route selection (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
@@ -76,7 +79,7 @@ describe('Route selection (e2e)', () => {
   }
 
   function chat(body: object) {
-    return request(app.getHttpServer())
+    return chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send({ model: 'smart', ...body });

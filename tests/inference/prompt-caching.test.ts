@@ -15,6 +15,7 @@ import {
 } from '@tests/support/inference';
 import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const OPERATOR = { email: 'ops@example.com', password: 'ops password' };
 
@@ -69,6 +70,7 @@ function promptCacheKeyOf(received: ReceivedRequest): unknown {
 
 describe('Prompt caching (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let cookie: string;
@@ -77,6 +79,7 @@ describe('Prompt caching (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
   });
 
@@ -89,6 +92,7 @@ describe('Prompt caching (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
@@ -109,7 +113,7 @@ describe('Prompt caching (e2e)', () => {
   }
 
   function sendChat(content: string, model = 'smart', apiKey = key): Promise<unknown> {
-    return request(app.getHttpServer())
+    return chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send({ model, messages: [{ role: 'user', content }] })
@@ -117,7 +121,7 @@ describe('Prompt caching (e2e)', () => {
   }
 
   function sendChatTurns(messages: unknown[]): Promise<unknown> {
-    return request(app.getHttpServer())
+    return chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${key}`)
       .send({ model: 'smart', messages })
@@ -125,7 +129,7 @@ describe('Prompt caching (e2e)', () => {
   }
 
   function sendMessages(messages: unknown[], fields: object = {}): Promise<unknown> {
-    return request(app.getHttpServer())
+    return chatClient
       .post('/v1/messages')
       .set('x-api-key', key)
       .send({

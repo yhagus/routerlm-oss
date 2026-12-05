@@ -1,5 +1,4 @@
 import type { NestNodeApplication } from '@nestjs/platform-node';
-import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
 import { type FakeReply, FakeUpstream, openAiChatFixture } from '@tests/support/fake-upstream';
 import { eq } from 'drizzle-orm';
@@ -10,6 +9,7 @@ import { allowPrivateUpstreams } from '@tests/support/private-upstreams';
 import { createTestApp } from '@tests/support/test-app';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const TEXT_REQUEST = { model: 'smart', messages: [{ role: 'user', content: 'Hi' }] };
 const SUCCESS: FakeReply = {
@@ -20,6 +20,7 @@ const SUCCESS: FakeReply = {
 
 describe('Private upstreams at connect time (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let apiKey: string;
@@ -27,6 +28,7 @@ describe('Private upstreams at connect time (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
   });
 
@@ -43,11 +45,12 @@ describe('Private upstreams at connect time (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
   function chat() {
-    return request(app.getHttpServer())
+    return chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send(TEXT_REQUEST);

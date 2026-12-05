@@ -16,6 +16,7 @@ import {
 } from '@tests/support/inference';
 import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const BACKUP_KEY = 'sk-backup-secret-9876543210';
 const OPERATOR = { email: 'ops@example.com', password: 'ops password' };
@@ -73,6 +74,7 @@ const RATE_LIMITED: FakeReply = {
 
 describe('Inference from Kimi Code with an API key (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let kimiCodeQuirks: CatalogProviderQuirks;
@@ -83,6 +85,7 @@ describe('Inference from Kimi Code with an API key (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
     const catalog = await loadCatalog(CATALOG_DIRECTORY);
     const kimiCode = catalog.find((provider) => provider.slug === 'kimi-code');
@@ -105,6 +108,7 @@ describe('Inference from Kimi Code with an API key (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
@@ -117,7 +121,7 @@ describe('Inference from Kimi Code with an API key (e2e)', () => {
   }
 
   function chat(body: object = TEXT_REQUEST) {
-    return request(app.getHttpServer())
+    return chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send(body);
@@ -219,7 +223,7 @@ describe('Inference from Kimi Code with an API key (e2e)', () => {
   it("streams Kimi's thinking to a Messages client as a thinking block", async () => {
     upstream.reply(COMPLETION_STREAM);
 
-    const response = await request(app.getHttpServer())
+    const response = await chatClient
       .post('/v1/messages')
       .set('x-api-key', apiKey)
       .send({ ...TEXT_REQUEST, max_tokens: 256, stream: true })

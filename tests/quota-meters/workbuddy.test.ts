@@ -9,6 +9,7 @@ import { type FakeReply, FakeUpstream } from '@tests/support/fake-upstream';
 import { addProviderAccount, insertApiKey, insertOpenAiChatModel } from '@tests/support/inference';
 import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const OPERATOR = { email: 'ops@example.com', password: 'ops password' };
 const ACCOUNT_KEY = 'ck_quotaaccount.secret';
@@ -58,6 +59,7 @@ function futureDate(hours: number): Date {
 
 describe('Quota Meters of a WorkBuddy Provider Account (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let workBuddy: FakeUpstream;
   let catalogWorkBuddy: CatalogProvider;
@@ -68,6 +70,7 @@ describe('Quota Meters of a WorkBuddy Provider Account (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     workBuddy = await FakeUpstream.start();
     const catalog = await loadCatalog(CATALOG_DIRECTORY);
     const shipped = catalog.find((provider) => provider.slug === 'workbuddy');
@@ -102,11 +105,12 @@ describe('Quota Meters of a WorkBuddy Provider Account (e2e)', () => {
 
   afterAll(async () => {
     await workBuddy.close();
+    await chatClient.stop();
     await app.close();
   });
 
   function chat() {
-    return request(app.getHttpServer())
+    return chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send(TEXT_REQUEST);

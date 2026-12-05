@@ -1,5 +1,4 @@
 import type { NestNodeApplication } from '@nestjs/platform-node';
-import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
 import { FakeUpstream, openAiChatFixture } from '@tests/support/fake-upstream';
 import {
@@ -11,6 +10,7 @@ import {
 import { createTestApp } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
 import { CooldownStore } from '@/upstream/providers/cooldown-store';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const FIXTURE_CLIENT_REQUEST = {
   model: 'smart',
@@ -96,6 +96,7 @@ const MARKED_MESSAGES_REQUEST = {
 
 describe('An openai-chat upstream (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let apiKey: string;
@@ -104,6 +105,7 @@ describe('An openai-chat upstream (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
   });
 
@@ -119,18 +121,19 @@ describe('An openai-chat upstream (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
   function chat(body: object) {
-    return request(app.getHttpServer())
+    return chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send(body);
   }
 
   function createMessage(body: object) {
-    return request(app.getHttpServer()).post('/v1/messages').set('x-api-key', apiKey).send(body);
+    return chatClient.post('/v1/messages').set('x-api-key', apiKey).send(body);
   }
 
   function replyWithCompletion(): void {

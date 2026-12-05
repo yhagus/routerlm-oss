@@ -13,6 +13,7 @@ import {
 import { insertApiKey, insertOpenAiChatModel } from '@tests/support/inference';
 import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 const ANTHROPIC_PATH_PREFIX = '/anthropic';
@@ -39,6 +40,7 @@ const MESSAGES_REQUEST = {
 
 describe('The Provider Endpoint an Upstream Model is sent through (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let apiKey: string;
@@ -46,6 +48,7 @@ describe('The Provider Endpoint an Upstream Model is sent through (e2e)', () => 
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
   });
 
@@ -74,6 +77,7 @@ describe('The Provider Endpoint an Upstream Model is sent through (e2e)', () => 
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
@@ -86,17 +90,14 @@ describe('The Provider Endpoint an Upstream Model is sent through (e2e)', () => 
   }
 
   function chat() {
-    return request(app.getHttpServer())
+    return chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send(CHAT_REQUEST);
   }
 
   function createMessage() {
-    return request(app.getHttpServer())
-      .post('/v1/messages')
-      .set('x-api-key', apiKey)
-      .send(MESSAGES_REQUEST);
+    return chatClient.post('/v1/messages').set('x-api-key', apiKey).send(MESSAGES_REQUEST);
   }
 
   it("sends an Anthropic Messages client through the model's anthropic-messages endpoint unchanged", async () => {

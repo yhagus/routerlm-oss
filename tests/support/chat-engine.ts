@@ -18,7 +18,7 @@ const ANSWER_LIMIT_MS = 10_000;
 const STOP_LIMIT_MS = 5000;
 const POLL_INTERVAL_MS = 50;
 
-export type ChatEngineHealth = { status: 'ok' } | { status: 'not-ready' };
+export type ChatEngineHealth = { status: 'ok'; publishedAt?: string } | { status: 'not-ready' };
 
 export interface ChatEngine {
   baseUrl: string;
@@ -46,6 +46,7 @@ export async function startChatEngine(
       ENCRYPTION_KEY: requireEnv('ENCRYPTION_KEY'),
       CHAT_ENGINE_INTERNAL_API_URL: internalApiUrl,
       PORT: String(port),
+      ...(process.env.TRUST_PROXY === undefined ? {} : { TRUST_PROXY: process.env.TRUST_PROXY }),
       ...(snapshotReloadIntervalMs === undefined
         ? {}
         : { SNAPSHOT_RELOAD_INTERVAL_MS: String(snapshotReloadIntervalMs) }),
@@ -95,7 +96,7 @@ async function buildChatEngine(): Promise<void> {
   }
 }
 
-async function listeningUrlOf(app: NestNodeApplication): Promise<string> {
+export async function listeningUrlOf(app: NestNodeApplication): Promise<string> {
   const server = app.getHttpServer();
   const address = server.address() ?? (await app.listen(0, '127.0.0.1')).address();
   return `http://127.0.0.1:${portOf(address)}`;

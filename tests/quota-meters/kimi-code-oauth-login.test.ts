@@ -18,6 +18,7 @@ import {
 } from '@tests/support/kimi-oauth';
 import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const OPERATOR = { email: 'ops@example.com', password: 'ops password' };
 const TEXT_REQUEST = { model: 'smart', messages: [{ role: 'user', content: 'Hi' }] };
@@ -43,6 +44,7 @@ const COMPLETION: FakeReply = {
 
 describe('Quota Meters of a Provider Account holding an OAuth Login (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let kimi: FakeUpstream;
   let catalogKimiCode: CatalogProvider;
@@ -52,6 +54,7 @@ describe('Quota Meters of a Provider Account holding an OAuth Login (e2e)', () =
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     kimi = await FakeUpstream.start();
     const catalog = await loadCatalog(CATALOG_DIRECTORY);
     const kimiCode = catalog.find((provider) => provider.slug === 'kimi-code');
@@ -77,6 +80,7 @@ describe('Quota Meters of a Provider Account holding an OAuth Login (e2e)', () =
 
   afterAll(async () => {
     await kimi.close();
+    await chatClient.stop();
     await app.close();
   });
 
@@ -148,10 +152,7 @@ describe('Quota Meters of a Provider Account holding an OAuth Login (e2e)', () =
 
     const [reading, chat] = await Promise.all([
       readQuotaNow(accountId),
-      request(app.getHttpServer())
-        .post(CHAT_PATH)
-        .set('Authorization', `Bearer ${apiKey}`)
-        .send(TEXT_REQUEST),
+      chatClient.post(CHAT_PATH).set('Authorization', `Bearer ${apiKey}`).send(TEXT_REQUEST),
     ]);
 
     expect([reading.status, chat.status]).toEqual([200, 200]);

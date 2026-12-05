@@ -17,6 +17,7 @@ import { forgetAffinities } from '@tests/support/redis-state';
 import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
 import { truncateTables } from '@tests/support/truncate';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 const SECOND_KEY = 'sk-second-secret-1234567890';
@@ -38,6 +39,7 @@ interface Served {
 
 describe('Affinities API (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let adaCookie: string;
@@ -47,6 +49,7 @@ describe('Affinities API (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
   });
 
@@ -79,6 +82,7 @@ describe('Affinities API (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
@@ -88,7 +92,7 @@ describe('Affinities API (e2e)', () => {
   }
 
   async function chat(apiKey: string): Promise<void> {
-    await request(app.getHttpServer())
+    await chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send(TEXT_REQUEST)

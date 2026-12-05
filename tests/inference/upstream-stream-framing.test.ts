@@ -1,5 +1,4 @@
 import type { NestNodeApplication } from '@nestjs/platform-node';
-import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
 import {
   anthropicMessagesFixture,
@@ -13,6 +12,7 @@ import {
 } from '@tests/support/inference';
 import { createTestApp } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const CHAT_MODEL = 'via-chat';
 const MESSAGES_MODEL = 'via-messages';
@@ -49,12 +49,14 @@ function streamedContentOf(text: string): string {
 
 describe("Reading an upstream's server-sent events (e2e)", () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let apiKey: string;
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
   });
 
@@ -71,11 +73,12 @@ describe("Reading an upstream's server-sent events (e2e)", () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
   function streamChat(model: string) {
-    return request(app.getHttpServer())
+    return chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send({ model, messages: [{ role: 'user', content: 'Hi' }], stream: true })

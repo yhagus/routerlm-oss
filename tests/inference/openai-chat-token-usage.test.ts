@@ -2,13 +2,13 @@ import { getQueueToken } from '@nestjs/bullmq';
 import type { NestNodeApplication } from '@nestjs/platform-node';
 import { Test, type TestingModule } from '@nestjs/testing';
 import type { Queue } from 'bullmq';
-import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
 import { usageLogs } from '@/db/schemas';
 import { FakeUpstream, openAiChatFixture } from '@tests/support/fake-upstream';
 import { insertApiKey, insertOpenAiChatModel } from '@tests/support/inference';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
 import { untilUsageQueueIsDrained } from '@tests/support/usage-queue';
+import type { ChatClient } from '@tests/support/chat-client';
 
 const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
 redisUrl.pathname = `/${(process.pid % 15) + 1}`;
@@ -16,12 +16,14 @@ process.env.REDIS_URL = redisUrl.toString();
 const { createTestApp } = await import('@tests/support/test-app');
 const { WorkerModule } = await import('@/worker.module');
 const { USAGE_QUEUE } = await import('@/queue/models/queue-names');
+const { startChatClient } = await import('@tests/support/chat-client');
 
 const WORKER_WRITE_TIMEOUT_MS = 5_000;
 const POLL_INTERVAL_MS = 50;
 
 describe('Token usage an openai-chat upstream reports (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let worker: TestingModule;
   let upstream: FakeUpstream;
@@ -30,6 +32,7 @@ describe('Token usage an openai-chat upstream reports (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     usageQueue = app.get<Queue>(getQueueToken(USAGE_QUEUE));
     await usageQueue.obliterate({ force: true });
     worker = await Test.createTestingModule({ imports: [WorkerModule] }).compile();
@@ -49,6 +52,7 @@ describe('Token usage an openai-chat upstream reports (e2e)', () => {
     await upstream.close();
     await worker.close();
     await usageQueue.obliterate({ force: true });
+    await chatClient.stop();
     await app.close();
   });
 
@@ -136,7 +140,7 @@ describe('Token usage an openai-chat upstream reports (e2e)', () => {
       },
     });
 
-    await request(app.getHttpServer())
+    await chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send({ model: 'smart', messages: [{ role: 'user', content: 'Hi' }] })
@@ -162,7 +166,7 @@ describe('Token usage an openai-chat upstream reports (e2e)', () => {
       },
     });
 
-    await request(app.getHttpServer())
+    await chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send({ model: 'smart', messages: [{ role: 'user', content: 'Hi' }] })
@@ -194,7 +198,7 @@ describe('Token usage an openai-chat upstream reports (e2e)', () => {
       events: `${chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join('')}data: [DONE]\n\n`,
     });
 
-    await request(app.getHttpServer())
+    await chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send({ model: 'smart', messages: [{ role: 'user', content: 'Hi' }], stream: true })

@@ -21,6 +21,7 @@ import { truncateTables } from '@tests/support/truncate';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
 import { writtenUsageLogs } from '@tests/support/usage-logs';
 import { untilUsageQueueIsDrained } from '@tests/support/usage-queue';
+import type { ChatClient } from '@tests/support/chat-client';
 
 const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
 redisUrl.pathname = `/${(process.pid % 15) + 1}`;
@@ -28,6 +29,7 @@ process.env.REDIS_URL = redisUrl.toString();
 const { createTestApp, setUpFirstUser } = await import('@tests/support/test-app');
 const { WorkerModule } = await import('@/worker.module');
 const { USAGE_QUEUE } = await import('@/queue/models/queue-names');
+const { startChatClient } = await import('@tests/support/chat-client');
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 const BACKUP_KEY = 'sk-backup-secret-9876543210';
@@ -67,6 +69,7 @@ const SUCCESS: FakeReply = { kind: 'json', status: 200, body: SUCCESS_BODY };
 
 describe('Concurrency Limit (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let worker: TestingModule;
   let upstream: FakeUpstream;
@@ -83,7 +86,8 @@ describe('Concurrency Limit (e2e)', () => {
     worker = await Test.createTestingModule({ imports: [WorkerModule] }).compile();
     await worker.init();
     upstream = await FakeUpstream.start();
-    baseUrl = `http://127.0.0.1:${portOf((await app.listen(0, '127.0.0.1')).address())}`;
+    chatClient = await startChatClient(app);
+    baseUrl = chatClient.baseUrl;
   });
 
   beforeEach(async () => {
@@ -108,6 +112,7 @@ describe('Concurrency Limit (e2e)', () => {
     await upstream.close();
     await worker.close();
     await usageQueue.obliterate({ force: true });
+    await chatClient.stop();
     await app.close();
   });
 

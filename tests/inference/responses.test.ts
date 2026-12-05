@@ -1,6 +1,5 @@
 import type { NestNodeApplication } from '@nestjs/platform-node';
 import OpenAI from 'openai';
-import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
 import {
   anthropicMessagesFixture,
@@ -18,9 +17,9 @@ import {
   insertOpenAiChatModel,
   UPSTREAM_MODEL_ID,
 } from '@tests/support/inference';
-import { portOf } from '@tests/support/port-of';
 import { createTestApp } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const CHAT_MODEL = 'via-chat';
 const MESSAGES_MODEL = 'via-messages';
@@ -131,12 +130,14 @@ function namedEventsOf(text: string): NamedEvent[] {
 
 describe('Responses (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let apiKey: string;
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
   });
 
@@ -153,6 +154,7 @@ describe('Responses (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
@@ -164,10 +166,7 @@ describe('Responses (e2e)', () => {
   }
 
   function createResponse(body: object) {
-    return request(app.getHttpServer())
-      .post('/v1/responses')
-      .set('Authorization', `Bearer ${apiKey}`)
-      .send(body);
+    return chatClient.post('/v1/responses').set('Authorization', `Bearer ${apiKey}`).send(body);
   }
 
   it('serves images, tools, reasoning and a JSON schema from an openai-chat upstream, as our Model', async () => {
@@ -521,10 +520,9 @@ describe('Responses (e2e)', () => {
       body: JSON.parse(openAiChatFixture('upstream-response-tool-call.json')),
     });
     upstream.reply({ kind: 'stream', events: openAiChatFixture('upstream-stream-tool-call.sse') });
-    const server = await app.listen(0, '127.0.0.1');
     const client = new OpenAI({
       apiKey,
-      baseURL: `http://127.0.0.1:${portOf(server.address())}/v1`,
+      baseURL: `${chatClient.baseUrl}/v1`,
       maxRetries: 0,
     });
     const params = {
@@ -562,7 +560,7 @@ describe('Responses (e2e)', () => {
   });
 
   it('answers 401 invalid_api_key in the OpenAI envelope without a valid key', async () => {
-    const response = await request(app.getHttpServer())
+    const response = await chatClient
       .post('/v1/responses')
       .set('Authorization', 'Bearer rlm_not-a-real-key')
       .send({ ...EVERY_FEATURE_REQUEST, model: CHAT_MODEL })

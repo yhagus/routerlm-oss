@@ -5,6 +5,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CqrsModule } from '@nestjs/cqrs';
 import { DrizzleModule } from '@nestjs/drizzle';
 import { drizzle } from 'drizzle-orm/node-postgres';
+import { ChatEngineModule } from '@/chat-engine/chat-engine.module';
 import { type Env, envSchema } from '@/config/schemas/env.schema';
 import { ControlPlaneModule } from '@/control-plane/control-plane.module';
 import { relations } from '@/db/schemas/relations';
@@ -54,6 +55,7 @@ import { UsageProcessor } from '@/usage/jobs/usage.processor';
     }),
     BullModule.registerQueue(...QUEUE_NAMES.map((name) => ({ name }))),
     CqrsModule.forRoot(),
+    ChatEngineModule,
     LibsModule,
     PlansModule,
     QuotaMetersModule,
