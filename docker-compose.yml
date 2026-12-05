@@ -339,7 +339,10 @@ networks:
 volumes:
   caddy_data:
   caddy_config:
+  # A fixed name, so `docker volume ls` / `docker system df -v` shows it as
+  # the dev stack's database volume: don't `docker volume prune` it.
   postgres_data:
+    name: routerlm_dev_postgres_data
   redis_data:
   backend_node_modules:
   worker_node_modules:
