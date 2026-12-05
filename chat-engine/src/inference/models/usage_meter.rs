@@ -1,6 +1,5 @@
 //! Collects what one request did and turns it into its Usage Log payload, the
-//! counterpart of `src/inference/models/usage-meter.ts`. Pricing Windows join
-//! with their ticket.
+//! counterpart of `src/inference/models/usage-meter.ts`.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
