@@ -1,18 +1,16 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
-import { fileURLToPath } from 'node:url';
 import type { INestApplicationContext } from '@nestjs/common';
 import type { NestNodeApplication } from '@nestjs/platform-node';
 import { Test } from '@nestjs/testing';
+import { afterEach } from 'vitest';
 import { WorkerModule } from '@/worker.module';
+import { buildChatEngine, CHAT_ENGINE_BINARY } from './chat-engine-build';
 import { portOf } from './port-of';
 
 export const CHAT_ENGINE_START_LIMIT_MS = 600_000;
 
-const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
-const MANIFEST = `${REPO_ROOT}chat-engine/Cargo.toml`;
-const BINARY = `${REPO_ROOT}chat-engine/target/debug/chat-engine`;
 const LOG_FILTER = 'chat_engine=debug';
 const ANSWER_LIMIT_MS = 10_000;
 const STOP_LIMIT_MS = 5000;
@@ -33,6 +31,17 @@ export interface ChatEngineOptions {
   snapshotReloadIntervalMs?: number;
 }
 
+const runningEngineOutputs = new Map<ChatEngine, number>();
+
+afterEach(({ task }) => {
+  if (task.result?.state !== 'fail') return;
+  for (const [engine, printedLength] of runningEngineOutputs) {
+    const output = engine.output();
+    console.error(`Chat engine output for "${task.name}":\n${output.slice(printedLength)}`);
+    runningEngineOutputs.set(engine, output.length);
+  }
+});
+
 export async function startChatEngine(
   app: NestNodeApplication,
   { snapshotReloadIntervalMs }: ChatEngineOptions = {},
@@ -40,7 +49,7 @@ export async function startChatEngine(
   await buildChatEngine();
   const internalApiUrl = await listeningUrlOf(app);
   const port = await freePort();
-  const engineProcess = spawn(BINARY, [], {
+  const engineProcess = spawn(CHAT_ENGINE_BINARY, [], {
     env: {
       PATH: process.env.PATH,
       RUST_LOG: LOG_FILTER,
@@ -68,10 +77,12 @@ export async function startChatEngine(
     health: () => healthOf(`http://127.0.0.1:${port}`),
     output: () => output,
     stop: async () => {
+      runningEngineOutputs.delete(engine);
       process.off('exit', killOnExit);
       await stopProcess(engineProcess);
     },
   };
+  runningEngineOutputs.set(engine, 0);
   try {
     await waitUntilAnswering(engine, engineProcess);
   } catch (error) {
@@ -84,18 +95,6 @@ export async function startChatEngine(
 export async function startQueueWorker(): Promise<INestApplicationContext> {
   const workerModule = await Test.createTestingModule({ imports: [WorkerModule] }).compile();
   return workerModule.init();
-}
-
-async function buildChatEngine(): Promise<void> {
-  const cargo = spawn('cargo', ['build', '--quiet', '--manifest-path', MANIFEST], {
-    stdio: ['ignore', 'ignore', 'pipe'],
-  });
-  let errors = '';
-  cargo.stderr.on('data', (chunk: Buffer) => (errors += chunk.toString()));
-  const [exitCode] = await once(cargo, 'close');
-  if (exitCode !== 0) {
-    throw new Error(`cargo build of the chat engine failed (exit ${String(exitCode)}):\n${errors}`);
-  }
 }
 
 export async function listeningUrlOf(app: NestNodeApplication): Promise<string> {
