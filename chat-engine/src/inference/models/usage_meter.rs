@@ -1,11 +1,11 @@
 //! Collects what one request did and turns it into its Usage Log payload, the
-//! counterpart of `src/inference/models/usage-meter.ts`. Response Cache, slot
-//! waits and Pricing Windows join with their tickets.
+//! counterpart of `src/inference/models/usage-meter.ts`. Pricing Windows join
+//! with their ticket.
 
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-use serde_json::Value;
+use serde_json::{Map, Value, json};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -84,6 +84,8 @@ pub(crate) struct UsageMeter {
     client_request: Option<ClientRequest>,
     failed_attempts: Vec<FailedAttempt>,
     credential_secrets: Vec<String>,
+    slot_wait: Duration,
+    is_served_from_response_cache: bool,
 }
 
 impl UsageMeter {
@@ -121,7 +123,60 @@ impl UsageMeter {
             client_request: None,
             failed_attempts: Vec::new(),
             credential_secrets: Vec::new(),
+            slot_wait: Duration::ZERO,
+            is_served_from_response_cache: false,
         }
+    }
+
+    /// When the request arrived: where its Concurrency Limit wait budget starts.
+    pub(crate) fn received_instant(&self) -> Instant {
+        self.received
+    }
+
+    /// `waitingRequester`: who waits, as a Waiting Request descriptor names it.
+    pub(crate) fn waiting_requester(&self) -> Map<String, Value> {
+        let caller = match &self.caller {
+            UsageCaller::ApiKey {
+                api_key_id,
+                customer,
+                ..
+            } => json!({
+                "kind": "api-key",
+                "apiKeyId": api_key_id,
+                "customer": customer.as_ref().map(|customer| json!({
+                    "integrationId": customer.integration_id,
+                    "customerId": customer.customer_id,
+                })),
+            }),
+            UsageCaller::Unidentified => json!({ "kind": "unidentified" }),
+        };
+        let mut requester = Map::new();
+        requester.insert("caller".to_owned(), caller);
+        requester.insert(
+            "requestedModelName".to_owned(),
+            json!(self.requested_model_name),
+        );
+        requester.insert("isStreamed".to_owned(), json!(self.is_streamed));
+        requester.insert("clientIp".to_owned(), json!(self.sender.client_ip));
+        requester.insert("userAgent".to_owned(), json!(self.sender.user_agent));
+        requester
+    }
+
+    pub(crate) fn slot_waited(&mut self, duration: Duration) {
+        self.slot_wait += duration;
+    }
+
+    /// `answeredFromResponseCache`.
+    pub(crate) fn answered_from_response_cache(
+        &mut self,
+        usage: Option<TokenUsage>,
+        finish_reason: FinishReason,
+        tool_call_count: usize,
+    ) {
+        self.is_served_from_response_cache = true;
+        self.usage = usage;
+        self.finish_reason = Some(finish_reason);
+        self.tool_call_count = tool_call_count;
     }
 
     pub(crate) fn request_received(
@@ -370,9 +425,9 @@ impl UsageMeter {
             tool_count: self.tool_count,
             tool_call_count: self.tool_call_count,
             duration_ms: elapsed_ms(self.received),
-            slot_wait_ms: 0,
+            slot_wait_ms: rounded_ms(self.slot_wait),
             is_cancelled,
-            is_served_from_response_cache: false,
+            is_served_from_response_cache: self.is_served_from_response_cache,
             attempts: self.attempts.clone(),
             error_capture: self.error_capture_of(http_status, is_cancelled),
         }
@@ -502,7 +557,11 @@ fn priced_upstream_model_of(
 
 /// Whole milliseconds since `since`, rounded as `Math.round` rounds.
 fn elapsed_ms(since: Instant) -> u64 {
-    let milliseconds = (since.elapsed().as_secs_f64() * MS_PER_SECOND).round();
+    rounded_ms(since.elapsed())
+}
+
+fn rounded_ms(duration: Duration) -> u64 {
+    let milliseconds = (duration.as_secs_f64() * MS_PER_SECOND).round();
     // A duration is never negative, and a request never lasts 2^53 ms.
     #[expect(
         clippy::cast_possible_truncation,

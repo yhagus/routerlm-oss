@@ -5,12 +5,14 @@
 //! Usage Log, with an unidentified caller.
 
 use axum::body::Body;
-use axum::http::header::{CONTENT_TYPE, WWW_AUTHENTICATE};
+use axum::http::header::{CONTENT_TYPE, RETRY_AFTER, WWW_AUTHENTICATE};
 use axum::http::{HeaderValue, StatusCode};
 use axum::response::Response;
 use serde_json::{Value, json};
 
-use crate::inference::models::gateway_error::GatewayError;
+use crate::inference::models::gateway_error::{
+    CONCURRENCY_WAIT_RETRY_AFTER_SECONDS, GatewayError, GatewayErrorCode,
+};
 use crate::inference::models::usage_meter::UsageMeter;
 use crate::inference::protocols::client_protocol_converter::ClientProtocolConverter;
 use crate::libs::models::client_connection::RequestSender;
@@ -51,12 +53,20 @@ impl EarlyRefusal<'_> {
     }
 }
 
-/// A gateway error in the client Protocol's shape.
+/// A gateway error in the client Protocol's shape, with `Retry-After` when
+/// the request waited past the Concurrency Limit wait budget.
 pub(crate) fn gateway_error_response(
     converter: &dyn ClientProtocolConverter,
     error: &GatewayError,
 ) -> Response {
-    json_response(error.status(), &converter.write_error(error))
+    let mut response = json_response(error.status(), &converter.write_error(error));
+    if error.code == GatewayErrorCode::ConcurrencyWaitExceeded {
+        response.headers_mut().insert(
+            RETRY_AFTER,
+            HeaderValue::from(CONCURRENCY_WAIT_RETRY_AFTER_SECONDS),
+        );
+    }
+    response
 }
 
 /// What Nest's base exception filter answers for an unexpected error.

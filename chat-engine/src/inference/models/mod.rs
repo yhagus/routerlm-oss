@@ -1,5 +1,7 @@
 pub(crate) mod attempt_failure;
 pub(crate) mod automatic_cache_breakpoints;
+pub(crate) mod concurrency_keys;
+pub(crate) mod concurrency_slot;
 pub(crate) mod destination;
 pub(crate) mod gateway_error;
 pub(crate) mod internal_format;
