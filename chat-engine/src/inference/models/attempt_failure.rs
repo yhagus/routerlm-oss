@@ -18,6 +18,7 @@ pub(crate) enum AttemptFailureReason {
     ServerError,
     ConnectionError,
     Unauthorized,
+    StreamInterrupted,
     Exhausted,
     NotInPlan,
 }
@@ -77,6 +78,10 @@ fn failure_message(reason: AttemptFailureReason) -> (GatewayErrorCode, &'static 
         AttemptFailureReason::ConnectionError => (
             GatewayErrorCode::UpstreamError,
             "The upstream could not be reached",
+        ),
+        AttemptFailureReason::StreamInterrupted => (
+            GatewayErrorCode::UpstreamError,
+            "The upstream stream broke off",
         ),
         AttemptFailureReason::Exhausted => (
             GatewayErrorCode::UpstreamRateLimited,

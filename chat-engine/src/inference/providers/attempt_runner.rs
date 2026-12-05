@@ -11,8 +11,7 @@
 //! order go where targets are listed (`attempt_targets`), the Affinity grace
 //! where a slot is taken without waiting (`take_if_free`), and Provider
 //! Account health, Cooldowns and exhausted quota reads in
-//! `after_failed_attempt`. A streamed Attempt must keep its slot until the
-//! stream ends (`fallback_attempt` gives it back when the Attempt returns).
+//! `after_failed_attempt`.
 
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -77,6 +76,15 @@ pub(crate) struct AttemptRunner {
     slots: Arc<ConcurrencySlots>,
 }
 
+/// The first answer, the Attempt that gave it, and that Attempt's Provider
+/// Account slot: a stream keeps it until the stream ends, a JSON answer gives
+/// it back at once.
+pub(crate) struct FirstAnswer<'s, Answer> {
+    pub(crate) answer: Answer,
+    pub(crate) target: AttemptTarget<'s>,
+    pub(crate) provider_account_slot: HeldSlot,
+}
+
 /// `FallbackProgress`: the failed Attempts so far, and the Provider Accounts
 /// not to wait for again.
 #[derive(Default)]
@@ -90,16 +98,17 @@ impl AttemptRunner {
         Self { cipher, slots }
     }
 
-    /// `firstAnswer`: the first answer, or the error that sums up the failures.
-    pub(crate) async fn answer<Sender: AttemptSender>(
+    /// `firstAnswer`: the first answer and the Attempt that gave it, or the
+    /// error that sums up the failures.
+    pub(crate) async fn answer<'s, Sender: AttemptSender>(
         &self,
-        destination: &Destination<'_>,
+        destination: &Destination<'s>,
         meter: &mut UsageMeter,
         sender: &Sender,
         wait: &mut SlotWait<'_>,
-    ) -> Result<Sender::Answer, AnswerError> {
+    ) -> Result<FirstAnswer<'s, Sender::Answer>, AnswerError> {
         let mut progress = FallbackProgress::default();
-        let mut full_targets: Vec<AttemptTarget<'_>> = Vec::new();
+        let mut full_targets: Vec<AttemptTarget<'s>> = Vec::new();
         for target in attempt_targets(&destination.paths) {
             if progress.failures.len() == MAX_ATTEMPTS_PER_REQUEST {
                 break;
@@ -122,11 +131,15 @@ impl AttemptRunner {
                 full_targets.push(target);
                 continue;
             };
-            if let Some(answer) = self
+            if let Some((answer, provider_account_slot)) = self
                 .fallback_attempt(&target, slot, meter, sender, &mut progress)
                 .await?
             {
-                return Ok(answer);
+                return Ok(FirstAnswer {
+                    answer,
+                    target,
+                    provider_account_slot,
+                });
             }
         }
         while progress.failures.len() < MAX_ATTEMPTS_PER_REQUEST {
@@ -143,18 +156,23 @@ impl AttemptRunner {
                 break;
             };
             let target = full_targets.remove(index);
-            if let Some(answer) = self
+            if let Some((answer, provider_account_slot)) = self
                 .fallback_attempt(&target, taken.slot, meter, sender, &mut progress)
                 .await?
             {
-                return Ok(answer);
+                return Ok(FirstAnswer {
+                    answer,
+                    target,
+                    provider_account_slot,
+                });
             }
         }
         Err(AnswerError::Gateway(exhaustion_error(&progress.failures)))
     }
 
-    /// `fallbackAttempt`: one Attempt holding `slot`, given back when the
-    /// Attempt returns. `None` when it failed and the next target may answer.
+    /// `fallbackAttempt`: one Attempt holding `slot`. The answer keeps the
+    /// slot; a failed Attempt gives it back, and `None` lets the next target
+    /// answer.
     async fn fallback_attempt<Sender: AttemptSender>(
         &self,
         target: &AttemptTarget<'_>,
@@ -162,11 +180,9 @@ impl AttemptRunner {
         meter: &mut UsageMeter,
         sender: &Sender,
         progress: &mut FallbackProgress,
-    ) -> Result<Option<Sender::Answer>, AnswerError> {
-        let attempted = self.attempt(target, meter, sender).await;
-        drop(slot);
-        match attempted {
-            Ok(answer) => Ok(Some(answer)),
+    ) -> Result<Option<(Sender::Answer, HeldSlot)>, AnswerError> {
+        match self.attempt(target, meter, sender).await {
+            Ok(answer) => Ok(Some((answer, slot))),
             Err(AttemptError::ClientCancelled) => Err(AnswerError::ClientCancelled),
             Err(AttemptError::Internal(message)) => Err(AnswerError::Internal(message)),
             Err(AttemptError::Failed(failure)) => {
@@ -241,7 +257,7 @@ fn waiting_holders_of(
 
 /// `afterFailedAttempt`: logs the failure. Cooldowns, refusal counts, disables
 /// and exhausted quota reads are events for the queue worker (#126).
-fn after_failed_attempt(failure: &AttemptFailedError, target: &AttemptTarget<'_>) {
+pub(crate) fn after_failed_attempt(failure: &AttemptFailedError, target: &AttemptTarget<'_>) {
     let path = target.route.map_or_else(
         || format!("Upstream Model {} (direct)", target.upstream_model.id),
         |route| format!("Route {}", route.id),

@@ -1,6 +1,6 @@
 //! Collects what one request did and turns it into its Usage Log payload, the
-//! counterpart of `src/inference/models/usage-meter.ts`. Streaming and
-//! Pricing Windows join with their tickets.
+//! counterpart of `src/inference/models/usage-meter.ts`. Pricing Windows join
+//! with their ticket.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -15,7 +15,8 @@ use crate::error_captures::models::captured_content::{
 use crate::inference::models::attempt_failure::{AttemptFailedError, UpstreamFailureResponse};
 use crate::inference::models::gateway_error::{ErrorOrigin, GatewayError, GatewayErrorCode};
 use crate::inference::models::internal_format::{
-    AssistantContentPart, InferenceResponse, ServiceTier, StopReason, TokenUsage,
+    AssistantContentPart, InferenceResponse, InferenceStreamEvent, ServiceTier, StopReason,
+    TokenUsage, UsageReport,
 };
 use crate::inference::models::route_selection::AttemptTarget;
 use crate::inference::models::service_tier::{SentServiceTier, service_tier_of_wire_value};
@@ -77,6 +78,8 @@ pub(crate) struct UsageMeter {
     sent_parameters: Option<SentParameters>,
     tool_count: usize,
     tool_call_count: usize,
+    time_to_first_token_ms: Option<u64>,
+    is_reasoning_streamed: bool,
     response_bytes: u64,
     client_request: Option<ClientRequest>,
     failed_attempts: Vec<FailedAttempt>,
@@ -114,6 +117,8 @@ impl UsageMeter {
             sent_parameters: None,
             tool_count: 0,
             tool_call_count: 0,
+            time_to_first_token_ms: None,
+            is_reasoning_streamed: false,
             response_bytes: 0,
             client_request: None,
             failed_attempts: Vec::new(),
@@ -253,7 +258,14 @@ impl UsageMeter {
     }
 
     pub(crate) fn response_received(&mut self, response: &InferenceResponse, snapshot: &Snapshot) {
-        self.usage_reported(response, snapshot);
+        self.usage_reported(
+            &UsageReport {
+                usage: response.usage,
+                served_tier_value: response.served_tier_value.clone(),
+                served_model_name: response.served_model_name.clone(),
+            },
+            snapshot,
+        );
         self.finish_reason = Some(finish_reason_of(response.stop_reason));
         self.tool_call_count = response
             .content
@@ -262,7 +274,38 @@ impl UsageMeter {
             .count();
     }
 
-    fn usage_reported(&mut self, response: &InferenceResponse, snapshot: &Snapshot) {
+    /// `streamEventRelayed`: what a relayed event says about the answer.
+    pub(crate) fn stream_event_relayed(
+        &mut self,
+        event: &InferenceStreamEvent,
+        snapshot: &Snapshot,
+    ) {
+        match event {
+            InferenceStreamEvent::TextDelta { .. } | InferenceStreamEvent::ToolCallDelta { .. } => {
+                self.output_started();
+            }
+            InferenceStreamEvent::ReasoningDelta { .. } => {
+                self.output_started();
+                self.is_reasoning_streamed = true;
+            }
+            InferenceStreamEvent::ToolCallStart { .. } => {
+                self.output_started();
+                self.tool_call_count += 1;
+            }
+            InferenceStreamEvent::Finish { stop_reason } => {
+                self.finish_reason = Some(finish_reason_of(*stop_reason));
+            }
+            InferenceStreamEvent::Usage(report) => self.usage_reported(report, snapshot),
+            InferenceStreamEvent::ReasoningSignature { .. } => {}
+        }
+    }
+
+    fn output_started(&mut self) {
+        self.time_to_first_token_ms
+            .get_or_insert_with(|| elapsed_ms(self.received));
+    }
+
+    fn usage_reported(&mut self, response: &UsageReport, snapshot: &Snapshot) {
         self.usage = Some(response.usage);
         let (Some(served_by), Some(open)) = (self.served_by.as_mut(), self.open_attempt.as_ref())
         else {
@@ -301,6 +344,17 @@ impl UsageMeter {
         self.close_attempt(
             Some(RecordedAttemptFailure::Failed(failure.reason)),
             failure.upstream_status,
+        );
+    }
+
+    /// `attemptInterrupted`: the stream broke off with an error the gateway
+    /// answers itself.
+    pub(crate) fn attempt_interrupted(&mut self) {
+        self.close_attempt(
+            Some(RecordedAttemptFailure::Failed(
+                crate::inference::models::attempt_failure::AttemptFailureReason::StreamInterrupted,
+            )),
+            None,
         );
     }
 
@@ -360,8 +414,8 @@ impl UsageMeter {
             units: None,
             request_bytes: self.request_bytes,
             response_bytes: self.response_bytes,
-            time_to_first_token_ms: None,
-            is_reasoning_streamed: false,
+            time_to_first_token_ms: self.time_to_first_token_ms,
+            is_reasoning_streamed: self.is_reasoning_streamed,
             finish_reason: if has_succeeded {
                 self.finish_reason
             } else {

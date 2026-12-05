@@ -21,6 +21,7 @@ import {
 import {
   apiKeyCredential,
   CredentialUnavailableError,
+  NotAnOauthLoginError,
   OauthLoginRefusedError,
   type ProviderAccountCredential,
 } from '@/upstream/models/provider-account-credential';
@@ -109,7 +110,7 @@ export class ProviderAccountCredentials {
     return this.refreshLock.run(providerAccountId, async () => {
       const stored = await this.read(providerAccountId);
       if (stored.kind !== 'oauth-login') {
-        throw new CredentialUnavailableError('Provider Account holds no OAuth Login');
+        throw new NotAnOauthLoginError('Provider Account holds no OAuth Login');
       }
       if (!isStale(stored.login)) {
         return loginCredential(stored.login);
@@ -217,6 +218,7 @@ export class ProviderAccountCredentials {
 
 function loginCredential({
   accessToken,
+  expiresAt,
   endpoint,
   accountId,
 }: StoredLogin): ProviderAccountCredential {
@@ -224,6 +226,7 @@ function loginCredential({
     secret: accessToken,
     identityHeaders: identityHeadersOf(endpoint, accountId),
     promptCacheKeyHeaderNames: promptCacheKeyHeaderNamesOf(endpoint),
+    expiresAt,
   };
 }
 

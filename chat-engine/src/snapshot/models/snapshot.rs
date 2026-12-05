@@ -134,17 +134,22 @@ pub(crate) enum ProviderAccountCredentialSource {
     OauthLogin,
 }
 
-/// `StoredProviderQuirks` (`src/catalog/schemas/catalog.schema.ts`): only the
-/// flags the engine's converters read so far.
+/// `StoredProviderQuirks` (`src/catalog/schemas/catalog.schema.ts`): the
+/// flags the chat converters read.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct StoredProviderQuirks {
     pub(crate) reasoning_content_in_history: Option<ReasoningContentInHistory>,
+    pub(crate) accepts_cache_control: Option<bool>,
     pub(crate) reasoning_as_thinking: Option<ReasoningAsThinking>,
     pub(crate) forwards_client_prompt_cache_key: Option<bool>,
     pub(crate) accepts_prompt_cache_key: Option<bool>,
     pub(crate) always_streams: Option<bool>,
     pub(crate) always_sends_system: Option<bool>,
+    pub(crate) includes_encrypted_reasoning: Option<bool>,
+    pub(crate) system_as_developer_message: Option<bool>,
+    pub(crate) dropped_parameters: Option<Vec<String>>,
+    pub(crate) cache_marker_limit: Option<usize>,
     pub(crate) uses_max_completion_tokens: Option<bool>,
     pub(crate) forwarded_client_headers: Option<Vec<String>>,
     /// Kept in stored order: later headers override earlier ones by name.
@@ -185,6 +190,7 @@ pub(crate) struct SnapshotUpstreamModel {
     pub(crate) protocols: Vec<String>,
     pub(crate) capabilities: Vec<String>,
     pub(crate) context_size: Option<f64>,
+    pub(crate) max_output_tokens: Option<f64>,
     pub(crate) prices: UpstreamModelPrices,
     pub(crate) service_tiers: Vec<String>,
     /// Service tier to its `TierPrices`, as stored.
@@ -214,6 +220,7 @@ pub(crate) struct SnapshotModel {
     pub(crate) is_enabled: bool,
     /// `ParameterPolicy` (`src/db/schemas/routing.ts`), as stored.
     pub(crate) parameter_policy: Value,
+    pub(crate) has_automatic_cache_breakpoints: bool,
     pub(crate) group_ids: Vec<String>,
     pub(crate) group_slugs: Vec<String>,
     /// In priority order, then creation: the order Fallback tries them in.
@@ -225,6 +232,8 @@ pub(crate) struct SnapshotRoute {
     pub(crate) id: String,
     pub(crate) is_enabled: bool,
     pub(crate) parameter_policy_override: Option<Value>,
+    pub(crate) connect_timeout_ms: Option<u64>,
+    pub(crate) first_token_timeout_ms: Option<u64>,
     pub(crate) total_timeout_ms: Option<u64>,
     pub(crate) upstream_model: Arc<SnapshotUpstreamModel>,
 }
@@ -298,6 +307,7 @@ struct SerializedUpstreamModel {
     protocols: Vec<String>,
     capabilities: Vec<String>,
     context_size: Option<f64>,
+    max_output_tokens: Option<f64>,
     #[serde(flatten)]
     prices: UpstreamModelPrices,
     service_tiers: Vec<String>,
@@ -315,6 +325,7 @@ struct SerializedModel {
     kind: String,
     is_enabled: bool,
     parameter_policy: Value,
+    has_automatic_cache_breakpoints: bool,
     group_ids: Vec<String>,
     group_slugs: Vec<String>,
     routes: Vec<SerializedRoute>,
@@ -326,6 +337,8 @@ struct SerializedRoute {
     id: String,
     is_enabled: bool,
     parameter_policy_override: Option<Value>,
+    connect_timeout_ms: Option<u64>,
+    first_token_timeout_ms: Option<u64>,
     total_timeout_ms: Option<u64>,
     upstream_model_id: String,
 }
@@ -415,6 +428,7 @@ impl SerializedUpstreamModel {
             protocols: self.protocols,
             capabilities: self.capabilities,
             context_size: self.context_size,
+            max_output_tokens: self.max_output_tokens,
             prices: self.prices,
             service_tiers: self.service_tiers,
             tier_prices: self.tier_prices,
@@ -442,6 +456,8 @@ impl SerializedModel {
                 id: route.id,
                 is_enabled: route.is_enabled,
                 parameter_policy_override: route.parameter_policy_override,
+                connect_timeout_ms: route.connect_timeout_ms,
+                first_token_timeout_ms: route.first_token_timeout_ms,
                 total_timeout_ms: route.total_timeout_ms,
                 upstream_model: Arc::clone(upstream_model),
             });
@@ -452,6 +468,7 @@ impl SerializedModel {
             kind: self.kind,
             is_enabled: self.is_enabled,
             parameter_policy: self.parameter_policy,
+            has_automatic_cache_breakpoints: self.has_automatic_cache_breakpoints,
             group_ids: self.group_ids,
             group_slugs: self.group_slugs,
             routes,

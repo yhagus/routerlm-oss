@@ -11,8 +11,8 @@ use axum::http::HeaderMap;
 use serde_json::{Map, Value, json};
 
 use crate::inference::models::internal_format::{
-    AssistantContentPart, FunctionTool, ImageSource, InferenceMessage, InferenceRequest, Reasoning,
-    ResponseFormat, TextPart, ToolChoice, UserContentPart,
+    AssistantContentPart, CacheMarker, FunctionTool, ImageSource, InferenceMessage,
+    InferenceRequest, Reasoning, ResponseFormat, TextPart, ToolChoice, UserContentPart,
 };
 use crate::libs::models::js_json::to_js_json;
 
@@ -184,8 +184,25 @@ fn request_json(parsed: &InferenceRequest, policed: &InferenceRequest) -> Value 
     Value::Object(object)
 }
 
+/// Adds `cacheMarker` last, as a part's own keys come first. The OpenAI chat
+/// client never sets one; a client Protocol that does must check its parser
+/// writes the key in this place.
+fn with_cache_marker(mut part: Value, cache_marker: Option<CacheMarker>) -> Value {
+    if let (Some(marker), Value::Object(object)) = (cache_marker, &mut part) {
+        let mut marker_json = Map::new();
+        if let Some(ttl) = marker.ttl {
+            marker_json.insert("ttl".to_owned(), json!(ttl.as_str()));
+        }
+        object.insert("cacheMarker".to_owned(), Value::Object(marker_json));
+    }
+    part
+}
+
 fn text_part_json(part: &TextPart) -> Value {
-    json!({ "type": "text", "text": part.text })
+    with_cache_marker(
+        json!({ "type": "text", "text": part.text }),
+        part.cache_marker,
+    )
 }
 
 fn text_parts_json(parts: &[TextPart]) -> Value {
@@ -195,14 +212,17 @@ fn text_parts_json(parts: &[TextPart]) -> Value {
 fn user_part_json(part: &UserContentPart) -> Value {
     match part {
         UserContentPart::Text(text) => text_part_json(text),
-        UserContentPart::Image { source } => {
+        UserContentPart::Image {
+            source,
+            cache_marker,
+        } => {
             let source = match source {
                 ImageSource::Url { url } => json!({ "type": "url", "url": url }),
                 ImageSource::Base64 { media_type, data } => {
                     json!({ "type": "base64", "mediaType": media_type, "data": data })
                 }
             };
-            json!({ "type": "image", "source": source })
+            with_cache_marker(json!({ "type": "image", "source": source }), *cache_marker)
         }
     }
 }
@@ -210,7 +230,15 @@ fn user_part_json(part: &UserContentPart) -> Value {
 fn assistant_part_json(part: &AssistantContentPart) -> Value {
     match part {
         AssistantContentPart::Text(text) => text_part_json(text),
-        AssistantContentPart::Reasoning { text } => json!({ "type": "reasoning", "text": text }),
+        AssistantContentPart::Reasoning { text, signature } => {
+            let mut object = Map::new();
+            object.insert("type".to_owned(), json!("reasoning"));
+            object.insert("text".to_owned(), json!(text));
+            if let Some(signature) = signature {
+                object.insert("signature".to_owned(), json!(signature));
+            }
+            Value::Object(object)
+        }
         AssistantContentPart::ToolCall(call) => json!({
             "type": "tool-call",
             "id": call.id,
@@ -254,7 +282,7 @@ fn tool_json(tool: &FunctionTool) -> Value {
     if let Some(strict) = tool.strict {
         object.insert("strict".to_owned(), Value::Bool(strict));
     }
-    Value::Object(object)
+    with_cache_marker(Value::Object(object), tool.cache_marker)
 }
 
 fn tool_choice_json(choice: &ToolChoice) -> Value {

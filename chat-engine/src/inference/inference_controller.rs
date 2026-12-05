@@ -5,7 +5,8 @@
 //!
 //! The request runs in its own task, so its Usage Log is recorded even when
 //! the client goes away: dropping the handler cancels the token the upstream
-//! call watches, and the task records a cancelled request.
+//! call watches, and the task records a cancelled request. A streamed answer
+//! is relayed by the same task; the client leaving closes its channel.
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -17,12 +18,14 @@ use axum::http::{HeaderMap, HeaderName, HeaderValue};
 use axum::response::Response;
 use futures_util::StreamExt as _;
 use serde_json::Value;
-use tokio::sync::oneshot;
+use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
 
 use crate::api_keys::providers::api_key_auth::authenticate;
 use crate::app_module::AppState;
-use crate::inference::commands::handlers::run_inference_handler::{RunInference, execute};
+use crate::inference::commands::handlers::run_inference_handler::{
+    InferenceAnswer, RelayEnd, RunInference, execute, relay_stream,
+};
 use crate::inference::filters::inference_exception_filter::{
     EarlyRefusal, gateway_error_response, internal_error_response, json_text_response,
 };
@@ -32,6 +35,7 @@ use crate::inference::protocols::client_protocol_converter::ClientProtocolConver
 use crate::inference::protocols::openai_chat::openai_chat_client_converter::OPENAI_CHAT_CLIENT_CONVERTER;
 use crate::inference::providers::attempt_runner::AnswerError;
 use crate::libs::models::client_connection::{request_bytes_of, request_sender_of};
+use crate::libs::models::event_stream_response::event_stream_response;
 use crate::response_cache::providers::response_cache::AnsweredRequest;
 use crate::usage::models::usage_job::{UsageCaller, UsageCustomer};
 
@@ -44,6 +48,8 @@ const RESPONSE_CACHE_HEADER: HeaderName = HeaderName::from_static("x-routerlm-re
 const CLIENT_CLOSED_REQUEST: u16 = 499;
 const HTTP_OK: u16 = 200;
 const HTTP_INTERNAL_SERVER_ERROR: u16 = 500;
+/// Chunks a relay may write ahead of a slow client.
+const STREAM_BUFFER_CHUNKS: usize = 16;
 
 pub(crate) async fn create_chat_completion(
     State(state): State<AppState>,
@@ -135,12 +141,24 @@ async fn serve_chat_request(
         client_gone: &client_gone,
     };
     let (response, job) = match execute(&state.inference, snapshot, command, &mut meter).await {
-        Ok(answer) => {
-            meter.response_written(answer.json.len());
+        Ok(InferenceAnswer::Stream(streamed)) => {
+            let (client, chunks) = mpsc::channel(STREAM_BUFFER_CHUNKS);
+            let _ = reply.send(event_stream_response(chunks));
+            let end = relay_stream(streamed, converter, snapshot, &mut meter, &client).await;
+            let job = meter.finish(HTTP_OK, end == RelayEnd::ClientCancelled);
+            state.usage.enqueue(job);
+            return;
+        }
+        Ok(InferenceAnswer::Json {
+            json,
+            response_cache,
+            to_keep,
+        }) => {
+            meter.response_written(json.len());
             let job = meter.finish(HTTP_OK, false);
-            if let Some(question) = answer.to_keep {
+            if let Some(question) = to_keep {
                 let answered = AnsweredRequest {
-                    body: answer.json.clone(),
+                    body: json.clone(),
                     usage: job.usage,
                     finish_reason: job.finish_reason,
                     tool_call_count: job.tool_call_count,
@@ -154,8 +172,8 @@ async fn serve_chat_request(
                         .await;
                 });
             }
-            let mut response = json_text_response(HTTP_OK, answer.json);
-            if let Some(outcome) = answer.response_cache {
+            let mut response = json_text_response(HTTP_OK, json);
+            if let Some(outcome) = response_cache {
                 response.headers_mut().insert(
                     RESPONSE_CACHE_HEADER,
                     HeaderValue::from_static(outcome.as_str()),

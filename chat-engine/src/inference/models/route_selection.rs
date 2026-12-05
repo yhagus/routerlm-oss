@@ -175,7 +175,7 @@ fn estimated_prompt_tokens(request: &InferenceRequest) -> usize {
                 for part in content {
                     characters += match part {
                         AssistantContentPart::Text(text) => length(&text.text),
-                        AssistantContentPart::Reasoning { text } => length(text),
+                        AssistantContentPart::Reasoning { text, .. } => length(text),
                         AssistantContentPart::ToolCall(call) => length(&call.arguments),
                     };
                 }

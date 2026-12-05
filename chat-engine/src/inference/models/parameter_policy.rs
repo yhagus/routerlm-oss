@@ -63,12 +63,9 @@ pub(crate) fn apply_parameter_policy(
         .as_ref()
         .filter(|prompt| !prompt.is_empty())
     {
-        policed.system.insert(
-            0,
-            TextPart {
-                text: system_prompt.clone(),
-            },
-        );
+        policed
+            .system
+            .insert(0, TextPart::new(system_prompt.clone()));
     }
     policed.temperature = number_under_policy(
         request.temperature,
