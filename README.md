@@ -190,33 +190,37 @@ then run `docker compose up -d`. The `rust-chat` profile starts the `chat-engine
 
 ## Benchmark
 
-We measured the gateway with [k6](https://k6.io) against a fake upstream, so the results show the cost of RouterLM, not the cost of a Provider.
+We measured RouterLM with [k6](https://k6.io) against a fake upstream that answers at once, so the results show the cost of RouterLM alone, not the cost of a Provider. Each run sends `POST /v1/chat/completions`, `/v1/messages` and `/v1/responses` from 600 virtual users (VUs) for one minute; each VU sends its next request as soon as the last one ends. The node serving chat gets 2 CPUs and 2 GB in both runs, and both runs happened back to back on the same machine.
 
-<img alt="Benchmark: 1,800 virtual users, 644 requests per second, 0 failed requests, and CPU use per node" src="docs/images/benchmark.svg" width="100%" />
+**Nest gateway** (the default):
 
-End-to-end scenario: the fake upstream waits 200 ms, then streams 200 tokens at 100 tokens/s. Each virtual user (VU) sends its next request as soon as the last one ends. The run lasted one minute on a fresh stack.
+<img alt="Nest gateway benchmark: 408,335 requests, 6,761 requests per second, 4,364 failed requests, CPU and memory per node, and latency" src="docs/images/benchmark.svg" width="100%" />
 
-The same scenario with the experimental Rust chat engine serving the chat endpoints (`EXPERIMENTAL_CHAT_ENGINE=rust`):
+**Rust chat engine** (experimental, `EXPERIMENTAL_CHAT_ENGINE=rust`):
 
-<img alt="Benchmark with the Rust chat engine: 1,800 virtual users, 724 requests per second, 0 failed requests, and CPU use per node" src="docs/images/benchmark-rust.svg" width="100%" />
+<img alt="Rust chat engine benchmark: 627,159 requests, 10,443 requests per second, 0 failed requests, CPU and memory per node, and latency" src="docs/images/benchmark-rust.svg" width="100%" />
 
-| Node serving chat | Requests / s | Median / p95 latency | CPU | Memory |
-| ----------------- | ------------ | -------------------- | --- | ------ |
-| Nest gateway (2 processes) | 644 | 2.37 s / 3.47 s | 1.33 cores (67%) | 472 MiB |
-| Rust chat engine | 724 | 2.21 s / 2.33 s | 0.56 cores (28%) | 155 MiB |
+|                         | Nest gateway         | Rust chat engine | Rust vs Nest   |
+| ----------------------- | -------------------- | ---------------- | -------------- |
+| Total requests (60 s)   | 408,335              | 627,159          | +54%           |
+| Requests / s            | 6,761                | 10,443           | +54%           |
+| Failed requests         | 4,364 (1.07%, 502)   | 0                |                |
+| CPU of the chat node    | 1.94 of 2 cores      | 1.64 of 2 cores  | −15%           |
+| Memory of the chat node | 643 MiB              | 80 MiB           | 8× less        |
+| Latency median / p95    | 64 ms / 183 ms       | 55 ms / 71 ms    | p95 −61%       |
+| Latency p99 / max       | 514 ms / 1.01 s      | 102 ms / 281 ms  | p99 −80%       |
 
-Both runs give the node serving chat 2 CPUs / 2 GB. With the Rust chat engine, the Nest gateway still runs but only answers the engine's internal API. The two charts come from separate runs on different Docker VMs (the Nest run had 4 CPUs, the Rust run 2 CPUs and 4 GB shared by the whole stack), so read them as a first look, not a final comparison.
+At this load the Nest gateway sits at its CPU limit and starts answering 502, while the Rust chat engine serves 54% more requests with none failing and CPU to spare. With the Rust chat engine on, the Nest gateway still runs beside it, but only to answer the engine's internal API.
 
 <details>
 <summary><b>Test setup</b></summary>
 
-- **Host:** Docker Desktop on macOS, Apple M3 Pro, with 4 CPUs and 7.6 GB of RAM for the Docker VM.
-- **Gateway:** 1 container of 2 CPUs / 2 GB, running 2 processes (`BACKEND_PROCESSES=2`), with k6 calling it directly. The benchmark stack has no edge proxy and no admin container, since it sends only inference traffic.
-- **Worker:** 1 CPU / 1 GB.
-- **PostgreSQL:** 1 CPU / 1 GB.
-- **Redis:** 0.5 CPU / 512 MB.
+- **Host:** macOS on an Apple M3 Pro, with a Docker VM of 8 CPUs and 12 GB, so no node waits on the host for CPU.
+- **Node serving chat:** the Nest gateway as 1 container of 2 CPUs / 2 GB running 2 processes (`BACKEND_PROCESSES=2`), or the Rust chat engine as 1 container of 2 CPUs / 2 GB. k6 calls it directly: the benchmark stack has no edge proxy and no admin container, since it sends only inference traffic.
+- **Worker:** 1 CPU / 1 GB. **PostgreSQL:** 1 CPU / 1 GB. **Redis:** 0.5 CPU / 512 MB.
+- **Load:** 600 VUs for 60 s against an instant fake upstream (20 tokens per answer). CPU and memory are averaged over samples taken about every 5 s while k6 ran.
 
-Run the same test with `TOPOLOGY=cluster bun run perf:k6`, and against the Rust chat engine with `TOPOLOGY=cluster CHAT_ENGINE=rust bun run perf:k6`. [tests/k6/README.md](tests/k6/README.md) describes the setup and the other scenarios.
+Run the same tests with `TOPOLOGY=cluster BENCH_RAW_VUS=600 bun run perf:k6` and `TOPOLOGY=cluster BENCH_RAW_VUS=600 CHAT_ENGINE=rust bun run perf:k6` (the first scenario of each). [tests/k6/README.md](tests/k6/README.md) describes the setup, the end-to-end scenario with a realistic upstream, and how to find a node's limit.
 
 </details>
 
