@@ -20,6 +20,7 @@ use crate::inference::protocols::upstream_protocol_converter::{
     UpstreamHttpRequest, UpstreamProtocolConverter, UpstreamProtocolError, UpstreamStreamParser,
     UpstreamTarget,
 };
+use crate::libs::models::bun_fetch_headers::headers_in_bun_fetch_order;
 use crate::libs::models::gateway_version::GATEWAY_USER_AGENT;
 use crate::libs::providers::outbound_fetch::{
     PublicAddressResolver, assert_public_https_url, private_upstream_refusal_of,
@@ -387,7 +388,7 @@ impl UpstreamClient {
             &self.public_http
         };
         let mut sent = http.post(&written.url).body(written.body);
-        for (name, value) in headers {
+        for (name, value) in headers_in_bun_fetch_order(headers, &written.url) {
             sent = sent.header(name, value);
         }
         let response = sent.send().await.map_err(send_failure)?;
@@ -426,9 +427,11 @@ async fn within<T>(
 }
 
 fn set_header(headers: &mut Vec<(String, String)>, name: String, value: String) {
-    let name = name.to_ascii_lowercase();
-    match headers.iter_mut().find(|(existing, _)| *existing == name) {
-        Some(existing) => existing.1 = value,
+    match headers
+        .iter_mut()
+        .find(|(existing, _)| existing.eq_ignore_ascii_case(&name))
+    {
+        Some(existing) => *existing = (name, value),
         None => headers.push((name, value)),
     }
 }
