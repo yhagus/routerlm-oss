@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use time::OffsetDateTime;
 
@@ -117,7 +117,7 @@ impl CooldownStore {
         let known = self
             .known_refusal_counts
             .lock()
-            .expect("no thread panics while holding the refusal counts")
+            .unwrap_or_else(PoisonError::into_inner)
             .get(provider_account_id)
             .copied();
         if known == Some(0) {
@@ -215,7 +215,7 @@ impl CooldownStore {
     fn know_refusal_count(&self, provider_account_id: &str, refusal_count: u64) {
         self.known_refusal_counts
             .lock()
-            .expect("no thread panics while holding the refusal counts")
+            .unwrap_or_else(PoisonError::into_inner)
             .insert(provider_account_id.to_owned(), refusal_count);
     }
 }
