@@ -22,6 +22,7 @@ use crate::inference::models::internal_format::{
 };
 use crate::inference::models::route_selection::AttemptTarget;
 use crate::inference::models::service_tier::{SentServiceTier, service_tier_of_wire_value};
+use crate::inference::providers::affinity_store::ChosenAffinity;
 use crate::libs::models::client_connection::RequestSender;
 use crate::libs::models::iso_date::iso_string_of;
 use crate::libs::models::js_json::to_js_json;
@@ -90,6 +91,9 @@ pub(crate) struct UsageMeter {
     slot_wait: Duration,
     is_served_from_response_cache: bool,
     provider_account_events: Vec<ProviderAccountEvent>,
+    /// `whenFinished`'s one listener: the Affinity to write with the Usage
+    /// Log's token counts.
+    chosen_affinity: Option<ChosenAffinity>,
 }
 
 impl UsageMeter {
@@ -130,7 +134,17 @@ impl UsageMeter {
             slot_wait: Duration::ZERO,
             is_served_from_response_cache: false,
             provider_account_events: Vec::new(),
+            chosen_affinity: None,
         }
+    }
+
+    /// The Affinity the answer leaves, written once the request finishes.
+    pub(crate) fn affinity_chosen(&mut self, chosen: ChosenAffinity) {
+        self.chosen_affinity = Some(chosen);
+    }
+
+    pub(crate) fn take_chosen_affinity(&mut self) -> Option<ChosenAffinity> {
+        self.chosen_affinity.take()
     }
 
     /// When the request arrived: where its Concurrency Limit wait budget starts.

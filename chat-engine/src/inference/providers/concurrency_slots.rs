@@ -195,7 +195,7 @@ impl ConcurrencySlots {
         wait: &mut SlotWait<'_>,
         meter: &mut UsageMeter,
     ) -> Result<TakenSlot, SlotWaitFailure> {
-        match self.wait_in_line(holders, wait, meter).await {
+        match self.wait_in_line(holders, wait, meter, None).await {
             Ok(Some(taken)) => Ok(taken),
             Ok(None) => Err(SlotWaitFailure::Exceeded(slot_wait_exceeded_error(
                 holders
@@ -206,12 +206,30 @@ impl ConcurrencySlots {
         }
     }
 
-    /// `waitInLine`, without the Affinity grace (#127 adds `takeWithinGrace`).
+    /// `takeWithinGrace`: waits in line at one holder for at most `grace`,
+    /// within the request's wait budget; `None` when no slot freed in time.
+    pub(crate) async fn take_within_grace(
+        &self,
+        holder: &SlotHolder,
+        wait: &mut SlotWait<'_>,
+        meter: &mut UsageMeter,
+        grace: Duration,
+    ) -> Result<Option<HeldSlot>, SlotWaitAbandoned> {
+        let gives_up_at = Instant::now() + grace;
+        let taken = self
+            .wait_in_line(std::slice::from_ref(holder), wait, meter, Some(gives_up_at))
+            .await?;
+        Ok(taken.map(|taken| taken.slot))
+    }
+
+    /// `waitInLine`: gives up at the request's wait deadline, or at
+    /// `gives_up_at` when that comes first.
     async fn wait_in_line(
         &self,
         holders: &[SlotHolder],
         wait: &mut SlotWait<'_>,
         meter: &mut UsageMeter,
+        gives_up_at: Option<Instant>,
     ) -> Result<Option<TakenSlot>, SlotWaitAbandoned> {
         let ticket = Uuid::new_v4().to_string();
         let started = Instant::now();
@@ -235,7 +253,10 @@ impl ConcurrencySlots {
                     .clone(),
             };
             self.describe_waiter(&ticket, &described).await;
-            match self.wait_for_turn(holders, wait, &mut freed).await {
+            match self
+                .wait_for_turn(holders, wait, &mut freed, gives_up_at)
+                .await
+            {
                 Ok(true) => {}
                 Ok(false) => break Ok(None),
                 Err(abandoned) => break Err(abandoned),
@@ -296,15 +317,20 @@ impl ConcurrencySlots {
         Ok(None)
     }
 
-    /// `waitForTurn`: `false` once the wait budget has run out, else waits
-    /// for a freed slot of one of the holders, or half a second.
+    /// `waitForTurn`: `false` once the wait budget (or `gives_up_at`) has run
+    /// out, else waits for a freed slot of one of the holders, or half a
+    /// second.
     async fn wait_for_turn(
         &self,
         holders: &[SlotHolder],
         wait: &mut SlotWait<'_>,
         freed: &mut broadcast::Receiver<String>,
+        gives_up_at: Option<Instant>,
     ) -> Result<bool, SlotWaitAbandoned> {
-        let deadline = wait.deadline(|| self.wait_budget());
+        let budget_deadline = wait.deadline(|| self.wait_budget());
+        let deadline = gives_up_at.map_or(budget_deadline, |gives_up_at| {
+            gives_up_at.min(budget_deadline)
+        });
         let now = Instant::now();
         if deadline <= now {
             return Ok(false);

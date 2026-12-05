@@ -20,6 +20,7 @@ use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
 use crate::api_keys::models::api_key::ApiKeyPrincipal;
+use crate::inference::models::affinity::affinity_owner_of;
 use crate::inference::models::attempt_failure::gateway_error_for;
 use crate::inference::models::automatic_cache_breakpoints::{
     DEFAULT_CACHE_MARKER_LIMIT, with_automatic_cache_breakpoints,
@@ -46,6 +47,7 @@ use crate::inference::protocols::converters::{quirks_sent_through, upstream_prot
 use crate::inference::protocols::upstream_protocol_converter::{
     UpstreamProtocolConverter, UpstreamTarget,
 };
+use crate::inference::providers::attempt_runner::AffinityRequest;
 use crate::inference::providers::attempt_runner::{
     AnswerError, AttemptRunner, AttemptSender, FirstAnswer, PreparedAttempt, after_failed_attempt,
 };
@@ -431,7 +433,16 @@ async fn serve<'s>(
     };
     providers
         .attempts
-        .answer(destination, meter, &sender, wait)
+        .answer(
+            destination,
+            &AffinityRequest {
+                owner: affinity_owner_of(command.principal),
+                conversation_fingerprint: &fingerprint,
+            },
+            meter,
+            &sender,
+            wait,
+        )
         .await
 }
 

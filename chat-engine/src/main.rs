@@ -35,6 +35,7 @@ use crate::chat_engine::providers::chat_engine_event_appender::ChatEngineEventAp
 use crate::chat_engine::providers::chat_engine_internal_api::ChatEngineInternalApi;
 use crate::config::schemas::env_schema::Env;
 use crate::inference::commands::handlers::run_inference_handler::InferenceProviders;
+use crate::inference::providers::affinity_store::AffinityStore;
 use crate::inference::providers::attempt_runner::AttemptRunner;
 use crate::inference::providers::caller_limits::CallerLimits;
 use crate::inference::providers::concurrency_slots::ConcurrencySlots;
@@ -122,6 +123,12 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
                 )),
                 Arc::clone(&slots),
                 cooldowns,
+                Arc::new(AffinityStore::new(
+                    Arc::clone(&redis),
+                    Arc::clone(&snapshot),
+                    tasks.clone(),
+                )),
+                Arc::clone(&snapshot),
                 Arc::clone(&usage),
             ),
             upstream: UpstreamClient::new()?,

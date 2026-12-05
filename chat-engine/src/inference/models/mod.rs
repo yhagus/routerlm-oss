@@ -1,3 +1,4 @@
+pub(crate) mod affinity;
 pub(crate) mod attempt_failure;
 pub(crate) mod automatic_cache_breakpoints;
 pub(crate) mod concurrency_keys;

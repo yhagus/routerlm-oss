@@ -101,20 +101,43 @@ pub(crate) fn endpoint_of<'u>(
     }
 }
 
-/// `attemptTargets` over `servingProviderAccounts`: each path's enabled
-/// accounts whose Plan covers the model, in priority order.
-pub(crate) fn attempt_targets<'s>(paths: &[AttemptPath<'s>]) -> Vec<AttemptTarget<'s>> {
+/// A Provider Account that serves a path, and where it sits in its
+/// Provider's accounts.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ServingAccount<'p> {
+    pub(crate) index: usize,
+    pub(crate) account: &'p SnapshotProviderAccount,
+}
+
+/// `servingProviderAccounts`: the path's enabled accounts whose Plan covers
+/// the model, in priority order.
+pub(crate) fn serving_provider_accounts<'p>(path: &'p AttemptPath<'_>) -> Vec<ServingAccount<'p>> {
+    path.upstream_model
+        .provider
+        .provider_accounts
+        .iter()
+        .enumerate()
+        .filter(|(_, account)| {
+            account.is_enabled && !is_outside_plan_coverage(account, &path.upstream_model)
+        })
+        .map(|(index, account)| ServingAccount { index, account })
+        .collect()
+}
+
+/// `attemptTargets`: each path's accounts in the order `accounts_in_order`
+/// gives (the indices of [`ServingAccount`]).
+pub(crate) fn attempt_targets<'s>(
+    paths: &[AttemptPath<'s>],
+    accounts_in_order: impl Fn(&AttemptPath<'s>) -> Vec<usize>,
+) -> Vec<AttemptTarget<'s>> {
     let mut targets = Vec::new();
     for path in paths {
-        let accounts = &path.upstream_model.provider.provider_accounts;
-        for (provider_account_index, account) in accounts.iter().enumerate() {
-            if account.is_enabled && !is_outside_plan_coverage(account, &path.upstream_model) {
-                targets.push(AttemptTarget {
-                    route: path.route,
-                    upstream_model: Arc::clone(&path.upstream_model),
-                    provider_account_index,
-                });
-            }
+        for provider_account_index in accounts_in_order(path) {
+            targets.push(AttemptTarget {
+                route: path.route,
+                upstream_model: Arc::clone(&path.upstream_model),
+                provider_account_index,
+            });
         }
     }
     targets
