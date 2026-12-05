@@ -8,19 +8,25 @@ description = "Experimental Rust chat engine for RouterLM (ADR 0114)"
 publish = false
 
 [dependencies]
+aes-gcm = "0.11.1"
 arc-swap = "1.9.5"
 axum = "0.8.9"
 base64 = "0.23.1"
 futures-util = { version = "0.3.34", default-features = false }
 redis = { version = "1.8.3", default-features = false, features = ["tokio-comp", "connection-manager"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23.48", default-features = false, features = ["ring", "std", "tls12"] }
 serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
+serde_json = { version = "1.0.154", features = ["preserve_order"] }
+sha2 = "0.11.3"
 thiserror = "2.0.21"
-tokio = { version = "1.54.1", default-features = false, features = ["rt-multi-thread", "macros", "net", "time", "signal"] }
+time = { version = "0.3.55", features = ["formatting", "parsing", "macros"] }
+tokio = { version = "1.54.1", default-features = false, features = ["rt-multi-thread", "macros", "net", "time", "signal", "sync"] }
 tokio-util = { version = "0.7.20", features = ["rt"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt", "env-filter", "ansi", "std"] }
 url = "2.5.9"
+uuid = { version = "1.29.3", features = ["v4"] }
 
 [lints.rust]
 unsafe_code = "forbid"
