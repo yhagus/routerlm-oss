@@ -113,3 +113,24 @@ fn write_string(string: &str, text: &mut String) {
         Err(_) => text.push_str("\"\""),
     }
 }
+
+/// `String(value)` in JavaScript, for naming a refused value.
+pub(crate) fn js_string(value: Option<&Value>) -> String {
+    match value {
+        None => "undefined".to_owned(),
+        Some(Value::String(text)) => text.clone(),
+        Some(Value::Number(number)) => number
+            .as_f64()
+            .map_or_else(|| number.to_string(), js_number_text),
+        Some(Value::Array(items)) => items
+            .iter()
+            .map(|item| match item {
+                Value::Null => String::new(),
+                item => js_string(Some(item)),
+            })
+            .collect::<Vec<_>>()
+            .join(","),
+        Some(Value::Object(_)) => "[object Object]".to_owned(),
+        Some(other) => other.to_string(),
+    }
+}
