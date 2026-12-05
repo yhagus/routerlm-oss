@@ -533,6 +533,7 @@ impl AttemptSender for ChatAttempts<'_, '_> {
             )],
             forwarded_headers,
             timeouts: timeouts_of(target),
+            allows_private_upstreams: self.snapshot.allows_private_upstreams,
         };
         if attempt.request.stream.is_some() {
             let upstream = self
