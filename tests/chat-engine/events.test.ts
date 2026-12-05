@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { getQueueToken } from '@nestjs/bullmq';
 import type { INestApplicationContext } from '@nestjs/common';
 import type { NestNodeApplication } from '@nestjs/platform-node';
@@ -65,6 +66,14 @@ describe('Chat engine events (e2e)', () => {
 
   it('acknowledges an event of an unknown format version without writing', async () => {
     await appendChatEngineEvent(app, { ...usageLogEvent(), formatVersion: 99 });
+
+    await untilChatEngineEventsHandled(app);
+
+    expect(await db.select().from(usageLogs)).toEqual([]);
+  });
+
+  it('acknowledges a usage-log event whose payload is not a Usage Log without writing', async () => {
+    await appendChatEngineEvent(app, { ...usageLogEvent(), payload: { usageLogId: randomUUID() } });
 
     await untilChatEngineEventsHandled(app);
 
