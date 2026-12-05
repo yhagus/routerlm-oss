@@ -2,12 +2,17 @@ import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { eq } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
-import { apiKeys } from '@/db/schemas';
+import { apiKeyAllowances, apiKeys } from '@/db/schemas';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { ProviderKeyCipher } from '@/upstream/providers/provider-key-cipher';
 import { ApiKeyAuth } from '@/api-keys/providers/api-key-auth';
 import { API_KEY_CIPHER_PURPOSE, type CreatedApiKey } from '@/api-keys/models/api-key';
 import { assertModelGroupsExist, assertModelsExist } from '@/libs/models/allowed-models';
+import {
+  assertModelsAllowedToKey,
+  assertNoOverlapInList,
+  assertWithinModelAllowanceCount,
+} from '@/api-keys/models/model-allowances';
 import { selectApiKeySummaries } from '@/api-keys/models/api-key-summaries';
 import { CreateApiKeyCommand } from '@/api-keys/commands/impl/create-api-key.command';
 
@@ -21,27 +26,49 @@ export class CreateApiKeyHandler implements ICommandHandler<CreateApiKeyCommand>
   ) {}
 
   async execute({ newKey, createdById }: CreateApiKeyCommand): Promise<CreatedApiKey> {
+    const allowanceModelIds = [
+      ...new Set(newKey.modelAllowances.flatMap(({ modelIds }) => modelIds)),
+    ];
     await assertModelsExist(this.db, newKey.allowedModelIds);
     await assertModelGroupsExist(this.db, newKey.allowedModelGroupIds);
+    await assertModelsExist(this.db, allowanceModelIds, 'Unknown Model in modelIds');
     const { key, id: keyId, hash } = this.apiKeyAuth.generate();
-    const [created] = await this.db
-      .insert(apiKeys)
-      .values({
-        name: newKey.name,
-        keyId,
-        hash,
-        encryptedKey: this.keyCipher.encrypt(key, API_KEY_CIPHER_PURPOSE),
-        createdById,
-        expiresAt: newKey.expiresAt,
-        allowedModelIds: newKey.allowedModelIds,
-        allowedModelGroupIds: newKey.allowedModelGroupIds,
-        directUpstreamAccess: newKey.directUpstreamAccess,
-        spendLimit: newKey.spendLimit,
-        requestRate: newKey.requestRate,
-        concurrencyLimit: newKey.concurrencyLimit,
-        responseCache: newKey.responseCache,
-      })
-      .returning({ id: apiKeys.id });
+    const created = await this.db.transaction(async (tx) => {
+      assertModelsAllowedToKey(newKey.allowedModelIds, allowanceModelIds);
+      assertNoOverlapInList(newKey.modelAllowances);
+      assertWithinModelAllowanceCount(newKey.modelAllowances.length);
+      const [inserted] = await tx
+        .insert(apiKeys)
+        .values({
+          name: newKey.name,
+          keyId,
+          hash,
+          encryptedKey: this.keyCipher.encrypt(key, API_KEY_CIPHER_PURPOSE),
+          createdById,
+          expiresAt: newKey.expiresAt,
+          allowedModelIds: newKey.allowedModelIds,
+          allowedModelGroupIds: newKey.allowedModelGroupIds,
+          directUpstreamAccess: newKey.directUpstreamAccess,
+          spendLimit: newKey.spendLimit,
+          requestRate: newKey.requestRate,
+          concurrencyLimit: newKey.concurrencyLimit,
+          responseCache: newKey.responseCache,
+        })
+        .returning({ id: apiKeys.id });
+      if (newKey.modelAllowances.length > 0) {
+        await tx.insert(apiKeyAllowances).values(
+          newKey.modelAllowances.map((allowance) => ({
+            apiKeyId: inserted.id,
+            label: allowance.label,
+            modelIds: allowance.modelIds,
+            spendLimit: allowance.spendLimit,
+            requestRate: allowance.requestRate,
+            concurrencyLimit: allowance.concurrencyLimit,
+          })),
+        );
+      }
+      return inserted;
+    });
     await this.snapshot.changed();
     const [summary] = await selectApiKeySummaries(this.db, eq(apiKeys.id, created.id));
     return { ...summary, key };

@@ -121,6 +121,30 @@ describe('Editing an API Key (e2e)', () => {
       .expect(400);
   });
 
+  it('refuses removing a Model from the allowed Models while a Model Allowance holds it', async () => {
+    const [smart] = await db.insert(models).values({ name: 'smart' }).returning();
+    const [fast] = await db.insert(models).values({ name: 'fast' }).returning();
+    const created = await createApiKey(app, adaCookie, {
+      name: 'CI',
+      allowedModelIds: [smart.id, fast.id],
+    });
+    await request(app.getHttpServer())
+      .post(`/api/api-keys/${created.id}/allowances`)
+      .set('Cookie', adaCookie)
+      .send({ modelIds: [smart.id] })
+      .expect(201);
+
+    const edited = await request(app.getHttpServer())
+      .patch(`/api/api-keys/${created.id}`)
+      .set('Cookie', adaCookie)
+      .send({ allowedModelIds: [fast.id] })
+      .expect(400);
+
+    expect(edited.body.message).toBe(
+      "A Model held by a Model Allowance can't be removed from the API Key's Allowed Models.",
+    );
+  });
+
   it('refuses to change a revoked key', async () => {
     const created = await createApiKey(app, adaCookie);
     await request(app.getHttpServer())

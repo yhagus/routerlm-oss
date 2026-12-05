@@ -11,6 +11,7 @@ import type { ApiKeySummary } from '@/api-keys/models/api-key';
 import { selectApiKeySummaries } from '@/api-keys/models/api-key-summaries';
 import { assertModelGroupsExist, assertModelsExist } from '@/libs/models/allowed-models';
 import { assertUserOwnsKey, findUnrevokedApiKey } from '@/api-keys/models/find-unrevoked-api-key';
+import { assertHeldModelsRemainAllowed } from '@/api-keys/models/model-allowances';
 import { UpdateApiKeyCommand } from '@/api-keys/commands/impl/update-api-key.command';
 
 const REVOKED_MESSAGE = "A revoked API Key can't be changed.";
@@ -32,14 +33,20 @@ export class UpdateApiKeyHandler implements ICommandHandler<UpdateApiKeyCommand>
     if (changes.allowedModelGroupIds) {
       await assertModelGroupsExist(this.db, changes.allowedModelGroupIds);
     }
-    const updated = await this.db
-      .update(apiKeys)
-      .set(changes)
-      .where(and(eq(apiKeys.id, id), isNull(apiKeys.revokedAt)))
-      .returning({ id: apiKeys.id });
-    if (updated.length === 0) {
-      throw new ConflictException(REVOKED_MESSAGE);
-    }
+    await this.db.transaction(async (tx) => {
+      const [current] = await tx
+        .select({ id: apiKeys.id })
+        .from(apiKeys)
+        .where(and(eq(apiKeys.id, id), isNull(apiKeys.revokedAt)))
+        .for('update');
+      if (!current) {
+        throw new ConflictException(REVOKED_MESSAGE);
+      }
+      if (changes.allowedModelIds) {
+        await assertHeldModelsRemainAllowed(tx, id, changes.allowedModelIds);
+      }
+      await tx.update(apiKeys).set(changes).where(eq(apiKeys.id, id));
+    });
     if (changes.spendLimit !== undefined) {
       await this.spendLimitFlags.recompute(id);
     }

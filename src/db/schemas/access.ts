@@ -9,7 +9,7 @@ import {
   text,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { at, createdAt, id } from './columns';
+import { at, createdAt, id, updatedAt } from './columns';
 
 export const users = pgTable('users', {
   id: id(),
@@ -119,4 +119,24 @@ export const apiKeyRotations = pgTable(
   (table) => [
     index('api_key_rotations_api_key_id_rotated_at_idx').on(table.apiKeyId, table.rotatedAt),
   ],
+);
+
+export const apiKeyAllowances = pgTable(
+  'api_key_allowances',
+  {
+    id: id(),
+    apiKeyId: uuid('api_key_id')
+      .notNull()
+      .references(() => apiKeys.id, { onDelete: 'cascade' }),
+    label: text('label'),
+    modelIds: uuid('model_ids').array('[]').notNull().default([]),
+    modelGroupIds: uuid('model_group_ids').array('[]').notNull().default([]),
+    spendLimit: numeric('spend_limit', { precision: 18, scale: 10, mode: 'number' }),
+    spent: numeric('spent', { precision: 18, scale: 10, mode: 'number' }).notNull().default(0),
+    requestRate: integer('request_rate'),
+    concurrencyLimit: integer('concurrency_limit'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index('api_key_allowances_api_key_id_idx').on(table.apiKeyId)],
 );

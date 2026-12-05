@@ -1,0 +1,55 @@
+import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
+import { InjectDrizzle } from '@nestjs/drizzle';
+import { apiKeyAllowances } from '@/db/schemas';
+import type { Database } from '@/db/schemas/relations';
+import { assertModelsExist } from '@/libs/models/allowed-models';
+import { SnapshotService } from '@/snapshot/providers/snapshot.service';
+import type { ModelAllowanceSummary } from '@/api-keys/models/api-key';
+import { assertUserOwnsKey, findUnrevokedApiKey } from '@/api-keys/models/find-unrevoked-api-key';
+import {
+  assertModelsAllowedToKey,
+  assertNoOverlap,
+  assertUnderModelAllowanceLimit,
+  lockKeyForAllowanceWrite,
+  MODEL_ALLOWANCE_REVOKED_MESSAGE,
+} from '@/api-keys/models/model-allowances';
+import { selectModelAllowanceSummary } from '@/api-keys/models/model-allowance-summaries';
+import { CreateModelAllowanceCommand } from '@/api-keys/commands/impl/create-model-allowance.command';
+
+@CommandHandler(CreateModelAllowanceCommand)
+export class CreateModelAllowanceHandler implements ICommandHandler<CreateModelAllowanceCommand> {
+  constructor(
+    @InjectDrizzle() private readonly db: Database,
+    private readonly snapshot: SnapshotService,
+  ) {}
+
+  async execute({
+    apiKeyId,
+    allowance,
+  }: CreateModelAllowanceCommand): Promise<ModelAllowanceSummary> {
+    assertUserOwnsKey(
+      await findUnrevokedApiKey(this.db, apiKeyId, MODEL_ALLOWANCE_REVOKED_MESSAGE),
+    );
+    await assertModelsExist(this.db, allowance.modelIds, 'Unknown Model in modelIds');
+    const created = await this.db.transaction(async (tx) => {
+      const key = await lockKeyForAllowanceWrite(tx, apiKeyId);
+      assertModelsAllowedToKey(key.allowedModelIds, allowance.modelIds);
+      await assertUnderModelAllowanceLimit(tx, apiKeyId);
+      await assertNoOverlap(tx, apiKeyId, allowance.modelIds);
+      const [row] = await tx
+        .insert(apiKeyAllowances)
+        .values({
+          apiKeyId,
+          label: allowance.label,
+          modelIds: allowance.modelIds,
+          spendLimit: allowance.spendLimit,
+          requestRate: allowance.requestRate,
+          concurrencyLimit: allowance.concurrencyLimit,
+        })
+        .returning({ id: apiKeyAllowances.id });
+      return row;
+    });
+    await this.snapshot.changed();
+    return selectModelAllowanceSummary(this.db, created.id);
+  }
+}

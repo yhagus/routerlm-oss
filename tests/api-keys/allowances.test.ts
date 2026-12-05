@@ -1,0 +1,357 @@
+import type { NestNodeApplication } from '@nestjs/platform-node';
+import { eq, sql } from 'drizzle-orm';
+import request from 'supertest';
+import type { Database } from '@/db/schemas/relations';
+import { apiKeyAllowances, apiKeys, models } from '@/db/schemas';
+import { authenticateWithApiKey, createApiKey } from '@tests/support/api-keys';
+import { createIntegration } from '@tests/support/integrations';
+import { insertModelGroup } from '@tests/support/model-groups';
+import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
+import { truncateTables } from '@tests/support/truncate';
+
+const ADA = { email: 'ada@example.com', password: "ada's password" };
+const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
+
+describe('Model Allowances on a dashboard API Key (e2e)', () => {
+  let app: NestNodeApplication;
+  let db: Database;
+  let adaCookie: string;
+
+  beforeAll(async () => {
+    ({ app, db } = await createTestApp());
+  });
+
+  beforeEach(async () => {
+    await truncateTables(app, sql.raw('integrations, api_keys, model_groups, models'));
+    await deleteAllUsers(app);
+    adaCookie = await setUpFirstUser(app, ADA);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  async function insertModel(name: string): Promise<{ id: string; name: string }> {
+    const [model] = await db.insert(models).values({ name }).returning();
+    return model;
+  }
+
+  function createAllowance(keyId: string, body: object) {
+    return request(app.getHttpServer())
+      .post(`/api/api-keys/${keyId}/allowances`)
+      .set('Cookie', adaCookie)
+      .send(body);
+  }
+
+  function updateAllowance(keyId: string, allowanceId: string, body: object) {
+    return request(app.getHttpServer())
+      .patch(`/api/api-keys/${keyId}/allowances/${allowanceId}`)
+      .set('Cookie', adaCookie)
+      .send(body);
+  }
+
+  function deleteAllowance(keyId: string, allowanceId: string) {
+    return request(app.getHttpServer())
+      .delete(`/api/api-keys/${keyId}/allowances/${allowanceId}`)
+      .set('Cookie', adaCookie);
+  }
+
+  function listKeys() {
+    return request(app.getHttpServer()).get('/api/api-keys').set('Cookie', adaCookie).expect(200);
+  }
+
+  it('creates a Model Allowance and returns it on the key summary', async () => {
+    const model = await insertModel('smart');
+    const key = await createApiKey(app, adaCookie, { name: 'CI', allowedModelIds: [model.id] });
+
+    const created = await createAllowance(key.id, {
+      label: 'Package A',
+      modelIds: [model.id],
+      spendLimit: 5,
+      requestRate: 10,
+      concurrencyLimit: 2,
+    }).expect(201);
+
+    expect(created.body).toEqual({
+      id: expect.any(String),
+      label: 'Package A',
+      models: [{ id: model.id, name: 'smart' }],
+      spendLimit: 5,
+      spent: 0,
+      requestRate: 10,
+      concurrencyLimit: 2,
+    });
+    const list = await listKeys();
+    expect(list.body).toHaveLength(1);
+    expect(list.body[0].modelAllowances).toEqual([created.body]);
+  });
+
+  it('updates the label, Models and limits without moving spent', async () => {
+    const smart = await insertModel('smart');
+    const fast = await insertModel('fast');
+    const key = await createApiKey(app, adaCookie, {
+      name: 'CI',
+      allowedModelIds: [smart.id, fast.id],
+    });
+    const created = await createAllowance(key.id, {
+      label: 'Before',
+      modelIds: [smart.id],
+      spendLimit: 5,
+    }).expect(201);
+    await db
+      .update(apiKeyAllowances)
+      .set({ spent: 3.5 })
+      .where(eq(apiKeyAllowances.id, created.body.id));
+
+    const updated = await updateAllowance(key.id, created.body.id, {
+      label: 'After',
+      modelIds: [fast.id],
+      spendLimit: 9,
+      requestRate: 4,
+      concurrencyLimit: null,
+    }).expect(200);
+
+    expect(updated.body).toEqual({
+      id: created.body.id,
+      label: 'After',
+      models: [{ id: fast.id, name: 'fast' }],
+      spendLimit: 9,
+      spent: 3.5,
+      requestRate: 4,
+      concurrencyLimit: null,
+    });
+  });
+
+  it('lowers and raises a Spend Limit', async () => {
+    const model = await insertModel('smart');
+    const key = await createApiKey(app, adaCookie, { name: 'CI', allowedModelIds: [model.id] });
+    const created = await createAllowance(key.id, { modelIds: [model.id], spendLimit: 5 }).expect(
+      201,
+    );
+
+    const lowered = await updateAllowance(key.id, created.body.id, { spendLimit: 1 }).expect(200);
+    expect(lowered.body.spendLimit).toBe(1);
+    const raised = await updateAllowance(key.id, created.body.id, { spendLimit: 20 }).expect(200);
+    expect(raised.body.spendLimit).toBe(20);
+  });
+
+  it('starts a new Model Allowance at spent 0 even when the key has already spent', async () => {
+    const model = await insertModel('smart');
+    const key = await createApiKey(app, adaCookie, { name: 'CI', allowedModelIds: [model.id] });
+    await db.update(apiKeys).set({ spent: 12.5 }).where(eq(apiKeys.id, key.id));
+
+    const created = await createAllowance(key.id, { modelIds: [model.id] }).expect(201);
+
+    expect(created.body.spent).toBe(0);
+  });
+
+  it('deletes a Model Allowance and removes its Models from the key in the same step', async () => {
+    const smart = await insertModel('smart');
+    const fast = await insertModel('fast');
+    const key = await createApiKey(app, adaCookie, {
+      name: 'CI',
+      allowedModelIds: [smart.id, fast.id],
+    });
+    const created = await createAllowance(key.id, { modelIds: [smart.id] }).expect(201);
+
+    await deleteAllowance(key.id, created.body.id).expect(204);
+
+    const list = await listKeys();
+    expect(list.body[0]).toMatchObject({
+      allowedModels: [{ id: fast.id, name: 'fast' }],
+      modelAllowances: [],
+    });
+    await expect(authenticateWithApiKey(app, key.key)).resolves.toMatchObject({
+      user: { allowedModelIds: [fast.id] },
+    });
+  });
+
+  it('keeps its Model Allowances and spent when the key is rotated', async () => {
+    const model = await insertModel('smart');
+    const key = await createApiKey(app, adaCookie, { name: 'CI', allowedModelIds: [model.id] });
+    const created = await createAllowance(key.id, {
+      label: 'Package A',
+      modelIds: [model.id],
+      spendLimit: 5,
+    }).expect(201);
+    await db
+      .update(apiKeyAllowances)
+      .set({ spent: 4.25 })
+      .where(eq(apiKeyAllowances.id, created.body.id));
+
+    const rotated = await request(app.getHttpServer())
+      .post(`/api/api-keys/${key.id}/rotate`)
+      .set('Cookie', adaCookie)
+      .expect(201);
+
+    expect(rotated.body.modelAllowances).toEqual([{ ...created.body, spent: 4.25 }]);
+  });
+
+  it('shows a deleted Model as name null and keeps the restriction', async () => {
+    const model = await insertModel('smart');
+    const key = await createApiKey(app, adaCookie, { name: 'CI', allowedModelIds: [model.id] });
+    await createAllowance(key.id, { modelIds: [model.id] }).expect(201);
+    await db.delete(models).where(eq(models.id, model.id));
+
+    const list = await listKeys();
+    expect(list.body[0].modelAllowances).toEqual([
+      expect.objectContaining({
+        models: [{ id: model.id, name: null }],
+        spent: 0,
+      }),
+    ]);
+    expect(list.body[0].allowedModels).toEqual([{ id: model.id, name: null }]);
+  });
+
+  it('refuses a Model Allowance with no Models', async () => {
+    const key = await createApiKey(app, adaCookie);
+
+    await createAllowance(key.id, { modelIds: [] }).expect(400);
+  });
+
+  it('refuses an unknown Model', async () => {
+    const key = await createApiKey(app, adaCookie);
+
+    const created = await createAllowance(key.id, { modelIds: [UNKNOWN_ID] }).expect(400);
+
+    expect(created.body.message).toBe('Unknown Model in modelIds');
+  });
+
+  it('refuses a Model when the key allows every Model (an empty allowed set)', async () => {
+    const model = await insertModel('smart');
+    const key = await createApiKey(app, adaCookie, { name: 'CI', allowedModelIds: [] });
+
+    const created = await createAllowance(key.id, { modelIds: [model.id] }).expect(400);
+
+    expect(created.body.message).toBe(
+      "A Model Allowance can only hold Models listed in the API Key's Allowed Models.",
+    );
+  });
+
+  it('refuses a Model reachable only through an allowed Model Group', async () => {
+    const model = await insertModel('smart');
+    const groupId = await insertModelGroup(app, db, 'fast', [model.id]);
+    const key = await createApiKey(app, adaCookie, {
+      name: 'CI',
+      allowedModelGroupIds: [groupId],
+    });
+
+    await createAllowance(key.id, { modelIds: [model.id] }).expect(400);
+  });
+
+  it('refuses a Model that is not explicitly allowed to the key', async () => {
+    const smart = await insertModel('smart');
+    const other = await insertModel('other');
+    const key = await createApiKey(app, adaCookie, { name: 'CI', allowedModelIds: [smart.id] });
+
+    await createAllowance(key.id, { modelIds: [other.id] }).expect(400);
+  });
+
+  it('refuses a limit outside the key-level bounds', async () => {
+    const model = await insertModel('smart');
+    const key = await createApiKey(app, adaCookie, { name: 'CI', allowedModelIds: [model.id] });
+
+    await createAllowance(key.id, { modelIds: [model.id], spendLimit: 100_000_000 }).expect(400);
+    await createAllowance(key.id, { modelIds: [model.id], requestRate: 0 }).expect(400);
+    await createAllowance(key.id, { modelIds: [model.id], concurrencyLimit: 0 }).expect(400);
+  });
+
+  it('refuses a Model already held by another Model Allowance of the key', async () => {
+    const smart = await insertModel('smart');
+    const fast = await insertModel('fast');
+    const key = await createApiKey(app, adaCookie, {
+      name: 'CI',
+      allowedModelIds: [smart.id, fast.id],
+    });
+    const first = await createAllowance(key.id, { modelIds: [smart.id] }).expect(201);
+    const second = await createAllowance(key.id, { modelIds: [fast.id] }).expect(201);
+
+    const created = await createAllowance(key.id, { modelIds: [smart.id] }).expect(400);
+    expect(created.body.message).toBe(
+      'That Model is already in another Model Allowance of this API Key.',
+    );
+    const updated = await updateAllowance(key.id, second.body.id, {
+      modelIds: [smart.id],
+    }).expect(400);
+    expect(updated.body.message).toBe(
+      'That Model is already in another Model Allowance of this API Key.',
+    );
+    expect(first.body.models).toEqual([{ id: smart.id, name: 'smart' }]);
+  });
+
+  it('refuses more than 20 Model Allowances on a key', async () => {
+    const keyModels = await Promise.all(
+      Array.from({ length: 21 }, (_, index) => insertModel(`model-${index}`)),
+    );
+    const key = await createApiKey(app, adaCookie, {
+      name: 'CI',
+      allowedModelIds: keyModels.map((model) => model.id),
+    });
+    for (const model of keyModels.slice(0, 20)) {
+      await createAllowance(key.id, { modelIds: [model.id] }).expect(201);
+    }
+
+    const created = await createAllowance(key.id, { modelIds: [keyModels[20].id] }).expect(400);
+
+    expect(created.body.message).toBe('An API Key can have at most 20 Model Allowances.');
+  });
+
+  it('refuses to create, change or delete a Model Allowance on a revoked key', async () => {
+    const smart = await insertModel('smart');
+    const fast = await insertModel('fast');
+    const key = await createApiKey(app, adaCookie, {
+      name: 'CI',
+      allowedModelIds: [smart.id, fast.id],
+    });
+    const created = await createAllowance(key.id, { modelIds: [smart.id] }).expect(201);
+    await request(app.getHttpServer())
+      .post(`/api/api-keys/${key.id}/revoke`)
+      .set('Cookie', adaCookie)
+      .expect(204);
+
+    const create = await createAllowance(key.id, { modelIds: [fast.id] }).expect(409);
+    const update = await updateAllowance(key.id, created.body.id, {
+      spendLimit: 1,
+    }).expect(409);
+    const remove = await deleteAllowance(key.id, created.body.id).expect(409);
+
+    expect(create.body.message).toBe("A revoked API Key can't be changed.");
+    expect(update.body.message).toBe("A revoked API Key can't be changed.");
+    expect(remove.body.message).toBe("A revoked API Key can't be changed.");
+  });
+
+  it("refuses to manage an Integration's key from the dashboard", async () => {
+    const model = await insertModel('smart');
+    const integration = await createIntegration(app, adaCookie, { name: 'Acme SaaS' });
+    const issued = await request(app.getHttpServer())
+      .post('/integration/v1/keys')
+      .set('Authorization', `Bearer ${integration.secret}`)
+      .send({ customerId: 'cus_1', allowedModelIds: [model.id] })
+      .expect(201);
+
+    const created = await createAllowance(issued.body.apiKey.id, {
+      modelIds: [model.id],
+    }).expect(409);
+
+    expect(created.body.message).toBe(
+      "An Integration's API Key is managed by its Integration; it can only be revoked here.",
+    );
+  });
+
+  it('answers 404 for a key or a Model Allowance that does not exist', async () => {
+    const model = await insertModel('smart');
+    const key = await createApiKey(app, adaCookie, { name: 'CI', allowedModelIds: [model.id] });
+
+    await createAllowance(UNKNOWN_ID, { modelIds: [model.id] }).expect(404);
+    await updateAllowance(key.id, UNKNOWN_ID, { spendLimit: 1 }).expect(404);
+    await deleteAllowance(key.id, UNKNOWN_ID).expect(404);
+  });
+
+  it('refuses an update that changes nothing', async () => {
+    const model = await insertModel('smart');
+    const key = await createApiKey(app, adaCookie, { name: 'CI', allowedModelIds: [model.id] });
+    const created = await createAllowance(key.id, { modelIds: [model.id] }).expect(201);
+
+    await updateAllowance(key.id, created.body.id, {}).expect(400);
+  });
+});

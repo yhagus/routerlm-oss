@@ -1,5 +1,5 @@
 import type { AllowedModel, AllowedModelGroup, ApiKeyRotation } from '@/api-keys/models/api-key';
-import type { ModelAllowance } from '@/libs/models/allowed-models';
+import type { AllowedModels } from '@/libs/models/allowed-models';
 
 export interface IntegrationSummary {
   id: string;
@@ -44,7 +44,7 @@ export interface CreatedIntegration extends IntegrationSummary {
   secret: string;
 }
 
-export interface IntegrationPrincipal extends ModelAllowance {
+export interface IntegrationPrincipal extends AllowedModels {
   integrationId: string;
   integrationName: string;
   hasDirectUpstreamAccess: boolean;

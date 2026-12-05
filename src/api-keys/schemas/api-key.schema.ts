@@ -9,6 +9,7 @@ export const MAX_SPEND_LIMIT_USD = 99_999_999;
 const SPEND_LIMIT_DECIMALS = 10;
 export const MAX_REQUEST_RATE = 2_147_483_647;
 export const MAX_CONCURRENCY_LIMIT = 2_147_483_647;
+export const MAX_MODEL_ALLOWANCES = 20;
 
 function hasAtMostSpendLimitDecimals(amount: number): boolean {
   return Number(amount.toFixed(SPEND_LIMIT_DECIMALS)) === amount;

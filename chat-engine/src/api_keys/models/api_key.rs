@@ -1,10 +1,10 @@
-use crate::snapshot::models::snapshot::{KeyCustomer, ModelAllowance, SnapshotModel};
+use crate::snapshot::models::snapshot::{AllowedModels, KeyCustomer, SnapshotModel};
 
 #[derive(Clone, Debug)]
 pub(crate) struct ApiKeyPrincipal {
     pub(crate) api_key_id: String,
     pub(crate) api_key_name: String,
-    pub(crate) allowance: ModelAllowance,
+    pub(crate) allowance: AllowedModels,
     pub(crate) has_direct_upstream_access: bool,
     pub(crate) customer: Option<KeyCustomer>,
     pub(crate) has_response_cache: bool,
@@ -29,7 +29,7 @@ pub(crate) fn may_use_upstream_models(principal: &ApiKeyPrincipal) -> bool {
     principal.has_direct_upstream_access && integration_allows
 }
 
-fn allows_model(allowance: &ModelAllowance, model: &SnapshotModel) -> bool {
+fn allows_model(allowance: &AllowedModels, model: &SnapshotModel) -> bool {
     let allows_every_model =
         allowance.allowed_model_ids.is_empty() && allowance.allowed_model_group_ids.is_empty();
     allows_every_model

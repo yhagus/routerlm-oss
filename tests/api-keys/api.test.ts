@@ -65,8 +65,87 @@ describe('API Keys (e2e)', () => {
         requestRate: null,
         concurrencyLimit: null,
         responseCache: false,
+        modelAllowances: [],
       },
     ]);
+  });
+
+  it('creates a key with an initial list of Model Allowances, listed with the key', async () => {
+    const [smart] = await db.insert(models).values({ name: 'smart' }).returning();
+    const [fast] = await db.insert(models).values({ name: 'fast' }).returning();
+
+    const created = await request(app.getHttpServer())
+      .post('/api/api-keys')
+      .set('Cookie', adaCookie)
+      .send({
+        name: 'CI',
+        allowedModelIds: [smart.id, fast.id],
+        modelAllowances: [
+          { label: 'Package A', modelIds: [smart.id], spendLimit: 5 },
+          { modelIds: [fast.id], requestRate: 3 },
+        ],
+      })
+      .expect(201);
+
+    expect(created.body.modelAllowances).toHaveLength(2);
+    expect(created.body.modelAllowances).toEqual(
+      expect.arrayContaining([
+        {
+          id: expect.any(String),
+          label: 'Package A',
+          models: [{ id: smart.id, name: 'smart' }],
+          spendLimit: 5,
+          spent: 0,
+          requestRate: null,
+          concurrencyLimit: null,
+        },
+        {
+          id: expect.any(String),
+          label: null,
+          models: [{ id: fast.id, name: 'fast' }],
+          spendLimit: null,
+          spent: 0,
+          requestRate: 3,
+          concurrencyLimit: null,
+        },
+      ]),
+    );
+    const list = await request(app.getHttpServer())
+      .get('/api/api-keys')
+      .set('Cookie', adaCookie)
+      .expect(200);
+    expect(list.body[0].modelAllowances).toEqual(
+      expect.arrayContaining(created.body.modelAllowances),
+    );
+  });
+
+  it('refuses an initial Model Allowance whose Model the key does not explicitly allow', async () => {
+    const [smart] = await db.insert(models).values({ name: 'smart' }).returning();
+    const [fast] = await db.insert(models).values({ name: 'fast' }).returning();
+
+    await request(app.getHttpServer())
+      .post('/api/api-keys')
+      .set('Cookie', adaCookie)
+      .send({
+        name: 'CI',
+        allowedModelIds: [smart.id],
+        modelAllowances: [{ modelIds: [fast.id] }],
+      })
+      .expect(400);
+  });
+
+  it('refuses initial Model Allowances that hold the same Model', async () => {
+    const [smart] = await db.insert(models).values({ name: 'smart' }).returning();
+
+    await request(app.getHttpServer())
+      .post('/api/api-keys')
+      .set('Cookie', adaCookie)
+      .send({
+        name: 'CI',
+        allowedModelIds: [smart.id],
+        modelAllowances: [{ modelIds: [smart.id] }, { modelIds: [smart.id] }],
+      })
+      .expect(400);
   });
 
   async function createKey(): Promise<{ id: string; key: string }> {

@@ -29,6 +29,14 @@ export const relations = defineRelations(schema, (r) => ({
     createdBy: r.one.users({ from: r.apiKeys.createdById, to: r.users.id }),
     integration: r.one.integrations({ from: r.apiKeys.integrationId, to: r.integrations.id }),
     rotations: r.many.apiKeyRotations(),
+    allowances: r.many.apiKeyAllowances(),
+  },
+  apiKeyAllowances: {
+    apiKey: r.one.apiKeys({
+      from: r.apiKeyAllowances.apiKeyId,
+      to: r.apiKeys.id,
+      optional: false,
+    }),
   },
   apiKeyRotations: {
     apiKey: r.one.apiKeys({

@@ -65,7 +65,7 @@ pub(crate) fn authenticate(
     Ok(ApiKeyPrincipal {
         api_key_id: found.id.clone(),
         api_key_name: found.name.clone(),
-        allowance: crate::snapshot::models::snapshot::ModelAllowance {
+        allowance: crate::snapshot::models::snapshot::AllowedModels {
             allowed_model_ids: found.allowed_model_ids.clone(),
             allowed_model_group_ids: found.allowed_model_group_ids.clone(),
         },

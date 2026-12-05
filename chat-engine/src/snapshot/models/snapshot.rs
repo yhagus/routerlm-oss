@@ -57,14 +57,14 @@ pub(crate) struct SnapshotApiKey {
 pub(crate) struct KeyCustomer {
     pub(crate) integration_id: String,
     pub(crate) integration_name: String,
-    pub(crate) integration_allowance: ModelAllowance,
+    pub(crate) integration_allowance: AllowedModels,
     pub(crate) integration_has_direct_upstream_access: bool,
     pub(crate) customer_id: String,
 }
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct ModelAllowance {
+pub(crate) struct AllowedModels {
     pub(crate) allowed_model_ids: Vec<String>,
     pub(crate) allowed_model_group_ids: Vec<String>,
 }

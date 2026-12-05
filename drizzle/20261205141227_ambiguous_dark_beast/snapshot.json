@@ -1,0 +1,317 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "df2e807e-8e8d-4795-9077-a1e817777b7e",
+  "prevIds": [
+    "ed24f676-f770-444b-84e9-63ba7e4adc83"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "api_key_allowances"
+      ],
+      "writes": [
+        "s|tbl|public.api_key_allowances",
+        "n|tbl|public.api_key_allowances",
+        "e|tbl|public.api_key_allowances",
+        "n|rel|public.api_key_allowances",
+        "n|type|public.api_key_allowances",
+        "n|rel|public.api_key_allowances_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "api_key_allowances",
+        "api_key_allowances_api_key_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.api_key_allowances_api_key_id_idx",
+        "n|idx|public.api_key_allowances_api_key_id_idx",
+        "e|idx|public.api_key_allowances_api_key_id_idx",
+        "n|rel|public.api_key_allowances_api_key_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.api_key_allowances",
+        "n|sch|public",
+        "n|col|public.api_key_allowances.api_key_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "api_key_allowances"
+      ],
+      "writes": [
+        "s|fk|public.api_key_allowances.api_key_allowances_api_key_id_api_keys_id_fkey",
+        "n|fk|public.api_key_allowances.api_key_allowances_api_key_id_api_keys_id_fkey",
+        "e|fk|public.api_key_allowances.api_key_allowances_api_key_id_api_keys_id_fkey",
+        "n|con|public.api_key_allowances.api_key_allowances_api_key_id_api_keys_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.api_key_allowances",
+        "n|sch|public",
+        "n|tbl|public.api_keys",
+        "n|sch|public",
+        "n|col|public.api_key_allowances.api_key_id",
+        "n|col|public.api_keys.id",
+        "e|uniqueness|public.api_keys.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "api_key_allowances",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_key_allowances",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_key_allowances",
+        "name": "api_key_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_key_allowances",
+        "name": "label",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_key_allowances",
+        "name": "model_ids",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_key_allowances",
+        "name": "model_group_ids",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_key_allowances",
+        "name": "spend_limit",
+        "type": "numeric(18,10)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_key_allowances",
+        "name": "spent",
+        "type": "numeric(18,10)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_key_allowances",
+        "name": "request_rate",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_key_allowances",
+        "name": "concurrency_limit",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_key_allowances",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_key_allowances",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_key_allowances",
+        "name": "api_key_allowances_api_key_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "api_key_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_key_allowances",
+        "name": "api_key_allowances_api_key_id_api_keys_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "api_key_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "api_keys",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_key_allowances",
+        "name": "api_key_allowances_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}
