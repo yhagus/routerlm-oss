@@ -10,6 +10,7 @@
 //! is relayed by the same task; the client leaving closes its channel.
 
 use std::net::SocketAddr;
+use std::sync::Arc;
 
 use axum::body::{Body, Bytes};
 use axum::extract::{ConnectInfo, State};
@@ -38,6 +39,7 @@ use crate::inference::protocols::openai_responses::openai_responses_client_conve
 use crate::inference::providers::attempt_runner::AnswerError;
 use crate::libs::models::client_connection::{request_bytes_of, request_sender_of};
 use crate::libs::models::event_stream_response::event_stream_response;
+use crate::response_cache::providers::response_cache::AnsweredRequest;
 use crate::usage::models::usage_job::{UsageCaller, UsageCustomer};
 
 /// `REQUEST_BODY_LIMIT` (`20mb`, as the body parser counts megabytes).
@@ -199,9 +201,26 @@ async fn serve_chat_request(
         Ok(InferenceAnswer::Json {
             json,
             response_cache,
+            to_keep,
         }) => {
             meter.response_written(json.len());
             let job = meter.finish(HTTP_OK, false);
+            if let Some(question) = to_keep {
+                let answered = AnsweredRequest {
+                    body: json.clone(),
+                    usage: job.usage,
+                    finish_reason: job.finish_reason,
+                    tool_call_count: job.tool_call_count,
+                };
+                let ttl_seconds = snapshot.response_cache_ttl_seconds;
+                let inference = Arc::clone(&state.inference);
+                state.tasks.spawn(async move {
+                    inference
+                        .response_cache
+                        .keep(&question, answered, ttl_seconds)
+                        .await;
+                });
+            }
             let mut response = json_text_response(HTTP_OK, json);
             if let Some(outcome) = response_cache {
                 response.headers_mut().insert(
@@ -216,6 +235,8 @@ async fn serve_chat_request(
             (Some(gateway_error_response(converter, &error)), job)
         }
         Err(AnswerError::ClientCancelled) => (None, meter.finish(CLIENT_CLOSED_REQUEST, true)),
+        // Nest records nothing for a client that left while waiting in line.
+        Err(AnswerError::SlotWaitAbandoned) => return,
         Err(AnswerError::Internal(message)) => {
             tracing::error!("chat request failed in the gateway: {message}");
             meter.failed_in_gateway();

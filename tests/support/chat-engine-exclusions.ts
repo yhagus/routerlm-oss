@@ -24,10 +24,8 @@ export const CHAT_ENGINE_EXCLUDED_TEST_FILES: readonly string[] = [
   'tests/quota-meters/kimi-code.test.ts',
   'tests/quota-meters/openai-codex.test.ts',
   'tests/quota-meters/workbuddy.test.ts',
-  'tests/response-cache/answers.test.ts',
   'tests/settings/private-upstreams.test.ts',
   'tests/usage/error-origin.test.ts',
   'tests/usage/records.test.ts',
   'tests/usage/response-measurements.test.ts',
-  'tests/waiting-requests/api.test.ts',
 ];
