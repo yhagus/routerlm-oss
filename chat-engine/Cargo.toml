@@ -1,6 +1,6 @@
 [package]
 name = "chat-engine"
-version = "6.13.2"
+version = "7.0.0"
 edition = "2024"
 rust-version = "1.100"
 description = "Experimental Rust chat engine for RouterLM (ADR 0114)"

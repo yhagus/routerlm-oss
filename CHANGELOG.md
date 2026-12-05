@@ -1,3 +1,140 @@
+# v7.0.0 (2026-12-05)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do if you keep Nest as the chat engine, which stays the default: no migrations (`drizzle/` has no new folder since v6.13.2), no required environment variables and no breaking API changes. The major version is the owner's choice for the Rust chat engine, not a breaking change; no commit carries a `BREAKING CHANGE` footer – [444662f](https://github.com/yhagus/routerlm-oss/commit/444662f8e985e0074b9fdd06c66583b2791b9b2d), [9120743](https://github.com/yhagus/routerlm-oss/commit/9120743f19a6b2addb12e7cd3c7ff3aa16ce9ff7)
+* New optional setting `EXPERIMENTAL_CHAT_ENGINE` (`nest` by default, or `rust`); Caddy refuses to start on any other value. Opting in also needs the `rust-chat` compose profile (`COMPOSE_PROFILES=rust-chat`); on Swarm, set `CHAT_ENGINE_REPLICAS` (default 0) instead – [9120743](https://github.com/yhagus/routerlm-oss/commit/9120743f19a6b2addb12e7cd3c7ff3aa16ce9ff7), [cb24712](https://github.com/yhagus/routerlm-oss/commit/cb24712cc5fce139d2a473e95ceb4cdee4a2c879)
+* The bundled `deploy/Caddyfile`, `deploy/compose.yaml`, `deploy/stack.yaml` and `docker-compose.yml` changed. If you keep your own copies, merge them: Caddy trusts a proxy's `X-Forwarded-*` headers only on the two loopback chat engine hops (ports 3100 and 3101), the public sites still trust none, and the engine's internal API (`/internal/chat-engine/*`) is never routed by Caddy, so it falls into the 404 catch-all – [9120743](https://github.com/yhagus/routerlm-oss/commit/9120743f19a6b2addb12e7cd3c7ff3aa16ce9ff7), [69b6318](https://github.com/yhagus/routerlm-oss/commit/69b63181dd78985707036b6f0c2a54371294bf60)
+* The queue worker now publishes a snapshot of the chat configuration to Redis and consumes the chat engine's event stream. This runs whichever engine you choose, so deploy the worker with the release – [1073582](https://github.com/yhagus/routerlm-oss/commit/1073582246e737aeec82bd989598bc4716160594), [04824fd](https://github.com/yhagus/routerlm-oss/commit/04824fda19244f44095933da624ce270d8ef4b3b), [d1cb06f](https://github.com/yhagus/routerlm-oss/commit/d1cb06f9176b18fe22ca8baa3240ce015b7b1c32)
+* The release workflow now builds and publishes a third image, `ghcr.io/yhagus/routerlm-chat-engine`, tagged with the release version; the release workflow refuses a tag that `chat-engine/Cargo.toml` disagrees with – [82c3aae](https://github.com/yhagus/routerlm-oss/commit/82c3aae1b5053f688f7ae1ecfac0df531297f715)
+
+**Rust chat engine (experimental)**
+* New experimental Rust chat engine, off by default. With `EXPERIMENTAL_CHAT_ENGINE=rust` it serves POST `/v1/chat/completions` (streamed and not), `/v1/messages` and `/v1/responses` in their own protocols, and reaches OpenAI, Anthropic and Responses upstreams. Caddy falls back to Nest while the engine is down, and re-sends a request a replica refuses with 503 `x-routerlm-chat-engine: not-ready` before it holds a snapshot – [444662f](https://github.com/yhagus/routerlm-oss/commit/444662f8e985e0074b9fdd06c66583b2791b9b2d), [e7e59c9](https://github.com/yhagus/routerlm-oss/commit/e7e59c9964e63931fde47ee1793f757b27a3d517), [2f8b3ff](https://github.com/yhagus/routerlm-oss/commit/2f8b3ff0b02caae1e2e4b2ed7ba7f916d6383a30), [459a403](https://github.com/yhagus/routerlm-oss/commit/459a403bcbe48a09fcb6ac4bba6eebc715b2f1ba), [9120743](https://github.com/yhagus/routerlm-oss/commit/9120743f19a6b2addb12e7cd3c7ff3aa16ce9ff7), [cb24712](https://github.com/yhagus/routerlm-oss/commit/cb24712cc5fce139d2a473e95ceb4cdee4a2c879), [69b6318](https://github.com/yhagus/routerlm-oss/commit/69b63181dd78985707036b6f0c2a54371294bf60), [08e6274](https://github.com/yhagus/routerlm-oss/commit/08e62741b39d3afdef994323d199e1a909e3e7a9)
+* It follows Nest's behaviour: caller limits and the response cache, pricing windows, conversations kept on their provider account, OAuth Login accounts with tokens Nest refreshes, failed provider accounts rested with their failures recorded, private upstreams refused unless the setting allows them, and upstream headers sent in the order Bun's fetch sends – [83c43fc](https://github.com/yhagus/routerlm-oss/commit/83c43fce8b5cd18616475629a2763dd74dcd27b5), [f36cdf8](https://github.com/yhagus/routerlm-oss/commit/f36cdf8954b9932700bdb395b645d56721fd3066), [fd0becb](https://github.com/yhagus/routerlm-oss/commit/fd0becbdda8adfbc87bfc6219e2b4be389e8d5ee), [cb4505e](https://github.com/yhagus/routerlm-oss/commit/cb4505ef25d2894571dbaa2563678d0c147e9aa5), [66872ba](https://github.com/yhagus/routerlm-oss/commit/66872ba0ea7c80f1f37b459d8abb39d2cc962199), [8c452a1](https://github.com/yhagus/routerlm-oss/commit/8c452a16bfe709b63eb0c53886f8bcca7742cd94), [b79fcf9](https://github.com/yhagus/routerlm-oss/commit/b79fcf91c41c63e3ecd4f2f536f14092590db244), [4af45df](https://github.com/yhagus/routerlm-oss/commit/4af45dff606c763833ce80ed2ba916fc62e32e0e), [92acd6a](https://github.com/yhagus/routerlm-oss/commit/92acd6a28ddc90aeef11190cc79a54788453bc6b)
+* Error behaviour is aligned with Nest: validation union issues and null bodies are reported as Nest does, caller limit errors map to Anthropic error types on `/v1/messages`, IPv4-mapped client addresses are recorded as plain IPv4, an early refusal's Usage Log is appended after the reply, and a poisoned refusal-count lock recovers instead of failing – [e2308a7](https://github.com/yhagus/routerlm-oss/commit/e2308a7c3d60bb2e4b63923839f6bdb6d6e0706e), [b0d3d0e](https://github.com/yhagus/routerlm-oss/commit/b0d3d0ec111ee15b6f94f641c6fecb762c320a18), [ed8cc1b](https://github.com/yhagus/routerlm-oss/commit/ed8cc1bbdb33439b34efd9c7d6298230be362d73), [4539d56](https://github.com/yhagus/routerlm-oss/commit/4539d560fe8b2bb5e50722f00188e77b2e27d2a8), [a20d7fc](https://github.com/yhagus/routerlm-oss/commit/a20d7fc695bf0708fb85169ba2dbdd33a0d3c945)
+* Benchmark (README), same machine at 600 VUs: the Rust chat engine served 10,443 req/s with 0 failures at 80 MiB, against Nest's 6,761 req/s with 1.07% failing at 643 MiB – [8a5268c](https://github.com/yhagus/routerlm-oss/commit/8a5268c533e6401109ff050e35e66019b3a1a323), [6044599](https://github.com/yhagus/routerlm-oss/commit/60445998297413e067c871b9d516fcd1567fb241), [998d743](https://github.com/yhagus/routerlm-oss/commit/998d7432642b82880dc41d5c3afd13d313d877ce), [6a3c9d2](https://github.com/yhagus/routerlm-oss/commit/6a3c9d2cb03860a6c9ac7c6de30a61fbe6fe422c)
+
+**Catalog**
+* New Provider: FreePi, a Terms Risk Provider on its OpenAI-compatible Chat Completions endpoint, with 30 models. Its OAuth Login is a new `freepi` web connect flow: the dashboard shows the connect link and confirmation code, and the account asks for a new sign-in when FreePi's 90-day token expires, since there is no refresh token – [2d23930](https://github.com/yhagus/routerlm-oss/commit/2d23930cda923769962912335c2df1a8fb90a8ff)
+
+#### Features
+* `catalog`
+  * [2d23930](https://github.com/yhagus/routerlm-oss/commit/2d23930cda923769962912335c2df1a8fb90a8ff) feat(catalog): add the freepi provider
+* `chat-engine`
+  * [4af45df](https://github.com/yhagus/routerlm-oss/commit/4af45dff606c763833ce80ed2ba916fc62e32e0e) feat(chat-engine): send upstream headers in the order bun fetch sends
+  * [08e6274](https://github.com/yhagus/routerlm-oss/commit/08e62741b39d3afdef994323d199e1a909e3e7a9) feat(chat-engine): answer chat routes 503 not-ready before a snapshot
+  * [f36cdf8](https://github.com/yhagus/routerlm-oss/commit/f36cdf8954b9932700bdb395b645d56721fd3066) feat(chat-engine): price requests in their pricing window like nest
+  * [fd0becb](https://github.com/yhagus/routerlm-oss/commit/fd0becbdda8adfbc87bfc6219e2b4be389e8d5ee) feat(chat-engine): keep conversations on their provider account like nest
+  * [cb4505e](https://github.com/yhagus/routerlm-oss/commit/cb4505ef25d2894571dbaa2563678d0c147e9aa5) feat(chat-engine): serve oauth login accounts with tokens nest refreshes
+  * [b79fcf9](https://github.com/yhagus/routerlm-oss/commit/b79fcf91c41c63e3ecd4f2f536f14092590db244) feat(chat-engine): refuse private upstreams unless the setting allows them
+  * [8c452a1](https://github.com/yhagus/routerlm-oss/commit/8c452a16bfe709b63eb0c53886f8bcca7742cd94) feat(chat-engine): rest failed provider accounts and record their failures
+  * [459a403](https://github.com/yhagus/routerlm-oss/commit/459a403bcbe48a09fcb6ac4bba6eebc715b2f1ba) feat(chat-engine): serve /v1/messages and /v1/responses in their own protocols
+  * [83c43fc](https://github.com/yhagus/routerlm-oss/commit/83c43fce8b5cd18616475629a2763dd74dcd27b5) feat(chat-engine): enforce caller limits and serve the response cache
+  * [2f8b3ff](https://github.com/yhagus/routerlm-oss/commit/2f8b3ff0b02caae1e2e4b2ed7ba7f916d6383a30) feat(chat-engine): stream chat completions and reach anthropic and responses upstreams
+  * [66872ba](https://github.com/yhagus/routerlm-oss/commit/66872ba0ea7c80f1f37b459d8abb39d2cc962199) feat(chat-engine): answer an oauth login's access token over the internal api
+  * [d1cb06f](https://github.com/yhagus/routerlm-oss/commit/d1cb06f9176b18fe22ca8baa3240ce015b7b1c32) feat(chat-engine): apply provider account failure events once in the worker
+  * [92acd6a](https://github.com/yhagus/routerlm-oss/commit/92acd6a28ddc90aeef11190cc79a54788453bc6b) feat(chat-engine): recompute a spend limit flag over the internal api
+  * [e7e59c9](https://github.com/yhagus/routerlm-oss/commit/e7e59c9964e63931fde47ee1793f757b27a3d517) feat(chat-engine): serve non-streamed openai chat completions in rust
+  * [04824fd](https://github.com/yhagus/routerlm-oss/commit/04824fda19244f44095933da624ce270d8ef4b3b) feat(chat-engine): consume chat engine events in the queue worker
+  * [444662f](https://github.com/yhagus/routerlm-oss/commit/444662f8e985e0074b9fdd06c66583b2791b9b2d) feat(chat-engine): scaffold the rust chat engine with snapshot loading
+* `deploy`
+  * [69b6318](https://github.com/yhagus/routerlm-oss/commit/69b63181dd78985707036b6f0c2a54371294bf60) feat(deploy): re-send chat requests a not-ready engine replica refuses
+  * [cb24712](https://github.com/yhagus/routerlm-oss/commit/cb24712cc5fce139d2a473e95ceb4cdee4a2c879) feat(deploy): route messages and responses to the rust chat engine
+  * [9120743](https://github.com/yhagus/routerlm-oss/commit/9120743f19a6b2addb12e7cd3c7ff3aa16ce9ff7) feat(deploy): route chat completions to the rust chat engine behind a setting
+* `snapshot`
+  * [1073582](https://github.com/yhagus/routerlm-oss/commit/1073582246e737aeec82bd989598bc4716160594) feat(snapshot): publish the snapshot for the chat engine from the worker
+
+#### Bug fixes
+* `chat-engine`
+  * [e2308a7](https://github.com/yhagus/routerlm-oss/commit/e2308a7c3d60bb2e4b63923839f6bdb6d6e0706e) fix(chat-engine): report zod union issues and crash on null like nest
+  * [ed8cc1b](https://github.com/yhagus/routerlm-oss/commit/ed8cc1bbdb33439b34efd9c7d6298230be362d73) fix(chat-engine): record an ipv4-mapped socket address as plain ipv4
+  * [a20d7fc](https://github.com/yhagus/routerlm-oss/commit/a20d7fc695bf0708fb85169ba2dbdd33a0d3c945) fix(chat-engine): recover a poisoned refusal count lock like credentials
+  * [4539d56](https://github.com/yhagus/routerlm-oss/commit/4539d560fe8b2bb5e50722f00188e77b2e27d2a8) fix(chat-engine): append an early refusal's usage log after the reply
+  * [b0d3d0e](https://github.com/yhagus/routerlm-oss/commit/b0d3d0ec111ee15b6f94f641c6fecb762c320a18) fix(chat-engine): map caller limit errors to anthropic error types
+
+#### Refactors
+* `chat-engine`
+  * [98ba84d](https://github.com/yhagus/routerlm-oss/commit/98ba84df39a9e4e03c8ac7e24301b6cc2d7d6c7c) refactor(chat-engine): validate event payloads with schemas and one dispatch map
+  * [2c491c7](https://github.com/yhagus/routerlm-oss/commit/2c491c7b3d298cd762e4a5734c648846f7112dc5) refactor(chat-engine): read bodies with to_bytes, move affinity record
+  * [e7b852f](https://github.com/yhagus/routerlm-oss/commit/e7b852f0a8d1acfbcdc09cdbe0af278e8958ec87) refactor(chat-engine): remove every comment from the crate
+  * [9c20c91](https://github.com/yhagus/routerlm-oss/commit/9c20c916e7e3423f3ae15f7d02cd7cff655dece9) refactor(chat-engine): mirror the nest published-snapshot model names
+* `upstream`
+  * [65a9beb](https://github.com/yhagus/routerlm-oss/commit/65a9beb789fd8a1b2eee70f2c79cd68d39d46223) refactor(upstream): tell oauth logins from api keys by credential kind
+* `usage`
+  * [0c7669f](https://github.com/yhagus/routerlm-oss/commit/0c7669f08bf1db0b9102ec7cbd108e419040b647) refactor(usage): provide one usage writer to the queue worker
+
+#### Docs
+* `adr`
+  * [b9afb92](https://github.com/yhagus/routerlm-oss/commit/b9afb921478f6eb1996ce97791f3bbe2e6a53ce5) docs(adr): record where the rust chat engine departs from nest
+  * [832c747](https://github.com/yhagus/routerlm-oss/commit/832c747072cb6d3b2dc5dde2a934349ceb39d6d9) docs(adr): record the experimental rust chat engine
+* `chat-engine`
+  * [0d7aebf](https://github.com/yhagus/routerlm-oss/commit/0d7aebfa726268e4908173dc92973067a48253a6) docs(chat-engine): add the nest porting map and the crate comment rule
+  * [6adda9c](https://github.com/yhagus/routerlm-oss/commit/6adda9cbe3a2b99017d14dfbee8856ae393e7472) docs(chat-engine): drop the stale pricing window note
+  * [7c6b30d](https://github.com/yhagus/routerlm-oss/commit/7c6b30d3d315657c082d7ed790921cfe30f670c4) docs(chat-engine): document the chat engine event stream
+* `readme`
+  * [6a3c9d2](https://github.com/yhagus/routerlm-oss/commit/6a3c9d2cb03860a6c9ac7c6de30a61fbe6fe422c) docs(readme): leave the vm and upstream out of the benchmark
+  * [6044599](https://github.com/yhagus/routerlm-oss/commit/60445998297413e067c871b9d516fcd1567fb241) docs(readme): compare nest and rust chat engines on the same vm
+  * [998d743](https://github.com/yhagus/routerlm-oss/commit/998d7432642b82880dc41d5c3afd13d313d877ce) docs(readme): state the docker vm the rust benchmark ran on
+  * [8a5268c](https://github.com/yhagus/routerlm-oss/commit/8a5268c533e6401109ff050e35e66019b3a1a323) docs(readme): add the rust chat engine benchmark next to nest's
+
+#### Tests
+* `chat-engine`
+  * [f18a559](https://github.com/yhagus/routerlm-oss/commit/f18a559704aefbf8eaf0251266702ba76e673e84) test(chat-engine): answer chat routes 503 not-ready before a snapshot
+  * [59cc1a8](https://github.com/yhagus/routerlm-oss/commit/59cc1a89eec89aac4148e57920ad7779779fc44b) test(chat-engine): honour a trusted proxy's X-Forwarded-For on both engines
+  * [dab4cbc](https://github.com/yhagus/routerlm-oss/commit/dab4cbcd98f0daf39849f1a70016749b6f855014) test(chat-engine): import isRustChatEngine from its own module
+  * [586c00e](https://github.com/yhagus/routerlm-oss/commit/586c00eef6e019d95cb921b96fe68d9dab364715) test(chat-engine): pass 11 more chat feature test files on rust
+  * [b0af7ae](https://github.com/yhagus/routerlm-oss/commit/b0af7aec4a8d346fe2942c8018c9f89e56073ece) test(chat-engine): run the zai, kimi code and workbuddy quota tests on rust
+  * [d616477](https://github.com/yhagus/routerlm-oss/commit/d616477fc1b0798d8f3b6394a48c9aa4b7b5816d) test(chat-engine): run the caller limit tests on rust
+  * [6d25e3f](https://github.com/yhagus/routerlm-oss/commit/6d25e3f2e5a61255ddd6e6771b7c3159ea45c0a0) test(chat-engine): run the cooldown and exhausted tests on rust
+  * [4459b27](https://github.com/yhagus/routerlm-oss/commit/4459b27e38eecc1d87f7707e909e6c98aa9b5eb0) test(chat-engine): hold caller limits and the response cache across engines
+  * [996d8c1](https://github.com/yhagus/routerlm-oss/commit/996d8c1e8d9b690d9960a6003f99df23870248bf) test(chat-engine): drain the engine event stream with the usage queue
+  * [7d4d28b](https://github.com/yhagus/routerlm-oss/commit/7d4d28bdac09fbeeb8001d29fccab406a37dedb6) test(chat-engine): run messages-client upstream and caching files on rust
+  * [e5ecb30](https://github.com/yhagus/routerlm-oss/commit/e5ecb30f741c098a7dd3de0d5a145bc1285e0ed3) test(chat-engine): run the response cache tests on rust
+  * [ae7f67b](https://github.com/yhagus/routerlm-oss/commit/ae7f67b7e1fe183b880eea59ad8ee1aad5f61fd5) test(chat-engine): run the waiting requests api tests on rust
+  * [c145edd](https://github.com/yhagus/routerlm-oss/commit/c145edd10fb29cfe00b6254643a6da1bc2c95b37) test(chat-engine): run clinepass, meta-ai and two usage files on rust
+  * [a5db5fe](https://github.com/yhagus/routerlm-oss/commit/a5db5fe6d282a188a90cce6ede1948c3c7d3b85b) test(chat-engine): run chat completions, stream framing and token usage on rust
+  * [a7a1a15](https://github.com/yhagus/routerlm-oss/commit/a7a1a1584d41daefd239ad3b84e77c7c9df8c4b2) test(chat-engine): read publishedAt from health and pass 12 files on rust
+  * [89fd9c9](https://github.com/yhagus/routerlm-oss/commit/89fd9c932ff63a8b26f978345d817fec8ff46863) test(chat-engine): isolate the chat engine tests from stray usage jobs
+  * [02548fc](https://github.com/yhagus/routerlm-oss/commit/02548fcbca67bc9a3420170ed4a243d6c85ba588) test(chat-engine): send chat feature tests to either engine
+  * [fed6ccb](https://github.com/yhagus/routerlm-oss/commit/fed6ccbb74c53037bca1a6a98caf5133df4f4c4b) test(chat-engine): start readiness tests from an empty user table
+  * [4efd9b7](https://github.com/yhagus/routerlm-oss/commit/4efd9b790640c0522e7797dd1e9d46c659ae6024) test(chat-engine): list the chat tests the engine does not pass yet
+  * [0c72efe](https://github.com/yhagus/routerlm-oss/commit/0c72efe91d8c8cdc9a0511ee1f392ac18787f25a) test(chat-engine): start the engine binary from feature tests
+* `error-captures`
+  * [3db07c7](https://github.com/yhagus/routerlm-oss/commit/3db07c723eb134653e77f97b598e2227e1da025e) test(error-captures): cover a failed attempt while prompt capture is off
+* `general`
+  * [19505fa](https://github.com/yhagus/routerlm-oss/commit/19505fa489d1f5d53dc54b8aebe186d8de6b168f) test: build the chat engine once and print its output on failure
+* `k6`
+  * [7b0b320](https://github.com/yhagus/routerlm-oss/commit/7b0b320d8d5822e5901efbd01d5ff5dd863a8c8a) test(k6): step up load per chat engine until the chat node saturates
+  * [956b7cb](https://github.com/yhagus/routerlm-oss/commit/956b7cb9244ec614e58e38c9179e34dbefa1aa0b) test(k6): let the suite send chat completions to the rust chat engine
+* `queue`
+  * [36536e7](https://github.com/yhagus/routerlm-oss/commit/36536e714e777534d9c99995c7fff696714ed5f0) test(queue): send redis-unreachable chat requests to nest directly
+* `smoke`
+  * [64a7f35](https://github.com/yhagus/routerlm-oss/commit/64a7f35b4058533cc023197ece2952a6dc5a18a6) test(smoke): check /v1/models reaches inference with the rust engine on
+  * [1003c88](https://github.com/yhagus/routerlm-oss/commit/1003c887e032f39dc8028567feed36a087bfb7ef) test(smoke): check chat engine routing, fallback and the internal api
+* `usage`
+  * [cb222a8](https://github.com/yhagus/routerlm-oss/commit/cb222a8a1fe83ee8b5f76619bbb371325a13c995) test(usage): read queued usage logs through an engine-neutral helper
+
+#### Build and CI
+* `general`
+  * [846127b](https://github.com/yhagus/routerlm-oss/commit/846127b257da02b4a1ec63b23374ec01659c9ff1) ci: share the test services between the backend and chat-engine jobs
+  * [ea05e90](https://github.com/yhagus/routerlm-oss/commit/ea05e90ea215dcae38c82a0ca119f340fae0dac2) build: discover lua scripts for the mirror check instead of a table
+  * [be4f2ee](https://github.com/yhagus/routerlm-oss/commit/be4f2ee4cf93b6b7a004f6442152cb5ac291ac30) build: add a sweep that drops passing files from the engine exclusions
+  * [aa70d61](https://github.com/yhagus/routerlm-oss/commit/aa70d61ac383a582862c2bae7dce816dea3f3b55) build: lint root configs and fail test runs that run no tests
+  * [6e8e60b](https://github.com/yhagus/routerlm-oss/commit/6e8e60b3d05d7f9c0901b9b51b6e9ca13f0b1b3f) build: add a check for comments in the chat engine crate
+  * [0b183be](https://github.com/yhagus/routerlm-oss/commit/0b183be4646ef4771fb7f3d16d6ea155e0988b5c) build: fail the check when a chat path lua script differs in rust
+  * [8d31314](https://github.com/yhagus/routerlm-oss/commit/8d31314d3d0e34cc7f38f00b823019ea083b1306) build: add a test:rust script that runs feature tests against the chat engine
+  * [e4abf57](https://github.com/yhagus/routerlm-oss/commit/e4abf574f5c568fe4e8d38408661dc879727d30b) ci: build, lint and test the rust chat engine in a required job
+* `release`
+  * [82c3aae](https://github.com/yhagus/routerlm-oss/commit/82c3aae1b5053f688f7ae1ecfac0df531297f715) ci(release): build and publish the chat engine image
+
+#### Chores
+* `general`
+  * [5d19830](https://github.com/yhagus/routerlm-oss/commit/5d1983065bdc47ef096bcc89ab79cf9b1dd5d55a) chore: keep the chat engine out of the backend image context
+  * [dc0f409](https://github.com/yhagus/routerlm-oss/commit/dc0f409367b00173508c9fb4356ed6616e20ba30) chore: let every implementer edit the chat engine exclusion list
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v6.13.2...v7.0.0
+
 # v6.13.2 (2026-12-04)
 
 #### Notable changes
