@@ -23,10 +23,11 @@ The module path is the Nest file's folder under `src/`, with `-` turned into `_`
 ## What the check compares
 
 - The script is copied unchanged. The check reads the Nest constant's value and the Rust file and compares them byte for byte, after dropping one leading newline (the one after the template literal's opening backtick) and one trailing newline (the one that ends the `.lua` file) from each. Indentation, comments and blank lines count.
-- A Rust copy that does not exist yet is reported as "not ported yet" and passes.
+- The check finds the scripts itself: it parses every `.ts` file under `src/` and takes each constant whose name ends in `SCRIPT`, exported or not. Each one needs its Rust copy, unless it is on the short Nest-only list in the script.
+- A missing Rust copy fails, and so does a script written with `${}` substitutions, since its text cannot be compared.
 - A Rust copy that differs fails, naming both files.
 - A `.lua` file under `chat-engine/src` that no Nest constant maps to fails, so a copy cannot sit under a wrong name and go unchecked.
 
 ## Adding a script
 
-Export the constant from its Nest file and add it to `CHAT_PATH_SCRIPTS` in `scripts/check-lua-mirrors.ts`; the table above lists them for the Rust side. Scripts that only Nest runs are not listed: the lock scripts in `src/redis/providers/redis-lock-store.ts` and the Waiting Requests dashboard scripts in `src/waiting-requests/providers/waiting-lines.ts`. Cooldowns use plain commands (`SET`, `INCR`, `PEXPIRE`), not Lua. Giving a Concurrency Limit slot back is a `MULTI` of `ZREM` and `PUBLISH`, not a script, so the Rust side copies those commands from `src/inference/providers/concurrency-slots.ts`.
+Declare the constant as a plain template literal and add its Rust copy in the same change; the check picks it up by name, and the table above lists the copies for the Rust side. A script that only Nest runs goes on `NEST_ONLY_SCRIPTS` in `scripts/check-lua-mirrors.ts`: today the lock scripts in `src/redis/providers/redis-lock-store.ts` and the Waiting Requests dashboard scripts in `src/waiting-requests/providers/waiting-lines.ts`. Cooldowns use plain commands (`SET`, `INCR`, `PEXPIRE`), not Lua. Giving a Concurrency Limit slot back is a `MULTI` of `ZREM` and `PUBLISH`, not a script, so the Rust side copies those commands from `src/inference/providers/concurrency-slots.ts`.
