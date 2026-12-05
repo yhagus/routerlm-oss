@@ -190,7 +190,7 @@ then run `docker compose up -d`. The `rust-chat` profile starts the `chat-engine
 
 ## Benchmark
 
-We measured RouterLM with [k6](https://k6.io) against a fake upstream that answers at once, so the results show the cost of RouterLM alone, not the cost of a Provider. Each run sends `POST /v1/chat/completions`, `/v1/messages` and `/v1/responses` from 600 virtual users (VUs) for one minute; each VU sends its next request as soon as the last one ends. The node serving chat gets 2 CPUs and 2 GB in both runs, and both runs happened back to back on the same machine.
+We measured RouterLM with [k6](https://k6.io). Provider time is left out, so the results show the cost of RouterLM alone. Each run sends `POST /v1/chat/completions`, `/v1/messages` and `/v1/responses` from 600 virtual users (VUs) for one minute; each VU sends its next request as soon as the last one ends. The node serving chat gets 2 CPUs and 2 GB in both runs, and both runs happened back to back.
 
 **Nest gateway** (the default):
 
@@ -215,12 +215,11 @@ At this load the Nest gateway sits at its CPU limit and starts answering 502, wh
 <details>
 <summary><b>Test setup</b></summary>
 
-- **Host:** macOS on an Apple M3 Pro, with a Docker VM of 8 CPUs and 12 GB, so no node waits on the host for CPU.
 - **Node serving chat:** the Nest gateway as 1 container of 2 CPUs / 2 GB running 2 processes (`BACKEND_PROCESSES=2`), or the Rust chat engine as 1 container of 2 CPUs / 2 GB. k6 calls it directly: the benchmark stack has no edge proxy and no admin container, since it sends only inference traffic.
 - **Worker:** 1 CPU / 1 GB. **PostgreSQL:** 1 CPU / 1 GB. **Redis:** 0.5 CPU / 512 MB.
-- **Load:** 600 VUs for 60 s against an instant fake upstream (20 tokens per answer). CPU and memory are averaged over samples taken about every 5 s while k6 ran.
+- **Load:** 600 VUs for 60 s. CPU and memory are averaged over samples taken about every 5 s while k6 ran.
 
-Run the same tests with `TOPOLOGY=cluster BENCH_RAW_VUS=600 bun run perf:k6` and `TOPOLOGY=cluster BENCH_RAW_VUS=600 CHAT_ENGINE=rust bun run perf:k6` (the first scenario of each). [tests/k6/README.md](tests/k6/README.md) describes the setup, the end-to-end scenario with a realistic upstream, and how to find a node's limit.
+Run the same tests with `TOPOLOGY=cluster BENCH_RAW_VUS=600 bun run perf:k6` and `TOPOLOGY=cluster BENCH_RAW_VUS=600 CHAT_ENGINE=rust bun run perf:k6` (the first scenario of each). [tests/k6/README.md](tests/k6/README.md) describes the setup, the other scenarios, and how to find a node's limit.
 
 </details>
 

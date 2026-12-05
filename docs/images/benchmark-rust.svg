@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="582" viewBox="0 0 880 582" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
 <rect width="880" height="582" rx="14" fill="#0f172a"/>
 <text x="32" y="44" font-size="20" font-weight="700" fill="#f8fafc">RouterLM on the Rust chat engine: gateway alone</text>
-<text x="32" y="68" font-size="13" fill="#94a3b8">k6, 60 s, 600 VUs, instant fake upstream. Docker VM: 8 CPUs / 12 GB. Rust chat engine: 2 CPUs / 2 GB.</text>
+<text x="32" y="68" font-size="13" fill="#94a3b8">k6, 60 s, 600 virtual users. Rust chat engine: 2 CPUs / 2 GB.</text>
 <rect x="32" y="88" width="264" height="92" rx="10" fill="#1e293b"/><text x="164" y="138" font-size="30" font-weight="700" text-anchor="middle" fill="#f8fafc">627,159</text><text x="164" y="166" font-size="12" text-anchor="middle" fill="#94a3b8">total requests</text>
 <rect x="308" y="88" width="264" height="92" rx="10" fill="#1e293b"/><text x="440" y="138" font-size="30" font-weight="700" text-anchor="middle" fill="#f8fafc">10,443</text><text x="440" y="166" font-size="12" text-anchor="middle" fill="#94a3b8">requests / s</text>
 <rect x="584" y="88" width="264" height="92" rx="10" fill="#1e293b"/><text x="716" y="138" font-size="30" font-weight="700" text-anchor="middle" fill="#4ade80">0</text><text x="716" y="166" font-size="12" text-anchor="middle" fill="#94a3b8">failed requests</text>
@@ -16,5 +16,5 @@
 <rect x="239" y="466" width="195" height="72" rx="10" fill="#1e293b"/><text x="336.5" y="506" font-size="24" font-weight="700" text-anchor="middle" fill="#f8fafc">71 ms</text><text x="336.5" y="524" font-size="12" text-anchor="middle" fill="#94a3b8">p95</text>
 <rect x="446" y="466" width="195" height="72" rx="10" fill="#1e293b"/><text x="543.5" y="506" font-size="24" font-weight="700" text-anchor="middle" fill="#f8fafc">102 ms</text><text x="543.5" y="524" font-size="12" text-anchor="middle" fill="#94a3b8">p99</text>
 <rect x="653" y="466" width="195" height="72" rx="10" fill="#1e293b"/><text x="750.5" y="506" font-size="24" font-weight="700" text-anchor="middle" fill="#f8fafc">281 ms</text><text x="750.5" y="524" font-size="12" text-anchor="middle" fill="#94a3b8">max</text>
-<text x="32" y="564" font-size="11" fill="#64748b">Fake upstream, so the numbers show the cost of RouterLM, not of a Provider. k6 and the fake upstream are test equipment and not shown.</text>
+<text x="32" y="564" font-size="11" fill="#64748b">Provider time is left out, so the numbers show the cost of RouterLM alone.</text>
 </svg>
