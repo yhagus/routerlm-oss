@@ -12,7 +12,9 @@ use uuid::Uuid;
 use crate::error_captures::models::captured_content::{
     captured_body, captured_headers, captured_request_body, captured_request_headers,
 };
-use crate::inference::models::attempt_failure::{AttemptFailedError, UpstreamFailureResponse};
+use crate::inference::models::attempt_failure::{
+    AttemptFailedError, AttemptFailureReason, UpstreamFailureResponse,
+};
 use crate::inference::models::gateway_error::{ErrorOrigin, GatewayError, GatewayErrorCode};
 use crate::inference::models::internal_format::{
     AssistantContentPart, InferenceResponse, InferenceStreamEvent, ServiceTier, StopReason,
@@ -24,6 +26,7 @@ use crate::libs::models::client_connection::RequestSender;
 use crate::libs::models::iso_date::iso_string_of;
 use crate::libs::models::js_json::to_js_json;
 use crate::snapshot::models::snapshot::{Snapshot, SnapshotUpstreamModel, UpstreamModelPrices};
+use crate::upstream::models::provider_account_event::ProviderAccountEvent;
 use crate::usage::models::usage_job::{
     AttemptRecord, CapturedMessage, CapturedRequest, ErrorCaptureRecord, FailedAttemptCapture,
     FinishReason, RecordedAttemptFailure, SentParameters, ServedBy, ServingTarget, UsageCaller,
@@ -86,6 +89,7 @@ pub(crate) struct UsageMeter {
     credential_secrets: Vec<String>,
     slot_wait: Duration,
     is_served_from_response_cache: bool,
+    provider_account_events: Vec<ProviderAccountEvent>,
 }
 
 impl UsageMeter {
@@ -125,6 +129,7 @@ impl UsageMeter {
             credential_secrets: Vec::new(),
             slot_wait: Duration::ZERO,
             is_served_from_response_cache: false,
+            provider_account_events: Vec::new(),
         }
     }
 
@@ -225,6 +230,33 @@ impl UsageMeter {
             answered_status: None,
             upstream_request_id: None,
         });
+    }
+
+    /// `attemptSkippedAsExhausted`: an Attempt not sent because its Provider
+    /// Account was resting as Exhausted.
+    pub(crate) fn attempt_skipped_as_exhausted(&mut self, target: &AttemptTarget<'_>) {
+        self.attempts.push(AttemptRecord {
+            started_at: iso_string_of(OffsetDateTime::now_utc()),
+            target: serving_target_of(target),
+            upstream_protocol: None,
+            upstream_status: None,
+            failure_reason: Some(RecordedAttemptFailure::Failed(
+                AttemptFailureReason::Exhausted,
+            )),
+            duration_ms: 0,
+            upstream_request_id: None,
+        });
+    }
+
+    /// A failed Attempt's change to its Provider Account, appended once the
+    /// client has its response.
+    pub(crate) fn provider_account_changed(&mut self, event: ProviderAccountEvent) {
+        self.provider_account_events.push(event);
+    }
+
+    /// The changes not yet handed over, for a request that leaves no Usage Log.
+    pub(crate) fn take_provider_account_events(&mut self) -> Vec<ProviderAccountEvent> {
+        std::mem::take(&mut self.provider_account_events)
     }
 
     pub(crate) fn credential_used(&mut self, secret: &str) {
@@ -352,7 +384,7 @@ impl UsageMeter {
     pub(crate) fn attempt_interrupted(&mut self) {
         self.close_attempt(
             Some(RecordedAttemptFailure::Failed(
-                crate::inference::models::attempt_failure::AttemptFailureReason::StreamInterrupted,
+                AttemptFailureReason::StreamInterrupted,
             )),
             None,
         );
@@ -430,6 +462,7 @@ impl UsageMeter {
             is_served_from_response_cache: self.is_served_from_response_cache,
             attempts: self.attempts.clone(),
             error_capture: self.error_capture_of(http_status, is_cancelled),
+            provider_account_events: std::mem::take(&mut self.provider_account_events),
         }
     }
 

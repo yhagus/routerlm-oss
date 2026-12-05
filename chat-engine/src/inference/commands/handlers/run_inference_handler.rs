@@ -63,6 +63,7 @@ use crate::response_cache::models::response_cache_question::{
 };
 use crate::response_cache::providers::response_cache::ResponseCache;
 use crate::snapshot::models::snapshot::{Snapshot, SnapshotModel, SnapshotUpstreamModel};
+use crate::upstream::providers::cooldown_store::CooldownStore;
 
 /// The Kind the chat endpoints serve (`CLIENT_PROTOCOL_KINDS`).
 const CHAT_KIND: &str = "chat";
@@ -117,6 +118,8 @@ pub(crate) struct StreamedAnswer<'s> {
     writer: Box<dyn ClientStreamWriter>,
     target: AttemptTarget<'s>,
     held_slots: [HeldSlot; 2],
+    /// Where a stream that breaks off rests its Provider Account.
+    cooldowns: Arc<CooldownStore>,
 }
 
 /// How a relayed stream ended for the client.
@@ -223,6 +226,7 @@ pub(crate) async fn execute<'s>(
         writer,
         target,
         held_slots: [api_key_slot, provider_account_slot],
+        cooldowns: providers.attempts.cooldowns(),
     })))
 }
 
@@ -241,6 +245,7 @@ pub(crate) async fn relay_stream(
         mut writer,
         target,
         held_slots: _held_until_relayed,
+        cooldowns,
     } = *streamed;
     let mut text = writer.start();
     loop {
@@ -254,7 +259,7 @@ pub(crate) async fn relay_stream(
             Ok(None) => break,
             Err(failure) => {
                 meter.attempt_failed(&failure);
-                after_failed_attempt(&failure, &target);
+                after_failed_attempt(&cooldowns, &failure, &target, meter).await;
                 let error = gateway_error_for(&failure);
                 meter.failed_with(&error);
                 text.push_str(&converter.write_stream_error(&error));

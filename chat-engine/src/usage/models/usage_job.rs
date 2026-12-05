@@ -11,6 +11,7 @@ use crate::inference::models::attempt_failure::AttemptFailureReason;
 use crate::inference::models::gateway_error::{ErrorOrigin, GatewayErrorCode};
 use crate::inference::models::internal_format::{ReasoningEffort, TokenUsage};
 use crate::snapshot::models::snapshot::UpstreamModelPrices;
+use crate::upstream::models::provider_account_event::ProviderAccountEvent;
 
 /// `SentParameters`: what was sent upstream.
 #[derive(Clone, Copy, Debug, Serialize)]
@@ -184,4 +185,8 @@ pub(crate) struct UsageJob {
     pub(crate) is_served_from_response_cache: bool,
     pub(crate) attempts: Vec<AttemptRecord>,
     pub(crate) error_capture: Option<ErrorCaptureRecord>,
+    /// Not part of the payload: the request's failed Attempts' own events,
+    /// appended beside the Usage Log once the client has its response.
+    #[serde(skip)]
+    pub(crate) provider_account_events: Vec<ProviderAccountEvent>,
 }
