@@ -6,6 +6,8 @@ import { SpendLimitFlags } from '@/spend-limits/providers/spend-limit-flags';
 import {
   apiKeySlotHolder,
   type HeldSlot,
+  modelAllowanceSlotHolder,
+  type SlotHolder,
   type SlotWait,
   UNCOUNTED_SLOT,
 } from '@/inference/models/concurrency-slot';
@@ -26,16 +28,30 @@ export class CallerLimits {
     private readonly snapshot: SnapshotService,
   ) {}
 
-  async waitForSlot(caller: InferenceCaller, wait: SlotWait): Promise<HeldSlot> {
-    if (caller.kind !== 'api-key' || caller.principal.concurrencyLimit === null) {
-      return UNCOUNTED_SLOT;
+  async waitForSlots(
+    caller: InferenceCaller,
+    allowance: ModelAllowanceLimits | null,
+    wait: SlotWait,
+  ): Promise<HeldSlot[]> {
+    if (caller.kind !== 'api-key') {
+      return [];
     }
-    const holder = apiKeySlotHolder(caller.principal, () => this.snapshot.current);
-    const { slot } = await this.slots.takeFirstFree([holder], wait);
-    return slot;
+    const held: HeldSlot[] = [];
+    try {
+      if (allowance !== null) {
+        held.push(await this.waitForHolder(this.allowanceHolderOf(allowance), wait));
+      }
+      held.push(await this.waitForHolder(this.apiKeyHolderOf(caller.principal), wait));
+      return held;
+    } catch (error) {
+      for (const slot of held) {
+        slot.release();
+      }
+      throw error;
+    }
   }
 
-  async assertWithinLimits(caller: InferenceCaller): Promise<void> {
+  async assertWithinSpendLimit(caller: InferenceCaller): Promise<void> {
     if (caller.kind !== 'api-key') {
       return;
     }
@@ -46,6 +62,12 @@ export class CallerLimits {
         'This API Key has reached its Spend Limit',
         'client',
       );
+    }
+  }
+
+  async assertWithinRequestRate(caller: InferenceCaller): Promise<void> {
+    if (caller.kind !== 'api-key') {
+      return;
     }
     if (await this.isPastRequestRate(caller.principal)) {
       throw new GatewayError(
@@ -70,12 +92,52 @@ export class CallerLimits {
     }
   }
 
+  async assertWithinModelAllowanceRequestRate(allowance: ModelAllowanceLimits): Promise<void> {
+    if (allowance.requestRate === null) {
+      return;
+    }
+    if (await this.isPastAllowanceRequestRate(allowance)) {
+      throw new GatewayError(
+        'model_allowance_request_rate_exceeded',
+        'This Model Allowance has taken more requests this minute than its Request Rate allows',
+        'client',
+        allowance.id,
+      );
+    }
+  }
+
+  private waitForHolder(holder: SlotHolder, wait: SlotWait): Promise<HeldSlot> {
+    if (holder.currentLimit() === null) {
+      return Promise.resolve(UNCOUNTED_SLOT);
+    }
+    return this.slots.takeFirstFree([holder], wait).then(({ slot }) => slot);
+  }
+
+  private apiKeyHolderOf(principal: ApiKeyPrincipal): SlotHolder {
+    return apiKeySlotHolder(principal, () => this.snapshot.current);
+  }
+
+  private allowanceHolderOf(allowance: ModelAllowanceLimits): SlotHolder {
+    return modelAllowanceSlotHolder(allowance, () => this.snapshot.current);
+  }
+
   private async isPastRequestRate({ apiKeyId, requestRate }: ApiKeyPrincipal): Promise<boolean> {
     if (requestRate === null) {
       return false;
     }
+    return this.incrementRequestRate(`${apiKeyId}:${requestRate}`, requestRate);
+  }
+
+  private isPastAllowanceRequestRate({ id, requestRate }: ModelAllowanceLimits): Promise<boolean> {
+    if (requestRate === null) {
+      return Promise.resolve(false);
+    }
+    return this.incrementRequestRate(`${id}:${requestRate}`, requestRate);
+  }
+
+  private async incrementRequestRate(rateKey: string, requestRate: number): Promise<boolean> {
     const { isBlocked } = await this.throttlerStorage.increment(
-      `${apiKeyId}:${requestRate}`,
+      rateKey,
       REQUEST_RATE_WINDOW,
       requestRate,
       NO_BLOCK,

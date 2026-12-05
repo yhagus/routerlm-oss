@@ -13,6 +13,7 @@ export type WaitingCaller = z.infer<typeof waitingCallerSchema>;
 
 export const waitsForSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('api-key'), apiKeyId: z.string() }),
+  z.object({ kind: z.literal('model-allowance'), modelAllowanceId: z.string() }),
   z.object({ kind: z.literal('provider-accounts'), providerAccountIds: z.array(z.string()) }),
 ]);
 export type WaitsFor = z.infer<typeof waitsForSchema>;

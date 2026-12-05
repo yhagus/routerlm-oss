@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingHttpHeaders } from 'node:http';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
-import { allowanceForModel } from '@/api-keys/models/api-key';
+import { allowanceForModel, type ModelAllowanceLimits } from '@/api-keys/models/api-key';
 import { CLIENT_PROTOCOL_KINDS, type ModelKind } from '@/db/schemas';
 import { quirksSentThrough } from '@/libs/models/provider-protocols';
 import {
@@ -45,7 +45,6 @@ import {
   type HeldSlot,
   SlotWait,
   SlotWaitAbandonedError,
-  UNCOUNTED_SLOT,
 } from '@/inference/models/concurrency-slot';
 import { GatewayError } from '@/inference/models/gateway-error';
 import type { InferenceRequest } from '@/inference/models/internal-format';
@@ -154,20 +153,28 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
       onUsage(job);
     };
     const wait = new SlotWait(connection.signal, meter);
-    let apiKeySlot = UNCOUNTED_SLOT;
+    let heldSlots: HeldSlot[] = [];
+    let allowance: ModelAllowanceLimits | null = null;
+    const releaseSlots = (): void => {
+      for (const slot of heldSlots) {
+        slot.release();
+      }
+    };
     try {
-      await this.callerLimits.assertWithinLimits(caller);
+      await this.callerLimits.assertWithinSpendLimit(caller);
       const clientRequest = converter.parseRequest(body);
       meter.requestParsed(clientRequest.stream !== null);
       meter.toolsDefined(clientRequest.tools.length);
       const destination = this.resolve(target, clientRequest, converter, caller, meter);
       if (caller.kind === 'api-key' && destination.model !== null) {
-        const allowance = allowanceForModel(caller.principal, destination.model.id);
+        allowance = allowanceForModel(caller.principal, destination.model.id);
         if (allowance !== null) {
           meter.modelAllowanceResolved({ id: allowance.id, label: allowance.label });
           await this.callerLimits.assertWithinModelAllowanceSpendLimit(allowance);
+          await this.callerLimits.assertWithinModelAllowanceRequestRate(allowance);
         }
       }
+      await this.callerLimits.assertWithinRequestRate(caller);
       const cacheUse = responseCacheUseOf(
         target,
         caller,
@@ -186,7 +193,7 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
         record(meter.finish(HTTP_OK, false));
         return { kind: 'response', json, responseCache: 'hit' };
       }
-      apiKeySlot = await this.callerLimits.waitForSlot(caller, wait);
+      heldSlots = await this.callerLimits.waitForSlots(caller, allowance, wait);
       const result = await this.serve(
         converter,
         clientRequest,
@@ -201,7 +208,7 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
           kind: 'stream',
           chunks: this.relayStream(result, converter, meter, connection.signal, (job) => {
             record(job);
-            apiKeySlot.release();
+            releaseSlots();
           }),
         };
       }
@@ -209,7 +216,7 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
       const json = encodedFor(meter, text);
       const job = meter.finish(HTTP_OK, false);
       record(job);
-      apiKeySlot.release();
+      releaseSlots();
       if (cacheUse.kind === 'ineligible') {
         return { kind: 'response', json, responseCache: null };
       }
@@ -227,7 +234,7 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
       );
       return { kind: 'response', json, responseCache: outcomeOf(cacheUse) };
     } catch (error) {
-      apiKeySlot.release();
+      releaseSlots();
       if (!(error instanceof SlotWaitAbandonedError)) {
         record(failedRequestUsage(meter, (failure) => converter.writeError(failure), error));
       }

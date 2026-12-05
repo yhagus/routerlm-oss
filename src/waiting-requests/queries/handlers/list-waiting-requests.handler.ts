@@ -2,7 +2,14 @@ import { Logger } from '@nestjs/common';
 import { type IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { eq, inArray } from 'drizzle-orm';
-import { apiKeys, integrations, providerAccounts, providers, users } from '@/db/schemas';
+import {
+  apiKeys,
+  apiKeyAllowances,
+  integrations,
+  providerAccounts,
+  providers,
+  users,
+} from '@/db/schemas';
 import type { Database } from '@/db/schemas/relations';
 import type { SlotHolderRef } from '@/inference/models/concurrency-slot';
 import {
@@ -66,11 +73,18 @@ export class ListWaitingRequestsHandler implements IQueryHandler<ListWaitingRequ
     holders: SlotHolderRef[],
   ): Promise<WaitingDirectory> {
     const apiKeyIds = new Set<string>();
+    const modelAllowanceIds = new Set<string>();
     const providerAccountIds = new Set<string>();
     const integrationIds = new Set<string>();
     const userIds = new Set<string>();
     for (const holder of holders) {
-      (holder.kind === 'api-key' ? apiKeyIds : providerAccountIds).add(holder.id);
+      if (holder.kind === 'api-key') {
+        apiKeyIds.add(holder.id);
+      } else if (holder.kind === 'model-allowance') {
+        modelAllowanceIds.add(holder.id);
+      } else {
+        providerAccountIds.add(holder.id);
+      }
     }
     for (const { descriptor } of waiters) {
       const { caller } = descriptor;
@@ -84,11 +98,19 @@ export class ListWaitingRequestsHandler implements IQueryHandler<ListWaitingRequ
         userIds.add(caller.userId);
       }
     }
-    const [apiKeyRows, accountRows, integrationRows, userRows] = await Promise.all([
+    const [apiKeyRows, allowanceRows, accountRows, integrationRows, userRows] = await Promise.all([
       this.db
         .select({ id: apiKeys.id, name: apiKeys.name, concurrencyLimit: apiKeys.concurrencyLimit })
         .from(apiKeys)
         .where(inArray(apiKeys.id, [...apiKeyIds])),
+      this.db
+        .select({
+          id: apiKeyAllowances.id,
+          label: apiKeyAllowances.label,
+          concurrencyLimit: apiKeyAllowances.concurrencyLimit,
+        })
+        .from(apiKeyAllowances)
+        .where(inArray(apiKeyAllowances.id, [...modelAllowanceIds])),
       this.db
         .select({
           id: providerAccounts.id,
@@ -110,6 +132,7 @@ export class ListWaitingRequestsHandler implements IQueryHandler<ListWaitingRequ
     ]);
     return {
       apiKeys: new Map(apiKeyRows.map(({ id, ...apiKey }) => [id, apiKey])),
+      modelAllowances: new Map(allowanceRows.map(({ id, ...allowance }) => [id, allowance])),
       providerAccounts: new Map(accountRows.map(({ id, ...account }) => [id, account])),
       integrationNames: new Map(integrationRows.map(({ id, name }) => [id, name])),
       userEmails: new Map(userRows.map(({ id, email }) => [id, email])),

@@ -1,4 +1,4 @@
-import type { ApiKeyPrincipal } from '@/api-keys/models/api-key';
+import type { ApiKeyPrincipal, ModelAllowanceLimits } from '@/api-keys/models/api-key';
 import type { Snapshot } from '@/snapshot/models/snapshot';
 import type { WaitingRequester } from '@/inference/schemas/waiting-request.schema';
 import { ClientCancelledError } from './attempt-failure';
@@ -6,7 +6,7 @@ import { GatewayError } from './gateway-error';
 import type { AttemptTarget } from './route-selection';
 import type { UsageMeter } from './usage-meter';
 
-export type SlotHolderKind = 'api-key' | 'provider-account';
+export type SlotHolderKind = 'api-key' | 'model-allowance' | 'provider-account';
 
 export interface SlotHolder {
   kind: SlotHolderKind;
@@ -70,6 +70,26 @@ export function apiKeySlotHolder(
   };
 }
 
+export function modelAllowanceSlotHolder(
+  allowance: ModelAllowanceLimits,
+  currentSnapshot: () => Snapshot,
+): SlotHolder {
+  return {
+    kind: 'model-allowance',
+    id: allowance.id,
+    currentLimit: () => {
+      for (const apiKey of currentSnapshot().apiKeysByKeyId.values()) {
+        for (const current of apiKey.modelAllowances) {
+          if (current.id === allowance.id) {
+            return current.concurrencyLimit;
+          }
+        }
+      }
+      return allowance.concurrencyLimit;
+    },
+  };
+}
+
 export function providerAccountSlotHolder(
   { upstreamModel, providerAccount }: AttemptTarget,
   currentSnapshot: () => Snapshot,
@@ -87,6 +107,13 @@ export function providerAccountSlotHolder(
 }
 
 export function slotWaitExceededError(kind: SlotHolderKind): GatewayError {
+  if (kind === 'model-allowance') {
+    return new GatewayError(
+      'concurrency_wait_exceeded',
+      'This Model Allowance had as many requests in flight as its Concurrency Limit allows for longer than the gateway waits',
+      'client',
+    );
+  }
   if (kind === 'api-key') {
     return new GatewayError(
       'concurrency_wait_exceeded',
