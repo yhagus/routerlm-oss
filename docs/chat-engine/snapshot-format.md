@@ -1,0 +1,154 @@
+# Chat engine snapshot format
+
+The queue worker publishes the Snapshot (`src/snapshot/models/snapshot.ts`) for the Rust chat engine (ADR 0114). This page is the contract between the two: the Nest side owns it, and the Rust loader follows it.
+
+- Writer: `SnapshotPublisher` (`src/snapshot/providers/snapshot-publisher.ts`), registered only in the queue worker. It is the only writer.
+- Serializer: `publishedSnapshotOf` (`src/snapshot/models/published-snapshot.ts`). Every Map, Date and zod parse result is converted by hand there; nothing relies on `JSON.stringify` of a Map.
+- When: after every successful snapshot reload in the worker, which happens at boot, on the snapshot change channel `routerlm:snapshot-changed` and every `SNAPSHOT_RELOAD_INTERVAL_MS`. A failed reload publishes nothing, so the key keeps the last good snapshot.
+
+## Redis
+
+| What | Value |
+| --- | --- |
+| Key | `routerlm:chat-engine:snapshot`, a string holding the JSON document below, no expiry |
+| Announce channel | `routerlm:chat-engine:snapshot-published` |
+| Announce message | `{"formatVersion":1,"publishId":"<uuid v4>"}` |
+
+The worker writes the key, then announces. A reader re-reads the key on any announce message; the message body is informational.
+
+## Format version
+
+`formatVersion` is `1`. Bump it on any change an older reader would misread: a field removed, renamed or retyped, a value's meaning changed, or a new field the engine must honour to behave like Nest. Adding a field the engine may safely ignore does not bump it. A reader refuses a version it does not know and keeps its previous snapshot.
+
+## Conventions
+
+- Dates are ISO 8601 strings in UTC with milliseconds (`2026-12-05T10:00:00.000Z`), or `null` where the field is nullable.
+- Pricing Window validity (`validFrom`, `validUntil`) is a wall-clock string `YYYY-MM-DDTHH:MM` in the window's `timeZone`, or `null`, not an instant.
+- Maps become arrays of objects that carry their key as a field. Array order is meaningful where noted.
+- Prices are JSON numbers (USD per million tokens unless the name says otherwise), or `null` when unset.
+- Shapes marked "as stored" are JSONB values copied from PostgreSQL unchanged; their TypeScript type is named so the Rust side can mirror it.
+
+## Document
+
+```jsonc
+{
+  "formatVersion": 1,
+  "publishedAt": "<ISO date>",
+  "snapshot": {
+    "apiKeys": [ApiKey],
+    "providers": [Provider],
+    "upstreamModels": [UpstreamModel],
+    "models": [Model],
+    "allowsPrivateUpstreams": false,
+    "capturesPrompts": false,
+    "affinityIdleMinutes": 60,
+    "affinityGraceSeconds": 0,
+    "responseCacheTtlSeconds": 86400,
+    "concurrencyWaitSeconds": 60
+  }
+}
+```
+
+Settings at the top level are already resolved (stored value or default):
+
+| Field | Setting | Use |
+| --- | --- | --- |
+| `allowsPrivateUpstreams` | private upstreams | ADR 0030 private-upstream rule |
+| `capturesPrompts` | `captureRequestPrompts` | whether Error Captures carry the request body |
+| `affinityIdleMinutes` | `affinityIdleMinutes` | Affinity |
+| `affinityGraceSeconds` | `affinityGraceSeconds` | Affinity |
+| `responseCacheTtlSeconds` | `responseCacheTtlSeconds` | Response Cache |
+| `concurrencyWaitSeconds` | `concurrencyWaitSeconds` | how long a request waits for a Concurrency Limit slot |
+
+The terms-risk setting does not appear: it is already folded into each Provider's `isUsable` and `isRefusedForTermsRisk`.
+
+### ApiKey
+
+One per API Key that is not revoked and whose Integration (if any) is not disabled. Nest's `apiKeysByKeyId` map is keyed by `keyId`, so a lookup builds a map from `keyId`.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `keyId` | string | the public lookup id inside the presented key |
+| `id` | uuid | |
+| `name` | string | |
+| `hash` | string | verifier for the secret part, as `ApiKeyAuth` checks it |
+| `expiresAt` | ISO date or null | |
+| `allowedModelIds` | uuid[] | |
+| `allowedModelGroupIds` | uuid[] | |
+| `hasDirectUpstreamAccess` | boolean | |
+| `customer` | object or null | `KeyCustomer` (`src/api-keys/models/api-key.ts`): `integrationId`, `integrationName`, `integrationAllowance` (`allowedModelIds`, `allowedModelGroupIds`), `integrationHasDirectUpstreamAccess`, `customerId` |
+| `spendLimit` | number or null | |
+| `requestRate` | integer or null | |
+| `concurrencyLimit` | integer or null | |
+| `hasResponseCache` | boolean | |
+
+### Provider
+
+One per Provider that has at least one Upstream Model in the snapshot. Upstream Models refer to it by `providerId`.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | |
+| `slug` | string | |
+| `name` | string | |
+| `endpoints` | `{ kind, protocol, baseUrl }[]` | as stored |
+| `authStyle` | `"bearer"` or `"x-api-key"` | |
+| `quirks` | object | `{ "isValid": true, "quirks": StoredProviderQuirks }` or `{ "isValid": false, "error": "<message>" }`. An invalid value fails only the requests that use this Provider (ADR 0071). `StoredProviderQuirks` is in `src/catalog/schemas/catalog.schema.ts` |
+| `serviceTierValues` | object | `ServiceTierValues`: service tier name to upstream value, as stored |
+| `isUsable` | boolean | |
+| `isRefusedForTermsRisk` | boolean | |
+| `providerAccounts` | ProviderAccount[] | ordered by priority, then creation; order matters |
+
+ProviderAccount: `id`, `name`, `credential`, `priority` (integer), `isEnabled`, `plan` (string or null), `paysBeyondPlan` (boolean), `concurrencyLimit` (integer or null).
+
+`credential` is one of:
+
+- `{ "kind": "api-key", "encryptedKey": "v1...." }`: the key encrypted with `ENCRYPTION_KEY` (AES-256-GCM, `v1.` format of `ProviderKeyCipher`). Never plaintext.
+- `{ "kind": "oauth-login" }`: no token in the snapshot; the engine asks Nest's internal API for it.
+
+Accounts of kind `api-key` without a stored key are left out.
+
+### UpstreamModel
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | |
+| `providerId` | uuid | refers to `providers[].id` |
+| `upstreamModelId` | string | the model name the upstream knows |
+| `kind` | `ModelKind` | `chat`, `image`, `speech`, `transcription`, `video` |
+| `protocols` | `UpstreamProtocol[]` | |
+| `capabilities` | `Capability[]` | |
+| `contextSize`, `maxOutputTokens` | integer or null | |
+| `inputPrice`, `outputPrice`, `cacheReadPrice`, `cacheWritePrice` | number or null | |
+| `serviceTiers` | string[] | |
+| `tierPrices` | object | service tier to `TierPrices`, as stored |
+| `pricingWindows` | PricingWindow[] | enabled Pricing Windows attached to this Upstream Model |
+| `unitPrices` | object | `UpstreamModelUnitPrices` (`src/usage/models/usage-job.ts`) |
+| `sizes`, `resolutions` | string[] or null | |
+| `maxInputImages`, `minDurationSeconds`, `maxDurationSeconds` | integer or null | |
+| `planCoverage` | string[] or null | |
+| `isEnabled` | boolean | |
+| `createdAt` | ISO date | |
+
+Nest also indexes Upstream Models by Provider slug and `upstreamModelId` (`upstreamModelsByProviderSlug`, used by Direct Upstream Access). It is not serialized: build it from `providers[].slug` and `upstreamModels[].upstreamModelId`.
+
+PricingWindow: `name`, `timeZone`, `ranges` (`PricingWindowRange[]`, as stored), `isEnabled`, `validFrom`, `validUntil` (wall-clock strings, see Conventions), `windowPrices` (`inputPrice`, `outputPrice`, `cacheReadPrice`, `cacheWritePrice`, each number or null).
+
+### Model
+
+One per Model. Nest's `modelsByName` map is keyed by `name`.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | |
+| `name` | string | |
+| `kind` | `ModelKind` | |
+| `isEnabled` | boolean | |
+| `parameterPolicy` | object | `ParameterPolicy` (`src/db/schemas/routing.ts`), as stored |
+| `hasAutomaticCacheBreakpoints` | boolean | |
+| `createdAt` | ISO date | |
+| `groupIds` | uuid[] | |
+| `groupSlugs` | string[] | sorted |
+| `routes` | Route[] | ordered by priority, then creation; order matters |
+
+Route: `id`, `priority`, `isEnabled`, `parameterPolicyOverride` (`ParameterPolicy` or null), `connectTimeoutMs`, `firstTokenTimeoutMs`, `totalTimeoutMs` (integer or null), `upstreamModelId` (refers to `upstreamModels[].id`, always present in the same document and of the Model's `kind`).

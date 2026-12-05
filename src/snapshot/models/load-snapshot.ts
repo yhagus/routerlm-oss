@@ -38,6 +38,7 @@ export interface SnapshotSettings {
   affinityIdleMinutes: number;
   affinityGraceSeconds: number;
   responseCacheTtlSeconds: number;
+  concurrencyWaitSeconds: number;
 }
 
 export async function loadSnapshot(
@@ -49,6 +50,7 @@ export async function loadSnapshot(
     affinityIdleMinutes,
     affinityGraceSeconds,
     responseCacheTtlSeconds,
+    concurrencyWaitSeconds,
   }: SnapshotSettings,
 ): Promise<Snapshot> {
   const [
@@ -250,6 +252,7 @@ export async function loadSnapshot(
     affinityIdleMinutes,
     affinityGraceSeconds,
     responseCacheTtlSeconds,
+    concurrencyWaitSeconds,
   };
 }
 

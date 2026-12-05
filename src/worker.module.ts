@@ -25,7 +25,10 @@ import {
   QuotaReadingScheduleProcessor,
 } from '@/quota-meters/jobs/quota-reading-schedule';
 import { QuotaMetersModule } from '@/quota-meters/quota-meters.module';
+import { RedisModule } from '@/redis/redis.module';
 import { SettingsModule } from '@/settings/settings.module';
+import { SnapshotPublisher } from '@/snapshot/providers/snapshot-publisher';
+import { SnapshotModule } from '@/snapshot/snapshot.module';
 import { SpendLimitsModule } from '@/spend-limits/spend-limits.module';
 import { OauthSignInPollingProcessor } from '@/upstream/jobs/oauth-sign-in-polling';
 import { UpstreamModule } from '@/upstream/upstream.module';
@@ -54,7 +57,9 @@ import { UsageProcessor } from '@/usage/jobs/usage.processor';
     LibsModule,
     PlansModule,
     QuotaMetersModule,
+    RedisModule,
     SettingsModule,
+    SnapshotModule,
     SpendLimitsModule,
     UpstreamModule,
   ],
@@ -69,6 +74,7 @@ import { UsageProcessor } from '@/usage/jobs/usage.processor';
     PlanReadingSchedule,
     PlanReadingScheduleProcessor,
     OauthSignInPollingProcessor,
+    SnapshotPublisher,
   ],
 })
 export class WorkerModule {
