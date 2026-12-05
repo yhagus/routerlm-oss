@@ -7,31 +7,44 @@
 //! target was tried, the request waits in line at all of them at once and is
 //! served by the first that frees.
 //!
-//! Extension points for the tickets that follow: Cooldown skips and Affinity
-//! order go where targets are listed (`attempt_targets`), the Affinity grace
-//! where a slot is taken without waiting (`take_if_free`), and Provider
-//! Account health, Cooldowns and exhausted quota reads in
-//! `after_failed_attempt`.
+//! A Provider Account resting in Cooldown when the request begins, or one
+//! that failed earlier in the request, is skipped. After a failed Attempt,
+//! `after_failed_attempt` rests or marks the account in Redis at once and
+//! leaves the PostgreSQL part to an event the queue worker runs.
+//!
+//! Extension points for the tickets that follow: Affinity order goes where
+//! targets are listed (`attempt_targets`), the Affinity grace where a slot is
+//! taken without waiting (`take_if_free`).
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use crate::inference::models::attempt_failure::{
     AttemptFailedError, AttemptFailureReason, exhaustion_error, gateway_error_for,
 };
-use crate::inference::models::concurrency_slot::{SlotHolder, SlotWait};
+use crate::inference::models::concurrency_slot::{SlotHolder, SlotWait, SlotWaitFailure};
 use crate::inference::models::destination::Destination;
 use crate::inference::models::gateway_error::GatewayError;
+use crate::inference::models::quota_exhausted_error::exhausted_until_of;
 use crate::inference::models::route_selection::{AttemptTarget, attempt_targets};
 use crate::inference::models::service_tier::SentServiceTier;
 use crate::inference::models::usage_meter::UsageMeter;
 use crate::inference::providers::concurrency_slots::{ConcurrencySlots, HeldSlot};
 use crate::inference::providers::upstream_client::AttemptError;
 use crate::snapshot::models::snapshot::{ProviderAccountCredentialSource, SnapshotProviderAccount};
+use crate::upstream::models::provider_account_event::{
+    DisableCause, ProviderAccountChange, ProviderAccountDisablePayload, ProviderAccountEvent,
+    ProviderAccountFailurePayload, last_error_of,
+};
+use crate::upstream::providers::cooldown_store::{Cooldown, CooldownStore};
 use crate::upstream::providers::provider_key_cipher::ProviderKeyCipher;
+use crate::usage::jobs::usage_producer::UsageProducer;
 
 /// `MAX_ATTEMPTS_PER_REQUEST`.
 const MAX_ATTEMPTS_PER_REQUEST: usize = 5;
+/// `DISABLING_REFUSAL_COUNT`: 403s in a row that disable a Provider Account.
+const DISABLING_REFUSAL_COUNT: u64 = 3;
+const HTTP_FORBIDDEN: u16 = 403;
 
 /// Why a request got no answer.
 pub(crate) enum AnswerError {
@@ -74,6 +87,10 @@ pub(crate) trait AttemptSender {
 pub(crate) struct AttemptRunner {
     cipher: Arc<ProviderKeyCipher>,
     slots: Arc<ConcurrencySlots>,
+    cooldowns: Arc<CooldownStore>,
+    /// Hands over the Provider Account events of a request that leaves no
+    /// Usage Log.
+    usage: Arc<UsageProducer>,
 }
 
 /// The first answer, the Attempt that gave it, and that Attempt's Provider
@@ -86,16 +103,30 @@ pub(crate) struct FirstAnswer<'s, Answer> {
 }
 
 /// `FallbackProgress`: the failed Attempts so far, and the Provider Accounts
-/// not to wait for again.
-#[derive(Default)]
+/// to skip: those resting when the request began, and those that failed.
 struct FallbackProgress {
     failures: Vec<AttemptFailedError>,
     skipped_account_ids: HashSet<String>,
 }
 
 impl AttemptRunner {
-    pub(crate) fn new(cipher: Arc<ProviderKeyCipher>, slots: Arc<ConcurrencySlots>) -> Self {
-        Self { cipher, slots }
+    pub(crate) fn new(
+        cipher: Arc<ProviderKeyCipher>,
+        slots: Arc<ConcurrencySlots>,
+        cooldowns: Arc<CooldownStore>,
+        usage: Arc<UsageProducer>,
+    ) -> Self {
+        Self {
+            cipher,
+            slots,
+            cooldowns,
+            usage,
+        }
+    }
+
+    /// Where a relayed stream that breaks off records its failure.
+    pub(crate) fn cooldowns(&self) -> Arc<CooldownStore> {
+        Arc::clone(&self.cooldowns)
     }
 
     /// `firstAnswer`: the first answer and the Attempt that gave it, or the
@@ -107,9 +138,32 @@ impl AttemptRunner {
         sender: &Sender,
         wait: &mut SlotWait<'_>,
     ) -> Result<FirstAnswer<'s, Sender::Answer>, AnswerError> {
-        let mut progress = FallbackProgress::default();
+        let targets = attempt_targets(&destination.paths);
+        let serving_account_ids: Vec<&str> = targets
+            .iter()
+            .map(|target| target.provider_account().id.as_str())
+            .collect();
+        let cooldowns = self.cooldowns.recent_cooldowns(&serving_account_ids).await;
+        let cooldown_causes: Vec<_> = serving_account_ids
+            .iter()
+            .map(|id| cooldowns.get(*id).and_then(|cooldown| cooldown.cause))
+            .collect();
+        let mut progress = FallbackProgress {
+            failures: Vec::new(),
+            skipped_account_ids: cooldowns.keys().cloned().collect(),
+        };
+        let mut recorded_exhausted_account_ids: HashSet<String> = HashSet::new();
         let mut full_targets: Vec<AttemptTarget<'s>> = Vec::new();
-        for target in attempt_targets(&destination.paths) {
+        for target in targets {
+            if is_skipped(
+                &target,
+                &progress,
+                &cooldowns,
+                &mut recorded_exhausted_account_ids,
+                meter,
+            ) {
+                continue;
+            }
             if progress.failures.len() == MAX_ATTEMPTS_PER_REQUEST {
                 break;
             }
@@ -147,7 +201,15 @@ impl AttemptRunner {
             if holders.is_empty() {
                 break;
             }
-            let taken = self.slots.take_first_free(&holders, wait, meter).await?;
+            let taken = match self.slots.take_first_free(&holders, wait, meter).await {
+                Ok(taken) => taken,
+                Err(SlotWaitFailure::Abandoned) => {
+                    self.usage
+                        .enqueue_provider_account_events(meter.take_provider_account_events());
+                    return Err(AnswerError::SlotWaitAbandoned);
+                }
+                Err(failure) => return Err(failure.into()),
+            };
             let freed_account_id = &holders[taken.holder_index].id;
             let Some(index) = full_targets
                 .iter()
@@ -167,7 +229,10 @@ impl AttemptRunner {
                 });
             }
         }
-        Err(AnswerError::Gateway(exhaustion_error(&progress.failures)))
+        Err(AnswerError::Gateway(exhaustion_error(
+            &progress.failures,
+            &cooldown_causes,
+        )))
     }
 
     /// `fallbackAttempt`: one Attempt holding `slot`. The answer keeps the
@@ -182,7 +247,12 @@ impl AttemptRunner {
         progress: &mut FallbackProgress,
     ) -> Result<Option<(Sender::Answer, HeldSlot)>, AnswerError> {
         match self.attempt(target, meter, sender).await {
-            Ok(answer) => Ok(Some((answer, slot))),
+            Ok(answer) => {
+                self.cooldowns
+                    .reset_refusals_after_success(&target.provider_account().id)
+                    .await;
+                Ok(Some((answer, slot)))
+            }
             Err(AttemptError::ClientCancelled) => Err(AnswerError::ClientCancelled),
             Err(AttemptError::Internal(message)) => Err(AnswerError::Internal(message)),
             Err(AttemptError::Failed(failure)) => {
@@ -192,7 +262,7 @@ impl AttemptRunner {
                         .skipped_account_ids
                         .insert(target.provider_account().id.clone());
                 }
-                after_failed_attempt(&failure, target);
+                after_failed_attempt(&self.cooldowns, &failure, target, meter).await;
                 if failure.reason == AttemptFailureReason::BadRequest {
                     return Err(AnswerError::Gateway(gateway_error_for(&failure)));
                 }
@@ -255,9 +325,40 @@ fn waiting_holders_of(
     holders
 }
 
-/// `afterFailedAttempt`: logs the failure. Cooldowns, refusal counts, disables
-/// and exhausted quota reads are events for the queue worker (#126).
-pub(crate) fn after_failed_attempt(failure: &AttemptFailedError, target: &AttemptTarget<'_>) {
+/// The `isSkipped` of `attemptTargets`, asked as each target comes up, so an
+/// account that failed earlier in the request is skipped too. An account
+/// resting as Exhausted is recorded once as an Attempt skipped for it.
+fn is_skipped(
+    target: &AttemptTarget<'_>,
+    progress: &FallbackProgress,
+    cooldowns: &HashMap<String, Cooldown>,
+    recorded_exhausted_account_ids: &mut HashSet<String>,
+    meter: &mut UsageMeter,
+) -> bool {
+    let account_id = &target.provider_account().id;
+    if !progress.skipped_account_ids.contains(account_id) {
+        return false;
+    }
+    let is_exhausted = cooldowns
+        .get(account_id)
+        .is_some_and(|cooldown| cooldown.cause == Some(AttemptFailureReason::Exhausted));
+    if is_exhausted && recorded_exhausted_account_ids.insert(account_id.clone()) {
+        meter.attempt_skipped_as_exhausted(target);
+    }
+    true
+}
+
+/// `afterFailedAttempt`: logs the failure, rests or marks the Provider
+/// Account in Redis before the next Attempt, and leaves the account's
+/// PostgreSQL change to an event appended once the client has its response
+/// (`docs/chat-engine/events.md`).
+pub(crate) async fn after_failed_attempt(
+    cooldowns: &CooldownStore,
+    failure: &AttemptFailedError,
+    target: &AttemptTarget<'_>,
+    meter: &mut UsageMeter,
+) {
+    let account = target.provider_account();
     let path = target.route.map_or_else(
         || format!("Upstream Model {} (direct)", target.upstream_model.id),
         |route| format!("Route {}", route.id),
@@ -266,9 +367,60 @@ pub(crate) fn after_failed_attempt(failure: &AttemptFailedError, target: &Attemp
         .upstream_status
         .map_or_else(|| "none".to_owned(), |status| status.to_string());
     tracing::warn!(
-        "Attempt failed ({:?}, status {status}) on {path}, Provider Account {}: {}",
-        failure.reason,
-        target.provider_account().id,
+        "Attempt failed ({}, status {status}) on {path}, Provider Account {}: {}",
+        failure.reason.as_str(),
+        account.id,
         failure.message
     );
+    let last_error = last_error_of(failure.reason.as_str(), &failure.message);
+    let failure_payload = || ProviderAccountFailurePayload {
+        provider_account_id: account.id.clone(),
+        last_error: last_error.clone(),
+    };
+    let disable = |cause: DisableCause| {
+        ProviderAccountChange::Disable(ProviderAccountDisablePayload {
+            provider_account_id: account.id.clone(),
+            cause,
+            upstream_status: failure.upstream_status,
+            last_error: last_error.clone(),
+        })
+    };
+    let change = match failure.reason {
+        AttemptFailureReason::BadRequest | AttemptFailureReason::NotInPlan => return,
+        AttemptFailureReason::Unauthorized if failure.upstream_status == Some(HTTP_FORBIDDEN) => {
+            let refusal_count = cooldowns.count_refusal(&account.id).await;
+            if refusal_count >= DISABLING_REFUSAL_COUNT {
+                cooldowns.reset_refusals(&account.id).await;
+                disable(DisableCause::RepeatedRefusals)
+            } else {
+                cooldowns
+                    .start_cooldown(&account.id, failure.reason, failure.retry_after())
+                    .await;
+                ProviderAccountChange::Failure(failure_payload())
+            }
+        }
+        AttemptFailureReason::Unauthorized => match account.credential {
+            ProviderAccountCredentialSource::OauthLogin => disable(DisableCause::SignInAgain),
+            ProviderAccountCredentialSource::ApiKey { .. } => disable(DisableCause::RefusedKey),
+        },
+        AttemptFailureReason::RateLimited
+        | AttemptFailureReason::ServerError
+        | AttemptFailureReason::Timeout
+        | AttemptFailureReason::ConnectionError
+        | AttemptFailureReason::StreamInterrupted => {
+            cooldowns
+                .start_cooldown(&account.id, failure.reason, failure.retry_after())
+                .await;
+            ProviderAccountChange::Failure(failure_payload())
+        }
+        AttemptFailureReason::Exhausted => {
+            let until_ms = failure
+                .upstream_response
+                .as_ref()
+                .and_then(|response| exhausted_until_of(&response.body));
+            cooldowns.mark_exhausted(&account.id, until_ms).await;
+            ProviderAccountChange::Exhausted(failure_payload())
+        }
+    };
+    meter.provider_account_changed(ProviderAccountEvent::new(change));
 }

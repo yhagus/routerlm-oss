@@ -45,6 +45,7 @@ use crate::response_cache::providers::response_cache::ResponseCache;
 use crate::response_cache::providers::response_cache_cipher::ResponseCacheCipher;
 use crate::snapshot::providers::snapshot_service::SnapshotService;
 use crate::spend_limits::providers::spend_limit_flags::SpendLimitFlags;
+use crate::upstream::providers::cooldown_store::CooldownStore;
 use crate::upstream::providers::provider_key_cipher::ProviderKeyCipher;
 use crate::usage::jobs::usage_producer::UsageProducer;
 
@@ -105,10 +106,15 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         Arc::clone(&snapshot),
         tasks.clone(),
     ));
+    let usage = Arc::new(UsageProducer::new(
+        Arc::new(ChatEngineEventAppender::new(Arc::clone(&redis))),
+        tasks.clone(),
+    ));
+    let cooldowns = Arc::new(CooldownStore::new(Arc::clone(&redis)));
     let state = AppState {
         snapshot: Arc::clone(&snapshot),
         inference: Arc::new(InferenceProviders {
-            attempts: AttemptRunner::new(cipher, Arc::clone(&slots)),
+            attempts: AttemptRunner::new(cipher, Arc::clone(&slots), cooldowns, Arc::clone(&usage)),
             upstream: UpstreamClient::new()?,
             caller_limits: CallerLimits::new(
                 SpendLimitFlags::new(Arc::clone(&redis), internal_api),
@@ -120,10 +126,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
                 ResponseCacheCipher::new(&env.encryption_key),
             ),
         }),
-        usage: Arc::new(UsageProducer::new(
-            Arc::new(ChatEngineEventAppender::new(redis)),
-            tasks.clone(),
-        )),
+        usage,
         trust_proxy: Arc::new(env.trust_proxy),
         tasks: tasks.clone(),
     };

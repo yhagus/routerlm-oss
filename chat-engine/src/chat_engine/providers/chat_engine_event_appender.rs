@@ -28,8 +28,20 @@ impl ChatEngineEventAppender {
 
     /// Appends one event of `kind`, retrying a failed append.
     pub(crate) async fn append<Payload: Serialize>(&self, kind: &'static str, payload: Payload) {
+        self.append_with_id(Uuid::new_v4().to_string(), kind, payload)
+            .await;
+    }
+
+    /// Appends one event under an id drawn when it was observed, so the
+    /// worker applies it once however often it is appended.
+    pub(crate) async fn append_with_id<Payload: Serialize>(
+        &self,
+        id: String,
+        kind: &'static str,
+        payload: Payload,
+    ) {
         let envelope = ChatEngineEventEnvelope {
-            id: Uuid::new_v4().to_string(),
+            id,
             format_version: CHAT_ENGINE_EVENT_FORMAT_VERSION,
             kind,
             payload,

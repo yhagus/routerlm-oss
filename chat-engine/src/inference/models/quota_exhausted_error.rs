@@ -1,12 +1,33 @@
 //! Whether an upstream body carries one of a Provider's error codes, the
 //! counterpart of `carriesProviderErrorCode` in
-//! `src/inference/models/quota-exhausted-error.ts` (ADR 0054).
+//! `src/inference/models/quota-exhausted-error.ts` (ADR 0054), and when an
+//! Exhausted account's quota comes back.
 
 use serde_json::{Map, Value};
 
 use crate::snapshot::models::snapshot::ProviderErrorCode;
 
 const NAMED_CODE_SEARCH_DEPTH: u32 = 4;
+const MS_PER_SECOND: f64 = 1000.0;
+
+/// `exhaustedUntilOf`: when the upstream says the quota comes back, from its
+/// error's `resets_at` (Unix seconds), as Unix milliseconds.
+pub(crate) fn exhausted_until_of(response_body: &str) -> Option<i64> {
+    let Ok(Value::Object(body)) = serde_json::from_str::<Value>(response_body) else {
+        return None;
+    };
+    let resets_at = body
+        .get("error")
+        .and_then(Value::as_object)
+        .and_then(|error| error.get("resets_at"))
+        .and_then(Value::as_f64)
+        .filter(|resets_at| resets_at.is_finite())?;
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "a finite number of milliseconds, cut to whole ones as a JS Date does"
+    )]
+    Some((resets_at * MS_PER_SECOND).trunc() as i64)
+}
 
 pub(crate) fn carries_provider_error_code(body: &str, error_codes: &[ProviderErrorCode]) -> bool {
     if error_codes.is_empty() {

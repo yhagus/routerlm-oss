@@ -23,6 +23,43 @@ pub(crate) enum AttemptFailureReason {
     NotInPlan,
 }
 
+/// Every reason, to read one back from its string.
+const ATTEMPT_FAILURE_REASONS: [AttemptFailureReason; 9] = [
+    AttemptFailureReason::RateLimited,
+    AttemptFailureReason::Timeout,
+    AttemptFailureReason::BadRequest,
+    AttemptFailureReason::ServerError,
+    AttemptFailureReason::ConnectionError,
+    AttemptFailureReason::Unauthorized,
+    AttemptFailureReason::StreamInterrupted,
+    AttemptFailureReason::Exhausted,
+    AttemptFailureReason::NotInPlan,
+];
+
+impl AttemptFailureReason {
+    /// The `ATTEMPT_FAILURE_REASONS` value, as Redis and the Usage Log hold it.
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::RateLimited => "rate_limited",
+            Self::Timeout => "timeout",
+            Self::BadRequest => "bad_request",
+            Self::ServerError => "server_error",
+            Self::ConnectionError => "connection_error",
+            Self::Unauthorized => "unauthorized",
+            Self::StreamInterrupted => "stream_interrupted",
+            Self::Exhausted => "exhausted",
+            Self::NotInPlan => "not_in_plan",
+        }
+    }
+
+    /// `isAttemptFailureReason`.
+    pub(crate) fn of(value: &str) -> Option<Self> {
+        ATTEMPT_FAILURE_REASONS
+            .into_iter()
+            .find(|reason| reason.as_str() == value)
+    }
+}
+
 /// What the upstream answered to a failed Attempt, headers by lowercase name
 /// in name order (as `fetch`'s `Headers` lists them).
 #[derive(Clone, Debug)]
@@ -47,6 +84,14 @@ impl AttemptFailedError {
             message: message.into(),
             upstream_response: None,
         }
+    }
+
+    /// `retryAfter`: the upstream's `Retry-After` header, verbatim.
+    pub(crate) fn retry_after(&self) -> Option<&str> {
+        self.upstream_response
+            .as_ref()
+            .and_then(|response| response.headers.get("retry-after"))
+            .map(String::as_str)
     }
 
     pub(crate) fn upstream_request_id(&self) -> Option<String> {
@@ -100,10 +145,27 @@ pub(crate) fn gateway_error_for(failure: &AttemptFailedError) -> GatewayError {
     GatewayError::new(code, message, ErrorOrigin::Upstream)
 }
 
-/// `exhaustionError`: what the client gets once no Attempt answered. Cooldown
-/// causes join with the Cooldown ticket; until then no account is skipped.
-pub(crate) fn exhaustion_error(failures: &[AttemptFailedError]) -> GatewayError {
+/// `exhaustionError`: what the client gets once no Attempt answered.
+/// `cooldown_causes` holds, for each serving Provider Account, why it was
+/// resting when the request began (`None` when it was not).
+pub(crate) fn exhaustion_error(
+    failures: &[AttemptFailedError],
+    cooldown_causes: &[Option<AttemptFailureReason>],
+) -> GatewayError {
     let Some(first_failure) = failures.first() else {
+        let is_every_account_skipped_for = |reason: AttemptFailureReason| {
+            !cooldown_causes.is_empty()
+                && cooldown_causes.iter().all(|cause| *cause == Some(reason))
+        };
+        for reason in [
+            AttemptFailureReason::RateLimited,
+            AttemptFailureReason::Exhausted,
+        ] {
+            if is_every_account_skipped_for(reason) {
+                let (code, message) = failure_message(reason);
+                return GatewayError::new(code, message, ErrorOrigin::Upstream);
+            }
+        }
         return GatewayError::new(
             GatewayErrorCode::UpstreamError,
             "No upstream is available for this Model",
