@@ -1,16 +1,19 @@
-use crate::snapshot::models::snapshot::{AllowedModels, KeyCustomer, SnapshotModel};
+use crate::snapshot::models::snapshot::{
+    AllowedModels, KeyCustomer, SnapshotModel, SnapshotModelAllowance,
+};
 
 #[derive(Clone, Debug)]
 pub(crate) struct ApiKeyPrincipal {
     pub(crate) api_key_id: String,
     pub(crate) api_key_name: String,
-    pub(crate) allowance: AllowedModels,
+    pub(crate) allowed_models: AllowedModels,
     pub(crate) has_direct_upstream_access: bool,
     pub(crate) customer: Option<KeyCustomer>,
     pub(crate) has_response_cache: bool,
     pub(crate) spend_limit: Option<f64>,
     pub(crate) request_rate: Option<u64>,
     pub(crate) concurrency_limit: Option<u64>,
+    pub(crate) model_allowances: Vec<SnapshotModelAllowance>,
 }
 
 pub(crate) fn may_use_model(principal: &ApiKeyPrincipal, model: &SnapshotModel) -> bool {
@@ -18,7 +21,7 @@ pub(crate) fn may_use_model(principal: &ApiKeyPrincipal, model: &SnapshotModel) 
         .customer
         .as_ref()
         .is_none_or(|customer| allows_model(&customer.integration_allowance, model));
-    allows_model(&principal.allowance, model) && is_within_ceiling
+    allows_model(&principal.allowed_models, model) && is_within_ceiling
 }
 
 pub(crate) fn may_use_upstream_models(principal: &ApiKeyPrincipal) -> bool {
@@ -27,6 +30,16 @@ pub(crate) fn may_use_upstream_models(principal: &ApiKeyPrincipal) -> bool {
         .as_ref()
         .is_none_or(|customer| customer.integration_has_direct_upstream_access);
     principal.has_direct_upstream_access && integration_allows
+}
+
+pub(crate) fn allowance_for_model<'a>(
+    principal: &'a ApiKeyPrincipal,
+    model_id: &str,
+) -> Option<&'a SnapshotModelAllowance> {
+    principal
+        .model_allowances
+        .iter()
+        .find(|allowance| allowance.model_ids.iter().any(|id| id == model_id))
 }
 
 fn allows_model(allowance: &AllowedModels, model: &SnapshotModel) -> bool {

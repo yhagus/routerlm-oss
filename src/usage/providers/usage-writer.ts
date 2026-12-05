@@ -3,7 +3,14 @@ import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { eq, sql } from 'drizzle-orm';
 import type { Database, Transaction } from '@/db/schemas/relations';
-import { apiKeys, attempts, CLIENT_PROTOCOL_KINDS, errorCaptures, usageLogs } from '@/db/schemas';
+import {
+  apiKeyAllowances,
+  apiKeys,
+  attempts,
+  CLIENT_PROTOCOL_KINDS,
+  errorCaptures,
+  usageLogs,
+} from '@/db/schemas';
 import { SpendLimitFlags } from '@/spend-limits/providers/spend-limit-flags';
 import type {
   ErrorCaptureRecord,
@@ -45,13 +52,16 @@ export class UsageWriter {
     const customerNames = customerNamesOf(job.caller);
     const measurements = measurementsOf(job);
     const kind = CLIENT_PROTOCOL_KINDS[job.clientProtocol];
-    const hasSpentAgainstLimit = await this.db.transaction(async (transaction) => {
+    const modelAllowance = job.caller.kind === 'api-key' ? job.caller.modelAllowance : null;
+    const spend = await this.db.transaction(async (transaction) => {
       const written = await transaction
         .insert(usageLogs)
         .values({
           id: job.usageLogId,
           createdAt: new Date(job.receivedAt),
           ...callerColumnsOf(job.caller),
+          modelAllowanceId: modelAllowance?.id ?? null,
+          modelAllowanceLabel: modelAllowance?.label ?? null,
           ...requestNames,
           ...customerNames,
           modelId: job.modelId,
@@ -86,7 +96,7 @@ export class UsageWriter {
         .onConflictDoNothing({ target: usageLogs.id })
         .returning({ id: usageLogs.id });
       if (written.length === 0) {
-        return false;
+        return NO_SPEND;
       }
       const attemptIds = job.attempts.map(() => randomUUID());
       if (job.attempts.length > 0) {
@@ -112,29 +122,59 @@ export class UsageWriter {
           .values(errorCaptureRowsOf(job, job.errorCapture, attemptIds));
       }
       return job.caller.kind === 'api-key'
-        ? addToSpent(transaction, job.caller.apiKeyId, measurements.cost)
-        : false;
+        ? addToSpent(
+            transaction,
+            job.caller.apiKeyId,
+            modelAllowance?.id ?? null,
+            measurements.cost,
+          )
+        : NO_SPEND;
     });
-    if (job.caller.kind === 'api-key' && hasSpentAgainstLimit) {
-      await this.spendLimitFlags.recompute(job.caller.apiKeyId);
+    if (job.caller.kind === 'api-key') {
+      if (spend.keyHasLimit) {
+        await this.spendLimitFlags.recompute(job.caller.apiKeyId);
+      }
+      if (modelAllowance !== null && spend.allowanceHasLimit) {
+        await this.spendLimitFlags.recomputeAllowance(modelAllowance.id);
+      }
     }
   }
 }
 
+interface SpendTouched {
+  keyHasLimit: boolean;
+  allowanceHasLimit: boolean;
+}
+
+const NO_SPEND: SpendTouched = { keyHasLimit: false, allowanceHasLimit: false };
+
 async function addToSpent(
   transaction: Transaction,
   apiKeyId: string,
+  modelAllowanceId: string | null,
   cost: number | null,
-): Promise<boolean> {
+): Promise<SpendTouched> {
   if (cost === null || cost === 0) {
-    return false;
+    return NO_SPEND;
   }
   const [keySpend] = await transaction
     .update(apiKeys)
     .set({ spent: sql`${apiKeys.spent} + ${cost}` })
     .where(eq(apiKeys.id, apiKeyId))
     .returning({ spendLimit: apiKeys.spendLimit });
-  return keySpend !== undefined && keySpend.spendLimit !== null;
+  let allowanceHasLimit = false;
+  if (modelAllowanceId !== null) {
+    const [allowanceSpend] = await transaction
+      .update(apiKeyAllowances)
+      .set({ spent: sql`${apiKeyAllowances.spent} + ${cost}` })
+      .where(eq(apiKeyAllowances.id, modelAllowanceId))
+      .returning({ spendLimit: apiKeyAllowances.spendLimit });
+    allowanceHasLimit = allowanceSpend !== undefined && allowanceSpend.spendLimit !== null;
+  }
+  return {
+    keyHasLimit: keySpend !== undefined && keySpend.spendLimit !== null,
+    allowanceHasLimit,
+  };
 }
 
 function errorCaptureRowsOf(

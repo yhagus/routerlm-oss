@@ -8,7 +8,10 @@ import {
   RESPONSE_CACHE_KEY_PREFIX,
   responseCacheKeyPatternOf,
 } from '@/response-cache/models/response-cache-keys';
-import { spendLimitFlagKeyOf } from '@/spend-limits/providers/spend-limit-flags';
+import {
+  allowanceFlagKeyOf,
+  spendLimitFlagKeyOf,
+} from '@/spend-limits/providers/spend-limit-flags';
 import { COOLDOWN_KEY_PREFIX, COOLDOWN_VALUE_SEPARATOR } from '@/upstream/providers/cooldown-store';
 
 export async function forgetThrottleCounts(app: INestApplicationContext): Promise<void> {
@@ -90,4 +93,29 @@ export async function storedSpendLimitFlag(
 ): Promise<string | null> {
   const { client } = app.get(RedisConnection);
   return client.get(spendLimitFlagKeyOf(apiKeyId));
+}
+
+export async function storedModelAllowanceSpendLimitFlag(
+  app: INestApplicationContext,
+  modelAllowanceId: string,
+): Promise<string | null> {
+  const { client } = app.get(RedisConnection);
+  return client.get(allowanceFlagKeyOf(modelAllowanceId));
+}
+
+export async function writeModelAllowanceSpendLimitFlag(
+  app: INestApplicationContext,
+  modelAllowanceId: string,
+  value: string,
+): Promise<void> {
+  const { client } = app.get(RedisConnection);
+  await client.set(allowanceFlagKeyOf(modelAllowanceId), value, 'EX', 600);
+}
+
+export async function forgetModelAllowanceSpendLimitFlag(
+  app: INestApplicationContext,
+  modelAllowanceId: string,
+): Promise<void> {
+  const { client } = app.get(RedisConnection);
+  await client.del(allowanceFlagKeyOf(modelAllowanceId));
 }

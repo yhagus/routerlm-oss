@@ -26,6 +26,7 @@ export function requestOwnerOf(caller: InferenceCaller): PromptCacheKeyOwner {
           customerId: customer.customerId,
         }
       : null,
+    modelAllowance: null,
   };
 }
 

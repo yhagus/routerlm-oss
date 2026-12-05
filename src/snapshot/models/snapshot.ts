@@ -1,6 +1,6 @@
 import { SETTING_DEFINITIONS } from '@/settings/models/setting-definitions';
 import type { z } from 'zod';
-import type { KeyCustomer } from '@/api-keys/models/api-key';
+import type { KeyCustomer, ModelAllowanceLimits } from '@/api-keys/models/api-key';
 import type { StoredProviderQuirks } from '@/catalog/schemas/catalog.schema';
 import type {
   AuthStyle,
@@ -28,6 +28,7 @@ export interface SnapshotApiKey {
   requestRate: number | null;
   concurrencyLimit: number | null;
   hasResponseCache: boolean;
+  modelAllowances: ModelAllowanceLimits[];
 }
 
 export type SnapshotCredential =

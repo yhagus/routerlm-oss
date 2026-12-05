@@ -128,14 +128,18 @@ impl ClientProtocolConverter for OpenAiChatClientConverter {
     }
 
     fn write_error(&self, error: &GatewayError) -> Value {
-        json!({
+        let mut body = json!({
             "error": {
                 "message": error.message,
                 "type": error_type_of(error.status()),
                 "param": null,
                 "code": error.code.as_str(),
             }
-        })
+        });
+        if let Some(model_allowance_id) = &error.model_allowance_id {
+            body["error"]["modelAllowanceId"] = json!(model_allowance_id);
+        }
+        body
     }
 }
 

@@ -32,6 +32,7 @@ export type UsageCaller =
       apiKeyId: string;
       apiKeyName: string;
       customer: UsageCustomer | null;
+      modelAllowance: { id: string; label: string | null } | null;
     }
   | { kind: 'playground'; userId: string; userEmail: string }
   | { kind: 'unidentified' };

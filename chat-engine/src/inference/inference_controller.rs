@@ -176,6 +176,7 @@ async fn serve_chat_request(
             integration_name: customer.integration_name.clone(),
             customer_id: customer.customer_id.clone(),
         }),
+        model_allowance: None,
     };
     let mut meter = UsageMeter::new(caller, converter.protocol(), request_bytes, sender);
     meter.request_received(

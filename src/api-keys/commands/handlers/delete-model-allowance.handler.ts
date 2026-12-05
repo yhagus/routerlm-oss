@@ -5,6 +5,7 @@ import { and, eq } from 'drizzle-orm';
 import { apiKeyAllowances, apiKeys } from '@/db/schemas';
 import type { Database } from '@/db/schemas/relations';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
+import { SpendLimitFlags } from '@/spend-limits/providers/spend-limit-flags';
 import { assertUserOwnsKey, findUnrevokedApiKey } from '@/api-keys/models/find-unrevoked-api-key';
 import {
   lockKeyForAllowanceWrite,
@@ -18,6 +19,7 @@ export class DeleteModelAllowanceHandler implements ICommandHandler<DeleteModelA
   constructor(
     @InjectDrizzle() private readonly db: Database,
     private readonly snapshot: SnapshotService,
+    private readonly spendLimitFlags: SpendLimitFlags,
   ) {}
 
   async execute({ apiKeyId, allowanceId }: DeleteModelAllowanceCommand): Promise<void> {
@@ -41,6 +43,7 @@ export class DeleteModelAllowanceHandler implements ICommandHandler<DeleteModelA
         .set({ allowedModelIds: key.allowedModelIds.filter((id) => !deleted.has(id)) })
         .where(eq(apiKeys.id, apiKeyId));
     });
+    await this.spendLimitFlags.forgetAllowance(allowanceId);
     await this.snapshot.changed();
   }
 }

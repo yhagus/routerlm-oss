@@ -22,6 +22,8 @@ export const usageLogSummaryColumns = {
   modelName: usageLogs.modelName,
   apiKeyId: usageLogs.apiKeyId,
   apiKeyName: usageLogs.apiKeyName,
+  modelAllowanceId: usageLogs.modelAllowanceId,
+  modelAllowanceLabel: usageLogs.modelAllowanceLabel,
   integrationId: usageLogs.integrationId,
   integrationName: usageLogs.integrationName,
   customerId: usageLogs.customerId,

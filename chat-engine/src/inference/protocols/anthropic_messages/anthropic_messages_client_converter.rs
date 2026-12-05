@@ -99,14 +99,18 @@ impl ClientProtocolConverter for AnthropicMessagesClientConverter {
     }
 
     fn write_error(&self, error: &GatewayError) -> Value {
-        json!({
+        let mut body = json!({
             "type": "error",
             "error": {
                 "type": error_type_of(error.code),
                 "message": error.message,
                 "code": error.code.as_str(),
             },
-        })
+        });
+        if let Some(model_allowance_id) = &error.model_allowance_id {
+            body["error"]["modelAllowanceId"] = json!(model_allowance_id);
+        }
+        body
     }
 
     fn write_stream_error(&self, error: &GatewayError) -> String {
@@ -121,6 +125,7 @@ fn error_type_of(code: GatewayErrorCode) -> &'static str {
         }
         GatewayErrorCode::InvalidApiKey => "authentication_error",
         GatewayErrorCode::SpendLimitReached => "billing_error",
+        GatewayErrorCode::ModelAllowanceSpendLimitReached => "billing_error",
         GatewayErrorCode::ModelNotAllowed => "permission_error",
         GatewayErrorCode::ModelNotFound => "not_found_error",
         GatewayErrorCode::RequestTooLarge => "request_too_large",

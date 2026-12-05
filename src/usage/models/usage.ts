@@ -16,6 +16,8 @@ export interface UsageLogSummary {
   modelName: string | null;
   apiKeyId: string | null;
   apiKeyName: string | null;
+  modelAllowanceId: string | null;
+  modelAllowanceLabel: string | null;
   integrationId: string | null;
   integrationName: string | null;
   customerId: string | null;

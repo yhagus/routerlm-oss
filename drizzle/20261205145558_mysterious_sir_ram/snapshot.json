@@ -1,0 +1,133 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "4d1a6ad8-0973-4f57-8ee9-7350f0b30b7d",
+  "prevIds": [
+    "df2e807e-8e8d-4795-9077-a1e817777b7e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "usage_logs",
+        "model_allowance_id"
+      ],
+      "writes": [
+        "s|col|public.usage_logs.model_allowance_id",
+        "n|col|public.usage_logs.model_allowance_id",
+        "e|col|public.usage_logs.model_allowance_id"
+      ],
+      "reads": [
+        "n|tbl|public.usage_logs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "usage_logs",
+        "model_allowance_label"
+      ],
+      "writes": [
+        "s|col|public.usage_logs.model_allowance_label",
+        "n|col|public.usage_logs.model_allowance_label",
+        "e|col|public.usage_logs.model_allowance_label"
+      ],
+      "reads": [
+        "n|tbl|public.usage_logs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "usage_logs",
+        "usage_logs_model_allowance_id_created_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.usage_logs_model_allowance_id_created_at_idx",
+        "n|idx|public.usage_logs_model_allowance_id_created_at_idx",
+        "e|idx|public.usage_logs_model_allowance_id_created_at_idx",
+        "n|rel|public.usage_logs_model_allowance_id_created_at_idx"
+      ],
+      "reads": [
+        "n|tbl|public.usage_logs",
+        "n|sch|public",
+        "n|col|public.usage_logs.model_allowance_id",
+        "n|col|public.usage_logs.created_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_logs",
+        "name": "model_allowance_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_logs",
+        "name": "model_allowance_label",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_logs",
+        "name": "usage_logs_model_allowance_id_created_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "model_allowance_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

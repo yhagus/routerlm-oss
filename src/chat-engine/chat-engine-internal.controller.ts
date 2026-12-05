@@ -5,6 +5,7 @@ import {
   type OauthLoginToken,
   ReadOauthLoginTokenCommand,
 } from './commands/impl/read-oauth-login-token.command';
+import { RecomputeModelAllowanceSpendLimitFlagCommand } from './commands/impl/recompute-model-allowance-spend-limit-flag.command';
 import { RecomputeSpendLimitFlagCommand } from './commands/impl/recompute-spend-limit-flag.command';
 import {
   type OauthLoginTokenRequest,
@@ -24,6 +25,17 @@ export class ChatEngineInternalController {
     @Param('apiKeyId', ParseUUIDPipe) apiKeyId: string,
   ): Promise<{ isReached: boolean }> {
     const isReached = await this.commandBus.execute(new RecomputeSpendLimitFlagCommand(apiKeyId));
+    return { isReached };
+  }
+
+  @Post('model-allowances/:modelAllowanceId/spend-limit-flag')
+  @HttpCode(HttpStatus.OK)
+  async recomputeModelAllowanceSpendLimitFlag(
+    @Param('modelAllowanceId', ParseUUIDPipe) modelAllowanceId: string,
+  ): Promise<{ isReached: boolean }> {
+    const isReached = await this.commandBus.execute(
+      new RecomputeModelAllowanceSpendLimitFlagCommand(modelAllowanceId),
+    );
     return { isReached };
   }
 

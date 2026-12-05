@@ -620,6 +620,7 @@ const ERROR_TYPES = {
   no_capable_route: 'invalid_request_error',
   invalid_api_key: 'authentication_error',
   spend_limit_reached: 'billing_error',
+  model_allowance_spend_limit_reached: 'billing_error',
   model_not_allowed: 'permission_error',
   model_not_found: 'not_found_error',
   request_too_large: 'request_too_large',
@@ -635,7 +636,12 @@ const ERROR_TYPES = {
 function writeError(error: GatewayError): unknown {
   return {
     type: 'error',
-    error: { type: ERROR_TYPES[error.code], message: error.message, code: error.code },
+    error: {
+      type: ERROR_TYPES[error.code],
+      message: error.message,
+      code: error.code,
+      ...(error.modelAllowanceId === undefined ? {} : { modelAllowanceId: error.modelAllowanceId }),
+    },
   };
 }
 

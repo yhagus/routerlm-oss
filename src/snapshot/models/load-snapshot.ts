@@ -7,6 +7,7 @@ import {
 } from '@/pricing-windows/models/upstream-model-pricing-windows';
 import { planOf } from '@/upstream/models/plan-choice';
 import {
+  apiKeyAllowances,
   apiKeys,
   type CredentialKind,
   integrations,
@@ -55,6 +56,7 @@ export async function loadSnapshot(
 ): Promise<Snapshot> {
   const [
     keyRows,
+    allowanceRows,
     providerRows,
     accountRows,
     upstreamModelRows,
@@ -93,6 +95,18 @@ export async function loadSnapshot(
           or(isNull(apiKeys.integrationId), isNull(integrations.disabledAt)),
         ),
       ),
+    db
+      .select({
+        apiKeyId: apiKeyAllowances.apiKeyId,
+        id: apiKeyAllowances.id,
+        label: apiKeyAllowances.label,
+        modelIds: apiKeyAllowances.modelIds,
+        spendLimit: apiKeyAllowances.spendLimit,
+        requestRate: apiKeyAllowances.requestRate,
+        concurrencyLimit: apiKeyAllowances.concurrencyLimit,
+      })
+      .from(apiKeyAllowances)
+      .orderBy(asc(apiKeyAllowances.createdAt), asc(apiKeyAllowances.id)),
     db.select().from(providers),
     db
       .select()
@@ -106,8 +120,9 @@ export async function loadSnapshot(
     db.select().from(routes).orderBy(asc(routes.priority), asc(routes.createdAt)),
   ]);
 
+  const allowancesByKeyId = groupBy(allowanceRows, (allowance) => allowance.apiKeyId);
   const apiKeysByKeyId = new Map<string, SnapshotApiKey>(
-    keyRows.map((row) => [row.keyId, snapshotApiKeyOf(row)]),
+    keyRows.map((row) => [row.keyId, snapshotApiKeyOf(row, allowancesByKeyId.get(row.id) ?? [])]),
   );
 
   const accountsByProviderId = groupBy(accountRows, (account) => account.providerId);
@@ -256,25 +271,28 @@ export async function loadSnapshot(
   };
 }
 
-function snapshotApiKeyOf(row: {
-  id: string;
-  name: string;
-  hash: string;
-  expiresAt: Date | null;
-  allowedModelIds: string[];
-  allowedModelGroupIds: string[];
-  hasDirectUpstreamAccess: boolean;
-  spendLimit: number | null;
-  requestRate: number | null;
-  concurrencyLimit: number | null;
-  hasResponseCache: boolean;
-  customerId: string | null;
-  integrationId: string | null;
-  integrationName: string | null;
-  integrationAllowedModelIds: string[] | null;
-  integrationAllowedModelGroupIds: string[] | null;
-  integrationHasDirectUpstreamAccess: boolean | null;
-}): SnapshotApiKey {
+function snapshotApiKeyOf(
+  row: {
+    id: string;
+    name: string;
+    hash: string;
+    expiresAt: Date | null;
+    allowedModelIds: string[];
+    allowedModelGroupIds: string[];
+    hasDirectUpstreamAccess: boolean;
+    spendLimit: number | null;
+    requestRate: number | null;
+    concurrencyLimit: number | null;
+    hasResponseCache: boolean;
+    customerId: string | null;
+    integrationId: string | null;
+    integrationName: string | null;
+    integrationAllowedModelIds: string[] | null;
+    integrationAllowedModelGroupIds: string[] | null;
+    integrationHasDirectUpstreamAccess: boolean | null;
+  },
+  modelAllowances: SnapshotApiKey['modelAllowances'],
+): SnapshotApiKey {
   const {
     customerId,
     integrationId,
@@ -288,6 +306,7 @@ function snapshotApiKeyOf(row: {
     integrationId !== null && integrationName !== null && customerId !== null;
   return {
     ...key,
+    modelAllowances,
     customer: isIssuedByIntegration
       ? {
           integrationId,

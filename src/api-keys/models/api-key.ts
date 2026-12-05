@@ -31,6 +31,15 @@ export interface ModelAllowanceSummary {
   concurrencyLimit: number | null;
 }
 
+export interface ModelAllowanceLimits {
+  id: string;
+  label: string | null;
+  modelIds: string[];
+  spendLimit: number | null;
+  requestRate: number | null;
+  concurrencyLimit: number | null;
+}
+
 export const API_KEY_CIPHER_PURPOSE = 'api-key';
 
 export interface ApiKeySummary {
@@ -85,6 +94,7 @@ export interface ApiKeyPrincipal extends AllowedModels {
   requestRate: number | null;
   concurrencyLimit: number | null;
   hasResponseCache: boolean;
+  modelAllowances: ModelAllowanceLimits[];
 }
 
 export function mayUseModel(principal: ApiKeyPrincipal, model: GroupedModel): boolean {
@@ -95,4 +105,13 @@ export function mayUseModel(principal: ApiKeyPrincipal, model: GroupedModel): bo
 export function mayUseUpstreamModels(principal: ApiKeyPrincipal): boolean {
   const integrationAllows = principal.customer?.integrationHasDirectUpstreamAccess ?? true;
   return principal.hasDirectUpstreamAccess && integrationAllows;
+}
+
+export function allowanceForModel(
+  principal: ApiKeyPrincipal,
+  modelId: string,
+): ModelAllowanceLimits | null {
+  return (
+    principal.modelAllowances.find((allowance) => allowance.modelIds.includes(modelId)) ?? null
+  );
 }

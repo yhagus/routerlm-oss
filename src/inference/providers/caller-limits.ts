@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectThrottlerStorage, minutes, type ThrottlerStorage } from '@nestjs/throttler';
-import type { ApiKeyPrincipal } from '@/api-keys/models/api-key';
+import type { ApiKeyPrincipal, ModelAllowanceLimits } from '@/api-keys/models/api-key';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { SpendLimitFlags } from '@/spend-limits/providers/spend-limit-flags';
 import {
@@ -52,6 +52,20 @@ export class CallerLimits {
         'request_rate_exceeded',
         'This API Key has sent more requests this minute than its Request Rate allows',
         'client',
+      );
+    }
+  }
+
+  async assertWithinModelAllowanceSpendLimit(allowance: ModelAllowanceLimits): Promise<void> {
+    if (allowance.spendLimit === null) {
+      return;
+    }
+    if (await this.spendLimitFlags.isAllowanceReached(allowance.id)) {
+      throw new GatewayError(
+        'model_allowance_spend_limit_reached',
+        'This Model Allowance has reached its Spend Limit',
+        'client',
+        allowance.id,
       );
     }
   }
