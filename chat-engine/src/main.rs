@@ -1,12 +1,22 @@
 //! The experimental Rust chat engine (ADR 0114). Configured from the
-//! environment; serves `GET /health` on `PORT` and loads the snapshot the
-//! queue worker publishes to Redis.
+//! environment; serves `GET /health` and `POST /v1/chat/completions` on
+//! `PORT`, from the snapshot the queue worker publishes to Redis.
+//!
+//! `chat-engine healthcheck` probes a running engine instead, for images
+//! that have no curl.
 
+mod api_keys;
 mod app_module;
+mod chat_engine;
 mod config;
+mod error_captures;
 mod health;
+mod inference;
+mod libs;
 mod redis;
 mod snapshot;
+mod upstream;
+mod usage;
 
 use std::io::IsTerminal as _;
 use std::net::{Ipv6Addr, SocketAddr};
@@ -19,14 +29,28 @@ use tokio_util::task::TaskTracker;
 use tracing_subscriber::EnvFilter;
 
 use crate::app_module::{AppState, router};
+use crate::chat_engine::providers::chat_engine_event_appender::ChatEngineEventAppender;
 use crate::config::schemas::env_schema::Env;
+use crate::inference::commands::handlers::run_inference_handler::InferenceProviders;
+use crate::inference::providers::attempt_runner::AttemptRunner;
+use crate::inference::providers::upstream_client::UpstreamClient;
 use crate::redis::providers::redis_connection::RedisConnection;
 use crate::snapshot::providers::snapshot_service::SnapshotService;
+use crate::upstream::providers::provider_key_cipher::ProviderKeyCipher;
+use crate::usage::jobs::usage_producer::UsageProducer;
 
 const DEFAULT_LOG_FILTER: &str = "info";
+const HEALTHCHECK_COMMAND: &str = "healthcheck";
+
+fn main() -> ExitCode {
+    if std::env::args().nth(1).as_deref() == Some(HEALTHCHECK_COMMAND) {
+        return health::healthcheck::run();
+    }
+    serve()
+}
 
 #[tokio::main]
-async fn main() -> ExitCode {
+async fn serve() -> ExitCode {
     tracing_subscriber::fmt()
         .with_env_filter(
             EnvFilter::try_from_default_env()
@@ -50,11 +74,35 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         "the Rust chat engine is experimental (EXPERIMENTAL_CHAT_ENGINE=rust); see ADR 0114"
     );
 
+    // ring builds without a C toolchain or CMake, unlike aws-lc-rs.
+    #[expect(
+        deprecated,
+        reason = "ring has no post-quantum key exchange; chosen for portable builds"
+    )]
+    let tls_provider = rustls::crypto::ring::default_provider();
+    tls_provider
+        .install_default()
+        .map_err(|_already| "a TLS crypto provider was installed twice")?;
+
     let redis = Arc::new(RedisConnection::new(env.redis_url.as_str())?);
-    let snapshot = Arc::new(SnapshotService::new(redis));
+    let snapshot = Arc::new(SnapshotService::new(Arc::clone(&redis)));
 
     let shutdown = CancellationToken::new();
     let tasks = TaskTracker::new();
+    let cipher = Arc::new(ProviderKeyCipher::new(&env.encryption_key));
+    let state = AppState {
+        snapshot: Arc::clone(&snapshot),
+        inference: Arc::new(InferenceProviders {
+            attempts: AttemptRunner::new(cipher),
+            upstream: UpstreamClient::new()?,
+        }),
+        usage: Arc::new(UsageProducer::new(
+            Arc::new(ChatEngineEventAppender::new(redis)),
+            tasks.clone(),
+        )),
+        trust_proxy: Arc::new(env.trust_proxy),
+        tasks: tasks.clone(),
+    };
     tasks.spawn({
         let snapshot = Arc::clone(&snapshot);
         let shutdown = shutdown.clone();
@@ -73,7 +121,8 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let listener = TcpListener::bind(address).await?;
     tracing::info!("listening on {address}");
 
-    let served = axum::serve(listener, router(AppState { snapshot }))
+    let app = router(state).into_make_service_with_connect_info::<SocketAddr>();
+    let served = axum::serve(listener, app)
         .with_graceful_shutdown({
             let shutdown = shutdown.clone();
             async move {

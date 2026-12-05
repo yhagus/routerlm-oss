@@ -3,6 +3,7 @@
 //! `trustProxyOf` in `src/configure-app.ts`, so one `.env` configures both.
 
 use std::fmt;
+use std::net::IpAddr;
 use std::time::Duration;
 
 use base64::Engine as _;
@@ -28,12 +29,7 @@ pub(crate) struct EnvError {
 
 pub(crate) struct Env {
     pub(crate) redis_url: Url,
-    #[expect(
-        dead_code,
-        reason = "read by Provider Account key decryption in a later ticket"
-    )]
     pub(crate) encryption_key: EncryptionKey,
-    #[expect(dead_code, reason = "read by client IP resolution in a later ticket")]
     pub(crate) trust_proxy: TrustProxy,
     #[expect(
         dead_code,
@@ -46,10 +42,13 @@ pub(crate) struct Env {
 
 /// The AES-256-GCM key Provider Account API keys are encrypted with. Its
 /// `Debug` output never shows the bytes.
-pub(crate) struct EncryptionKey(
-    #[expect(dead_code, reason = "read by key decryption in a later ticket")]
-    [u8; ENCRYPTION_KEY_BYTES],
-);
+pub(crate) struct EncryptionKey([u8; ENCRYPTION_KEY_BYTES]);
+
+impl EncryptionKey {
+    pub(crate) fn as_bytes(&self) -> &[u8; ENCRYPTION_KEY_BYTES] {
+        &self.0
+    }
+}
 
 impl fmt::Debug for EncryptionKey {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -58,17 +57,35 @@ impl fmt::Debug for EncryptionKey {
 }
 
 /// Which proxies may set the client IP through `X-Forwarded-For` (ADR 0032),
-/// read like Nest's `trustProxyOf`.
+/// read like Nest's `trustProxyOf` and compiled like `@fastify/proxy-addr`,
+/// which Nest's HTTP adapter hands the value to.
 #[derive(Debug)]
 pub(crate) enum TrustProxy {
     /// Unset or `false`: the socket address is the client.
     Disabled,
     /// `true`: every proxy is trusted.
     All,
-    /// Any other value, kept as written (Nest hands it to its HTTP adapter
-    /// unchanged); the client IP ticket parses it.
-    Only(#[expect(dead_code, reason = "read by client IP resolution in a later ticket")] String),
+    /// A comma-separated list of addresses, CIDRs, `address/netmask` pairs
+    /// and the names `loopback`, `linklocal` and `uniquelocal`.
+    Only(Vec<TrustedSubnet>),
 }
+
+/// One trusted address range: an address and its prefix length.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct TrustedSubnet {
+    pub(crate) address: IpAddr,
+    pub(crate) prefix_length: u8,
+}
+
+/// The ranges `@fastify/proxy-addr` puts behind its names.
+const NAMED_RANGES: [(&str, &[&str]); 3] = [
+    ("linklocal", &["169.254.0.0/16", "fe80::/10"]),
+    ("loopback", &["127.0.0.1/8", "::1/128"]),
+    (
+        "uniquelocal",
+        &["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"],
+    ),
+];
 
 impl Env {
     /// Reads the process environment. An empty value counts as unset, as it
@@ -87,7 +104,7 @@ impl Env {
         let port = parse_port(read("PORT"), &mut problems);
         let snapshot_reload_interval =
             parse_reload_interval(read("SNAPSHOT_RELOAD_INTERVAL_MS"), &mut problems);
-        let trust_proxy = trust_proxy_of(read("TRUST_PROXY"));
+        let trust_proxy = trust_proxy_of(read("TRUST_PROXY"), &mut problems);
 
         match (
             redis_url,
@@ -167,11 +184,66 @@ fn parse_reload_interval(value: Option<String>, problems: &mut Vec<String>) -> O
     }
 }
 
-fn trust_proxy_of(value: Option<String>) -> TrustProxy {
-    match value {
-        None => TrustProxy::Disabled,
-        Some(value) if value == "false" => TrustProxy::Disabled,
-        Some(value) if value == "true" => TrustProxy::All,
-        Some(value) => TrustProxy::Only(value),
+fn trust_proxy_of(value: Option<String>, problems: &mut Vec<String>) -> TrustProxy {
+    let value = match value.as_deref() {
+        None | Some("false") => return TrustProxy::Disabled,
+        Some("true") => return TrustProxy::All,
+        Some(value) => value,
+    };
+    let mut subnets = Vec::new();
+    for entry in value.split(',').map(str::trim) {
+        let notations = NAMED_RANGES
+            .iter()
+            .find(|(name, _)| *name == entry)
+            .map_or_else(|| vec![entry], |(_, ranges)| ranges.to_vec());
+        for notation in notations {
+            match trusted_subnet_of(notation) {
+                Ok(subnet) => subnets.push(subnet),
+                Err(problem) => problems.push(format!("TRUST_PROXY: {problem}")),
+            }
+        }
     }
+    TrustProxy::Only(subnets)
+}
+
+/// Parses one entry the way `parseipNotation` in `@fastify/proxy-addr` does.
+fn trusted_subnet_of(notation: &str) -> Result<TrustedSubnet, String> {
+    let (address_text, range_text) = match notation.rfind('/') {
+        Some(position) => (&notation[..position], Some(&notation[position + 1..])),
+        None => (notation, None),
+    };
+    let mut address: IpAddr = address_text
+        .parse()
+        .map_err(|_| format!("invalid IP address: {address_text}"))?;
+    if range_text.is_none()
+        && let IpAddr::V6(v6) = address
+        && let Some(v4) = v6.to_ipv4_mapped()
+    {
+        address = IpAddr::V4(v4);
+    }
+    let max: u32 = if address.is_ipv6() { 128 } else { 32 };
+    let range = match range_text {
+        None => Some(max),
+        Some(digits) if !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit()) => {
+            digits.parse::<u32>().ok()
+        }
+        Some(netmask) => match (address, netmask.parse::<IpAddr>()) {
+            (IpAddr::V4(_), Ok(IpAddr::V4(mask))) => prefix_length_of_netmask(u32::from(mask)),
+            _ => None,
+        },
+    };
+    match range {
+        Some(range) if range > 0 && range <= max => Ok(TrustedSubnet {
+            address,
+            prefix_length: u8::try_from(range)
+                .map_err(|_| format!("invalid range on address: {notation}"))?,
+        }),
+        _ => Err(format!("invalid range on address: {notation}")),
+    }
+}
+
+/// The prefix length of a contiguous IPv4 netmask, as `ipaddr.js` computes it.
+fn prefix_length_of_netmask(mask: u32) -> Option<u32> {
+    let ones = mask.leading_ones();
+    (mask.checked_shl(ones).unwrap_or(0) == 0).then_some(ones)
 }

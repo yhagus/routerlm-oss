@@ -9,7 +9,9 @@ use thiserror::Error;
 
 use crate::snapshot::models::published_snapshot::{
     PUBLISHED_SNAPSHOT_FORMAT_VERSION, PUBLISHED_SNAPSHOT_KEY, PublishedSnapshot,
+    SerializedPublishedSnapshot,
 };
+use crate::snapshot::models::snapshot::{Snapshot, SnapshotShapeError};
 
 /// Bounds one read, reconnect attempts included.
 const READ_TIMEOUT: Duration = Duration::from_secs(10);
@@ -28,6 +30,8 @@ pub(crate) enum LoadSnapshotError {
         "{PUBLISHED_SNAPSHOT_KEY} has formatVersion {0}; this engine reads only {PUBLISHED_SNAPSHOT_FORMAT_VERSION}"
     )]
     UnknownFormatVersion(u64),
+    #[error("{PUBLISHED_SNAPSHOT_KEY} does not hold together: {0}")]
+    Inconsistent(#[from] SnapshotShapeError),
     #[error("parsing {PUBLISHED_SNAPSHOT_KEY} did not finish: {0}")]
     ParseInterrupted(#[from] tokio::task::JoinError),
 }
@@ -59,5 +63,10 @@ fn parse(blob: &[u8]) -> Result<PublishedSnapshot, LoadSnapshotError> {
     if format_version != PUBLISHED_SNAPSHOT_FORMAT_VERSION {
         return Err(LoadSnapshotError::UnknownFormatVersion(format_version));
     }
-    Ok(serde_json::from_slice(blob)?)
+    let serialized: SerializedPublishedSnapshot = serde_json::from_slice(blob)?;
+    Ok(PublishedSnapshot {
+        format_version: serialized.format_version,
+        published_at: serialized.published_at,
+        snapshot: Snapshot::try_from(serialized.snapshot)?,
+    })
 }
