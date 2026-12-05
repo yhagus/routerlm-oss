@@ -157,6 +157,7 @@ export interface Snapshot {
   affinityIdleMinutes: number;
   affinityGraceSeconds: number;
   responseCacheTtlSeconds: number;
+  concurrencyWaitSeconds: number;
 }
 
 export const EMPTY_SNAPSHOT: Snapshot = {
@@ -169,4 +170,5 @@ export const EMPTY_SNAPSHOT: Snapshot = {
   affinityIdleMinutes: SETTING_DEFINITIONS.affinityIdleMinutes.default,
   affinityGraceSeconds: SETTING_DEFINITIONS.affinityGraceSeconds.default,
   responseCacheTtlSeconds: SETTING_DEFINITIONS.responseCacheTtlSeconds.default,
+  concurrencyWaitSeconds: SETTING_DEFINITIONS.concurrencyWaitSeconds.default,
 };
