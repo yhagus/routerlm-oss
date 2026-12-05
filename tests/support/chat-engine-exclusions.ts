@@ -43,5 +43,4 @@ export const CHAT_ENGINE_EXCLUDED_TEST_FILES: readonly string[] = [
   'tests/usage/response-measurements.test.ts',
   'tests/usage/served-model.test.ts',
   'tests/usage/workbuddy-credit-metadata.test.ts',
-  'tests/waiting-requests/api.test.ts',
 ];
