@@ -8,7 +8,7 @@ import {
   startQueueWorker,
 } from '@tests/support/chat-engine';
 import { deletePublishedSnapshot, eventuallyPublished } from '@tests/support/chat-engine-snapshot';
-import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
+import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 
 const READY_LIMIT_MS = 2000;
 
@@ -20,6 +20,7 @@ describe('Chat engine readiness (e2e)', () => {
 
   beforeAll(async () => {
     ({ app } = await createTestApp());
+    await deleteAllUsers(app);
     cookie = await setUpFirstUser(app, { email: 'ops@example.com', password: 'ops password' });
     await deletePublishedSnapshot(app);
     engine = await startChatEngine(app);
