@@ -2,7 +2,7 @@ import {
   allowsModel,
   EVERY_MODEL,
   type GroupedModel,
-  type ModelAllowance,
+  type AllowedModels,
 } from '@/libs/models/allowed-models';
 
 export interface ModelChoice {
@@ -19,6 +19,16 @@ export interface AllowedModel {
 export interface AllowedModelGroup {
   id: string;
   name: string | null;
+}
+
+export interface ModelAllowanceSummary {
+  id: string;
+  label: string | null;
+  models: AllowedModel[];
+  spendLimit: number | null;
+  spent: number;
+  requestRate: number | null;
+  concurrencyLimit: number | null;
 }
 
 export const API_KEY_CIPHER_PURPOSE = 'api-key';
@@ -43,6 +53,7 @@ export interface ApiKeySummary {
   requestRate: number | null;
   concurrencyLimit: number | null;
   responseCache: boolean;
+  modelAllowances: ModelAllowanceSummary[];
 }
 
 export interface ApiKeyRotation {
@@ -60,12 +71,12 @@ export interface CreatedApiKey extends ApiKeySummary {
 export interface KeyCustomer {
   integrationId: string;
   integrationName: string;
-  integrationAllowance: ModelAllowance;
+  integrationAllowance: AllowedModels;
   integrationHasDirectUpstreamAccess: boolean;
   customerId: string;
 }
 
-export interface ApiKeyPrincipal extends ModelAllowance {
+export interface ApiKeyPrincipal extends AllowedModels {
   apiKeyId: string;
   apiKeyName: string;
   hasDirectUpstreamAccess: boolean;

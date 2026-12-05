@@ -3,23 +3,23 @@ import { inArray } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { modelGroupMembers, modelGroups, models } from '@/db/schemas';
 
-export interface ModelAllowance {
+export interface AllowedModels {
   allowedModelIds: string[];
   allowedModelGroupIds: string[];
 }
 
-export const EVERY_MODEL: ModelAllowance = { allowedModelIds: [], allowedModelGroupIds: [] };
+export const EVERY_MODEL: AllowedModels = { allowedModelIds: [], allowedModelGroupIds: [] };
 
 export interface GroupedModel {
   id: string;
   groupIds: string[];
 }
 
-export function allowsEveryModel(allowance: ModelAllowance): boolean {
+export function allowsEveryModel(allowance: AllowedModels): boolean {
   return allowance.allowedModelIds.length === 0 && allowance.allowedModelGroupIds.length === 0;
 }
 
-export function allowsModel(allowance: ModelAllowance, model: GroupedModel): boolean {
+export function allowsModel(allowance: AllowedModels, model: GroupedModel): boolean {
   return (
     allowsEveryModel(allowance) ||
     allowance.allowedModelIds.includes(model.id) ||
@@ -27,13 +27,17 @@ export function allowsModel(allowance: ModelAllowance, model: GroupedModel): boo
   );
 }
 
-export async function assertModelsExist(db: Database, modelIds: string[]): Promise<void> {
+export async function assertModelsExist(
+  db: Database,
+  modelIds: string[],
+  message = 'Unknown Model in allowedModelIds',
+): Promise<void> {
   if (modelIds.length === 0) {
     return;
   }
   const found = await db.select({ id: models.id }).from(models).where(inArray(models.id, modelIds));
   if (found.length !== modelIds.length) {
-    throw new BadRequestException('Unknown Model in allowedModelIds');
+    throw new BadRequestException(message);
   }
 }
 

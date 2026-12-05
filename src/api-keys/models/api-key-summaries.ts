@@ -3,6 +3,7 @@ import type { Database } from '@/db/schemas/relations';
 import { apiKeyRotations, apiKeys, integrations, users } from '@/db/schemas';
 import { findModelGroupNames, findModelNames } from '@/libs/models/allowed-models';
 import type { ApiKeySummary } from './api-key';
+import { modelAllowancesByKey } from './model-allowance-summaries';
 
 export async function selectApiKeySummaries(db: Database, where?: SQL): Promise<ApiKeySummary[]> {
   const lastRotations = db
@@ -51,6 +52,10 @@ export async function selectApiKeySummaries(db: Database, where?: SQL): Promise<
     db,
     rows.flatMap((row) => row.allowedModelGroupIds),
   );
+  const modelAllowances = await modelAllowancesByKey(
+    db,
+    rows.map((row) => row.id),
+  );
   return rows.map(
     ({
       creatorId,
@@ -70,6 +75,7 @@ export async function selectApiKeySummaries(db: Database, where?: SQL): Promise<
         id,
         name: modelGroupNames.get(id) ?? null,
       })),
+      modelAllowances: modelAllowances.get(row.id) ?? [],
     }),
   );
 }
