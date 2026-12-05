@@ -1,29 +1,67 @@
 # Close connections whose client is slow to send its headers or sits idle on
 # keep-alive. No read_body or write timeout: uploads and streamed responses
-# may run for minutes.
+# may run for minutes. Loopback is trusted so the internal chat engine tiers
+# below keep the client's X-Forwarded-For.
 {
 	servers {
 		timeouts {
 			read_header 15s
 			idle 2m
 		}
+		trusted_proxies static 127.0.0.1/32 ::1/128
+	}
+}
+
+# Every inference replica, found through the Swarm DNS, balanced by least
+# connections, skipped for 30s after a failed request (ADR 0094).
+(inference-upstreams) {
+	dynamic a tasks.inference 3000 {
+		refresh 5s
+	}
+	lb_policy least_conn
+	lb_try_duration 5s
+	fail_duration 30s
+}
+
+# EXPERIMENTAL_CHAT_ENGINE picks one of these two snippets by name (ADR 0114).
+# Any other value names no snippet, so Caddy refuses to load this file.
+(chat-engine-nest) {
+}
+
+# POST /v1/chat/completions goes to the chat engine tier first and to the
+# inference tier second. Caddy's active health checks do not cover dynamic
+# upstreams, so each tier is a loopback site holding its own dynamic pool, and
+# the checks run against the tiers: the chat engine tier is down when its
+# /health answers 503 (no snapshot yet) or not at all.
+(chat-engine-rust) {
+	@chat-engine {
+		method POST
+		path /v1/chat/completions
+	}
+	handle @chat-engine {
+		reverse_proxy 127.0.0.1:3100 127.0.0.1:3101 {
+			lb_policy first
+			health_uri /health
+			health_interval 2s
+			health_timeout 2s
+		}
 	}
 }
 
 {$ROUTERLM_API_ADDRESS::3000} {
+	import chat-engine-{$EXPERIMENTAL_CHAT_ENGINE:nest}
 	@inference path /v1/* /health
 	handle @inference {
 		reverse_proxy {
-			dynamic a tasks.inference 3000 {
-				refresh 5s
-			}
-			lb_policy least_conn
-			lb_try_duration 5s
-			fail_duration 30s
+			import inference-upstreams
 		}
 	}
 	handle /integration/v1/* {
 		reverse_proxy admin:3000
+	}
+	# Nest's internal API for the chat engine stays on the overlay network.
+	handle /internal/* {
+		respond 404
 	}
 	handle {
 		respond 404
@@ -32,4 +70,35 @@
 
 {$ROUTERLM_DASHBOARD_ADDRESS::3001} {
 	reverse_proxy web:3000
+}
+
+# The chat engine tier: every chat-engine replica, balanced by least
+# connections. A request it cannot deliver (no replica, or a refused
+# connection) goes to inference with its body untouched; a replica that
+# refused is skipped for 30s. A stream that breaks midway is not retried.
+:3100 {
+	bind 127.0.0.1
+	reverse_proxy {
+		dynamic a tasks.chat-engine 3100 {
+			refresh 5s
+		}
+		lb_policy least_conn
+		fail_duration 30s
+		header_up X-Forwarded-For {header.X-Forwarded-For}
+	}
+	handle_errors 502 503 {
+		reverse_proxy {
+			import inference-upstreams
+			header_up X-Forwarded-For {header.X-Forwarded-For}
+		}
+	}
+}
+
+# The inference tier, for when the chat engine tier reports not ready.
+:3101 {
+	bind 127.0.0.1
+	reverse_proxy {
+		import inference-upstreams
+		header_up X-Forwarded-For {header.X-Forwarded-For}
+	}
 }
