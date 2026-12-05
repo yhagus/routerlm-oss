@@ -4,10 +4,12 @@ import {
   concurrencyLimitSchema,
   expiresAtSchema,
   MAX_CUSTOMER_ID_LENGTH,
+  MAX_MODEL_ALLOWANCES,
   MAX_NAME_LENGTH,
   requestRateSchema,
   spendLimitSchema,
 } from '@/api-keys/schemas/api-key.schema';
+import { newModelAllowanceSchema } from '@/api-keys/schemas/model-allowance.schema';
 import { hasAnyField, nothingToChange } from '@/libs/schemas/partial-update.schema';
 
 const DEFAULT_PAGE_SIZE = 50;
@@ -25,6 +27,7 @@ export const newCustomerApiKeySchema = z.object({
   spendLimit: spendLimitSchema.default(null),
   requestRate: requestRateSchema.default(null),
   concurrencyLimit: concurrencyLimitSchema.default(null),
+  modelAllowances: z.array(newModelAllowanceSchema).max(MAX_MODEL_ALLOWANCES).default([]),
 });
 export type NewCustomerApiKey = z.infer<typeof newCustomerApiKeySchema>;
 

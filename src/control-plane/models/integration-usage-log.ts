@@ -29,6 +29,8 @@ export type IntegrationUsageLogRow = Pick<
   | 'durationMs'
   | 'isCancelled'
   | 'isIncomplete'
+  | 'modelAllowanceId'
+  | 'modelAllowanceLabel'
 >;
 
 export type IntegrationUsageLog = Omit<IntegrationUsageLogRow, 'apiKeyId' | 'customerId'> & {
