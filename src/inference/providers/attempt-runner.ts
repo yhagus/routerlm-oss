@@ -416,7 +416,7 @@ export class AttemptRunner {
         this.snapshot.current,
       );
       const renewed = await asAttemptFailure(() =>
-        this.credentials.credentialAfterRejection(account.id, credential, credentialOptions),
+        this.credentials.credentialAfterRejection(account.id, credential.secret, credentialOptions),
       );
       meter.credentialUsed(renewed.secret);
       return await attempt.send(renewed, slot);
