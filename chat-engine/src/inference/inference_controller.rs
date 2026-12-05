@@ -142,13 +142,14 @@ async fn serve_chat_request(
         converter,
         request_bytes,
         sender: sender.clone(),
-        usage: &state.usage,
     };
 
     let body = match read_json_body(&headers, body).await {
         Ok(body) => body,
         Err(error) => {
-            let _ = reply.send(refusal().refuse(&error, None));
+            let (response, job) = refusal().refuse(&error, None);
+            let _ = reply.send(response);
+            state.usage.enqueue(job);
             return;
         }
     };
@@ -160,7 +161,9 @@ async fn serve_chat_request(
                 GatewayErrorCode::InvalidApiKey,
                 "Missing, invalid, revoked or expired API Key",
             );
-            let _ = reply.send(refusal().refuse(&error, Some(failure.challenge())));
+            let (response, job) = refusal().refuse(&error, Some(failure.challenge()));
+            let _ = reply.send(response);
+            state.usage.enqueue(job);
             return;
         }
     };

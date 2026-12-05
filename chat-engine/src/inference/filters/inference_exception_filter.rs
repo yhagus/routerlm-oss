@@ -11,20 +11,22 @@ use crate::inference::models::usage_meter::UsageMeter;
 use crate::inference::protocols::client_protocol_converter::ClientProtocolConverter;
 use crate::libs::models::client_connection::RequestSender;
 use crate::libs::models::js_json::to_js_json;
-use crate::usage::jobs::usage_producer::UsageProducer;
-use crate::usage::models::usage_job::UsageCaller;
+use crate::usage::models::usage_job::{UsageCaller, UsageJob};
 
 pub(crate) const JSON_CONTENT_TYPE: &str = "application/json; charset=utf-8";
 
-pub(crate) struct EarlyRefusal<'a> {
+pub(crate) struct EarlyRefusal {
     pub(crate) converter: &'static dyn ClientProtocolConverter,
     pub(crate) request_bytes: u64,
     pub(crate) sender: RequestSender,
-    pub(crate) usage: &'a UsageProducer,
 }
 
-impl EarlyRefusal<'_> {
-    pub(crate) fn refuse(self, error: &GatewayError, challenge: Option<String>) -> Response {
+impl EarlyRefusal {
+    pub(crate) fn refuse(
+        self,
+        error: &GatewayError,
+        challenge: Option<String>,
+    ) -> (Response, UsageJob) {
         let envelope = self.converter.write_error(error);
         let mut meter = UsageMeter::new(
             UsageCaller::Unidentified,
@@ -32,15 +34,14 @@ impl EarlyRefusal<'_> {
             self.request_bytes,
             self.sender,
         );
-        self.usage
-            .enqueue(meter.finish_with_error(error, &envelope));
+        let job = meter.finish_with_error(error, &envelope);
         let mut response = json_response(error.status(), &envelope);
         if let Some(challenge) =
             challenge.and_then(|challenge| HeaderValue::from_str(&challenge).ok())
         {
             response.headers_mut().insert(WWW_AUTHENTICATE, challenge);
         }
-        response
+        (response, job)
     }
 }
 
