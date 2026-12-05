@@ -21,6 +21,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0025 The backend runs N processes on one port with node:cluster](0025-the-backend-runs-n-processes-on-one-port-with-node-cluster.md)
 - [0027 A video id is an encrypted handle to the upstream task, not a stored job](0027-video-ids-are-encrypted-handles-not-stored-jobs.md)
 - [0094 Backend roles split inference from admin behind an edge proxy](0094-backend-roles-split-inference-from-admin-behind-an-edge-proxy.md)
+- [0114 An experimental Rust chat engine serves the chat endpoints behind a setting](0114-an-experimental-rust-chat-engine-serves-the-chat-endpoints-behind-a-setting.md)
 
 ## auth
 
@@ -122,6 +123,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0105 Affinity and the prompt cache key follow the Conversation, not the API Key](0105-affinity-and-the-prompt-cache-key-follow-the-conversation.md)
 - [0106 A Conversation waits briefly for its Affinity account before spilling](0106-a-conversation-waits-briefly-for-its-affinity-account-before-spilling.md)
 - [0107 An opt-in Response Cache keeps answers that only the same request can read](0107-an-opt-in-response-cache-keeps-answers-only-the-same-request-can-read.md)
+- [0114 An experimental Rust chat engine serves the chat endpoints behind a setting](0114-an-experimental-rust-chat-engine-serves-the-chat-endpoints-behind-a-setting.md)
 
 ## integrations
 
@@ -160,6 +162,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 ## queue
 
 - [0058 Redis is optional to every request, so its commands fail fast instead of waiting](0058-redis-is-optional-to-every-request-so-its-commands-fail-fast-instead.md)
+- [0114 An experimental Rust chat engine serves the chat endpoints behind a setting](0114-an-experimental-rust-chat-engine-serves-the-chat-endpoints-behind-a-setting.md)
 
 ## quota-meters
 
@@ -195,6 +198,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0020 The snapshot reloads on an interval as well as on change](0020-snapshot-reloads-on-an-interval-as-well-as-on-change.md)
 - [0071 A Provider's invalid stored quirks fail only the requests that use it](0071-a-provider-s-invalid-stored-quirks-fail-only-the-requests-that-use.md)
 - [0078 API Keys sign in from the snapshot, Integration Secrets from PostgreSQL](0078-api-keys-sign-in-from-the-snapshot-integration-secrets-from-postgresql.md)
+- [0114 An experimental Rust chat engine serves the chat endpoints behind a setting](0114-an-experimental-rust-chat-engine-serves-the-chat-endpoints-behind-a-setting.md)
 
 ## spend-limits
 
@@ -219,6 +223,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0096 Imports carry no file extension or /index, and quotes are single](0096-imports-carry-no-extension-or-index-and-quotes-are-single.md)
 - [0108 Swarm deploys roll start-first, and migrations stay compatible within a major version](0108-swarm-deploys-roll-start-first-and-migrations-stay-compatible-within-a-major.md)
 - [0109 Released migrations are immutable](0109-released-migrations-are-immutable.md)
+- [0114 An experimental Rust chat engine serves the chat endpoints behind a setting](0114-an-experimental-rust-chat-engine-serves-the-chat-endpoints-behind-a-setting.md)
 
 ## upstream
 
