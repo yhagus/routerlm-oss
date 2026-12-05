@@ -9,3 +9,4 @@ legacy
 web
 *.tsbuildinfo
 .env
+chat-engine
