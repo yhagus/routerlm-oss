@@ -22,6 +22,7 @@ Before reporting work done, run the checks for each app you changed:
 
 - Backend (`src/`, `tests/`, `scripts/`): `bun run check` and `bun run test:changed`, which runs the feature tests for the files changed since `main`. Add folders it can't map with `bun run test:docker tests/<feature>`. The full suite runs in CI.
 - Web (`web/`): `cd web && bun run check`. It needs the root `bun install` first for the type-aware linter, and it also runs the web mirror check.
+- Rust chat engine (`chat-engine/`): `cd chat-engine && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo build`, then `bun run test:docker tests/chat-engine` (`bun run test:changed` maps `chat-engine/` changes to it). Test support builds and starts the binary itself. `tests/support/chat-engine-exclusions.ts` lists the chat feature tests the engine does not pass yet; it may only shrink, and `bun run check` fails when it gains an entry (ADR 0114).
 
 ### Migrations
 

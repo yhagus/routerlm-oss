@@ -21,6 +21,10 @@ export async function readPublishedSnapshot(
   return parsed;
 }
 
+export async function deletePublishedSnapshot(app: INestApplicationContext): Promise<void> {
+  await app.get(RedisConnection).client.del(PUBLISHED_SNAPSHOT_KEY);
+}
+
 export async function eventuallyPublished(
   app: INestApplicationContext,
   check: (published: PublishedSnapshot) => void,
