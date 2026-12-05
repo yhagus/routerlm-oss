@@ -9,6 +9,9 @@
 #   PROFILE=smoke|load|stress|steady   (default smoke)
 #   SCENARIO=raw|mixed|edge|upstream|all|<one scenario name>   (default mixed)
 #   VUS, DURATION          for PROFILE=steady
+#   CHAT_ENGINE=nest|rust  nest (default): every endpoint goes to the gateway
+#                          rust: also starts the Rust chat engine (2 CPUs / 2 GB)
+#                          and sends it the chat endpoints it serves
 #   RESULT_NAME            also keeps results/<name>.json, .stats.log, .logs.txt
 cd "$(dirname "$0")" || exit 1
 mkdir -p results
@@ -32,6 +35,25 @@ case "$TOPOLOGY" in
     ;;
   *)
     echo "TOPOLOGY must be dual, single or cluster" >&2
+    exit 1
+    ;;
+esac
+CHAT_ENGINE="${CHAT_ENGINE:-nest}"
+case "$CHAT_ENGINE" in
+  nest) ;;
+  rust)
+    export COMPOSE_PROFILES="$COMPOSE_PROFILES,rust-chat"
+    gateways="$gateways chat-engine"
+    services="$services chat-engine"
+    export CHAT_ENGINE_URL="http://chat-engine:3100"
+    # The chat endpoints the engine serves today (ADR 0114); add each one it ports.
+    export CHAT_ENGINE_PATHS="/v1/chat/completions"
+    # Its internal API is the gateway's, wherever this topology serves it.
+    export CHAT_ENGINE_INTERNAL_API_URL="$BASE_URL"
+    docker compose build chat-engine || exit 1
+    ;;
+  *)
+    echo "CHAT_ENGINE must be nest or rust" >&2
     exit 1
     ;;
 esac
