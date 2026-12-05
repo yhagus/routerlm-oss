@@ -2,13 +2,13 @@ import { getQueueToken } from '@nestjs/bullmq';
 import type { NestNodeApplication } from '@nestjs/platform-node';
 import { Test, type TestingModule } from '@nestjs/testing';
 import type { Queue } from 'bullmq';
-import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
 import { models, usageLogs } from '@/db/schemas';
 import { addOpenAiChatRoute, insertApiKey, UPSTREAM_MODEL_ID } from '@tests/support/inference';
 import { FakeUpstream } from '@tests/support/fake-upstream';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
 import { untilUsageQueueIsDrained } from '@tests/support/usage-queue';
+import type { ChatClient } from '@tests/support/chat-client';
 
 const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
 redisUrl.pathname = `/${(process.pid % 15) + 1}`;
@@ -16,6 +16,7 @@ process.env.REDIS_URL = redisUrl.toString();
 const { createTestApp } = await import('@tests/support/test-app');
 const { WorkerModule } = await import('@/worker.module');
 const { USAGE_QUEUE } = await import('@/queue/models/queue-names');
+const { startChatClient } = await import('@tests/support/chat-client');
 
 const WORKER_WRITE_TIMEOUT_MS = 5_000;
 const POLL_INTERVAL_MS = 50;
@@ -23,6 +24,7 @@ const CHAT_REQUEST = { model: 'smart', stream: true, messages: [{ role: 'user', 
 
 describe('WorkBuddy credit metadata in Usage Logs (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let worker: TestingModule;
   let upstream: FakeUpstream;
@@ -32,6 +34,7 @@ describe('WorkBuddy credit metadata in Usage Logs (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     usageQueue = app.get<Queue>(getQueueToken(USAGE_QUEUE));
     await usageQueue.obliterate({ force: true });
     worker = await Test.createTestingModule({ imports: [WorkerModule] }).compile();
@@ -59,11 +62,12 @@ describe('WorkBuddy credit metadata in Usage Logs (e2e)', () => {
     await upstream.close();
     await worker.close();
     await usageQueue.obliterate({ force: true });
+    await chatClient.stop();
     await app.close();
   });
 
   function chat(body: object) {
-    return request(app.getHttpServer())
+    return chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send(body);

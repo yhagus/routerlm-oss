@@ -19,6 +19,7 @@ import { GENERAL_REMAINS, REMAINS_PATH, remainsReply } from '@tests/support/mini
 
 import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const BACKUP_KEY = 'sk-backup-secret-9876543210';
 const OPERATOR = { email: 'ops@example.com', password: 'ops password' };
@@ -72,6 +73,7 @@ function remainsAt(percent: number, fiveHourResetsAt: Date, weeklyResetsAt: Date
 
 describe('Exhausted Provider Accounts (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let inferenceUpstream: FakeUpstream;
   let quotaUpstream: FakeUpstream;
@@ -83,6 +85,7 @@ describe('Exhausted Provider Accounts (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     inferenceUpstream = await FakeUpstream.start();
     quotaUpstream = await FakeUpstream.start();
   });
@@ -115,11 +118,12 @@ describe('Exhausted Provider Accounts (e2e)', () => {
   afterAll(async () => {
     await inferenceUpstream.close();
     await quotaUpstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
   function chat() {
-    return request(app.getHttpServer())
+    return chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send(TEXT_REQUEST);

@@ -1,6 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { NestNodeApplication } from '@nestjs/platform-node';
-import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
 import {
   anthropicMessagesFixture,
@@ -18,9 +17,9 @@ import {
   setProviderQuirks,
   UPSTREAM_MODEL_ID,
 } from '@tests/support/inference';
-import { portOf } from '@tests/support/port-of';
 import { createTestApp } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const CHAT_MODEL = 'via-chat';
 const MESSAGES_MODEL = 'via-messages';
@@ -98,6 +97,7 @@ function namedEventsOf(text: string): NamedEvent[] {
 
 describe('Messages (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let apiKey: string;
@@ -105,6 +105,7 @@ describe('Messages (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
   });
 
@@ -124,6 +125,7 @@ describe('Messages (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
@@ -135,7 +137,7 @@ describe('Messages (e2e)', () => {
   }
 
   function createMessage(body: object) {
-    return request(app.getHttpServer()).post('/v1/messages').set('x-api-key', apiKey).send(body);
+    return chatClient.post('/v1/messages').set('x-api-key', apiKey).send(body);
   }
 
   it('serves images, tools, reasoning and a JSON schema from an openai-chat upstream, as our Model', async () => {
@@ -523,10 +525,9 @@ describe('Messages (e2e)', () => {
       body: JSON.parse(openAiChatFixture('upstream-response-tool-call.json')),
     });
     upstream.reply({ kind: 'stream', events: openAiChatFixture('upstream-stream-tool-call.sse') });
-    const server = await app.listen(0, '127.0.0.1');
     const client = new Anthropic({
       apiKey,
-      baseURL: `http://127.0.0.1:${portOf(server.address())}`,
+      baseURL: chatClient.baseUrl,
       maxRetries: 0,
     });
     const params = {
@@ -564,7 +565,7 @@ describe('Messages (e2e)', () => {
       body: JSON.parse(openAiChatFixture('upstream-response-tool-call.json')),
     });
 
-    await request(app.getHttpServer())
+    await chatClient
       .post('/v1/messages')
       .set('Authorization', `Bearer ${apiKey}`)
       .send({ ...EVERY_FEATURE_REQUEST, model: CHAT_MODEL })
@@ -572,7 +573,7 @@ describe('Messages (e2e)', () => {
   });
 
   it('answers 401 invalid_api_key in the Anthropic envelope without a valid key', async () => {
-    const response = await request(app.getHttpServer())
+    const response = await chatClient
       .post('/v1/messages')
       .set('x-api-key', 'rlm_not-a-real-key')
       .send({ ...EVERY_FEATURE_REQUEST, model: CHAT_MODEL })

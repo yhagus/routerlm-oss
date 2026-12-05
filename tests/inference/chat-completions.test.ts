@@ -1,6 +1,5 @@
 import type { NestNodeApplication } from '@nestjs/platform-node';
 import pg from 'pg';
-import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
 import { models } from '@/db/schemas';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
@@ -17,9 +16,9 @@ import {
   UPSTREAM_KEY,
   UPSTREAM_MODEL_ID,
 } from '@tests/support/inference';
-import { portOf } from '@tests/support/port-of';
 import { createTestApp } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const EVERY_FEATURE_REQUEST = {
   model: 'smart',
@@ -57,6 +56,7 @@ const ONE_REASONING_DELTA_STREAM = openAiChatFixture('upstream-stream-tool-call.
 
 describe('Chat Completions (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let apiKey: string;
@@ -64,6 +64,7 @@ describe('Chat Completions (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
   });
 
@@ -79,11 +80,12 @@ describe('Chat Completions (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
   function chat(body: object) {
-    return request(app.getHttpServer())
+    return chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send(body);
@@ -286,11 +288,9 @@ describe('Chat Completions (e2e)', () => {
     const firstChunk = openAiChatFixture('upstream-stream-tool-call.sse').split('\n\n')[0] + '\n\n';
     upstream.reply({ kind: 'stream', events: firstChunk, holdOpen: true });
     const upstreamClosed = upstream.waitForDisconnect();
-    const server = await app.listen(0, '127.0.0.1');
-    const port = portOf(server.address());
     const client = new AbortController();
 
-    const response = await fetch(`http://127.0.0.1:${port}/v1/chat/completions`, {
+    const response = await fetch(`${chatClient.baseUrl}/v1/chat/completions`, {
       method: 'POST',
       headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
       body: JSON.stringify({ ...EVERY_FEATURE_REQUEST, stream: true }),
@@ -424,7 +424,7 @@ describe('Chat Completions (e2e)', () => {
   });
 
   it('answers 401 invalid_api_key in the OpenAI envelope without a valid key', async () => {
-    const response = await request(app.getHttpServer())
+    const response = await chatClient
       .post('/v1/chat/completions')
       .set('Authorization', 'Bearer rlm_unknown_key')
       .send(EVERY_FEATURE_REQUEST)

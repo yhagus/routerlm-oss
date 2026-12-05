@@ -33,6 +33,7 @@ import {
 } from '@tests/support/openai-codex-usage';
 import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const OPERATOR = { email: 'ops@example.com', password: 'ops password' };
 const TEXT_REQUEST = { model: 'smart', messages: [{ role: 'user', content: 'Hi' }] };
@@ -64,6 +65,7 @@ function usageLimitReached(resetsAt: Date): FakeReply {
 
 describe('Quota Meters of an OpenAI Codex Provider Account (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let openAi: FakeUpstream;
   let catalogCodex: CatalogProvider;
@@ -74,6 +76,7 @@ describe('Quota Meters of an OpenAI Codex Provider Account (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     openAi = await FakeUpstream.start();
     const catalog = await loadCatalog(CATALOG_DIRECTORY);
     const codex = catalog.find((provider) => provider.slug === 'openai-codex');
@@ -100,6 +103,7 @@ describe('Quota Meters of an OpenAI Codex Provider Account (e2e)', () => {
 
   afterAll(async () => {
     await openAi.close();
+    await chatClient.stop();
     await app.close();
   });
 
@@ -119,7 +123,7 @@ describe('Quota Meters of an OpenAI Codex Provider Account (e2e)', () => {
   }
 
   function chat() {
-    return request(app.getHttpServer())
+    return chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send(TEXT_REQUEST);

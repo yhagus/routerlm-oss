@@ -107,6 +107,12 @@ jobs:
         working-directory: chat-engine
       - run: bun install --frozen-lockfile
       - run: bun run test tests/chat-engine
+      # The chat feature tests against the Rust chat engine; vitest.config.ts
+      # skips the files in tests/support/chat-engine-exclusions.ts.
+      - name: Chat feature tests on the Rust chat engine
+        run: bun run test $(grep -rl --include='*.test.ts' 'support/chat-client' tests)
+        env:
+          TEST_CHAT_ENGINE: rust
 
   web:
     runs-on: ubuntu-latest

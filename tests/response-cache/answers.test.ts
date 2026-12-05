@@ -16,6 +16,7 @@ import {
 } from '@tests/support/redis-state';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
 import { untilUsageQueueIsDrained } from '@tests/support/usage-queue';
+import type { ChatClient } from '@tests/support/chat-client';
 
 const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
 redisUrl.pathname = `/${(process.pid % 15) + 1}`;
@@ -23,6 +24,7 @@ process.env.REDIS_URL = redisUrl.toString();
 const { createTestApp, setUpFirstUser } = await import('@tests/support/test-app');
 const { WorkerModule } = await import('@/worker.module');
 const { USAGE_QUEUE } = await import('@/queue/models/queue-names');
+const { startChatClient } = await import('@tests/support/chat-client');
 
 const PROMPT_TEXT = 'Which umbrella should I pack for Lisbon?';
 const FIRST_ANSWER = 'Pack the small blue one.';
@@ -36,6 +38,7 @@ const OPS = { email: 'ops@example.com', password: "ops's password" };
 
 describe('Response Cache (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let worker: TestingModule;
   let upstream: FakeUpstream;
@@ -46,6 +49,7 @@ describe('Response Cache (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     usageQueue = app.get<Queue>(getQueueToken(USAGE_QUEUE));
     await usageQueue.obliterate({ force: true });
     worker = await Test.createTestingModule({ imports: [WorkerModule] }).compile();
@@ -70,6 +74,7 @@ describe('Response Cache (e2e)', () => {
     await upstream.close();
     await worker.close();
     await usageQueue.obliterate({ force: true });
+    await chatClient.stop();
     await app.close();
   });
 
@@ -79,10 +84,7 @@ describe('Response Cache (e2e)', () => {
   }
 
   function chat(body: object = CHAT_REQUEST, key = apiKey) {
-    return request(app.getHttpServer())
-      .post('/v1/chat/completions')
-      .set('Authorization', `Bearer ${key}`)
-      .send(body);
+    return chatClient.post('/v1/chat/completions').set('Authorization', `Bearer ${key}`).send(body);
   }
 
   function upstreamAnswers(content: string): void {

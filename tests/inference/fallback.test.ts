@@ -16,6 +16,7 @@ import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
 import { endCooldownElsewhere, startCooldownElsewhere } from '@tests/support/redis-state';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const BACKUP_KEY = 'sk-backup-secret-9876543210';
 const TEXT_REQUEST = { model: 'smart', messages: [{ role: 'user', content: 'Hi' }] };
@@ -40,6 +41,7 @@ function sleep(ms: number): Promise<void> {
 
 describe('Fallback (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let apiKey: string;
@@ -50,6 +52,7 @@ describe('Fallback (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
   });
 
@@ -71,11 +74,12 @@ describe('Fallback (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
   function chat(body: object = TEXT_REQUEST) {
-    return request(app.getHttpServer())
+    return chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send(body);
@@ -406,7 +410,7 @@ describe('Fallback (e2e)', () => {
     upstream.reply({ kind: 'stream-then-reset', events: firstChunk });
     upstream.reply(STREAM_SUCCESS);
 
-    const response = await request(app.getHttpServer())
+    const response = await chatClient
       .post('/v1/messages')
       .set('Authorization', `Bearer ${apiKey}`)
       .send({ ...TEXT_REQUEST, max_tokens: 64, stream: true })
@@ -424,7 +428,7 @@ describe('Fallback (e2e)', () => {
     upstream.reply({ kind: 'stream-then-reset', events: firstChunk });
     upstream.reply(STREAM_SUCCESS);
 
-    const response = await request(app.getHttpServer())
+    const response = await chatClient
       .post('/v1/responses')
       .set('Authorization', `Bearer ${apiKey}`)
       .send({ model: 'smart', input: 'Hi', stream: true })

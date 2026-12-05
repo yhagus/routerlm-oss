@@ -24,6 +24,7 @@ import {
 } from '@tests/support/redis-state';
 import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const SECOND_KEY = 'sk-second-secret-1234567890';
 const LOWER_TIER_KEY = 'sk-lower-tier-secret-1234567890';
@@ -81,6 +82,7 @@ function heldReply(): HeldReply {
 
 describe('Affinity (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let baseUrl: string;
@@ -91,7 +93,8 @@ describe('Affinity (e2e)', () => {
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
     upstream = await FakeUpstream.start();
-    baseUrl = `http://127.0.0.1:${portOf((await app.listen(0, '127.0.0.1')).address())}`;
+    chatClient = await startChatClient(app);
+    baseUrl = chatClient.baseUrl;
   });
 
   beforeEach(async () => {
@@ -113,6 +116,7 @@ describe('Affinity (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 

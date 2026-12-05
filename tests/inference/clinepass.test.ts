@@ -1,5 +1,4 @@
 import type { NestNodeApplication } from '@nestjs/platform-node';
-import request from 'supertest';
 import { CATALOG_DIRECTORY, loadCatalog } from '@/catalog/models/load-catalog';
 import type { CatalogProviderQuirks } from '@/catalog/schemas/catalog.schema';
 import type { Database } from '@/db/schemas/relations';
@@ -12,6 +11,7 @@ import {
 } from '@tests/support/inference';
 import { createTestApp } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const TEXT_REQUEST = { model: 'smart', messages: [{ role: 'user', content: 'Hi' }] };
 
@@ -42,6 +42,7 @@ const STREAMED_COMPLETION: FakeReply = {
 
 describe('Inference from ClinePass (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let apiKey: string;
@@ -49,6 +50,7 @@ describe('Inference from ClinePass (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
   });
 
@@ -65,6 +67,7 @@ describe('Inference from ClinePass (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
@@ -76,9 +79,7 @@ describe('Inference from ClinePass (e2e)', () => {
   }
 
   function chat() {
-    return request(app.getHttpServer())
-      .post('/v1/chat/completions')
-      .set('Authorization', `Bearer ${apiKey}`);
+    return chatClient.post('/v1/chat/completions').set('Authorization', `Bearer ${apiKey}`);
   }
 
   it("asks for the OpenAI response format on a non-streaming request, with the account's credential", async () => {

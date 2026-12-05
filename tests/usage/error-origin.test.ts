@@ -6,7 +6,7 @@ import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
 import { type FakeReply, FakeUpstream, openAiChatFixture } from '@tests/support/fake-upstream';
 import { addProviderAccount, insertApiKey, insertOpenAiChatModel } from '@tests/support/inference';
-import { portOf } from '@tests/support/port-of';
+import type { ChatClient } from '@tests/support/chat-client';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
 import { untilUsageQueueIsDrained } from '@tests/support/usage-queue';
 
@@ -14,6 +14,7 @@ const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
 redisUrl.pathname = `/${(process.pid % 15) + 1}`;
 process.env.REDIS_URL = redisUrl.toString();
 const { createTestApp, setUpFirstUser } = await import('@tests/support/test-app');
+const { startChatClient } = await import('@tests/support/chat-client');
 const { WorkerModule } = await import('@/worker.module');
 const { USAGE_QUEUE } = await import('@/queue/models/queue-names');
 
@@ -56,6 +57,7 @@ interface UsageLogItem {
 interface RecordingApp {
   app: NestNodeApplication;
   db: Database;
+  chatClient: ChatClient;
   apiKey: string;
   providerId: string;
   cookie: string;
@@ -63,7 +65,8 @@ interface RecordingApp {
 
 async function startRecordingApp(): Promise<RecordingApp> {
   const { app, db } = await createTestApp();
-  return { app, db, apiKey: '', providerId: '', cookie: '' };
+  const chatClient = await startChatClient(app);
+  return { app, db, chatClient, apiKey: '', providerId: '', cookie: '' };
 }
 
 async function resetRecordingApp(
@@ -84,7 +87,7 @@ async function resetRecordingApp(
 }
 
 function chat(gateway: RecordingApp, body: object = CHAT_REQUEST, key = gateway.apiKey) {
-  return request(gateway.app.getHttpServer())
+  return gateway.chatClient
     .post('/v1/chat/completions')
     .set('Authorization', `Bearer ${key}`)
     .set('User-Agent', SDK_USER_AGENT)
@@ -159,6 +162,7 @@ describe('Error Origin, client and Provider request id of recorded requests (e2e
     await upstream.close();
     await worker.close();
     await gateway.app.get<Queue>(getQueueToken(USAGE_QUEUE)).obliterate({ force: true });
+    await gateway.chatClient.stop();
     await gateway.app.close();
   });
 
@@ -178,7 +182,7 @@ describe('Error Origin, client and Provider request id of recorded requests (e2e
   });
 
   it('records Error Origin client for a body that is not JSON', async () => {
-    const response = await request(gateway.app.getHttpServer())
+    const response = await gateway.chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${gateway.apiKey}`)
       .set('Content-Type', 'application/json')
@@ -252,7 +256,7 @@ describe('Error Origin, client and Provider request id of recorded requests (e2e
         'data: [DONE]\n\n',
     });
 
-    await request(gateway.app.getHttpServer())
+    await gateway.chatClient
       .post('/v1/messages')
       .set('x-api-key', gateway.apiKey)
       .send({ ...CHAT_REQUEST, max_tokens: 256, stream: true })
@@ -295,21 +299,17 @@ describe('Error Origin, client and Provider request id of recorded requests (e2e
   it('records no Error Origin for a stream the client left', async () => {
     const firstChunk = openAiChatFixture('upstream-stream-tool-call.sse').split('\n\n')[0] + '\n\n';
     upstream.reply({ kind: 'stream', events: firstChunk, holdOpen: true });
-    const server = await gateway.app.listen(0, '127.0.0.1');
     const client = new AbortController();
 
-    const response = await fetch(
-      `http://127.0.0.1:${portOf(server.address())}/v1/chat/completions`,
-      {
-        method: 'POST',
-        headers: {
-          authorization: `Bearer ${gateway.apiKey}`,
-          'content-type': 'application/json',
-        },
-        body: JSON.stringify({ ...CHAT_REQUEST, stream: true }),
-        signal: client.signal,
+    const response = await fetch(`${gateway.chatClient.baseUrl}/v1/chat/completions`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${gateway.apiKey}`,
+        'content-type': 'application/json',
       },
-    );
+      body: JSON.stringify({ ...CHAT_REQUEST, stream: true }),
+      signal: client.signal,
+    });
     await response.body?.getReader().read();
     client.abort();
 
@@ -401,6 +401,7 @@ describe('Client IP behind a trusted proxy (e2e)', () => {
   afterAll(async () => {
     await upstream.close();
     await worker.close();
+    await gateway.chatClient.stop();
     await gateway.app.close();
     delete process.env.TRUST_PROXY;
   });

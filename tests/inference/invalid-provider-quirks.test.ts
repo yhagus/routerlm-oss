@@ -1,6 +1,5 @@
 import type { NestNodeApplication } from '@nestjs/platform-node';
 import { eq } from 'drizzle-orm';
-import request from 'supertest';
 import { providers } from '@/db/schemas';
 import type { Database } from '@/db/schemas/relations';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
@@ -8,6 +7,7 @@ import { type FakeReply, FakeUpstream, openAiChatFixture } from '@tests/support/
 import { insertApiKey, insertOpenAiChatModel } from '@tests/support/inference';
 import { createTestApp } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const SUCCESS: FakeReply = {
   kind: 'json',
@@ -17,12 +17,14 @@ const SUCCESS: FakeReply = {
 
 describe('Stored Provider quirks that no longer validate (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let apiKey: string;
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
   });
 
@@ -44,11 +46,12 @@ describe('Stored Provider quirks that no longer validate (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
   function chat(model: string) {
-    return request(app.getHttpServer())
+    return chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send({ model, messages: [{ role: 'user', content: 'Hi' }] });

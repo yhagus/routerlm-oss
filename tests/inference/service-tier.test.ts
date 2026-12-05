@@ -14,6 +14,7 @@ import {
 } from '@tests/support/inference';
 import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const OPERATOR = { email: 'ops@example.com', password: 'ops password' };
 const CHAT_REQUEST = { model: 'smart', messages: [{ role: 'user', content: 'Hi' }] };
@@ -21,6 +22,7 @@ const OPENAI_TIER_VALUES = { fast: 'priority', flex: 'flex' };
 
 describe('Service Tier (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let cookie: string;
@@ -32,6 +34,7 @@ describe('Service Tier (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
   });
 
@@ -50,6 +53,7 @@ describe('Service Tier (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
@@ -94,10 +98,7 @@ describe('Service Tier (e2e)', () => {
   }
 
   function chat(body: object) {
-    return request(app.getHttpServer())
-      .post('/v1/chat/completions')
-      .set('Authorization', `Bearer ${key}`)
-      .send(body);
+    return chatClient.post('/v1/chat/completions').set('Authorization', `Bearer ${key}`).send(body);
   }
 
   it("sends a Chat Completions client's priority tier as the Provider's fast wire value", async () => {
@@ -126,7 +127,7 @@ describe('Service Tier (e2e)', () => {
       body: JSON.parse(openAiResponsesFixture('upstream-response-tool-call.json')),
     });
 
-    await request(app.getHttpServer())
+    await chatClient
       .post('/v1/responses')
       .set('Authorization', `Bearer ${key}`)
       .send({ model: 'smart', input: 'Hi', service_tier: 'flex' })
@@ -158,7 +159,7 @@ describe('Service Tier (e2e)', () => {
     await acceptTiers(['fast', 'flex']);
     replyWithCompletion();
 
-    await request(app.getHttpServer())
+    await chatClient
       .post('/v1/messages')
       .set('x-api-key', key)
       .send({

@@ -3,7 +3,6 @@ import type { NestNodeApplication } from '@nestjs/platform-node';
 import { Test, type TestingModule } from '@nestjs/testing';
 import type { Queue } from 'bullmq';
 import { asc, eq } from 'drizzle-orm';
-import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
 import { attempts, errorCaptures, settings, usageLogs } from '@/db/schemas';
 import { FakeUpstream, openAiChatFixture } from '@tests/support/fake-upstream';
@@ -15,6 +14,7 @@ import {
 } from '@tests/support/inference';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
 import { untilUsageQueueIsDrained } from '@tests/support/usage-queue';
+import type { ChatClient } from '@tests/support/chat-client';
 
 const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
 redisUrl.pathname = `/${(process.pid % 15) + 1}`;
@@ -23,6 +23,7 @@ const { createTestApp } = await import('@tests/support/test-app');
 const { WorkerModule } = await import('@/worker.module');
 const { USAGE_QUEUE } = await import('@/queue/models/queue-names');
 const { SnapshotService } = await import('@/snapshot/providers/snapshot.service');
+const { startChatClient } = await import('@tests/support/chat-client');
 
 const PROMPT_TEXT = 'Which umbrella should I pack for Lisbon?';
 const CHAT_REQUEST = { model: 'smart', messages: [{ role: 'user', content: PROMPT_TEXT }] };
@@ -35,6 +36,7 @@ const POLL_INTERVAL_MS = 50;
 
 describe('Error Captures written for failed requests (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let worker: TestingModule;
   let upstream: FakeUpstream;
@@ -44,6 +46,7 @@ describe('Error Captures written for failed requests (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     usageQueue = app.get<Queue>(getQueueToken(USAGE_QUEUE));
     await usageQueue.obliterate({ force: true });
     worker = await Test.createTestingModule({ imports: [WorkerModule] }).compile();
@@ -66,11 +69,12 @@ describe('Error Captures written for failed requests (e2e)', () => {
     await upstream.close();
     await worker.close();
     await usageQueue.obliterate({ force: true });
+    await chatClient.stop();
     await app.close();
   });
 
   function chat(body: object, key = apiKey) {
-    return request(app.getHttpServer())
+    return chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${key}`)
       .set('Cookie', SESSION_COOKIE)
@@ -172,7 +176,7 @@ describe('Error Captures written for failed requests (e2e)', () => {
   });
 
   it('redacts the API Key a Messages client sends as x-api-key', async () => {
-    await request(app.getHttpServer())
+    await chatClient
       .post('/v1/messages')
       .set('x-api-key', apiKey)
       .send({

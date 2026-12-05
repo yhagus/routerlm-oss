@@ -24,6 +24,7 @@ import { httpControlPlaneClient } from '@tests/support/control-plane-client';
 import { FakeUpstream, openAiChatFixture } from '@tests/support/fake-upstream';
 import { insertApiKey, insertOpenAiChatModel } from '@tests/support/inference';
 import { createIntegration } from '@tests/support/integrations';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 import { portOf } from '@tests/support/port-of';
 import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
@@ -70,12 +71,14 @@ describe('Client documentation (e2e)', () => {
   let upstream: FakeUpstream;
   let apiKey: string;
   let gatewayUrl: string;
+  let chatClient: ChatClient;
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
     upstream = await FakeUpstream.start();
     const server = await app.listen(0, '127.0.0.1');
     gatewayUrl = `http://127.0.0.1:${portOf(server.address())}`;
+    chatClient = await startChatClient(app);
     mkdirSync(SNIPPET_DIRECTORY, { recursive: true });
   });
 
@@ -89,6 +92,7 @@ describe('Client documentation (e2e)', () => {
   afterAll(async () => {
     rmSync(SNIPPET_DIRECTORY, { recursive: true, force: true });
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
@@ -187,7 +191,7 @@ describe('Client documentation (e2e)', () => {
       .filter((block) => block.language === 'json')
       .map((block): unknown => JSON.parse(block.code));
     const unknownModelRequest = (path: string) =>
-      fetch(`${gatewayUrl}${path}`, {
+      fetch(`${chatClient.baseUrl}${path}`, {
         method: 'POST',
         headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
         body: JSON.stringify({

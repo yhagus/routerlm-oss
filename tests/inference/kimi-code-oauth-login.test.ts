@@ -16,6 +16,7 @@ import {
 } from '@tests/support/kimi-oauth';
 import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const OPERATOR = { email: 'ops@example.com', password: 'ops password' };
 const TEXT_REQUEST = { model: 'smart', messages: [{ role: 'user', content: 'Hi' }] };
@@ -51,6 +52,7 @@ const INVALID_GRANT: FakeReply = { kind: 'json', status: 400, body: { error: 'in
 
 describe('Inference from a Provider Account holding an OAuth Login (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let kimi: FakeUpstream;
   let apiKey: string;
@@ -59,6 +61,7 @@ describe('Inference from a Provider Account holding an OAuth Login (e2e)', () =>
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     kimi = await FakeUpstream.start();
   });
 
@@ -76,11 +79,12 @@ describe('Inference from a Provider Account holding an OAuth Login (e2e)', () =>
 
   afterAll(async () => {
     await kimi.close();
+    await chatClient.stop();
     await app.close();
   });
 
   function chat() {
-    return request(app.getHttpServer())
+    return chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send(TEXT_REQUEST);

@@ -8,6 +8,7 @@ import { type FakeReply, FakeUpstream, openAiChatFixture } from '@tests/support/
 import { insertApiKey, insertOpenAiChatModel } from '@tests/support/inference';
 import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 const REFUSED_BY_DEFAULT = { allowed: false, defaultAllowed: false, isDefault: true };
@@ -19,12 +20,14 @@ const SUCCESS: FakeReply = {
 
 describe('Allow private upstreams setting (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let adaCookie: string;
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
   });
 
@@ -38,6 +41,7 @@ describe('Allow private upstreams setting (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
@@ -91,7 +95,7 @@ describe('Allow private upstreams setting (e2e)', () => {
     const { key: apiKey } = await insertApiKey(app, db);
     upstream.reply(SUCCESS);
     const chat = () =>
-      request(app.getHttpServer())
+      chatClient
         .post('/v1/chat/completions')
         .set('Authorization', `Bearer ${apiKey}`)
         .send({ model: 'smart', messages: [{ role: 'user', content: 'Hi' }] });

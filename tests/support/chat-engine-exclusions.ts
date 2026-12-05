@@ -1,5 +1,6 @@
 export const CHAT_ENGINE_EXCLUDED_TEST_FILES: readonly string[] = [
   'tests/affinities/api.test.ts',
+  'tests/chat-engine/served-requests.test.ts',
   'tests/docs/client-examples.test.ts',
   'tests/error-captures/records.test.ts',
   'tests/inference/affinity.test.ts',

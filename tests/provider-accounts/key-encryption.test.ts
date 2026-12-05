@@ -10,6 +10,7 @@ import { FakeUpstream, openAiChatFixture } from '@tests/support/fake-upstream';
 import { insertModelGroup } from '@tests/support/model-groups';
 import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const OPERATOR = { email: 'ops@example.com', password: 'ops password' };
 const PROVIDER_ACCOUNT_KEY = 'sk-live-0123456789abcdef';
@@ -17,6 +18,7 @@ const TEXT_REQUEST = { model: 'smart', messages: [{ role: 'user', content: 'Hi' 
 
 describe('Provider Account keys at rest (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let cookie: string;
@@ -24,6 +26,7 @@ describe('Provider Account keys at rest (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
   });
 
@@ -46,6 +49,7 @@ describe('Provider Account keys at rest (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
@@ -102,7 +106,7 @@ describe('Provider Account keys at rest (e2e)', () => {
   }
 
   function chat(apiKey: string) {
-    return request(app.getHttpServer())
+    return chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send(TEXT_REQUEST);

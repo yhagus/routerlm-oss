@@ -11,9 +11,11 @@ import {
 } from '@tests/support/model-groups';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
 import { createTestApp } from '@tests/support/test-app';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 describe('API Keys allowed whole Model Groups (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let smartModelId: string;
@@ -22,6 +24,7 @@ describe('API Keys allowed whole Model Groups (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
   });
 
@@ -42,6 +45,7 @@ describe('API Keys allowed whole Model Groups (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
@@ -57,7 +61,7 @@ describe('API Keys allowed whole Model Groups (e2e)', () => {
       status: 200,
       body: JSON.parse(openAiChatFixture('upstream-response-tool-call.json')),
     });
-    return request(app.getHttpServer())
+    return chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send({ model, messages: [{ role: 'user', content: 'Hello' }] });

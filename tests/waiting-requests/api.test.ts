@@ -11,15 +11,16 @@ import type {
 } from '@/waiting-requests/models/waiting-requests';
 import { type FakeReply, FakeUpstream, openAiChatFixture } from '@tests/support/fake-upstream';
 import { addProviderAccount, insertApiKey, insertOpenAiChatModel } from '@tests/support/inference';
-import { portOf } from '@tests/support/port-of';
 import { forgetConcurrencySlots } from '@tests/support/redis-state';
 import { truncateTables } from '@tests/support/truncate';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import type { ChatClient } from '@tests/support/chat-client';
 
 const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
 redisUrl.pathname = `/${(process.pid % 15) + 1}`;
 process.env.REDIS_URL = redisUrl.toString();
 const { createTestApp, setUpFirstUser } = await import('@tests/support/test-app');
+const { startChatClient } = await import('@tests/support/chat-client');
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 const BACKUP_KEY = 'sk-backup-secret-9876543210';
@@ -52,6 +53,7 @@ function heldReply(): HeldReply {
 
 describe('Waiting Requests API (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let baseUrl: string;
@@ -63,7 +65,8 @@ describe('Waiting Requests API (e2e)', () => {
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
     upstream = await FakeUpstream.start();
-    baseUrl = `http://127.0.0.1:${portOf((await app.listen(0, '127.0.0.1')).address())}`;
+    chatClient = await startChatClient(app);
+    baseUrl = chatClient.baseUrl;
   });
 
   beforeEach(async () => {
@@ -81,6 +84,7 @@ describe('Waiting Requests API (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 

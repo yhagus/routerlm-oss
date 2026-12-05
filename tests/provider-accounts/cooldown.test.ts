@@ -5,6 +5,7 @@ import { type FakeReply, FakeUpstream } from '@tests/support/fake-upstream';
 import { insertApiKey, insertOpenAiChatModel } from '@tests/support/inference';
 import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const OPERATOR = { email: 'ops@example.com', password: 'ops password' };
 const TEXT_REQUEST = { model: 'smart', messages: [{ role: 'user', content: 'Hi' }] };
@@ -30,6 +31,7 @@ interface ObservedCooldown {
 
 describe('Provider Account Cooldown (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let upstream: FakeUpstream;
   let apiKey: string;
@@ -38,6 +40,7 @@ describe('Provider Account Cooldown (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     upstream = await FakeUpstream.start();
   });
 
@@ -54,6 +57,7 @@ describe('Provider Account Cooldown (e2e)', () => {
 
   afterAll(async () => {
     await upstream.close();
+    await chatClient.stop();
     await app.close();
   });
 
@@ -71,7 +75,7 @@ describe('Provider Account Cooldown (e2e)', () => {
   async function failRequestWith(reply: FakeReply): Promise<ObservedCooldown> {
     upstream.reply(reply);
     const requestSentAt = Date.now();
-    await request(app.getHttpServer())
+    await chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send(TEXT_REQUEST);

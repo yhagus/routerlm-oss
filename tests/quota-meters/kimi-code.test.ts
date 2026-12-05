@@ -20,6 +20,7 @@ import {
 } from '@tests/support/kimi-code-usages';
 import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const BACKUP_KEY = 'sk-backup-secret-9876543210';
 const OPERATOR = { email: 'ops@example.com', password: 'ops password' };
@@ -63,6 +64,7 @@ const QUOTA_EXCEEDED: FakeReply = {
 
 describe('Quota Meters of a Kimi Code Provider Account (e2e)', () => {
   let app: NestNodeApplication;
+  let chatClient: ChatClient;
   let db: Database;
   let kimi: FakeUpstream;
   let catalogKimiCode: CatalogProvider;
@@ -73,6 +75,7 @@ describe('Quota Meters of a Kimi Code Provider Account (e2e)', () => {
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
+    chatClient = await startChatClient(app);
     kimi = await FakeUpstream.start();
     const catalog = await loadCatalog(CATALOG_DIRECTORY);
     const kimiCode = catalog.find((provider) => provider.slug === 'kimi-code');
@@ -99,11 +102,12 @@ describe('Quota Meters of a Kimi Code Provider Account (e2e)', () => {
 
   afterAll(async () => {
     await kimi.close();
+    await chatClient.stop();
     await app.close();
   });
 
   function chat() {
-    return request(app.getHttpServer())
+    return chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${apiKey}`)
       .send(TEXT_REQUEST);
