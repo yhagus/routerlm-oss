@@ -1,10 +1,5 @@
-//! Errors the gateway answers a client with, the counterpart of
-//! `src/inference/models/gateway-error.ts`. Each code has one HTTP status;
-//! the origin says whose fault it was (ADR 0031).
-
 use serde::Serialize;
 
-/// `GATEWAY_ERROR_CODES` the chat engine can answer with so far.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum GatewayErrorCode {
@@ -40,7 +35,6 @@ impl GatewayErrorCode {
         }
     }
 
-    /// `GATEWAY_ERROR_STATUS`.
     pub(crate) fn status(self) -> u16 {
         match self {
             Self::InvalidRequest | Self::NoCapableRoute => 400,
@@ -58,11 +52,8 @@ impl GatewayErrorCode {
     }
 }
 
-/// `CONCURRENCY_WAIT_RETRY_AFTER_SECONDS`: the `Retry-After` of a request
-/// that waited past the Concurrency Limit wait budget.
 pub(crate) const CONCURRENCY_WAIT_RETRY_AFTER_SECONDS: u64 = 1;
 
-/// `ERROR_ORIGINS`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum ErrorOrigin {

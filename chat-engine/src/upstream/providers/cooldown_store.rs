@@ -1,13 +1,3 @@
-//! Cooldowns, Cooldown streaks, refusal counts and the Exhausted mark, the
-//! counterpart of `src/upstream/providers/cooldown-store.ts`. The keys and
-//! values are Nest's, written with plain commands, so a Provider Account
-//! resting on one engine is skipped by the other (ADR 0114).
-//!
-//! Unlike Nest, the engine reads the Cooldowns from Redis on every request
-//! instead of keeping a copy for up to a second: it is never staler than
-//! Nest. It keeps only each account's last known refusal count, so a
-//! successful Attempt deletes the count only when there may be one.
-
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
@@ -24,12 +14,8 @@ const REFUSAL_COUNT_KEY_PREFIX: &str = "routerlm:refusal-count:";
 const REFUSAL_COUNT_MEMORY_MS: u64 = 60 * 60_000;
 const COOLDOWN_VALUE_SEPARATOR: char = ':';
 const EXHAUSTED_CAUSE: &str = "exhausted";
-/// `EXHAUSTED_UNTIL_READ_MS`: how long an Exhausted mark lasts when the
-/// upstream names no reset time, long enough for the quota reading the
-/// worker runs to set it properly.
 const EXHAUSTED_UNTIL_READ_MS: i64 = 60_000;
 
-/// `Cooldown`: until when an account rests, and why.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Cooldown {
     pub(crate) ends_at_ms: i64,
@@ -49,8 +35,6 @@ impl CooldownStore {
         }
     }
 
-    /// `startCooldown`: one more failure in the streak, and a Cooldown as
-    /// long as the streak and `retry_after` ask. A Redis failure is logged.
     pub(crate) async fn start_cooldown(
         &self,
         provider_account_id: &str,
@@ -102,8 +86,6 @@ impl CooldownStore {
             .await
     }
 
-    /// `countRefusal`: the account's refusals in a row, this one included;
-    /// 0 when Redis could not count it.
     pub(crate) async fn count_refusal(&self, provider_account_id: &str) -> u64 {
         let key = format!("{REFUSAL_COUNT_KEY_PREFIX}{provider_account_id}");
         let mut redis = self.redis.client();
@@ -131,8 +113,6 @@ impl CooldownStore {
         }
     }
 
-    /// `resetRefusalsAfterSuccess`: skips Redis when the account is known to
-    /// have no refusals.
     pub(crate) async fn reset_refusals_after_success(&self, provider_account_id: &str) {
         let known = self
             .known_refusal_counts
@@ -146,7 +126,6 @@ impl CooldownStore {
         self.reset_refusals(provider_account_id).await;
     }
 
-    /// `resetRefusals`.
     pub(crate) async fn reset_refusals(&self, provider_account_id: &str) {
         let deleted: redis::RedisResult<()> = redis::cmd("DEL")
             .arg(format!("{REFUSAL_COUNT_KEY_PREFIX}{provider_account_id}"))
@@ -160,10 +139,6 @@ impl CooldownStore {
         }
     }
 
-    /// `MarkProviderAccountExhaustedCommand` and `markExhausted`: rests the
-    /// account as Exhausted until `until_ms` (Unix milliseconds), or for a
-    /// minute when the upstream named no time; nothing when that is not in
-    /// the future.
     pub(crate) async fn mark_exhausted(&self, provider_account_id: &str, until_ms: Option<i64>) {
         let now_ms = unix_ms_of(OffsetDateTime::now_utc());
         let until_ms = until_ms.unwrap_or(now_ms + EXHAUSTED_UNTIL_READ_MS);
@@ -189,8 +164,6 @@ impl CooldownStore {
         }
     }
 
-    /// `recentCooldowns`: the accounts among `provider_account_ids` resting
-    /// now. Unknown when Redis fails: then none is treated as resting.
     pub(crate) async fn recent_cooldowns(
         &self,
         provider_account_ids: &[&str],
@@ -247,7 +220,6 @@ impl CooldownStore {
     }
 }
 
-/// `cooldownOf`: `<endsAt ms>:<cause>`; an unknown cause reads as none.
 fn cooldown_of(value: &str) -> Cooldown {
     let mut parts = value.split(COOLDOWN_VALUE_SEPARATOR);
     let ends_at_ms = parts
@@ -260,8 +232,6 @@ fn cooldown_of(value: &str) -> Cooldown {
     }
 }
 
-/// Now, cut to the millisecond like `Date.now()`, so a Cooldown that ends at
-/// a `Retry-After` date ends exactly then.
 fn now_in_whole_ms() -> OffsetDateTime {
     let now = OffsetDateTime::now_utc();
     now.replace_nanosecond(u32::from(now.millisecond()) * 1_000_000)

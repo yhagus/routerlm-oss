@@ -1,7 +1,3 @@
-//! Decrypts Provider Account API keys, the counterpart of
-//! `src/upstream/providers/provider-key-cipher.ts`: `v1.<iv>.<tag>.<ciphertext>`,
-//! each part base64url, AES-256-GCM with a 12-byte IV and a 16-byte tag.
-
 use aes_gcm::aead::{Aead as _, KeyInit as _};
 use aes_gcm::{Aes256Gcm, Nonce};
 use base64::Engine as _;
@@ -52,7 +48,6 @@ impl ProviderKeyCipher {
         if iv.len() != IV_BYTES {
             return Err(DecryptError::NotDecryptable);
         }
-        // aes-gcm expects the tag after the ciphertext.
         let mut sealed = decode(ciphertext)?;
         sealed.extend(decode(tag)?);
         let nonce = Nonce::try_from(iv.as_slice()).map_err(|_| DecryptError::NotDecryptable)?;

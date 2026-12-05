@@ -1,8 +1,3 @@
-//! Whether a Pricing Window's prices apply at an instant, the counterpart of
-//! `src/pricing-windows/models/pricing-window-activity.ts`, `validity-period.ts`
-//! and `wall-clock.ts`. Ranges and validity are wall-clock times in the
-//! window's time zone (`docs/chat-engine/snapshot-format.md`).
-
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
 use time::{Date, Month, OffsetDateTime, PrimitiveDateTime, Time, UtcOffset};
@@ -12,9 +7,6 @@ use crate::snapshot::models::snapshot::{PricingWindowRange, SnapshotPricingWindo
 const MINUTES_PER_HOUR: u32 = 60;
 const ISO_WEEKDAYS_PER_WEEK: u8 = 7;
 
-/// `doWindowPricesApplyAt`: within the validity period, and inside one of the
-/// window's ranges. A window whose time zone or validity cannot be read
-/// never applies.
 pub(crate) fn do_window_prices_apply_at(
     window: &SnapshotPricingWindow,
     instant: OffsetDateTime,
@@ -31,7 +23,6 @@ pub(crate) fn do_window_prices_apply_at(
         && is_pricing_window_active_at(window, &time_zone, instant)
 }
 
-/// `isPricingWindowActiveAt`.
 fn is_pricing_window_active_at(
     window: &SnapshotPricingWindow,
     time_zone: &TimeZone,
@@ -51,8 +42,6 @@ fn is_pricing_window_active_at(
         .any(|range| range_covers(range, weekday, minute_of_day))
 }
 
-/// `rangeCovers`: a range whose end is not after its start runs past
-/// midnight into the next day.
 fn range_covers(range: &PricingWindowRange, weekday: u8, minute_of_day: u32) -> bool {
     let (Some(start), Some(end)) = (minute_of_day_of(&range.start), minute_of_day_of(&range.end))
     else {
@@ -71,7 +60,6 @@ fn range_covers(range: &PricingWindowRange, weekday: u8, minute_of_day: u32) -> 
     is_in_start_day_part || is_in_next_day_part
 }
 
-/// `isWithinValidityPeriod`.
 fn is_within_validity_period(
     window: &SnapshotPricingWindow,
     time_zone: &TimeZone,
@@ -96,13 +84,11 @@ fn is_within_validity_period(
     has_started && !has_ended
 }
 
-/// `minuteOfDayOf`: `HH:MM` as minutes since midnight.
 fn minute_of_day_of(time: &str) -> Option<u32> {
     let (hours, minutes) = time.split_once(':')?;
     Some(hours.parse::<u32>().ok()? * MINUTES_PER_HOUR + minutes.parse::<u32>().ok()?)
 }
 
-/// `wallClockAt`: the instant on the time zone's wall clock.
 fn wall_clock_at(instant: OffsetDateTime, time_zone: &TimeZone) -> Option<OffsetDateTime> {
     let offset = UtcOffset::from_whole_seconds(utc_offset_seconds_at(time_zone, instant)?).ok()?;
     Some(instant.to_offset(offset))
@@ -113,9 +99,6 @@ fn utc_offset_seconds_at(time_zone: &TimeZone, instant: OffsetDateTime) -> Optio
     Some(time_zone.to_offset(timestamp).seconds())
 }
 
-/// `instantOfWallClock`: guesses with the offset at the wall clock read as
-/// UTC, then corrects with the offset at that guess, as Nest does, so both
-/// engines settle a time in a DST gap or overlap the same way.
 fn instant_of_wall_clock(wall_clock: &str, time_zone: &TimeZone) -> Option<OffsetDateTime> {
     let wall_clock_as_utc = parse_wall_clock(wall_clock)?.assume_utc();
     let offset_at = |instant: OffsetDateTime| {
@@ -126,7 +109,6 @@ fn instant_of_wall_clock(wall_clock: &str, time_zone: &TimeZone) -> Option<Offse
     Some(wall_clock_as_utc - offset_at(first_guess)?)
 }
 
-/// `parseWallClock`: `YYYY-MM-DDTHH:MM`, a real calendar date.
 fn parse_wall_clock(text: &str) -> Option<PrimitiveDateTime> {
     let bytes = text.as_bytes();
     let is_shaped = bytes.len() == 16

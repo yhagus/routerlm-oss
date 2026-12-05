@@ -1,9 +1,3 @@
-//! Anthropic Messages toward an upstream, the counterpart of
-//! `src/inference/protocols/anthropic-messages/anthropic-messages-upstream-converter.ts`.
-//! Keys are written in Nest's order, so the body is byte-identical to Nest's
-//! (ADR 0043); the pinned `anthropic-version` and the thinking rules are
-//! Provider requirements (ADR 0046).
-
 use serde_json::{Map, Value, json};
 
 use crate::inference::models::internal_format::{
@@ -30,7 +24,6 @@ pub(crate) struct AnthropicMessagesUpstreamConverter;
 pub(crate) static ANTHROPIC_MESSAGES_UPSTREAM_CONVERTER: AnthropicMessagesUpstreamConverter =
     AnthropicMessagesUpstreamConverter;
 
-/// A message as Anthropic takes it: consecutive turns of one role are one.
 struct MessageParam {
     role: &'static str,
     content: Vec<Value>,
@@ -174,7 +167,6 @@ fn write_user_blocks(content: &[UserContentPart]) -> Vec<Value> {
         .collect()
 }
 
-/// `writeTextBlocks`: empty texts are not sent.
 fn write_text_blocks(parts: &[TextPart]) -> Vec<Value> {
     parts
         .iter()
@@ -198,7 +190,6 @@ fn write_image_block(source: &ImageSource, cache_marker: Option<CacheMarker>) ->
     with_cache_control(json!({ "type": "image", "source": source }), cache_marker)
 }
 
-/// `writeAssistantBlock`: reasoning goes back only with its signature (ADR 0045).
 fn write_assistant_block(part: &AssistantContentPart) -> Result<Vec<Value>, UpstreamWriteError> {
     Ok(match part {
         AssistantContentPart::Text(text) => write_text_blocks(std::slice::from_ref(text)),
@@ -218,7 +209,6 @@ fn write_assistant_block(part: &AssistantContentPart) -> Result<Vec<Value>, Upst
     })
 }
 
-/// `toolInputOf`: Anthropic takes a tool call's arguments as a JSON object.
 fn tool_input_of(call: &ToolCallPart) -> Result<Value, UpstreamWriteError> {
     match serde_json::from_str::<Value>(&call.arguments) {
         Ok(input @ Value::Object(_)) => Ok(input),
@@ -245,8 +235,6 @@ fn write_tool(tool: &FunctionTool) -> Value {
     with_cache_control(Value::Object(definition), tool.cache_marker)
 }
 
-/// `writeToolChoice`: parallel tool use off is Anthropic's
-/// `disable_parallel_tool_use`, which needs a tool choice to sit on.
 fn write_tool_choice(request: &InferenceRequest) -> Option<Value> {
     let is_parallel_disabled = request.parallel_tool_calls == Some(false);
     let choice = match &request.tool_choice {
@@ -269,8 +257,6 @@ fn write_tool_choice(request: &InferenceRequest) -> Option<Value> {
     Some(written)
 }
 
-/// `writeThinking`: a budget as a fixed budget, an effort level as adaptive
-/// thinking with a readable summary (ADR 0046).
 fn write_thinking(reasoning: Option<Reasoning>) -> Option<Value> {
     let reasoning = reasoning?;
     if let Some(budget_tokens) = reasoning.budget_tokens {
@@ -282,7 +268,6 @@ fn write_thinking(reasoning: Option<Reasoning>) -> Option<Value> {
     }
 }
 
-/// `effortSentOf` through `EFFORT_LEVELS`.
 fn effort_sent_of(reasoning: Option<Reasoning>) -> Option<ReasoningEffort> {
     let reasoning = reasoning?;
     if reasoning.budget_tokens.is_some() {

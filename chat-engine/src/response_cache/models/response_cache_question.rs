@@ -1,12 +1,3 @@
-//! What a request asks the Response Cache, the counterpart of
-//! `src/response-cache/models/response-cache-question.ts`.
-//!
-//! The question's material is `JSON.stringify([clientProtocol, apiKeyId,
-//! modelId, modelName, request])` of Nest's `InferenceRequest`, byte for byte:
-//! it names the entry and derives its key, so an answer either engine kept is
-//! found by the other. Keys appear in the order Nest's objects hold them: the
-//! OpenAI chat parser's order, then the keys `applyParameterPolicy` adds.
-
 use axum::http::HeaderMap;
 use serde_json::{Map, Value, json};
 
@@ -19,7 +10,6 @@ use crate::libs::models::js_json::to_js_json;
 const CACHE_CONTROL: &str = "cache-control";
 const NO_CACHE_DIRECTIVE: &str = "no-cache";
 
-/// `ResponseCacheOutcome`, sent as `x-routerlm-response-cache`.
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum ResponseCacheOutcome {
     Hit,
@@ -37,14 +27,11 @@ impl ResponseCacheOutcome {
     }
 }
 
-/// `ResponseCacheQuestion`.
 pub(crate) struct ResponseCacheQuestion {
     pub(crate) api_key_id: String,
     pub(crate) material: Vec<u8>,
 }
 
-/// `AskedRequest`: the request as the client sent it (`parsed`) and as it is
-/// served under the Model's Parameter Policy (`policed`).
 pub(crate) struct AskedRequest<'a> {
     pub(crate) client_protocol: &'static str,
     pub(crate) api_key_id: &'a str,
@@ -54,7 +41,6 @@ pub(crate) struct AskedRequest<'a> {
     pub(crate) policed: &'a InferenceRequest,
 }
 
-/// `responseCacheQuestionOf`.
 pub(crate) fn response_cache_question_of(asked: &AskedRequest<'_>) -> ResponseCacheQuestion {
     let serialized = to_js_json(&json!([
         asked.client_protocol,
@@ -69,7 +55,6 @@ pub(crate) fn response_cache_question_of(asked: &AskedRequest<'_>) -> ResponseCa
     }
 }
 
-/// `isLookupSkipped`: `Cache-Control: no-cache` asks for a fresh answer.
 pub(crate) fn is_lookup_skipped(headers: &HeaderMap) -> bool {
     headers
         .get(CACHE_CONTROL)
@@ -81,16 +66,12 @@ pub(crate) fn is_lookup_skipped(headers: &HeaderMap) -> bool {
         })
 }
 
-/// An optional key of `InferenceRequest`: whether the parser set it, and its
-/// value once policed.
 struct OptionalKey {
     name: &'static str,
     is_parsed: bool,
     policed: Option<Value>,
 }
 
-/// The policed request as Nest's object holds it. Only requests answered in
-/// one body are asked, so `stream` is always `null`.
 fn request_json(parsed: &InferenceRequest, policed: &InferenceRequest) -> Value {
     let mut object = Map::new();
     object.insert("model".to_owned(), json!(policed.model));
@@ -105,7 +86,6 @@ fn request_json(parsed: &InferenceRequest, policed: &InferenceRequest) -> Value 
     );
     object.insert("stream".to_owned(), Value::Null);
 
-    // In the order the OpenAI chat parser sets them.
     let parser_order = [
         OptionalKey {
             name: "toolChoice",
@@ -158,7 +138,6 @@ fn request_json(parsed: &InferenceRequest, policed: &InferenceRequest) -> Value 
             policed: policed.service_tier.map(|tier| json!(tier.as_str())),
         },
     ];
-    // In the order `applyParameterPolicy` adds the keys the client left out.
     let policy_order = [
         "temperature",
         "topP",
@@ -184,9 +163,6 @@ fn request_json(parsed: &InferenceRequest, policed: &InferenceRequest) -> Value 
     Value::Object(object)
 }
 
-/// Adds `cacheMarker` last, as a part's own keys come first. The OpenAI chat
-/// client never sets one; a client Protocol that does must check its parser
-/// writes the key in this place.
 fn with_cache_marker(mut part: Value, cache_marker: Option<CacheMarker>) -> Value {
     if let (Some(marker), Value::Object(object)) = (cache_marker, &mut part) {
         let mut marker_json = Map::new();

@@ -1,9 +1,3 @@
-//! OpenAI Responses toward the client, the counterpart of
-//! `src/inference/protocols/openai-responses/openai-responses-client-converter.ts`.
-//! The gateway is stateless: stored responses and conversations are refused.
-//! Streamed answers are the Responses event sequence, each event numbered;
-//! errors take the Chat Completions shape.
-
 use serde_json::{Map, Value, json};
 
 use crate::inference::models::gateway_error::{ErrorOrigin, GatewayError, GatewayErrorCode};
@@ -37,7 +31,6 @@ const SUPPORTED_INPUT_ITEMS: [&str; 4] = [
 ];
 const SUPPORTED_CONTENT_PARTS: [&str; 4] = ["input_text", "input_image", "output_text", "refusal"];
 const FORMAT_TYPES: [&str; 3] = ["text", "json_object", "json_schema"];
-/// `CLIENT_EFFORT_LEVELS`: `max` is the gateway's `xhigh`.
 const CLIENT_EFFORTS: [(&str, ReasoningEffort); 7] = [
     ("none", ReasoningEffort::None),
     ("minimal", ReasoningEffort::Minimal),
@@ -150,8 +143,6 @@ fn unsupported(feature: &str) -> GatewayError {
     )
 }
 
-/// `refuseOutOfScopeFeatures`: names a feature the gateway does not serve,
-/// when the body has the loose shape `featureRefusedSchema` accepts.
 fn refuse_out_of_scope_features(body: Option<&Value>) -> Result<(), GatewayError> {
     let Some(Value::Object(body)) = body else {
         return Ok(());
@@ -249,7 +240,6 @@ fn refuse_unsupported_item(item: &Value) -> Result<(), GatewayError> {
     Ok(())
 }
 
-/// `requestSchema` then `toInferenceRequest`.
 fn parse_request_schema(body: Option<&Value>, issues: &mut Issues) -> Option<InferenceRequest> {
     let root: Path = Vec::new();
     let body = object(body, &root, issues)?;
@@ -326,7 +316,6 @@ fn parse_request_schema(body: Option<&Value>, issues: &mut Issues) -> Option<Inf
     })
 }
 
-/// One `inputItemSchema` item, parsed.
 enum InputItem {
     Instruction(Vec<TextPart>),
     User(Vec<UserContentPart>),
@@ -337,14 +326,11 @@ enum InputItem {
     },
 }
 
-/// `z.union([z.string(), z.array(inputItemSchema).min(1)])`.
 fn parse_input(value: Option<&Value>, path: &Path, issues: &mut Issues) -> Option<Vec<InputItem>> {
     match value {
         Some(Value::String(text)) => Some(vec![InputItem::User(vec![UserContentPart::Text(
             TextPart::new(text.clone()),
         )])]),
-        // The array option fails only its length check, which zod reports
-        // as it is rather than as a failed union.
         Some(Value::Array(items)) if items.is_empty() => {
             issues.add(path, "Too small: expected array to have >=1 items");
             None
@@ -363,7 +349,6 @@ fn parse_input(value: Option<&Value>, path: &Path, issues: &mut Issues) -> Optio
     }
 }
 
-/// `inputItemSchema`: the first of its options the item matches.
 fn input_item_of(item: &Value) -> Option<InputItem> {
     let item = item.as_object()?;
     message_item_of(item)
@@ -380,7 +365,6 @@ fn non_empty_text_of<'a>(object: &'a Map<String, Value>, name: &str) -> Option<&
     text_of(object, name).filter(|text| !text.is_empty())
 }
 
-/// `messageItemSchema`.
 fn message_item_of(item: &Map<String, Value>) -> Option<InputItem> {
     let is_message = item
         .get("type")
@@ -397,7 +381,6 @@ fn message_item_of(item: &Map<String, Value>) -> Option<InputItem> {
     }
 }
 
-/// `userContentSchema`: a string, or input text and image parts.
 fn user_content_of(content: &Value) -> Option<Vec<UserContentPart>> {
     let parts = match content {
         Value::String(text) => {
@@ -422,7 +405,6 @@ fn user_content_of(content: &Value) -> Option<Vec<UserContentPart>> {
         .collect()
 }
 
-/// `instructionContentSchema`: a string, or input text parts.
 fn instruction_content_of(content: &Value) -> Option<Vec<TextPart>> {
     match content {
         Value::String(text) => Some(vec![TextPart::new(text.clone())]),
@@ -439,8 +421,6 @@ fn instruction_content_of(content: &Value) -> Option<Vec<TextPart>> {
     }
 }
 
-/// `assistantContentSchema`: a string, or output text, input text and
-/// refusal parts, each as text.
 fn assistant_content_of(content: &Value) -> Option<Vec<AssistantContentPart>> {
     let texts: Vec<&str> = match content {
         Value::String(text) => vec![text],
@@ -465,7 +445,6 @@ fn assistant_content_of(content: &Value) -> Option<Vec<AssistantContentPart>> {
     )
 }
 
-/// `reasoningItemSchema`: its content, or else its summary, as one part.
 fn reasoning_input_of(item: &Map<String, Value>) -> Option<InputItem> {
     if text_of(item, "type")? != "reasoning" {
         return None;
@@ -503,7 +482,6 @@ fn reasoning_input_of(item: &Map<String, Value>) -> Option<InputItem> {
     ]))
 }
 
-/// `functionCallItemSchema`.
 fn function_call_input_of(item: &Map<String, Value>) -> Option<InputItem> {
     if text_of(item, "type")? != "function_call" {
         return None;
@@ -517,7 +495,6 @@ fn function_call_input_of(item: &Map<String, Value>) -> Option<InputItem> {
     )]))
 }
 
-/// `functionCallOutputItemSchema`.
 fn function_call_output_of(item: &Map<String, Value>) -> Option<InputItem> {
     if text_of(item, "type")? != "function_call_output" {
         return None;
@@ -528,7 +505,6 @@ fn function_call_output_of(item: &Map<String, Value>) -> Option<InputItem> {
     })
 }
 
-/// `appendItem`: assistant items in a row make one assistant message.
 fn append_item(messages: &mut Vec<InferenceMessage>, item: InputItem) {
     let parts = match item {
         InputItem::User(content) => {
@@ -614,7 +590,6 @@ fn parse_tool_choice(value: &Value, path: &Path, issues: &mut Issues) -> Option<
     choice
 }
 
-/// `text`: its `format`, when the client set one.
 fn parse_text(value: &Value, path: &Path, issues: &mut Issues) -> Option<Option<ResponseFormat>> {
     let text = object(Some(value), path, issues)?;
     let format_path = at(path, PathSegment::Key("format"));
@@ -649,7 +624,6 @@ fn parse_format(value: &Value, path: &Path, issues: &mut Issues) -> Option<Respo
     }
 }
 
-/// `reasoning`: its effort, when the client set one.
 fn parse_reasoning(
     value: &Value,
     path: &Path,
@@ -662,7 +636,6 @@ fn parse_reasoning(
     })
 }
 
-/// `mergeTextParts`: text parts in a row are one message.
 fn merge_text_parts(content: &[AssistantContentPart]) -> Vec<AssistantContentPart> {
     let mut merged: Vec<AssistantContentPart> = Vec::with_capacity(content.len());
     for part in content {
@@ -686,7 +659,6 @@ enum OutputItemType {
 }
 
 impl OutputItemType {
-    /// `ITEM_ID_PREFIXES`.
     fn id_prefix(self) -> &'static str {
         match self {
             Self::Message => "msg_",
@@ -746,7 +718,6 @@ fn output_text_part(text: &str) -> Value {
     json!({ "type": "output_text", "text": text, "annotations": [], "logprobs": [] })
 }
 
-/// `reasoningItem`: `reasoning` is its text and signature, `None` while open.
 fn reasoning_item(id: &str, status: ItemStatus, reasoning: Option<(&str, Option<&str>)>) -> Value {
     let content: Vec<Value> = reasoning
         .map(|(text, _)| reasoning_text_part(text))
@@ -783,13 +754,11 @@ fn function_call_item(id: &str, status: ItemStatus, call: &ToolCallPart) -> Valu
     })
 }
 
-/// How a response ended; `None` while it is in progress.
 struct ResponseEnding {
     stop_reason: StopReason,
     usage: TokenUsage,
 }
 
-/// `INCOMPLETE_REASONS`.
 fn incomplete_reason_of(stop_reason: StopReason) -> Option<&'static str> {
     match stop_reason {
         StopReason::MaxTokens => Some("max_output_tokens"),
@@ -806,7 +775,6 @@ fn response_status_of(ending: Option<&ResponseEnding>) -> &'static str {
     }
 }
 
-/// `responseObject`: the response with the request's settings echoed.
 fn response_object(
     request: &InferenceRequest,
     context: &ResponseContext,
@@ -884,7 +852,6 @@ fn write_response_format(format: Option<&ResponseFormat>) -> Value {
     }
 }
 
-/// `writeUsage`: Responses counts cached and cache-written tokens as input.
 fn write_usage(usage: &TokenUsage) -> Value {
     let cache_read_tokens = usage.cache_read_tokens.unwrap_or(0.0);
     let cache_write_tokens = usage.cache_write_tokens.unwrap_or(0.0);
@@ -902,9 +869,6 @@ fn write_usage(usage: &TokenUsage) -> Value {
     })
 }
 
-/// `OpenAiResponsesStreamWriter`: `response.created` and
-/// `response.in_progress`, the output item events, then the whole response
-/// in `response.completed` or `response.incomplete`.
 struct OpenAiResponsesStreamWriter {
     items: ResponseEventWriter,
     stop_reason: StopReason,
@@ -946,7 +910,6 @@ impl ClientStreamWriter for OpenAiResponsesStreamWriter {
     }
 }
 
-/// Where an open output item sits.
 struct ItemPosition {
     id: String,
     output_index: usize,
@@ -971,8 +934,6 @@ struct OpenItem {
     kind: OpenItemKind,
 }
 
-/// `ResponseEventWriter`: one output item open at a time, every event
-/// numbered in order.
 struct ResponseEventWriter {
     request: InferenceRequest,
     context: ResponseContext,
@@ -1136,7 +1097,6 @@ impl ResponseEventWriter {
             )
     }
 
-    /// `openMessage`: what opening a message writes; nothing when one is open.
     fn open_message(&mut self) -> String {
         if matches!(
             self.open,
@@ -1169,7 +1129,6 @@ impl ResponseEventWriter {
         closing + &added + &part_added
     }
 
-    /// `unsignedReasoning`: reasoning after a signed item opens a new one.
     fn open_unsigned_reasoning(&mut self) -> String {
         if matches!(
             self.open,
@@ -1240,7 +1199,6 @@ impl ResponseEventWriter {
         )
     }
 
-    /// The open item's content position; every caller has just opened it.
     fn content_position(&self) -> Value {
         self.open
             .as_ref()
@@ -1267,7 +1225,6 @@ fn content_position_of(position: &ItemPosition) -> Value {
     })
 }
 
-/// `{ ...position, ...fields }`.
 fn with_fields(position: Value, fields: Value) -> Value {
     let mut merged = match position {
         Value::Object(position) => position,

@@ -1,6 +1,3 @@
-//! Where a request goes: the Model a client named, or an Upstream Model
-//! reached directly, the counterpart of `src/inference/models/destination.ts`.
-
 use std::sync::Arc;
 
 use crate::api_keys::models::api_key::{ApiKeyPrincipal, may_use_model, may_use_upstream_models};
@@ -9,10 +6,8 @@ use crate::inference::models::route_selection::AttemptPath;
 use crate::snapshot::models::snapshot::{Snapshot, SnapshotModel, SnapshotUpstreamModel};
 
 const GROUP_SEPARATOR: char = '/';
-/// `DIRECT_UPSTREAM_PREFIX`: `upstream/<provider slug>/<upstream model>` (ADR 0102).
 const DIRECT_UPSTREAM_PREFIX: &str = "upstream/";
 
-/// `FallbackDestination`: the paths Fallback tries, in order.
 #[derive(Debug)]
 pub(crate) struct Destination<'s> {
     pub(crate) model: Option<&'s SnapshotModel>,
@@ -21,13 +16,11 @@ pub(crate) struct Destination<'s> {
     pub(crate) paths: Vec<AttemptPath<'s>>,
 }
 
-/// `ClientModelTarget`.
 pub(crate) enum ClientModelTarget<'s> {
     Model(&'s SnapshotModel),
     UpstreamModel(Arc<SnapshotUpstreamModel>),
 }
 
-/// `clientModelTargetOf`.
 pub(crate) fn client_model_target_of<'s>(
     snapshot: &'s Snapshot,
     name: &str,
@@ -77,8 +70,6 @@ fn usable_model<'s>(
     Ok(model)
 }
 
-/// A Model by its name, or by `<group slug>/<name>` for a Model in that
-/// Model Group (ADR 0101).
 fn find_model_by_client_name<'s>(snapshot: &'s Snapshot, name: &str) -> Option<&'s SnapshotModel> {
     if let Some(exact_match) = snapshot.models_by_name.get(name) {
         return Some(exact_match);
@@ -97,7 +88,6 @@ fn model_not_found(name: &str) -> GatewayError {
     )
 }
 
-/// `assertKindServedHere`.
 pub(crate) fn assert_kind_served_here(
     named: &str,
     its_kind: &str,

@@ -1,26 +1,15 @@
-//! JSON text written exactly as JavaScript's `JSON.stringify` writes the same
-//! value, so the bodies the engine sends match Nest's byte for byte (ADR
-//! 0043): numbers in JavaScript's shortest form (`1`, not `1.0`; `1e+21`),
-//! and object keys in a JavaScript object's order (array-index keys first,
-//! ascending, then the rest as inserted).
-
 use serde_json::{Map, Number, Value};
 
-/// The largest integer a JavaScript number holds exactly (2^53).
 const MAX_EXACT_INTEGER: u64 = 1 << 53;
-/// Below this magnitude JavaScript writes a number with an exponent.
 const SMALLEST_PLAIN_MAGNITUDE: f64 = 1e-6;
-/// From this magnitude JavaScript writes a number with an exponent.
 const LARGEST_PLAIN_MAGNITUDE: f64 = 1e21;
 
-/// `JSON.stringify(value)`.
 pub(crate) fn to_js_json(value: &Value) -> String {
     let mut text = String::new();
     write_value(value, &mut text);
     text
 }
 
-/// A number as `String(number)` writes it in JavaScript.
 pub(crate) fn js_number_text(number: f64) -> String {
     if number == 0.0 {
         return "0".to_owned();
@@ -84,8 +73,6 @@ fn write_object(object: &Map<String, Value>, text: &mut String) {
     text.push('}');
 }
 
-/// A key JavaScript treats as an array index: the canonical decimal form of
-/// an integer below 2^32 - 1.
 fn array_index_of(key: &str) -> Option<u32> {
     let index: u32 = key.parse().ok()?;
     (index != u32::MAX && index.to_string() == key).then_some(index)
@@ -106,15 +93,12 @@ fn number_text(number: &Number) -> String {
 }
 
 fn write_string(string: &str, text: &mut String) {
-    // serde_json escapes the same characters `JSON.stringify` does: the quote,
-    // the backslash and control characters, with lowercase `\u00xx`.
     match serde_json::to_string(string) {
         Ok(escaped) => text.push_str(&escaped),
         Err(_) => text.push_str("\"\""),
     }
 }
 
-/// `String(value)` in JavaScript, for naming a refused value.
 pub(crate) fn js_string(value: Option<&Value>) -> String {
     match value {
         None => "undefined".to_owned(),

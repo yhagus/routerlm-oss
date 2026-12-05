@@ -1,8 +1,3 @@
-//! Affinities in Redis, the counterpart of
-//! `src/inference/providers/affinity-store.ts`: the same keys, value and
-//! write script as Nest, so a Conversation stays on one Provider Account
-//! whichever engine serves its turns.
-
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -23,10 +18,8 @@ const WRITE_ADDING_PROMPT_CACHE_COUNTS_SCRIPT: &str =
 const WRITE_ADDING_PROMPT_CACHE_COUNTS_SCRIPT_KEY_COUNT: u8 = 1;
 const SECONDS_PER_MINUTE: u64 = 60;
 const MS_PER_SECOND: u64 = 1000;
-/// The script's argument for a token count the upstream did not report.
 const NOT_REPORTED: &str = "";
 
-/// The Affinity an answer leaves: written once the Usage Log is known.
 pub(crate) struct ChosenAffinity {
     pub(crate) binding: AffinityBinding,
     pub(crate) choice: AffinityChoice,
@@ -51,8 +44,6 @@ impl AffinityStore {
         }
     }
 
-    /// `movedAccountIds`: binding key to the account a moved binding is on.
-    /// Empty when Redis cannot answer: every binding goes home.
     pub(crate) async fn moved_account_ids(
         &self,
         bindings: &[&AffinityBinding],
@@ -86,8 +77,6 @@ impl AffinityStore {
         moved_account_ids
     }
 
-    /// `record`: writes the Affinity in the background, adding the answer's
-    /// prompt cache counts to the stored totals.
     pub(crate) fn record(&self, chosen: ChosenAffinity, usage: Option<TokenUsage>) {
         let idle_minutes = self
             .snapshot

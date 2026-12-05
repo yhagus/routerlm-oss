@@ -1,9 +1,3 @@
-//! OpenAI Responses toward an upstream, the counterpart of
-//! `src/inference/protocols/openai-responses/openai-responses-upstream-converter.ts`.
-//! Keys are written in Nest's order, so the body is byte-identical to Nest's
-//! (ADR 0043); `strict` on every function tool and `store: false` are on
-//! purpose (ADR 0046).
-
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
@@ -22,7 +16,6 @@ use crate::usage::models::usage_job::SentParameters;
 
 const RESPONSES_PATH: &str = "/responses";
 const ENCRYPTED_REASONING: &str = "reasoning.encrypted_content";
-/// Chat Completions and Anthropic tools are not strict unless marked.
 const DEFAULT_TOOL_STRICTNESS: bool = false;
 const PART_SEPARATOR: &str = "\n\n";
 const DROPPED_MAX_OUTPUT_TOKENS: &str = "max_output_tokens";
@@ -212,7 +205,6 @@ fn write_tool_output(content: &[UserContentPart]) -> Value {
     Value::Array(content.iter().map(write_user_part).collect())
 }
 
-/// `writeAssistantItems`: consecutive texts share one message item.
 fn write_assistant_items(content: &[AssistantContentPart]) -> Vec<Value> {
     let mut items: Vec<Value> = Vec::new();
     let mut open_text: Option<(usize, Vec<Value>)> = None;
@@ -311,7 +303,6 @@ fn write_response_format(format: &ResponseFormat) -> Value {
     }
 }
 
-/// `responseSchema`.
 #[derive(Deserialize)]
 struct ResponseBody {
     status: Option<String>,
@@ -327,7 +318,6 @@ struct IncompleteDetails {
     reason: Option<String>,
 }
 
-/// `usageSchema`.
 #[derive(Deserialize)]
 struct ResponsesUsage {
     input_tokens: Option<f64>,
@@ -346,7 +336,6 @@ struct OutputTokensDetails {
     reasoning_tokens: Option<f64>,
 }
 
-/// `outputItemSchema`.
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 enum OutputItem {
@@ -377,7 +366,6 @@ struct ReasoningText {
     text: String,
 }
 
-/// `lenientOutputSchema`: the items that are read; others are skipped.
 fn readable_items_of(output: Vec<Value>) -> Vec<OutputItem> {
     output
         .into_iter()
@@ -424,7 +412,6 @@ fn content_of_item(item: OutputItem) -> Vec<AssistantContentPart> {
     }
 }
 
-/// `stopReasonOf`.
 fn stop_reason_of(
     status: Option<&str>,
     incomplete_details: Option<&IncompleteDetails>,
@@ -449,7 +436,6 @@ fn stop_reason_of(
     }
 }
 
-/// `tokenUsageOf`: input tokens exclude cached ones.
 fn token_usage_of(usage: Option<&ResponsesUsage>) -> TokenUsage {
     let input_tokens = usage.and_then(|usage| usage.input_tokens);
     let cache_read_tokens = usage
@@ -469,7 +455,6 @@ fn token_usage_of(usage: Option<&ResponsesUsage>) -> TokenUsage {
     }
 }
 
-/// The stream event types the parser reads; any other type is skipped.
 const READ_EVENT_TYPES: [&str; 12] = [
     "response.output_text.delta",
     "response.refusal.delta",
@@ -485,7 +470,6 @@ const READ_EVENT_TYPES: [&str; 12] = [
     "error",
 ];
 
-/// `streamEventSchema`.
 #[derive(Deserialize)]
 #[serde(tag = "type")]
 enum StreamEvent {
@@ -511,7 +495,6 @@ enum StreamEvent {
     Failed,
 }
 
-/// `functionCallItemSchema`, for an item of type `function_call`.
 #[derive(Deserialize)]
 struct FunctionCallItem {
     call_id: String,
@@ -519,17 +502,13 @@ struct FunctionCallItem {
     arguments: Option<String>,
 }
 
-/// `reasoningItemSchema`, for an item of type `reasoning`.
 #[derive(Deserialize)]
 struct ReasoningItem {
     encrypted_content: Option<String>,
 }
 
-/// `ResponsesStreamParser` with its `ResponseStreamReader`: the stream ends
-/// with the body, never on an event.
 #[derive(Default)]
 struct ResponsesStreamParser {
-    /// Output index to tool call index, in start order.
     tool_indexes: Vec<(f64, f64)>,
     tools_with_deltas: Vec<f64>,
 }
@@ -639,7 +618,6 @@ impl ResponsesStreamParser {
             return Ok(Vec::new());
         };
         let started = self.tool_indexes.len();
-        // A stream never starts 2^53 tool calls.
         #[expect(clippy::cast_precision_loss, reason = "a small count")]
         let index = started as f64;
         self.tool_indexes
@@ -700,7 +678,6 @@ impl ResponsesStreamParser {
     }
 }
 
-/// An output item's `item` must be an object with a string type.
 fn require_string_type(item: &Value) -> Result<(), UpstreamProtocolError> {
     if item
         .as_object()

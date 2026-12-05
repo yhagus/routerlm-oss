@@ -1,6 +1,3 @@
-//! The caller an accepted API Key stands for, the counterpart of
-//! `ApiKeyPrincipal` and its allowance checks in `src/api-keys/models/api-key.ts`.
-
 use crate::snapshot::models::snapshot::{KeyCustomer, ModelAllowance, SnapshotModel};
 
 #[derive(Clone, Debug)]
@@ -16,8 +13,6 @@ pub(crate) struct ApiKeyPrincipal {
     pub(crate) concurrency_limit: Option<u64>,
 }
 
-/// `mayUseModel`: the key's own allowance and its Integration's ceiling both
-/// allow the Model, by id or through one of its Model Groups.
 pub(crate) fn may_use_model(principal: &ApiKeyPrincipal, model: &SnapshotModel) -> bool {
     let is_within_ceiling = principal
         .customer
@@ -26,8 +21,6 @@ pub(crate) fn may_use_model(principal: &ApiKeyPrincipal, model: &SnapshotModel) 
     allows_model(&principal.allowance, model) && is_within_ceiling
 }
 
-/// `mayUseUpstreamModels`: Direct Upstream Access, granted to the key and not
-/// withheld by its Integration.
 pub(crate) fn may_use_upstream_models(principal: &ApiKeyPrincipal) -> bool {
     let integration_allows = principal
         .customer
@@ -36,8 +29,6 @@ pub(crate) fn may_use_upstream_models(principal: &ApiKeyPrincipal) -> bool {
     principal.has_direct_upstream_access && integration_allows
 }
 
-/// `allowsModel` (`src/libs/models/allowed-models.ts`): an empty allowance
-/// allows every Model.
 fn allows_model(allowance: &ModelAllowance, model: &SnapshotModel) -> bool {
     let allows_every_model =
         allowance.allowed_model_ids.is_empty() && allowance.allowed_model_group_ids.is_empty();

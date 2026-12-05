@@ -1,7 +1,3 @@
-//! Appends events to the stream the queue worker reads (ADR 0114: writes go
-//! back to Nest). An append that fails is retried with the same envelope, so
-//! the worker's idempotency key holds; one that keeps failing is logged.
-
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -26,14 +22,11 @@ impl ChatEngineEventAppender {
         Self { redis }
     }
 
-    /// Appends one event of `kind`, retrying a failed append.
     pub(crate) async fn append<Payload: Serialize>(&self, kind: &'static str, payload: Payload) {
         self.append_with_id(Uuid::new_v4().to_string(), kind, payload)
             .await;
     }
 
-    /// Appends one event under an id drawn when it was observed, so the
-    /// worker applies it once however often it is appended.
     pub(crate) async fn append_with_id<Payload: Serialize>(
         &self,
         id: String,

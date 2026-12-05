@@ -1,8 +1,3 @@
-//! OpenAI Chat Completions toward the client, the counterpart of
-//! `src/inference/protocols/openai-chat/openai-chat-client-converter.ts`.
-//! Validation follows its zod schema check for check, so a refused request
-//! gets Nest's message word for word.
-
 use serde_json::{Map, Value, json};
 
 use crate::inference::models::gateway_error::{GatewayError, GatewayErrorCode};
@@ -138,7 +133,6 @@ impl ClientProtocolConverter for OpenAiChatClientConverter {
     }
 }
 
-/// `responseHeader`: the fields every answer and chunk of one request share.
 fn response_header(context: &ResponseContext, object: &str) -> Map<String, Value> {
     json_object(json!({
         "id": format!("{COMPLETION_ID_PREFIX}{}", context.request_id),
@@ -159,8 +153,6 @@ fn server_sent_event(data: &Value) -> String {
     format!("data: {}\n\n", to_js_json(data))
 }
 
-/// `OpenAiChatStreamWriter`: one chunk per event, then the usage chunk the
-/// client asked for and `[DONE]`.
 struct OpenAiChatStreamWriter {
     header: Map<String, Value>,
     is_usage_requested: bool,
@@ -254,8 +246,6 @@ fn unsupported(feature: &str) -> GatewayError {
     )
 }
 
-/// `refuseOutOfScopeFeatures`: names a feature the gateway does not serve,
-/// when the body has the loose shape `featureRefusedSchema` accepts.
 fn refuse_out_of_scope_features(body: Option<&Value>) -> Result<(), GatewayError> {
     let Some(Value::Object(body)) = body else {
         return Ok(());
@@ -335,7 +325,6 @@ fn refuse_out_of_scope_features(body: Option<&Value>) -> Result<(), GatewayError
     Ok(())
 }
 
-/// `requestSchema` then `toInferenceRequest`.
 fn parse_request_schema(body: Option<&Value>, issues: &mut Issues) -> Option<InferenceRequest> {
     let root: Path = Vec::new();
     let body = object(body, &root, issues)?;
@@ -498,7 +487,6 @@ fn parse_assistant_message(
             signature: None,
         });
     }
-    // `if (message.content)`: an empty string adds nothing, an empty array does.
     let has_content =
         !matches!(message.get("content"), Some(Value::String(text)) if text.is_empty());
     if has_content && let Some(parts) = text {
@@ -548,7 +536,6 @@ fn parse_tool_calls(value: &Value, path: &Path, issues: &mut Issues) -> Option<V
     is_valid.then_some(calls)
 }
 
-/// `textContentSchema`: a string, or text parts.
 fn text_content(value: Option<&Value>, path: &Path, issues: &mut Issues) -> Option<Vec<TextPart>> {
     match value {
         Some(Value::String(text)) => Some(vec![TextPart::new(text.clone())]),
@@ -575,7 +562,6 @@ fn text_part_of(part: &Value) -> Option<TextPart> {
     Some(TextPart::new(text))
 }
 
-/// The user message content: a string, or text and image parts.
 fn user_content(
     value: Option<&Value>,
     path: &Path,
@@ -622,7 +608,6 @@ fn image_part_of(part: &Value) -> Option<UserContentPart> {
     })
 }
 
-/// `DATA_URL` (`^data:([^;,]+);base64,(.*)$`): inline base64 images.
 pub(crate) fn image_source_of(url: &str) -> ImageSource {
     let inline = url.strip_prefix(DATA_URL_PREFIX).and_then(|rest| {
         let media_type_end = rest.find([';', ','])?;
@@ -690,7 +675,6 @@ fn parse_tool(value: &Value, path: &Path, issues: &mut Issues) -> Option<Functio
     })
 }
 
-/// `EMPTY_PARAMETERS_SCHEMA`.
 pub(crate) fn empty_parameters_schema() -> Map<String, Value> {
     let mut schema = Map::new();
     schema.insert("type".to_owned(), json!("object"));

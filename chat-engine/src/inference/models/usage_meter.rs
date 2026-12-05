@@ -1,6 +1,3 @@
-//! Collects what one request did and turns it into its Usage Log payload, the
-//! counterpart of `src/inference/models/usage-meter.ts`.
-
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -91,8 +88,6 @@ pub(crate) struct UsageMeter {
     slot_wait: Duration,
     is_served_from_response_cache: bool,
     provider_account_events: Vec<ProviderAccountEvent>,
-    /// `whenFinished`'s one listener: the Affinity to write with the Usage
-    /// Log's token counts.
     chosen_affinity: Option<ChosenAffinity>,
 }
 
@@ -138,7 +133,6 @@ impl UsageMeter {
         }
     }
 
-    /// The Affinity the answer leaves, written once the request finishes.
     pub(crate) fn affinity_chosen(&mut self, chosen: ChosenAffinity) {
         self.chosen_affinity = Some(chosen);
     }
@@ -147,12 +141,10 @@ impl UsageMeter {
         self.chosen_affinity.take()
     }
 
-    /// When the request arrived: where its Concurrency Limit wait budget starts.
     pub(crate) fn received_instant(&self) -> Instant {
         self.received
     }
 
-    /// `waitingRequester`: who waits, as a Waiting Request descriptor names it.
     pub(crate) fn waiting_requester(&self) -> Map<String, Value> {
         let caller = match &self.caller {
             UsageCaller::ApiKey {
@@ -185,7 +177,6 @@ impl UsageMeter {
         self.slot_wait += duration;
     }
 
-    /// `answeredFromResponseCache`.
     pub(crate) fn answered_from_response_cache(
         &mut self,
         usage: Option<TokenUsage>,
@@ -246,8 +237,6 @@ impl UsageMeter {
         });
     }
 
-    /// `attemptSkippedAsExhausted`: an Attempt not sent because its Provider
-    /// Account was resting as Exhausted.
     pub(crate) fn attempt_skipped_as_exhausted(&mut self, target: &AttemptTarget<'_>) {
         self.attempts.push(AttemptRecord {
             started_at: iso_string_of(OffsetDateTime::now_utc()),
@@ -262,13 +251,10 @@ impl UsageMeter {
         });
     }
 
-    /// A failed Attempt's change to its Provider Account, appended once the
-    /// client has its response.
     pub(crate) fn provider_account_changed(&mut self, event: ProviderAccountEvent) {
         self.provider_account_events.push(event);
     }
 
-    /// The changes not yet handed over, for a request that leaves no Usage Log.
     pub(crate) fn take_provider_account_events(&mut self) -> Vec<ProviderAccountEvent> {
         std::mem::take(&mut self.provider_account_events)
     }
@@ -321,7 +307,6 @@ impl UsageMeter {
             .count();
     }
 
-    /// `streamEventRelayed`: what a relayed event says about the answer.
     pub(crate) fn stream_event_relayed(
         &mut self,
         event: &InferenceStreamEvent,
@@ -396,8 +381,6 @@ impl UsageMeter {
         );
     }
 
-    /// `attemptInterrupted`: the stream broke off with an error the gateway
-    /// answers itself.
     pub(crate) fn attempt_interrupted(&mut self) {
         self.close_attempt(
             Some(RecordedAttemptFailure::Failed(
@@ -420,7 +403,6 @@ impl UsageMeter {
         self.error_origin = Some(ErrorOrigin::Gateway);
     }
 
-    /// `finishWithError`: the error's status, and the size of its envelope.
     pub(crate) fn finish_with_error(&mut self, error: &GatewayError, envelope: &Value) -> UsageJob {
         self.failed_with(error);
         self.response_written(to_js_json(envelope).len());
@@ -551,7 +533,6 @@ fn serving_target_of(target: &AttemptTarget<'_>) -> ServingTarget {
     }
 }
 
-/// `FINISH_REASONS` of a Usage Log.
 fn finish_reason_of(stop_reason: StopReason) -> FinishReason {
     match stop_reason {
         StopReason::End | StopReason::StopSequence => FinishReason::Stop,
@@ -562,14 +543,12 @@ fn finish_reason_of(stop_reason: StopReason) -> FinishReason {
     }
 }
 
-/// Whole milliseconds since `since`, rounded as `Math.round` rounds.
 fn elapsed_ms(since: Instant) -> u64 {
     rounded_ms(since.elapsed())
 }
 
 fn rounded_ms(duration: Duration) -> u64 {
     let milliseconds = (duration.as_secs_f64() * MS_PER_SECOND).round();
-    // A duration is never negative, and a request never lasts 2^53 ms.
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,

@@ -1,16 +1,10 @@
-//! Gathers a streamed answer into one, the counterpart of
-//! `src/inference/protocols/gather-stream.ts`: used for Providers that only
-//! stream (`alwaysStreams`) when the client asked for one answer.
-
 use crate::inference::models::internal_format::{
     AssistantContentPart, InferenceResponse, InferenceStreamEvent, StopReason, TextPart,
     ToolCallPart, UsageReport,
 };
 
-/// `gatherStream`, one event at a time.
 pub(crate) struct StreamGatherer {
     content: Vec<AssistantContentPart>,
-    /// Stream tool call index to its position in `content`.
     tool_call_positions: Vec<(f64, usize)>,
     stop_reason: StopReason,
     usage: UsageReport,

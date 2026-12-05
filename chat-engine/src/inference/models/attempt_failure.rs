@@ -1,6 +1,3 @@
-//! How an Attempt fails and what the client is told about it, the counterpart
-//! of `src/inference/models/attempt-failure.ts`.
-
 use std::collections::BTreeMap;
 
 use serde::Serialize;
@@ -8,7 +5,6 @@ use serde::Serialize;
 use crate::inference::models::gateway_error::{ErrorOrigin, GatewayError, GatewayErrorCode};
 use crate::inference::models::upstream_request_id::upstream_request_id_of;
 
-/// `ATTEMPT_FAILURE_REASONS`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum AttemptFailureReason {
@@ -23,7 +19,6 @@ pub(crate) enum AttemptFailureReason {
     NotInPlan,
 }
 
-/// Every reason, to read one back from its string.
 const ATTEMPT_FAILURE_REASONS: [AttemptFailureReason; 9] = [
     AttemptFailureReason::RateLimited,
     AttemptFailureReason::Timeout,
@@ -37,7 +32,6 @@ const ATTEMPT_FAILURE_REASONS: [AttemptFailureReason; 9] = [
 ];
 
 impl AttemptFailureReason {
-    /// The `ATTEMPT_FAILURE_REASONS` value, as Redis and the Usage Log hold it.
     pub(crate) fn as_str(self) -> &'static str {
         match self {
             Self::RateLimited => "rate_limited",
@@ -52,7 +46,6 @@ impl AttemptFailureReason {
         }
     }
 
-    /// `isAttemptFailureReason`.
     pub(crate) fn of(value: &str) -> Option<Self> {
         ATTEMPT_FAILURE_REASONS
             .into_iter()
@@ -60,8 +53,6 @@ impl AttemptFailureReason {
     }
 }
 
-/// What the upstream answered to a failed Attempt, headers by lowercase name
-/// in name order (as `fetch`'s `Headers` lists them).
 #[derive(Clone, Debug)]
 pub(crate) struct UpstreamFailureResponse {
     pub(crate) headers: BTreeMap<String, String>,
@@ -86,7 +77,6 @@ impl AttemptFailedError {
         }
     }
 
-    /// `retryAfter`: the upstream's `Retry-After` header, verbatim.
     pub(crate) fn retry_after(&self) -> Option<&str> {
         self.upstream_response
             .as_ref()
@@ -101,7 +91,6 @@ impl AttemptFailedError {
     }
 }
 
-/// `FAILURE_MESSAGES`: the code and message a client gets for a failure.
 fn failure_message(reason: AttemptFailureReason) -> (GatewayErrorCode, &'static str) {
     match reason {
         AttemptFailureReason::RateLimited => (
@@ -139,15 +128,11 @@ fn failure_message(reason: AttemptFailureReason) -> (GatewayErrorCode, &'static 
     }
 }
 
-/// `gatewayErrorFor`.
 pub(crate) fn gateway_error_for(failure: &AttemptFailedError) -> GatewayError {
     let (code, message) = failure_message(failure.reason);
     GatewayError::new(code, message, ErrorOrigin::Upstream)
 }
 
-/// `exhaustionError`: what the client gets once no Attempt answered.
-/// `cooldown_causes` holds, for each serving Provider Account, why it was
-/// resting when the request began (`None` when it was not).
 pub(crate) fn exhaustion_error(
     failures: &[AttemptFailedError],
     cooldown_causes: &[Option<AttemptFailureReason>],

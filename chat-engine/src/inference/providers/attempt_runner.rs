@@ -1,22 +1,3 @@
-//! Runs the Attempts of one request until one answers, the counterpart of
-//! `src/inference/providers/attempt-runner.ts`: paths in order, each path's
-//! serving Provider Accounts in priority order, at most five failures.
-//!
-//! Each Attempt holds a Concurrency Limit slot of its Provider Account. A
-//! target whose account is at its limit is passed over; once every other
-//! target was tried, the request waits in line at all of them at once and is
-//! served by the first that frees.
-//!
-//! A Provider Account resting in Cooldown when the request begins, or one
-//! that failed earlier in the request, is skipped. After a failed Attempt,
-//! `after_failed_attempt` rests or marks the account in Redis at once and
-//! leaves the PostgreSQL part to an event the queue worker runs.
-//!
-//! Each path's accounts come in Affinity order: the account the Conversation
-//! is bound to first. A bound account at its limit is waited for during the
-//! Affinity grace before the request is served elsewhere, and the answer
-//! records where the binding goes next.
-
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
@@ -55,39 +36,28 @@ use crate::upstream::providers::provider_account_credentials::{
 };
 use crate::usage::jobs::usage_producer::UsageProducer;
 
-/// `MAX_ATTEMPTS_PER_REQUEST`.
 const MAX_ATTEMPTS_PER_REQUEST: usize = 5;
-/// `DISABLING_REFUSAL_COUNT`: 403s in a row that disable a Provider Account.
 const DISABLING_REFUSAL_COUNT: u64 = 3;
 const HTTP_FORBIDDEN: u16 = 403;
 const HTTP_UNAUTHORIZED: u16 = 401;
 
-/// Why a request got no answer.
 pub(crate) enum AnswerError {
-    /// Answered to the client in its Protocol's error shape.
     Gateway(GatewayError),
-    /// The client went away.
     ClientCancelled,
-    /// The client went away while waiting for a Concurrency Limit slot: Nest
-    /// records no Usage Log for it.
     SlotWaitAbandoned,
-    /// A fault of the gateway itself: a 500.
     Internal(String),
 }
 
-/// `PreparedAttempt`: what is known about an Attempt before it is sent.
 pub(crate) struct PreparedAttempt<Request> {
     pub(crate) upstream_protocol: &'static str,
     pub(crate) sent_service_tier: Option<SentServiceTier>,
     pub(crate) request: Request,
 }
 
-/// Writes and sends the Attempts of one request.
 pub(crate) trait AttemptSender {
     type Request;
     type Answer;
 
-    /// Fails, as a fault of the gateway, when no converter can write it.
     fn prepare(&self, target: &AttemptTarget<'_>)
     -> Result<PreparedAttempt<Self::Request>, String>;
 
@@ -106,29 +76,20 @@ pub(crate) struct AttemptRunner {
     cooldowns: Arc<CooldownStore>,
     affinities: Arc<AffinityStore>,
     snapshot: Arc<SnapshotService>,
-    /// Hands over the Provider Account events of a request that leaves no
-    /// Usage Log.
     usage: Arc<UsageProducer>,
 }
 
-/// Whose Conversation a request continues, for its Affinity.
 pub(crate) struct AffinityRequest<'r> {
     pub(crate) owner: AffinityOwner,
     pub(crate) conversation_fingerprint: &'r str,
 }
 
-/// The first answer, the Attempt that gave it, and that Attempt's Provider
-/// Account slot: a stream keeps it until the stream ends, a JSON answer gives
-/// it back at once.
 pub(crate) struct FirstAnswer<'s, Answer> {
     pub(crate) answer: Answer,
     pub(crate) target: AttemptTarget<'s>,
     pub(crate) provider_account_slot: HeldSlot,
 }
 
-/// `FallbackProgress`: the failed Attempts so far, the Provider Accounts to
-/// skip (those resting when the request began, and those that failed), and
-/// those an Attempt was sent to.
 struct FallbackProgress {
     failures: Vec<AttemptFailedError>,
     skipped_account_ids: HashSet<String>,
@@ -154,18 +115,14 @@ impl AttemptRunner {
         }
     }
 
-    /// Where the Affinity an answer chose is written.
     pub(crate) fn affinities(&self) -> &AffinityStore {
         &self.affinities
     }
 
-    /// Where a relayed stream that breaks off records its failure.
     pub(crate) fn cooldowns(&self) -> Arc<CooldownStore> {
         Arc::clone(&self.cooldowns)
     }
 
-    /// `firstAnswer`: the first answer and the Attempt that gave it, or the
-    /// error that sums up the failures.
     pub(crate) async fn answer<'s, Sender: AttemptSender>(
         &self,
         destination: &Destination<'s>,
@@ -279,16 +236,12 @@ impl AttemptRunner {
         )))
     }
 
-    /// The client left while waiting for a slot: no Usage Log, so the
-    /// Provider Account events go out alone.
     fn abandoned(&self, meter: &mut UsageMeter) -> AnswerError {
         self.usage
             .enqueue_provider_account_events(meter.take_provider_account_events());
         AnswerError::SlotWaitAbandoned
     }
 
-    /// `slotWithinAffinityGrace`: a free slot, or, for the account the path
-    /// is bound to, one that frees within the Affinity grace.
     async fn slot_within_affinity_grace(
         &self,
         target: &AttemptTarget<'_>,
@@ -313,9 +266,6 @@ impl AttemptRunner {
             .await
     }
 
-    /// `pathAffinitiesOf`: by Upstream Model id, each path's Affinity. Only
-    /// bindings whose top tier has several accounts can have moved, so only
-    /// those are read from Redis.
     async fn path_affinities_of(
         &self,
         paths: &[AttemptPath<'_>],
@@ -348,9 +298,6 @@ impl AttemptRunner {
         affinities
     }
 
-    /// `fallbackAttempt`: one Attempt holding `slot`. The answer keeps the
-    /// slot; a failed Attempt gives it back, and `None` lets the next target
-    /// answer.
     async fn fallback_attempt<Sender: AttemptSender>(
         &self,
         target: &AttemptTarget<'_>,
@@ -388,8 +335,6 @@ impl AttemptRunner {
         }
     }
 
-    /// `attemptHoldingSlot`: an OAuth Login the Provider answers 401 to is
-    /// refreshed once and the Attempt sent again.
     async fn attempt<Sender: AttemptSender>(
         &self,
         target: &AttemptTarget<'_>,
@@ -446,8 +391,6 @@ fn is_rejected_oauth_login(
     ) && failure.upstream_status == Some(HTTP_UNAUTHORIZED)
 }
 
-/// `asAttemptFailure`: a refused login fails the Attempt as `unauthorized`,
-/// one unavailable for now as `connection_error`.
 fn as_attempt_failure(error: CredentialError) -> AttemptError {
     match error {
         CredentialError::LoginRefused(message) => AttemptError::Failed(AttemptFailedError::new(
@@ -462,8 +405,6 @@ fn as_attempt_failure(error: CredentialError) -> AttemptError {
     }
 }
 
-/// `recordAffinity`: the Affinity the answer leaves, written once the Usage
-/// Log is known.
 fn record_affinity(
     affinities: &HashMap<String, PathAffinity>,
     target: &AttemptTarget<'_>,
@@ -488,7 +429,6 @@ fn record_affinity(
     });
 }
 
-/// `distinctSlotHolders` of the full targets whose accounts may still answer.
 fn waiting_holders_of(
     full_targets: &[AttemptTarget<'_>],
     progress: &FallbackProgress,
@@ -504,9 +444,6 @@ fn waiting_holders_of(
     holders
 }
 
-/// The `isSkipped` of `attemptTargets`, asked as each target comes up, so an
-/// account that failed earlier in the request is skipped too. An account
-/// resting as Exhausted is recorded once as an Attempt skipped for it.
 fn is_skipped(
     target: &AttemptTarget<'_>,
     progress: &FallbackProgress,
@@ -527,10 +464,6 @@ fn is_skipped(
     true
 }
 
-/// `afterFailedAttempt`: logs the failure, rests or marks the Provider
-/// Account in Redis before the next Attempt, and leaves the account's
-/// PostgreSQL change to an event appended once the client has its response
-/// (`docs/chat-engine/events.md`).
 pub(crate) async fn after_failed_attempt(
     cooldowns: &CooldownStore,
     failure: &AttemptFailedError,

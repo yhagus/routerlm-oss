@@ -1,8 +1,3 @@
-//! Answers kept per API Key, the counterpart of
-//! `src/response-cache/providers/response-cache.ts`. Nest and the engine read
-//! and write the same entries: same keys, same sealed JSON, same 1 MiB cap.
-//! Clearing an API Key's entries stays with Nest.
-
 use std::sync::Arc;
 
 use redis::AsyncCommands as _;
@@ -17,10 +12,8 @@ use crate::response_cache::models::response_cache_question::ResponseCacheQuestio
 use crate::response_cache::providers::response_cache_cipher::ResponseCacheCipher;
 use crate::usage::models::usage_job::FinishReason;
 
-/// `MAX_CACHED_ANSWER_BYTES`: larger answers are not kept.
 const MAX_CACHED_ANSWER_BYTES: usize = 1_048_576;
 
-/// `CachedAnswer`: what a hit answers and records.
 pub(crate) struct CachedAnswer {
     pub(crate) body: String,
     pub(crate) usage: Option<TokenUsage>,
@@ -28,7 +21,6 @@ pub(crate) struct CachedAnswer {
     pub(crate) tool_call_count: usize,
 }
 
-/// `AnsweredRequest`: a served answer, from its Usage Log.
 pub(crate) struct AnsweredRequest {
     pub(crate) body: String,
     pub(crate) usage: Option<TokenUsage>,
@@ -46,8 +38,6 @@ impl ResponseCache {
         Self { redis, cipher }
     }
 
-    /// `lookup`: the kept answer, or `None` when there is none, it does not
-    /// open for this question, or Redis failed.
     pub(crate) async fn lookup(&self, question: &ResponseCacheQuestion) -> Option<CachedAnswer> {
         let key = self.key_of(question);
         let sealed: Option<Vec<u8>> = match self.redis.client().get(&key).await {
@@ -61,7 +51,6 @@ impl ResponseCache {
         cached_answer_of(&plaintext)
     }
 
-    /// `keep`: keeps an answer that finished normally, for `ttl_seconds`.
     pub(crate) async fn keep(
         &self,
         question: &ResponseCacheQuestion,
@@ -100,7 +89,6 @@ impl ResponseCache {
     }
 }
 
-/// `KEPT_FINISH_REASONS`.
 fn is_kept(finish_reason: &FinishReason) -> bool {
     matches!(
         finish_reason,
@@ -108,7 +96,6 @@ fn is_kept(finish_reason: &FinishReason) -> bool {
     )
 }
 
-/// `cachedAnswerSchema`, as Nest writes an entry.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct StoredAnswer {
@@ -137,7 +124,6 @@ enum KeptFinishReason {
     ToolCalls,
 }
 
-/// `cachedAnswerOf`: `None` for an entry that does not hold a valid answer.
 fn cached_answer_of(plaintext: &[u8]) -> Option<CachedAnswer> {
     let stored: StoredAnswer = serde_json::from_slice(plaintext).ok()?;
     let usage = match stored.usage {
@@ -186,7 +172,6 @@ fn cached_answer_of(plaintext: &[u8]) -> Option<CachedAnswer> {
     })
 }
 
-/// A non-negative whole number, as `z.number().int().nonnegative()` accepts.
 fn is_count(value: f64) -> bool {
     value >= 0.0 && value.fract() == 0.0 && value.is_finite()
 }

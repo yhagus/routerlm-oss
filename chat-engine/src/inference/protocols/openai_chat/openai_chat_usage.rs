@@ -1,12 +1,8 @@
-//! Token usage and finish reasons on OpenAI Chat Completions, the counterpart
-//! of `src/inference/protocols/openai-chat/openai-chat-usage.ts`.
-
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
 use crate::inference::models::internal_format::{StopReason, TokenUsage};
 
-/// `usageSchema`: every count may be absent or `null`.
 #[derive(Clone, Debug, Default, Deserialize)]
 pub(crate) struct OpenAiUsage {
     prompt_tokens: Option<f64>,
@@ -29,8 +25,6 @@ struct CompletionTokensDetails {
     reasoning_tokens: Option<f64>,
 }
 
-/// `tokenUsageOf`: input tokens exclude cached ones; a count the upstream did
-/// not report stays `None` (ADR 0047).
 pub(crate) fn token_usage_of(usage: Option<&OpenAiUsage>) -> TokenUsage {
     let prompt_tokens = usage.and_then(|usage| usage.prompt_tokens);
     let cache_read_tokens = usage
@@ -67,7 +61,6 @@ pub(crate) fn token_usage_of(usage: Option<&OpenAiUsage>) -> TokenUsage {
     }
 }
 
-/// `writeUsage`: the `usage` object of an OpenAI Chat Completions answer.
 pub(crate) fn write_usage(usage: &TokenUsage) -> Value {
     let cached_tokens =
         usage.cache_read_tokens.unwrap_or(0.0) + usage.cache_write_tokens.unwrap_or(0.0);
@@ -102,7 +95,6 @@ pub(crate) fn write_usage(usage: &TokenUsage) -> Value {
     Value::Object(written)
 }
 
-/// `stopReasonOf`.
 pub(crate) fn stop_reason_of(finish_reason: &str) -> StopReason {
     match finish_reason {
         "stop" => StopReason::End,
@@ -113,7 +105,6 @@ pub(crate) fn stop_reason_of(finish_reason: &str) -> StopReason {
     }
 }
 
-/// `finishReasonOf`.
 pub(crate) fn finish_reason_of(stop_reason: StopReason) -> &'static str {
     match stop_reason {
         StopReason::End | StopReason::StopSequence | StopReason::Other => "stop",

@@ -1,11 +1,3 @@
-//! Affinity: which Provider Account of a Route's top Priority Tier a
-//! Conversation stays on, the counterpart of `src/inference/models/affinity.ts`,
-//! `affinity-keys.ts` and `src/inference/schemas/affinity.schema.ts`.
-//!
-//! The home account comes from rendezvous hashing of the binding key, so both
-//! engines agree on it without Redis. Only a binding that moved away from its
-//! home is read from Redis, under the same keys and value Nest writes.
-
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 
@@ -16,11 +8,8 @@ use crate::inference::models::route_selection::{
 };
 
 const AFFINITY_KEY_PREFIX: &str = "routerlm:affinity:";
-/// `CONVERSATION_ID_LENGTH`: the fingerprint prefix shown as the
-/// Conversation's id.
 const CONVERSATION_ID_LENGTH: usize = 8;
 
-/// `AffinityState`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum AffinityState {
@@ -28,8 +17,6 @@ pub(crate) enum AffinityState {
     Moved,
 }
 
-/// `AffinityOwner`, as stored. The engine serves API Keys only, but reads
-/// Playground bindings Nest wrote.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub(crate) enum AffinityOwner {
@@ -49,7 +36,6 @@ pub(crate) struct AffinityCustomer {
     customer_id: String,
 }
 
-/// `PromptCacheTotals`, as stored.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct PromptCacheTotals {
@@ -70,8 +56,6 @@ struct PromptCacheTotals {
     is_broken: bool,
 }
 
-/// `StoredAffinity`: the value at `routerlm:affinity:<binding key>`. Written
-/// without `promptCache`, which the write script adds.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct StoredAffinity {
@@ -110,7 +94,6 @@ impl StoredAffinity {
     }
 }
 
-/// `AffinityBinding`: what an Affinity binds, and its key.
 #[derive(Clone, Debug)]
 pub(crate) struct AffinityBinding {
     pub(crate) key: String,
@@ -119,43 +102,34 @@ pub(crate) struct AffinityBinding {
     conversation_fingerprint: String,
 }
 
-/// `PathAffinity`: a path's binding and the account it is bound to.
 #[derive(Debug)]
 pub(crate) struct PathAffinity {
     pub(crate) binding: AffinityBinding,
-    /// Account ids of the top Priority Tier.
     bound_tier: Vec<String>,
     home_account_id: String,
     pub(crate) bound_account_id: String,
     bound_state: AffinityState,
 }
 
-/// `AffinityChoice`: the account and state to store after an answer.
 #[derive(Clone, Debug)]
 pub(crate) struct AffinityChoice {
     pub(crate) provider_account_id: String,
     pub(crate) state: AffinityState,
 }
 
-/// `PromptCacheReading`: the prompt tokens of one answer, cached ones
-/// included, and how many were read from the cache.
 pub(crate) struct PromptCacheReading {
     pub(crate) input_tokens: f64,
     pub(crate) cache_read_tokens: Option<f64>,
 }
 
-/// `affinityRedisKeyOf`.
 pub(crate) fn affinity_redis_key_of(binding_key: &str) -> String {
     format!("{AFFINITY_KEY_PREFIX}{binding_key}")
 }
 
-/// `storedAffinityOf`: `None` for a value that is missing or not a stored
-/// Affinity.
 pub(crate) fn stored_affinity_of(value: Option<&str>) -> Option<StoredAffinity> {
     serde_json::from_str(value?).ok()
 }
 
-/// `conversationIdOf`.
 fn conversation_id_of(conversation_fingerprint: &str) -> String {
     conversation_fingerprint
         .chars()
@@ -163,7 +137,6 @@ fn conversation_id_of(conversation_fingerprint: &str) -> String {
         .collect()
 }
 
-/// `promptCacheReadingOf`.
 pub(crate) fn prompt_cache_reading_of(usage: Option<&TokenUsage>) -> Option<PromptCacheReading> {
     let usage = usage?;
     let input_tokens = usage.input_tokens?;
@@ -175,7 +148,6 @@ pub(crate) fn prompt_cache_reading_of(usage: Option<&TokenUsage>) -> Option<Prom
     })
 }
 
-/// `affinityOwnerOf` for an API Key.
 pub(crate) fn affinity_owner_of(principal: &ApiKeyPrincipal) -> AffinityOwner {
     AffinityOwner::ApiKey {
         api_key_id: principal.api_key_id.clone(),
@@ -189,7 +161,6 @@ pub(crate) fn affinity_owner_of(principal: &ApiKeyPrincipal) -> AffinityOwner {
     }
 }
 
-/// `affinityBindingOf`.
 pub(crate) fn affinity_binding_of(
     owner: &AffinityOwner,
     path: &AttemptPath<'_>,
@@ -208,7 +179,6 @@ pub(crate) fn affinity_binding_of(
     }
 }
 
-/// `priorityTiersOf`: runs of accounts of equal priority, in order.
 fn priority_tiers_of<'p>(accounts: &[ServingAccount<'p>]) -> Vec<Vec<ServingAccount<'p>>> {
     let mut tiers: Vec<Vec<ServingAccount<'p>>> = Vec::new();
     for serving in accounts {
@@ -222,15 +192,12 @@ fn priority_tiers_of<'p>(accounts: &[ServingAccount<'p>]) -> Vec<Vec<ServingAcco
     tiers
 }
 
-/// `hasSharedTopTier`: only then can a binding have moved.
 pub(crate) fn has_shared_top_tier(path: &AttemptPath<'_>) -> bool {
     priority_tiers_of(&serving_provider_accounts(path))
         .first()
         .is_some_and(|tier| tier.len() > 1)
 }
 
-/// `pathAffinityOf`: the home account of the top tier, or the account the
-/// binding moved to while it is still in that tier.
 pub(crate) fn path_affinity_of(
     binding: AffinityBinding,
     path: &AttemptPath<'_>,
@@ -261,8 +228,6 @@ pub(crate) fn path_affinity_of(
     })
 }
 
-/// `accountsInAffinityOrder`: each tier in rendezvous order with the bound
-/// account first; plain priority order without an Affinity.
 pub(crate) fn accounts_in_affinity_order(
     path: &AttemptPath<'_>,
     affinity: Option<&PathAffinity>,
@@ -282,9 +247,6 @@ pub(crate) fn accounts_in_affinity_order(
     ordered_indices
 }
 
-/// `affinityAfterAnswer`: the binding stays put when its account answered,
-/// was only full, or a lower tier answered; it follows another account of
-/// its tier that answered instead.
 pub(crate) fn affinity_after_answer(
     affinity: &PathAffinity,
     answered_account_id: &str,
@@ -314,8 +276,6 @@ pub(crate) fn affinity_after_answer(
     }
 }
 
-/// `rendezvousOrder`: accounts by `sha256(binding key + account id)`,
-/// highest first; ties keep their order, as JavaScript's stable sort does.
 fn rendezvous_order<'p>(
     binding_key: &str,
     accounts: &[ServingAccount<'p>],

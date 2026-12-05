@@ -1,9 +1,3 @@
-//! How a refused or failed chat request is answered, the counterpart of
-//! `src/inference/filters/inference-exception.filter.ts`: a gateway error in
-//! the client Protocol's error shape, or Nest's bare 500. A request refused
-//! before the handler ran (unreadable body, no valid API Key) still leaves a
-//! Usage Log, with an unidentified caller.
-
 use axum::body::Body;
 use axum::http::header::{CONTENT_TYPE, RETRY_AFTER, WWW_AUTHENTICATE};
 use axum::http::{HeaderValue, StatusCode};
@@ -22,7 +16,6 @@ use crate::usage::models::usage_job::UsageCaller;
 
 pub(crate) const JSON_CONTENT_TYPE: &str = "application/json; charset=utf-8";
 
-/// A request refused before the handler ran.
 pub(crate) struct EarlyRefusal<'a> {
     pub(crate) converter: &'static dyn ClientProtocolConverter,
     pub(crate) request_bytes: u64,
@@ -31,8 +24,6 @@ pub(crate) struct EarlyRefusal<'a> {
 }
 
 impl EarlyRefusal<'_> {
-    /// Answers `error`, with a `WWW-Authenticate` challenge when the API Key
-    /// was refused, and records its Usage Log.
     pub(crate) fn refuse(self, error: &GatewayError, challenge: Option<String>) -> Response {
         let envelope = self.converter.write_error(error);
         let mut meter = UsageMeter::new(
@@ -53,8 +44,6 @@ impl EarlyRefusal<'_> {
     }
 }
 
-/// A gateway error in the client Protocol's shape, with `Retry-After` when
-/// the request waited past the Concurrency Limit wait budget.
 pub(crate) fn gateway_error_response(
     converter: &dyn ClientProtocolConverter,
     error: &GatewayError,
@@ -69,7 +58,6 @@ pub(crate) fn gateway_error_response(
     response
 }
 
-/// What Nest's base exception filter answers for an unexpected error.
 pub(crate) fn internal_error_response() -> Response {
     json_response(
         StatusCode::INTERNAL_SERVER_ERROR.as_u16(),

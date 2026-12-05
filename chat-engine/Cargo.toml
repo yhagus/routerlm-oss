@@ -1,6 +1,5 @@
 [package]
 name = "chat-engine"
-# Bumped with both package.json files at each release (ADR 0114).
 version = "6.13.2"
 edition = "2024"
 rust-version = "1.100"

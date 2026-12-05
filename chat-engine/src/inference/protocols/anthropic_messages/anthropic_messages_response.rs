@@ -1,6 +1,3 @@
-//! Reads an Anthropic Messages answer, whole or streamed, the counterpart of
-//! `src/inference/protocols/anthropic-messages/anthropic-messages-response.ts`.
-
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
@@ -14,7 +11,6 @@ use crate::inference::protocols::upstream_protocol_converter::{
 };
 use crate::libs::models::js_json::to_js_json;
 
-/// The stream event types the parser reads; any other type is skipped.
 const KNOWN_STREAM_EVENT_TYPES: [&str; 8] = [
     "message_start",
     "content_block_start",
@@ -26,7 +22,6 @@ const KNOWN_STREAM_EVENT_TYPES: [&str; 8] = [
     "error",
 ];
 
-/// `usageSchema`.
 #[derive(Clone, Copy, Debug, Default, Deserialize)]
 struct MessagesUsage {
     input_tokens: Option<f64>,
@@ -35,7 +30,6 @@ struct MessagesUsage {
     cache_read_input_tokens: Option<f64>,
 }
 
-/// `stopReasonOf`.
 fn stop_reason_of(stop_reason: Option<&str>) -> StopReason {
     match stop_reason {
         None | Some("") => StopReason::End,
@@ -48,7 +42,6 @@ fn stop_reason_of(stop_reason: Option<&str>) -> StopReason {
     }
 }
 
-/// `tokenUsageOf`: cache counts are 0, not unknown, once input is known.
 fn token_usage_of(usage: &MessagesUsage) -> TokenUsage {
     let zero_when_input_known = usage.input_tokens.map(|_| 0.0);
     TokenUsage {
@@ -61,7 +54,6 @@ fn token_usage_of(usage: &MessagesUsage) -> TokenUsage {
     }
 }
 
-/// `messageSchema`.
 #[derive(Deserialize)]
 struct Message {
     content: Vec<Map<String, Value>>,
@@ -70,7 +62,6 @@ struct Message {
     model: Option<String>,
 }
 
-/// `contentBlockSchema`: the blocks that are read; others are skipped.
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 enum ContentBlock {
@@ -88,7 +79,6 @@ enum ContentBlock {
     },
 }
 
-/// `parseMessagesResponse`.
 pub(crate) fn parse_messages_response(
     body: Value,
 ) -> Result<InferenceResponse, UpstreamProtocolError> {
@@ -134,7 +124,6 @@ pub(crate) fn parse_messages_response(
     })
 }
 
-/// `streamEventSchema`.
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 enum StreamEvent {
@@ -172,8 +161,6 @@ struct MessageDeltaBody {
     stop_reason: Option<String>,
 }
 
-/// `readDeltaSchema`: the deltas that are read; any other delta with a
-/// string type is ignored.
 #[derive(Deserialize)]
 #[serde(tag = "type")]
 enum ReadDelta {
@@ -187,26 +174,22 @@ enum ReadDelta {
     InputJson { partial_json: String },
 }
 
-/// `toolUseStartSchema`, for a block of type `tool_use`.
 #[derive(Deserialize)]
 struct ToolUseStart {
     id: String,
     name: String,
 }
 
-/// `StreamState`.
 #[derive(Default)]
 struct StreamState {
     usage: MessagesUsage,
     served_model_name: Option<String>,
-    /// Content block index to tool call index, in start order.
     tool_call_index_by_block: Vec<(f64, f64)>,
 }
 
 impl StreamState {
     fn start_tool_call(&mut self, block_index: f64) -> f64 {
         let started = self.tool_call_index_by_block.len();
-        // A stream never starts 2^53 tool calls.
         #[expect(clippy::cast_precision_loss, reason = "a small count")]
         let tool_call_index = started as f64;
         self.tool_call_index_by_block
@@ -237,7 +220,6 @@ impl StreamState {
     }
 }
 
-/// `MessagesStreamParser`: named events until `message_stop`.
 #[derive(Default)]
 pub(crate) struct MessagesStreamParser {
     is_done: bool,
@@ -284,7 +266,6 @@ impl UpstreamStreamParser for MessagesStreamParser {
     }
 }
 
-/// `parseStreamEvent`: `None` for an event type the parser does not read.
 fn parse_stream_event(json: Value) -> Result<Option<StreamEvent>, UpstreamProtocolError> {
     let event_type = json.get("type").and_then(Value::as_str);
     if event_type.is_some_and(|event_type| !KNOWN_STREAM_EVENT_TYPES.contains(&event_type)) {

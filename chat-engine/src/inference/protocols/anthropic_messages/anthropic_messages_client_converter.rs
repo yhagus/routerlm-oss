@@ -1,8 +1,3 @@
-//! Anthropic Messages toward the client, the counterpart of
-//! `src/inference/protocols/anthropic-messages/anthropic-messages-client-converter.ts`.
-//! Validation follows its zod schema check for check, so a refused request
-//! gets Nest's message; streamed answers are named server-sent events.
-
 use serde_json::{Map, Value, json};
 
 use crate::inference::models::gateway_error::{ErrorOrigin, GatewayError, GatewayErrorCode};
@@ -38,7 +33,6 @@ const TOOL_CHOICE_TYPES: [&str; 4] = ["auto", "any", "tool", "none"];
 const THINKING_TYPES: [&str; 3] = ["enabled", "adaptive", "disabled"];
 const CACHE_TTLS: [(&str, CacheTtl); 2] =
     [("5m", CacheTtl::FiveMinutes), ("1h", CacheTtl::OneHour)];
-/// `CLIENT_EFFORT_LEVELS`: Anthropic's `max` is the gateway's `xhigh`.
 const CLIENT_EFFORTS: [(&str, ReasoningEffort); 5] = [
     ("low", ReasoningEffort::Low),
     ("medium", ReasoningEffort::Medium),
@@ -117,7 +111,6 @@ impl ClientProtocolConverter for AnthropicMessagesClientConverter {
     }
 }
 
-/// `ERROR_TYPES`: Anthropic's error type for each gateway error code.
 fn error_type_of(code: GatewayErrorCode) -> &'static str {
     match code {
         GatewayErrorCode::InvalidRequest | GatewayErrorCode::NoCapableRoute => {
@@ -135,7 +128,6 @@ fn error_type_of(code: GatewayErrorCode) -> &'static str {
     }
 }
 
-/// `STOP_REASONS`.
 fn stop_reason_of(stop_reason: StopReason) -> &'static str {
     match stop_reason {
         StopReason::End | StopReason::Other => "end_turn",
@@ -175,7 +167,6 @@ fn write_content_block(part: &AssistantContentPart) -> Value {
     }
 }
 
-/// `toolInputOf`: the arguments as an object, `{}` when they are not one.
 fn tool_input_of(arguments: &str) -> Value {
     match serde_json::from_str::<Value>(arguments) {
         Ok(input @ Value::Object(_)) => input,
@@ -196,8 +187,6 @@ fn named_event(name: &str, data: &Value) -> String {
     format!("event: {name}\ndata: {}\n\n", to_js_json(data))
 }
 
-/// `AnthropicMessagesStreamWriter`: `message_start`, the content blocks, then
-/// the stop reason and usage in `message_delta` and `message_stop`.
 struct AnthropicMessagesStreamWriter {
     header: Map<String, Value>,
     blocks: ContentBlockWriter,
@@ -256,10 +245,8 @@ enum OpenBlock {
     ToolUse { tool_index: f64 },
 }
 
-/// `ContentBlockWriter`: opens, fills and closes one content block at a time.
 #[derive(Default)]
 struct ContentBlockWriter {
-    /// The index of the open or last block; `None` before the first.
     index: Option<u64>,
     open: Option<OpenBlock>,
 }
@@ -357,8 +344,6 @@ fn unsupported(feature: &str) -> GatewayError {
     )
 }
 
-/// `refuseOutOfScopeFeatures`: names a feature the gateway does not serve,
-/// when the body has the loose shape `featureRefusedSchema` accepts.
 fn refuse_out_of_scope_features(body: Option<&Value>) -> Result<(), GatewayError> {
     let Some(Value::Object(body)) = body else {
         return Ok(());
@@ -425,7 +410,6 @@ fn refuse_unsupported_blocks(content: Option<&Value>) -> Result<(), GatewayError
     Ok(())
 }
 
-/// `requestSchema` then `toInferenceRequest`.
 fn parse_request_schema(body: Option<&Value>, issues: &mut Issues) -> Option<InferenceRequest> {
     let root: Path = Vec::new();
     let body = object(body, &root, issues)?;
@@ -492,7 +476,6 @@ fn parse_request_schema(body: Option<&Value>, issues: &mut Issues) -> Option<Inf
     })
 }
 
-/// `cacheControlSchema`: `{ type: 'ephemeral', ttl?: '5m' | '1h' }`.
 fn cache_marker_of(value: Option<&Value>, path: &Path, issues: &mut Issues) -> Option<CacheMarker> {
     let cache_control = object(value, path, issues)?;
     let is_ephemeral = literal(
@@ -509,8 +492,6 @@ fn cache_marker_of(value: Option<&Value>, path: &Path, issues: &mut Issues) -> O
     is_ephemeral.then_some(CacheMarker { ttl })
 }
 
-/// A block's `cache_control` (nullish), checked without recording issues:
-/// blocks sit inside unions whose failure zod reports as one issue.
 fn block_cache_marker(block: &Map<String, Value>) -> Result<Option<CacheMarker>, ()> {
     match block.get("cache_control") {
         None | Some(Value::Null) => Ok(None),
@@ -524,7 +505,6 @@ fn block_cache_marker(block: &Map<String, Value>) -> Result<Option<CacheMarker>,
     }
 }
 
-/// `z.union([z.string(), z.array(textBlockSchema)])`.
 fn system_of(value: &Value, path: &Path, issues: &mut Issues) -> Option<Vec<TextPart>> {
     let parts = match value {
         Value::String(text) => Some(vec![TextPart::new(text.clone())]),
@@ -537,7 +517,6 @@ fn system_of(value: &Value, path: &Path, issues: &mut Issues) -> Option<Vec<Text
     parts
 }
 
-/// `textBlockSchema` as a part.
 fn text_block_of(block: &Value) -> Option<TextPart> {
     let block = block.as_object()?;
     if block.get("type").and_then(Value::as_str) != Some("text") {
@@ -550,7 +529,6 @@ fn text_block_of(block: &Value) -> Option<TextPart> {
     })
 }
 
-/// `imageBlockSchema` as a part.
 fn image_block_of(block: &Value) -> Option<UserContentPart> {
     let block = block.as_object()?;
     if block.get("type").and_then(Value::as_str) != Some("image") {
@@ -607,8 +585,6 @@ fn parse_messages(
     is_valid.then_some(messages)
 }
 
-/// `messageSchema` then `toInferenceMessages`: a user message's tool results
-/// become tool messages, in order among its other blocks.
 fn parse_message(value: &Value, path: &Path, issues: &mut Issues) -> Option<Vec<InferenceMessage>> {
     let message = object(Some(value), path, issues)?;
     let role = message.get("role").and_then(Value::as_str);
@@ -667,8 +643,6 @@ fn user_messages_of(blocks: &[Value]) -> Option<Vec<InferenceMessage>> {
     Some(messages)
 }
 
-/// `toolResultBlockSchema` then `toolResultContent`: the block's cache marker
-/// goes on its last part.
 fn tool_result_of(block: &Map<String, Value>) -> Option<InferenceMessage> {
     let tool_call_id = block
         .get("tool_use_id")
@@ -699,7 +673,6 @@ fn set_cache_marker(part: &mut UserContentPart, marker: CacheMarker) {
     }
 }
 
-/// `assistantBlockSchema` then `toAssistantContentPart`.
 fn assistant_parts_of(block: &Value) -> Option<Vec<AssistantContentPart>> {
     let object = block.as_object()?;
     let text_of = |name: &str| object.get(name).and_then(Value::as_str);
@@ -729,8 +702,6 @@ fn assistant_parts_of(block: &Value) -> Option<Vec<AssistantContentPart>> {
     }
 }
 
-/// `markLastBlock`: the request's `cache_control` marks the conversation's
-/// last block, unless the last turn is the assistant's or it is marked.
 fn mark_last_block(messages: &mut [InferenceMessage], marker: CacheMarker) {
     let last_part = match messages.last_mut() {
         Some(InferenceMessage::User { content } | InferenceMessage::Tool { content, .. }) => {
@@ -790,8 +761,6 @@ fn parse_tool(value: &Value, path: &Path, issues: &mut Issues) -> Option<Functio
     })
 }
 
-/// The tool choice, and `parallelToolCalls: false` when the client disables
-/// parallel tool use.
 fn parse_tool_choice(
     value: &Value,
     path: &Path,
@@ -890,7 +859,6 @@ fn parse_output_config(value: &Value, path: &Path, issues: &mut Issues) -> Optio
     })
 }
 
-/// `toReasoning`.
 fn reasoning_of(thinking: Option<Thinking>, effort: Option<ReasoningEffort>) -> Option<Reasoning> {
     let with_effort = |effort| Reasoning {
         effort: Some(effort),
@@ -907,7 +875,6 @@ fn reasoning_of(thinking: Option<Thinking>, effort: Option<ReasoningEffort>) -> 
     }
 }
 
-/// `z.array(z.string())`.
 fn parse_strings(value: &Value, path: &Path, issues: &mut Issues) -> Option<Vec<String>> {
     let items = array(Some(value), path, issues)?;
     let mut strings = Vec::with_capacity(items.len());
