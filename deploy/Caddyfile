@@ -1,14 +1,20 @@
 # Close connections whose client is slow to send its headers or sits idle on
 # keep-alive. No read_body or write timeout: uploads and streamed responses
-# may run for minutes. Loopback is trusted so the internal chat engine tiers
-# below keep the client's X-Forwarded-For.
+# may run for minutes. Only the two loopback chat engine tiers below trust
+# loopback as a proxy, so they keep the client's X-Forwarded-* headers; the
+# public sites trust no proxy.
 {
+	servers 127.0.0.1:3100 {
+		trusted_proxies static 127.0.0.1/32 ::1/128
+	}
+	servers 127.0.0.1:3101 {
+		trusted_proxies static 127.0.0.1/32 ::1/128
+	}
 	servers {
 		timeouts {
 			read_header 15s
 			idle 2m
 		}
-		trusted_proxies static 127.0.0.1/32 ::1/128
 	}
 }
 
@@ -60,10 +66,6 @@
 	handle /integration/v1/* {
 		reverse_proxy admin:3000
 	}
-	# Nest's internal API for the chat engine stays on the overlay network.
-	handle /internal/* {
-		respond 404
-	}
 	handle {
 		respond 404
 	}
@@ -76,9 +78,13 @@
 # The chat engine tier: every chat-engine replica, balanced by least
 # connections. A request it cannot deliver (no replica, or a refused
 # connection) goes to inference with its body untouched; a replica that
-# refused is skipped for 30s. A stream that breaks midway is not retried.
+# refused is skipped for 30s. A replica without a snapshot yet answers 503
+# with X-Routerlm-Chat-Engine: not-ready, and the request goes to inference
+# with the body kept in chat_request_body. A stream that breaks midway is
+# not retried.
 :3100 {
 	bind 127.0.0.1
+	vars chat_request_body {http.request.body}
 	reverse_proxy {
 		dynamic a tasks.chat-engine 3100 {
 			refresh 5s
@@ -86,6 +92,16 @@
 		lb_policy least_conn
 		fail_duration 30s
 		header_up X-Forwarded-For {header.X-Forwarded-For}
+		@not-ready header X-Routerlm-Chat-Engine not-ready
+		handle_response @not-ready {
+			request_body {
+				set {vars.chat_request_body}
+			}
+			reverse_proxy {
+				import inference-upstreams
+				header_up X-Forwarded-For {header.X-Forwarded-For}
+			}
+		}
 	}
 	handle_errors 502 503 {
 		reverse_proxy {
