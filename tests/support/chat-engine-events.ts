@@ -6,6 +6,11 @@ import {
   CHAT_ENGINE_EVENTS_GROUP,
   CHAT_ENGINE_EVENTS_MAX_LENGTH,
   CHAT_ENGINE_EVENTS_STREAM,
+  PROVIDER_ACCOUNT_DISABLE_EVENT_KIND,
+  PROVIDER_ACCOUNT_EXHAUSTED_EVENT_KIND,
+  PROVIDER_ACCOUNT_FAILURE_EVENT_KIND,
+  type ProviderAccountDisablePayload,
+  type ProviderAccountFailurePayload,
   USAGE_LOG_EVENT_KIND,
 } from '@/chat-engine/models/chat-engine-events';
 import { RedisConnection } from '@/redis/providers/redis-connection';
@@ -61,6 +66,28 @@ export function usageLogEvent(overrides: Partial<UsageJob> = {}): ChatEngineEven
     kind: USAGE_LOG_EVENT_KIND,
     payload,
   };
+}
+
+export function providerAccountFailureEvent(
+  payload: ProviderAccountFailurePayload,
+): ChatEngineEventEnvelope {
+  return envelopeOf(PROVIDER_ACCOUNT_FAILURE_EVENT_KIND, payload);
+}
+
+export function providerAccountDisableEvent(
+  payload: ProviderAccountDisablePayload,
+): ChatEngineEventEnvelope {
+  return envelopeOf(PROVIDER_ACCOUNT_DISABLE_EVENT_KIND, payload);
+}
+
+export function providerAccountExhaustedEvent(
+  payload: ProviderAccountFailurePayload,
+): ChatEngineEventEnvelope {
+  return envelopeOf(PROVIDER_ACCOUNT_EXHAUSTED_EVENT_KIND, payload);
+}
+
+function envelopeOf(kind: string, payload: unknown): ChatEngineEventEnvelope {
+  return { id: randomUUID(), formatVersion: CHAT_ENGINE_EVENT_FORMAT_VERSION, kind, payload };
 }
 
 export async function appendChatEngineEvent(

@@ -6,6 +6,7 @@ import { UsageWriter } from '@/usage/providers/usage-writer';
 import { ChatEngineInternalController } from './chat-engine-internal.controller';
 import { CommandHandlers } from './commands/handlers';
 import { ChatEngineEventConsumer } from './jobs/chat-engine-event-consumer';
+import { AppliedChatEngineEvents } from './providers/applied-chat-engine-events';
 
 @Module({
   imports: [RedisModule, SpendLimitsModule, UpstreamModule],
@@ -17,6 +18,9 @@ export class ChatEngineModule {
   }
 
   static inWorker(): DynamicModule {
-    return { module: ChatEngineModule, providers: [ChatEngineEventConsumer, UsageWriter] };
+    return {
+      module: ChatEngineModule,
+      providers: [ChatEngineEventConsumer, AppliedChatEngineEvents, UsageWriter],
+    };
   }
 }
