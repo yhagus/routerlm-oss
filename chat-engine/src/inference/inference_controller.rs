@@ -40,7 +40,7 @@ use crate::inference::providers::attempt_runner::AnswerError;
 use crate::libs::models::client_connection::{request_bytes_of, request_sender_of};
 use crate::libs::models::event_stream_response::event_stream_response;
 use crate::response_cache::providers::response_cache::AnsweredRequest;
-use crate::usage::models::usage_job::{UsageCaller, UsageCustomer};
+use crate::usage::models::usage_job::{UsageCaller, UsageCustomer, UsageJob};
 
 /// `REQUEST_BODY_LIMIT` (`20mb`, as the body parser counts megabytes).
 const REQUEST_BODY_LIMIT: usize = 20 * 1024 * 1024;
@@ -195,6 +195,7 @@ async fn serve_chat_request(
             let _ = reply.send(event_stream_response(chunks));
             let end = relay_stream(streamed, converter, snapshot, &mut meter, &client).await;
             let job = meter.finish(HTTP_OK, end == RelayEnd::ClientCancelled);
+            record_chosen_affinity(&state, &mut meter, &job);
             state.usage.enqueue(job);
             return;
         }
@@ -205,6 +206,7 @@ async fn serve_chat_request(
         }) => {
             meter.response_written(json.len());
             let job = meter.finish(HTTP_OK, false);
+            record_chosen_affinity(&state, &mut meter, &job);
             if let Some(question) = to_keep {
                 let answered = AnsweredRequest {
                     body: json.clone(),
@@ -364,4 +366,15 @@ fn too_large() -> GatewayError {
         GatewayErrorCode::RequestTooLarge,
         "The request body is over the size limit",
     )
+}
+
+/// Writes the Affinity the answer chose, with the Usage Log's token counts.
+fn record_chosen_affinity(state: &AppState, meter: &mut UsageMeter, job: &UsageJob) {
+    if let Some(chosen) = meter.take_chosen_affinity() {
+        state
+            .inference
+            .attempts
+            .affinities()
+            .record(chosen, job.usage);
+    }
 }

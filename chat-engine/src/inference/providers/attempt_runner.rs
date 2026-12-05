@@ -12,32 +12,47 @@
 //! `after_failed_attempt` rests or marks the account in Redis at once and
 //! leaves the PostgreSQL part to an event the queue worker runs.
 //!
-//! Extension points for the tickets that follow: Affinity order goes where
-//! targets are listed (`attempt_targets`), the Affinity grace where a slot is
-//! taken without waiting (`take_if_free`).
+//! Each path's accounts come in Affinity order: the account the Conversation
+//! is bound to first. A bound account at its limit is waited for during the
+//! Affinity grace before the request is served elsewhere, and the answer
+//! records where the binding goes next.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use std::time::Duration;
 
+use crate::inference::models::affinity::{
+    AffinityOwner, PathAffinity, accounts_in_affinity_order, affinity_after_answer,
+    affinity_binding_of, has_shared_top_tier, path_affinity_of,
+};
 use crate::inference::models::attempt_failure::{
     AttemptFailedError, AttemptFailureReason, exhaustion_error, gateway_error_for,
 };
-use crate::inference::models::concurrency_slot::{SlotHolder, SlotWait, SlotWaitFailure};
+use crate::inference::models::concurrency_slot::{
+    SlotHolder, SlotWait, SlotWaitAbandoned, SlotWaitFailure,
+};
 use crate::inference::models::destination::Destination;
 use crate::inference::models::gateway_error::GatewayError;
 use crate::inference::models::quota_exhausted_error::exhausted_until_of;
-use crate::inference::models::route_selection::{AttemptTarget, attempt_targets};
+use crate::inference::models::route_selection::{
+    AttemptPath, AttemptTarget, attempt_targets, serving_provider_accounts,
+};
 use crate::inference::models::service_tier::SentServiceTier;
 use crate::inference::models::usage_meter::UsageMeter;
+use crate::inference::providers::affinity_store::{AffinityStore, ChosenAffinity};
 use crate::inference::providers::concurrency_slots::{ConcurrencySlots, HeldSlot};
 use crate::inference::providers::upstream_client::AttemptError;
 use crate::snapshot::models::snapshot::{ProviderAccountCredentialSource, SnapshotProviderAccount};
+use crate::snapshot::providers::snapshot_service::SnapshotService;
+use crate::upstream::models::provider_account_credential::ProviderAccountCredential;
 use crate::upstream::models::provider_account_event::{
     DisableCause, ProviderAccountChange, ProviderAccountDisablePayload, ProviderAccountEvent,
     ProviderAccountFailurePayload, last_error_of,
 };
 use crate::upstream::providers::cooldown_store::{Cooldown, CooldownStore};
-use crate::upstream::providers::provider_key_cipher::ProviderKeyCipher;
+use crate::upstream::providers::provider_account_credentials::{
+    CredentialError, ProviderAccountCredentials,
+};
 use crate::usage::jobs::usage_producer::UsageProducer;
 
 /// `MAX_ATTEMPTS_PER_REQUEST`.
@@ -45,6 +60,7 @@ const MAX_ATTEMPTS_PER_REQUEST: usize = 5;
 /// `DISABLING_REFUSAL_COUNT`: 403s in a row that disable a Provider Account.
 const DISABLING_REFUSAL_COUNT: u64 = 3;
 const HTTP_FORBIDDEN: u16 = 403;
+const HTTP_UNAUTHORIZED: u16 = 401;
 
 /// Why a request got no answer.
 pub(crate) enum AnswerError {
@@ -78,19 +94,27 @@ pub(crate) trait AttemptSender {
     async fn send(
         &self,
         target: &AttemptTarget<'_>,
-        prepared: PreparedAttempt<Self::Request>,
-        provider_account_key: &str,
+        prepared: &PreparedAttempt<Self::Request>,
+        credential: &ProviderAccountCredential,
         meter: &mut UsageMeter,
     ) -> Result<Self::Answer, AttemptError>;
 }
 
 pub(crate) struct AttemptRunner {
-    cipher: Arc<ProviderKeyCipher>,
+    credentials: Arc<ProviderAccountCredentials>,
     slots: Arc<ConcurrencySlots>,
     cooldowns: Arc<CooldownStore>,
+    affinities: Arc<AffinityStore>,
+    snapshot: Arc<SnapshotService>,
     /// Hands over the Provider Account events of a request that leaves no
     /// Usage Log.
     usage: Arc<UsageProducer>,
+}
+
+/// Whose Conversation a request continues, for its Affinity.
+pub(crate) struct AffinityRequest<'r> {
+    pub(crate) owner: AffinityOwner,
+    pub(crate) conversation_fingerprint: &'r str,
 }
 
 /// The first answer, the Attempt that gave it, and that Attempt's Provider
@@ -102,26 +126,37 @@ pub(crate) struct FirstAnswer<'s, Answer> {
     pub(crate) provider_account_slot: HeldSlot,
 }
 
-/// `FallbackProgress`: the failed Attempts so far, and the Provider Accounts
-/// to skip: those resting when the request began, and those that failed.
+/// `FallbackProgress`: the failed Attempts so far, the Provider Accounts to
+/// skip (those resting when the request began, and those that failed), and
+/// those an Attempt was sent to.
 struct FallbackProgress {
     failures: Vec<AttemptFailedError>,
     skipped_account_ids: HashSet<String>,
+    attempted_account_ids: HashSet<String>,
 }
 
 impl AttemptRunner {
     pub(crate) fn new(
-        cipher: Arc<ProviderKeyCipher>,
+        credentials: Arc<ProviderAccountCredentials>,
         slots: Arc<ConcurrencySlots>,
         cooldowns: Arc<CooldownStore>,
+        affinities: Arc<AffinityStore>,
+        snapshot: Arc<SnapshotService>,
         usage: Arc<UsageProducer>,
     ) -> Self {
         Self {
-            cipher,
+            credentials,
             slots,
             cooldowns,
+            affinities,
+            snapshot,
             usage,
         }
+    }
+
+    /// Where the Affinity an answer chose is written.
+    pub(crate) fn affinities(&self) -> &AffinityStore {
+        &self.affinities
     }
 
     /// Where a relayed stream that breaks off records its failure.
@@ -134,26 +169,39 @@ impl AttemptRunner {
     pub(crate) async fn answer<'s, Sender: AttemptSender>(
         &self,
         destination: &Destination<'s>,
+        affinity_request: &AffinityRequest<'_>,
         meter: &mut UsageMeter,
         sender: &Sender,
         wait: &mut SlotWait<'_>,
     ) -> Result<FirstAnswer<'s, Sender::Answer>, AnswerError> {
-        let targets = attempt_targets(&destination.paths);
-        let serving_account_ids: Vec<&str> = targets
+        let paths = &destination.paths;
+        let serving_account_ids: Vec<&str> = paths
             .iter()
-            .map(|target| target.provider_account().id.as_str())
+            .flat_map(|path| {
+                serving_provider_accounts(path)
+                    .into_iter()
+                    .map(|serving| serving.account.id.as_str())
+            })
             .collect();
-        let cooldowns = self.cooldowns.recent_cooldowns(&serving_account_ids).await;
+        let (cooldowns, affinities) = tokio::join!(
+            self.cooldowns.recent_cooldowns(&serving_account_ids),
+            self.path_affinities_of(paths, affinity_request),
+        );
         let cooldown_causes: Vec<_> = serving_account_ids
             .iter()
             .map(|id| cooldowns.get(*id).and_then(|cooldown| cooldown.cause))
             .collect();
+        let targets = attempt_targets(paths, |path| {
+            accounts_in_affinity_order(path, affinities.get(&path.upstream_model.id))
+        });
         let mut progress = FallbackProgress {
             failures: Vec::new(),
             skipped_account_ids: cooldowns.keys().cloned().collect(),
+            attempted_account_ids: HashSet::new(),
         };
         let mut recorded_exhausted_account_ids: HashSet<String> = HashSet::new();
         let mut full_targets: Vec<AttemptTarget<'s>> = Vec::new();
+        let mut full_account_ids: HashSet<String> = HashSet::new();
         for target in targets {
             if is_skipped(
                 &target,
@@ -171,17 +219,15 @@ impl AttemptRunner {
                 return Err(AnswerError::ClientCancelled);
             }
             let account_id = &target.provider_account().id;
-            let is_known_full = full_targets
-                .iter()
-                .any(|full| &full.provider_account().id == account_id);
-            let slot = if is_known_full {
+            let slot = if full_account_ids.contains(account_id) {
                 None
             } else {
-                self.slots
-                    .take_if_free(&SlotHolder::of_provider_account(&target))
+                self.slot_within_affinity_grace(&target, &affinities, wait, meter)
                     .await
+                    .map_err(|SlotWaitAbandoned| self.abandoned(meter))?
             };
             let Some(slot) = slot else {
+                full_account_ids.insert(account_id.clone());
                 full_targets.push(target);
                 continue;
             };
@@ -189,6 +235,7 @@ impl AttemptRunner {
                 .fallback_attempt(&target, slot, meter, sender, &mut progress)
                 .await?
             {
+                record_affinity(&affinities, &target, &full_account_ids, &progress, meter);
                 return Ok(FirstAnswer {
                     answer,
                     target,
@@ -203,11 +250,7 @@ impl AttemptRunner {
             }
             let taken = match self.slots.take_first_free(&holders, wait, meter).await {
                 Ok(taken) => taken,
-                Err(SlotWaitFailure::Abandoned) => {
-                    self.usage
-                        .enqueue_provider_account_events(meter.take_provider_account_events());
-                    return Err(AnswerError::SlotWaitAbandoned);
-                }
+                Err(SlotWaitFailure::Abandoned) => return Err(self.abandoned(meter)),
                 Err(failure) => return Err(failure.into()),
             };
             let freed_account_id = &holders[taken.holder_index].id;
@@ -222,6 +265,7 @@ impl AttemptRunner {
                 .fallback_attempt(&target, taken.slot, meter, sender, &mut progress)
                 .await?
             {
+                record_affinity(&affinities, &target, &full_account_ids, &progress, meter);
                 return Ok(FirstAnswer {
                     answer,
                     target,
@@ -235,6 +279,75 @@ impl AttemptRunner {
         )))
     }
 
+    /// The client left while waiting for a slot: no Usage Log, so the
+    /// Provider Account events go out alone.
+    fn abandoned(&self, meter: &mut UsageMeter) -> AnswerError {
+        self.usage
+            .enqueue_provider_account_events(meter.take_provider_account_events());
+        AnswerError::SlotWaitAbandoned
+    }
+
+    /// `slotWithinAffinityGrace`: a free slot, or, for the account the path
+    /// is bound to, one that frees within the Affinity grace.
+    async fn slot_within_affinity_grace(
+        &self,
+        target: &AttemptTarget<'_>,
+        affinities: &HashMap<String, PathAffinity>,
+        wait: &mut SlotWait<'_>,
+        meter: &mut UsageMeter,
+    ) -> Result<Option<HeldSlot>, SlotWaitAbandoned> {
+        let holder = SlotHolder::of_provider_account(target);
+        let slot = self.slots.take_if_free(&holder).await;
+        let is_bound_account = affinities
+            .get(&target.upstream_model.id)
+            .is_some_and(|affinity| affinity.bound_account_id == target.provider_account().id);
+        let grace_seconds = self
+            .snapshot
+            .current()
+            .map_or(0, |published| published.snapshot.affinity_grace_seconds);
+        if slot.is_some() || !is_bound_account || grace_seconds == 0 {
+            return Ok(slot);
+        }
+        self.slots
+            .take_within_grace(&holder, wait, meter, Duration::from_secs(grace_seconds))
+            .await
+    }
+
+    /// `pathAffinitiesOf`: by Upstream Model id, each path's Affinity. Only
+    /// bindings whose top tier has several accounts can have moved, so only
+    /// those are read from Redis.
+    async fn path_affinities_of(
+        &self,
+        paths: &[AttemptPath<'_>],
+        affinity_request: &AffinityRequest<'_>,
+    ) -> HashMap<String, PathAffinity> {
+        let bindings: Vec<_> = paths
+            .iter()
+            .map(|path| {
+                let binding = affinity_binding_of(
+                    &affinity_request.owner,
+                    path,
+                    affinity_request.conversation_fingerprint,
+                );
+                (path, binding)
+            })
+            .collect();
+        let movable: Vec<_> = bindings
+            .iter()
+            .filter(|(path, _)| has_shared_top_tier(path))
+            .map(|(_, binding)| binding)
+            .collect();
+        let moved_account_ids = self.affinities.moved_account_ids(&movable).await;
+        let mut affinities = HashMap::new();
+        for (path, binding) in bindings {
+            let moved_account_id = moved_account_ids.get(&binding.key).map(String::as_str);
+            if let Some(affinity) = path_affinity_of(binding, path, moved_account_id) {
+                affinities.insert(path.upstream_model.id.clone(), affinity);
+            }
+        }
+        affinities
+    }
+
     /// `fallbackAttempt`: one Attempt holding `slot`. The answer keeps the
     /// slot; a failed Attempt gives it back, and `None` lets the next target
     /// answer.
@@ -246,6 +359,9 @@ impl AttemptRunner {
         sender: &Sender,
         progress: &mut FallbackProgress,
     ) -> Result<Option<(Sender::Answer, HeldSlot)>, AnswerError> {
+        progress
+            .attempted_account_ids
+            .insert(target.provider_account().id.clone());
         match self.attempt(target, meter, sender).await {
             Ok(answer) => {
                 self.cooldowns
@@ -272,7 +388,8 @@ impl AttemptRunner {
         }
     }
 
-    /// `attemptHoldingSlot`.
+    /// `attemptHoldingSlot`: an OAuth Login the Provider answers 401 to is
+    /// refreshed once and the Attempt sent again.
     async fn attempt<Sender: AttemptSender>(
         &self,
         target: &AttemptTarget<'_>,
@@ -280,33 +397,95 @@ impl AttemptRunner {
         sender: &Sender,
     ) -> Result<Sender::Answer, AttemptError> {
         let prepared = sender.prepare(target).map_err(AttemptError::Internal)?;
+        let account = target.provider_account();
         meter.attempt_started(
             target,
             prepared.upstream_protocol,
             prepared.sent_service_tier.clone(),
         );
-        let key = self.credential_of(target.provider_account())?;
-        meter.credential_used(&key);
-        sender.send(target, prepared, &key, meter).await
-    }
-
-    /// `credentialOf`: an API key decrypted from the snapshot. OAuth Logins
-    /// need Nest's internal API (#125); until then their Attempts fail as a
-    /// credential that cannot be read.
-    fn credential_of(&self, account: &SnapshotProviderAccount) -> Result<String, AttemptError> {
-        match &account.credential {
-            ProviderAccountCredentialSource::ApiKey { encrypted_key } => self
-                .cipher
-                .decrypt(encrypted_key)
-                .map_err(|error| AttemptError::Internal(error.to_string())),
-            ProviderAccountCredentialSource::OauthLogin => {
-                Err(AttemptError::Failed(AttemptFailedError::new(
-                    AttemptFailureReason::ConnectionError,
-                    "OAuth Login credentials are not served by the chat engine yet",
-                )))
+        let credential = self
+            .credentials
+            .credential_of(account)
+            .await
+            .map_err(as_attempt_failure)?;
+        meter.credential_used(&credential.secret);
+        let failure = match sender.send(target, &prepared, &credential, meter).await {
+            Err(AttemptError::Failed(failure)) if is_rejected_oauth_login(&failure, account) => {
+                failure
             }
-        }
+            sent => return sent,
+        };
+        tracing::warn!(
+            "The Provider answered 401 to the OAuth Login of Provider Account {}; \
+             refreshing it and trying once more",
+            account.id
+        );
+        meter.attempt_failed(&failure);
+        meter.attempt_started(
+            target,
+            prepared.upstream_protocol,
+            prepared.sent_service_tier.clone(),
+        );
+        let renewed = self
+            .credentials
+            .credential_after_rejection(&account.id, &credential)
+            .await
+            .map_err(as_attempt_failure)?;
+        meter.credential_used(&renewed.secret);
+        sender.send(target, &prepared, &renewed, meter).await
     }
+}
+
+fn is_rejected_oauth_login(
+    failure: &AttemptFailedError,
+    account: &SnapshotProviderAccount,
+) -> bool {
+    matches!(
+        account.credential,
+        ProviderAccountCredentialSource::OauthLogin
+    ) && failure.upstream_status == Some(HTTP_UNAUTHORIZED)
+}
+
+/// `asAttemptFailure`: a refused login fails the Attempt as `unauthorized`,
+/// one unavailable for now as `connection_error`.
+fn as_attempt_failure(error: CredentialError) -> AttemptError {
+    match error {
+        CredentialError::LoginRefused(message) => AttemptError::Failed(AttemptFailedError::new(
+            AttemptFailureReason::Unauthorized,
+            message,
+        )),
+        CredentialError::Unavailable(message) => AttemptError::Failed(AttemptFailedError::new(
+            AttemptFailureReason::ConnectionError,
+            message,
+        )),
+        CredentialError::Internal(message) => AttemptError::Internal(message),
+    }
+}
+
+/// `recordAffinity`: the Affinity the answer leaves, written once the Usage
+/// Log is known.
+fn record_affinity(
+    affinities: &HashMap<String, PathAffinity>,
+    target: &AttemptTarget<'_>,
+    full_account_ids: &HashSet<String>,
+    progress: &FallbackProgress,
+    meter: &mut UsageMeter,
+) {
+    let Some(affinity) = affinities.get(&target.upstream_model.id) else {
+        return;
+    };
+    let bound_account_id = &affinity.bound_account_id;
+    let is_bound_account_only_full = full_account_ids.contains(bound_account_id)
+        && !progress.attempted_account_ids.contains(bound_account_id);
+    let choice = affinity_after_answer(
+        affinity,
+        &target.provider_account().id,
+        is_bound_account_only_full,
+    );
+    meter.affinity_chosen(ChosenAffinity {
+        binding: affinity.binding.clone(),
+        choice,
+    });
 }
 
 /// `distinctSlotHolders` of the full targets whose accounts may still answer.

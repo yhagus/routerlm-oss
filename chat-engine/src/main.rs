@@ -13,6 +13,7 @@ mod error_captures;
 mod health;
 mod inference;
 mod libs;
+mod pricing_windows;
 mod redis;
 mod response_cache;
 mod snapshot;
@@ -35,6 +36,7 @@ use crate::chat_engine::providers::chat_engine_event_appender::ChatEngineEventAp
 use crate::chat_engine::providers::chat_engine_internal_api::ChatEngineInternalApi;
 use crate::config::schemas::env_schema::Env;
 use crate::inference::commands::handlers::run_inference_handler::InferenceProviders;
+use crate::inference::providers::affinity_store::AffinityStore;
 use crate::inference::providers::attempt_runner::AttemptRunner;
 use crate::inference::providers::caller_limits::CallerLimits;
 use crate::inference::providers::concurrency_slots::ConcurrencySlots;
@@ -46,6 +48,7 @@ use crate::response_cache::providers::response_cache_cipher::ResponseCacheCipher
 use crate::snapshot::providers::snapshot_service::SnapshotService;
 use crate::spend_limits::providers::spend_limit_flags::SpendLimitFlags;
 use crate::upstream::providers::cooldown_store::CooldownStore;
+use crate::upstream::providers::provider_account_credentials::ProviderAccountCredentials;
 use crate::upstream::providers::provider_key_cipher::ProviderKeyCipher;
 use crate::usage::jobs::usage_producer::UsageProducer;
 
@@ -114,7 +117,21 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let state = AppState {
         snapshot: Arc::clone(&snapshot),
         inference: Arc::new(InferenceProviders {
-            attempts: AttemptRunner::new(cipher, Arc::clone(&slots), cooldowns, Arc::clone(&usage)),
+            attempts: AttemptRunner::new(
+                Arc::new(ProviderAccountCredentials::new(
+                    cipher,
+                    Arc::clone(&internal_api),
+                )),
+                Arc::clone(&slots),
+                cooldowns,
+                Arc::new(AffinityStore::new(
+                    Arc::clone(&redis),
+                    Arc::clone(&snapshot),
+                    tasks.clone(),
+                )),
+                Arc::clone(&snapshot),
+                Arc::clone(&usage),
+            ),
             upstream: UpstreamClient::new()?,
             caller_limits: CallerLimits::new(
                 SpendLimitFlags::new(Arc::clone(&redis), internal_api),

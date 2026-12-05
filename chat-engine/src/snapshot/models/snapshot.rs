@@ -36,6 +36,13 @@ pub(crate) struct Snapshot {
     pub(crate) upstream_models_by_provider_slug:
         HashMap<String, HashMap<String, Arc<SnapshotUpstreamModel>>>,
     pub(crate) captures_prompts: bool,
+    /// ADR 0030: whether upstream calls may reach loopback, private or
+    /// link-local addresses.
+    pub(crate) allows_private_upstreams: bool,
+    /// How long an Affinity lives after its last use.
+    pub(crate) affinity_idle_minutes: u64,
+    /// How long a request waits for its bound Provider Account's slot.
+    pub(crate) affinity_grace_seconds: u64,
     /// How long a kept Response Cache answer lives.
     pub(crate) response_cache_ttl_seconds: u64,
     /// How long a request waits for a Concurrency Limit slot.
@@ -116,6 +123,7 @@ pub(crate) struct SnapshotProviderAccount {
     pub(crate) id: String,
     pub(crate) name: String,
     pub(crate) credential: ProviderAccountCredentialSource,
+    pub(crate) priority: i64,
     pub(crate) is_enabled: bool,
     pub(crate) plan: Option<String>,
     pub(crate) pays_beyond_plan: bool,
@@ -197,8 +205,33 @@ pub(crate) struct SnapshotUpstreamModel {
     pub(crate) tier_prices: Map<String, Value>,
     /// `UpstreamModelUnitPrices`, passed through to the Usage Log as stored.
     pub(crate) unit_prices: Value,
+    /// Enabled Pricing Windows, in the order Nest finds the applying one.
+    pub(crate) pricing_windows: Vec<SnapshotPricingWindow>,
     pub(crate) plan_coverage: Option<Vec<String>>,
     pub(crate) is_enabled: bool,
+}
+
+/// A Pricing Window attached to an Upstream Model; `validFrom` and
+/// `validUntil` are wall-clock times in `time_zone`.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SnapshotPricingWindow {
+    pub(crate) name: String,
+    pub(crate) time_zone: String,
+    pub(crate) ranges: Vec<PricingWindowRange>,
+    pub(crate) is_enabled: bool,
+    pub(crate) valid_from: Option<String>,
+    pub(crate) valid_until: Option<String>,
+    pub(crate) window_prices: UpstreamModelPrices,
+}
+
+/// `PricingWindowRange` (`src/db/schemas/upstream.ts`): ISO weekdays and
+/// `HH:MM` times; an end before the start runs past midnight.
+#[derive(Debug, Deserialize)]
+pub(crate) struct PricingWindowRange {
+    pub(crate) weekdays: Vec<u8>,
+    pub(crate) start: String,
+    pub(crate) end: String,
 }
 
 /// `UpstreamModelPrices` (`src/usage/models/usage-job.ts`), USD per million
@@ -271,6 +304,9 @@ pub(crate) struct SerializedSnapshot {
     upstream_models: Vec<SerializedUpstreamModel>,
     models: Vec<SerializedModel>,
     captures_prompts: bool,
+    allows_private_upstreams: bool,
+    affinity_idle_minutes: u64,
+    affinity_grace_seconds: u64,
     response_cache_ttl_seconds: u64,
     concurrency_wait_seconds: u64,
 }
@@ -313,6 +349,7 @@ struct SerializedUpstreamModel {
     service_tiers: Vec<String>,
     tier_prices: Map<String, Value>,
     unit_prices: Value,
+    pricing_windows: Vec<SnapshotPricingWindow>,
     plan_coverage: Option<Vec<String>>,
     is_enabled: bool,
 }
@@ -386,6 +423,9 @@ impl TryFrom<SerializedSnapshot> for Snapshot {
             models_by_name,
             upstream_models_by_provider_slug,
             captures_prompts: serialized.captures_prompts,
+            allows_private_upstreams: serialized.allows_private_upstreams,
+            affinity_idle_minutes: serialized.affinity_idle_minutes,
+            affinity_grace_seconds: serialized.affinity_grace_seconds,
             response_cache_ttl_seconds: serialized.response_cache_ttl_seconds,
             concurrency_wait_seconds: serialized.concurrency_wait_seconds,
             upstream_models_by_id,
@@ -433,6 +473,7 @@ impl SerializedUpstreamModel {
             service_tiers: self.service_tiers,
             tier_prices: self.tier_prices,
             unit_prices: self.unit_prices,
+            pricing_windows: self.pricing_windows,
             plan_coverage: self.plan_coverage,
             is_enabled: self.is_enabled,
         }

@@ -1,6 +1,5 @@
 //! Collects what one request did and turns it into its Usage Log payload, the
-//! counterpart of `src/inference/models/usage-meter.ts`. Pricing Windows join
-//! with their ticket.
+//! counterpart of `src/inference/models/usage-meter.ts`.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -20,12 +19,14 @@ use crate::inference::models::internal_format::{
     AssistantContentPart, InferenceResponse, InferenceStreamEvent, ServiceTier, StopReason,
     TokenUsage, UsageReport,
 };
+use crate::inference::models::request_prices::{priced_upstream_model_of, prices_for_request};
 use crate::inference::models::route_selection::AttemptTarget;
 use crate::inference::models::service_tier::{SentServiceTier, service_tier_of_wire_value};
+use crate::inference::providers::affinity_store::ChosenAffinity;
 use crate::libs::models::client_connection::RequestSender;
 use crate::libs::models::iso_date::iso_string_of;
 use crate::libs::models::js_json::to_js_json;
-use crate::snapshot::models::snapshot::{Snapshot, SnapshotUpstreamModel, UpstreamModelPrices};
+use crate::snapshot::models::snapshot::{Snapshot, SnapshotUpstreamModel};
 use crate::upstream::models::provider_account_event::ProviderAccountEvent;
 use crate::usage::models::usage_job::{
     AttemptRecord, CapturedMessage, CapturedRequest, ErrorCaptureRecord, FailedAttemptCapture,
@@ -90,6 +91,9 @@ pub(crate) struct UsageMeter {
     slot_wait: Duration,
     is_served_from_response_cache: bool,
     provider_account_events: Vec<ProviderAccountEvent>,
+    /// `whenFinished`'s one listener: the Affinity to write with the Usage
+    /// Log's token counts.
+    chosen_affinity: Option<ChosenAffinity>,
 }
 
 impl UsageMeter {
@@ -130,7 +134,17 @@ impl UsageMeter {
             slot_wait: Duration::ZERO,
             is_served_from_response_cache: false,
             provider_account_events: Vec::new(),
+            chosen_affinity: None,
         }
+    }
+
+    /// The Affinity the answer leaves, written once the request finishes.
+    pub(crate) fn affinity_chosen(&mut self, chosen: ChosenAffinity) {
+        self.chosen_affinity = Some(chosen);
+    }
+
+    pub(crate) fn take_chosen_affinity(&mut self) -> Option<ChosenAffinity> {
+        self.chosen_affinity.take()
     }
 
     /// When the request arrived: where its Concurrency Limit wait budget starts.
@@ -274,13 +288,14 @@ impl UsageMeter {
         open.answered_status = Some(upstream_status);
         open.upstream_request_id = upstream_request_id;
         let service_tier = open.sent_service_tier.as_ref().map(|sent| sent.tier);
+        let prices = prices_for_request(&open.upstream_model, service_tier, self.received_at);
         self.served_by = Some(ServedBy {
             target: open.target.clone(),
             served_model_name: None,
             upstream_protocol: open.upstream_protocol.to_owned(),
             service_tier: service_tier.map(ServiceTier::as_str),
-            prices: prices_for_request(&open.upstream_model, service_tier),
-            pricing_window_name: None,
+            prices: prices.prices,
+            pricing_window_name: prices.pricing_window_name,
             unit_prices: open.upstream_model.unit_prices.clone(),
         });
     }
@@ -358,7 +373,9 @@ impl UsageMeter {
             priced_upstream_model_of(snapshot, &open.upstream_model, served_model.as_deref());
         served_by.served_model_name = served_model;
         served_by.service_tier = service_tier.map(ServiceTier::as_str);
-        served_by.prices = prices_for_request(&priced, service_tier);
+        let prices = prices_for_request(&priced, service_tier, self.received_at);
+        served_by.prices = prices.prices;
+        served_by.pricing_window_name = prices.pricing_window_name;
     }
 
     pub(crate) fn attempt_failed(&mut self, failure: &AttemptFailedError) {
@@ -543,49 +560,6 @@ fn finish_reason_of(stop_reason: StopReason) -> FinishReason {
         StopReason::ContentFilter => FinishReason::ContentFilter,
         StopReason::Other => FinishReason::Other,
     }
-}
-
-/// `pricesForRequest`: a served tier's prices over the standard ones. Pricing
-/// Windows (`doWindowPricesApplyAt`) are not applied yet.
-fn prices_for_request(
-    upstream_model: &SnapshotUpstreamModel,
-    tier: Option<ServiceTier>,
-) -> UpstreamModelPrices {
-    let mut prices = upstream_model.prices;
-    let Some(tier_prices) = tier
-        .and_then(|tier| upstream_model.tier_prices.get(tier.as_str()))
-        .and_then(Value::as_object)
-    else {
-        return prices;
-    };
-    let price = |name: &str, standard: Option<f64>| match tier_prices.get(name) {
-        Some(value) => value.as_f64(),
-        None => standard,
-    };
-    prices.input_price = price("inputPrice", prices.input_price);
-    prices.output_price = price("outputPrice", prices.output_price);
-    prices.cache_read_price = price("cacheReadPrice", prices.cache_read_price);
-    prices.cache_write_price = price("cacheWritePrice", prices.cache_write_price);
-    prices
-}
-
-/// `pricedUpstreamModelOf`: the Upstream Model of the model the upstream says
-/// it served, when it is another one of the same Provider.
-fn priced_upstream_model_of(
-    snapshot: &Snapshot,
-    routed: &Arc<SnapshotUpstreamModel>,
-    served_model_name: Option<&str>,
-) -> Arc<SnapshotUpstreamModel> {
-    let Some(served_model_name) =
-        served_model_name.filter(|name| *name != routed.upstream_model_id)
-    else {
-        return Arc::clone(routed);
-    };
-    snapshot
-        .upstream_models_by_provider_slug
-        .get(&routed.provider.slug)
-        .and_then(|models| models.get(served_model_name))
-        .map_or_else(|| Arc::clone(routed), Arc::clone)
 }
 
 /// Whole milliseconds since `since`, rounded as `Math.round` rounds.

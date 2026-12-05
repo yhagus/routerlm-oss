@@ -4,6 +4,7 @@
 //! and a stream also by a connect and a first-token timeout (ADR 0050).
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::time::Duration;
 
 use serde_json::Value;
@@ -25,6 +26,9 @@ use crate::inference::protocols::upstream_protocol_converter::{
     UpstreamTarget,
 };
 use crate::libs::models::gateway_version::GATEWAY_USER_AGENT;
+use crate::libs::providers::outbound_fetch::{
+    PublicAddressResolver, assert_public_https_url, private_upstream_refusal_of,
+};
 use crate::snapshot::models::snapshot::StoredProviderQuirks;
 use crate::usage::models::usage_job::SentParameters;
 
@@ -54,6 +58,8 @@ pub(crate) struct UpstreamCall<'a> {
     pub(crate) auth_headers: Vec<(String, String)>,
     pub(crate) forwarded_headers: Vec<(String, String)>,
     pub(crate) timeouts: AttemptTimeouts,
+    /// The snapshot's private-upstream Setting (ADR 0030).
+    pub(crate) allows_private_upstreams: bool,
 }
 
 /// `CompletedAttempt`.
@@ -236,17 +242,25 @@ impl UpstreamStream {
 }
 
 pub(crate) struct UpstreamClient {
+    /// Connects to any address: private upstreams are allowed.
     http: reqwest::Client,
+    /// Connects only to public addresses (`OutboundFetch`).
+    public_http: reqwest::Client,
 }
 
 impl UpstreamClient {
     pub(crate) fn new() -> reqwest::Result<Self> {
-        let http = reqwest::Client::builder()
-            .redirect(reqwest::redirect::Policy::custom(|attempt| {
+        let builder = || {
+            reqwest::Client::builder().redirect(reqwest::redirect::Policy::custom(|attempt| {
                 attempt.error("the upstream answered with a redirect")
             }))
-            .build()?;
-        Ok(Self { http })
+        };
+        Ok(Self {
+            http: builder().build()?,
+            public_http: builder()
+                .dns_resolver(Arc::new(PublicAddressResolver))
+                .build()?,
+        })
     }
 
     /// `complete`: one non-stream Attempt. `on_request_written` gets the
@@ -402,11 +416,19 @@ impl UpstreamClient {
         {
             set_header(&mut headers, name, value);
         }
-        let mut sent = self.http.post(&written.url).body(written.body);
+        let http = if call.allows_private_upstreams {
+            &self.http
+        } else {
+            assert_public_https_url(&written.url).map_err(|refusal| {
+                AttemptFailedError::new(AttemptFailureReason::ConnectionError, refusal.to_string())
+            })?;
+            &self.public_http
+        };
+        let mut sent = http.post(&written.url).body(written.body);
         for (name, value) in headers {
             sent = sent.header(name, value);
         }
-        let response = sent.send().await.map_err(connection_failure)?;
+        let response = sent.send().await.map_err(send_failure)?;
         let status = response.status().as_u16();
         if (200..300).contains(&status) {
             return Ok(response);
@@ -468,6 +490,14 @@ fn headers_of(headers: &reqwest::header::HeaderMap) -> BTreeMap<String, String> 
             .or_insert(value);
     }
     collected
+}
+
+/// A request that got no response: Nest's message for a refused private
+/// upstream, else the client's error.
+fn send_failure(error: reqwest::Error) -> AttemptFailedError {
+    let message =
+        private_upstream_refusal_of(&error).map_or_else(|| error.to_string(), ToString::to_string);
+    AttemptFailedError::new(AttemptFailureReason::ConnectionError, message)
 }
 
 fn connection_failure(error: reqwest::Error) -> AttemptFailedError {
