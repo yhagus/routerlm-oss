@@ -1,8 +1,3 @@
-//! `chat-engine healthcheck`: asks the engine running on this host for
-//! `GET /health` and exits 0 on a 200, 1 otherwise. Compose, the stack and
-//! the load tests call it, since the distroless image has no curl. It reads
-//! only `PORT`.
-
 use std::io::{Read as _, Write as _};
 use std::net::{Ipv4Addr, SocketAddr, TcpStream};
 use std::process::ExitCode;

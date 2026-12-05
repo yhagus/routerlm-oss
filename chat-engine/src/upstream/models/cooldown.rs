@@ -1,6 +1,3 @@
-//! How long a failing Provider Account rests, the counterpart of
-//! `src/upstream/models/cooldown.ts`.
-
 use time::OffsetDateTime;
 use time::format_description::well_known::{Rfc2822, Rfc3339};
 
@@ -9,8 +6,6 @@ const LONGEST_COOLDOWN_MS: u64 = 5 * 60_000;
 const LONGEST_RETRY_AFTER_MS: u64 = 60 * 60_000;
 const MS_PER_SECOND: u64 = 1000;
 
-/// `cooldownDurationMs`: the Cooldown doubles with each failure in a row up
-/// to five minutes, and stretches to a readable `Retry-After` up to an hour.
 pub(crate) fn cooldown_duration_ms(
     failure_streak: u64,
     retry_after: Option<&str>,
@@ -28,8 +23,6 @@ pub(crate) fn cooldown_duration_ms(
     grown.max(requested.min(LONGEST_RETRY_AFTER_MS))
 }
 
-/// `retryAfterMs`: whole seconds, or an HTTP date (as `Date.parse` reads
-/// it); `None` for anything else.
 fn retry_after_ms(retry_after: &str, now: OffsetDateTime) -> Option<u64> {
     let trimmed = retry_after.trim();
     if !trimmed.is_empty() && trimmed.bytes().all(|byte| byte.is_ascii_digit()) {

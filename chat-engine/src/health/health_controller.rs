@@ -1,8 +1,3 @@
-//! `GET /health`, the engine's counterpart of `src/health/health.controller.ts`:
-//! ready once it holds a snapshot. Caddy and compose use it to decide whether
-//! chat requests may reach this engine; tests read `publishedAt` to know which
-//! snapshot it holds.
-
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -21,7 +16,6 @@ enum HealthStatus {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Health {
     status: HealthStatus,
-    /// When the queue worker published the snapshot held, once there is one.
     #[serde(skip_serializing_if = "Option::is_none")]
     published_at: Option<String>,
 }

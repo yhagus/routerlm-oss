@@ -1,9 +1,3 @@
-//! The client of Nest's internal API (`docs/chat-engine/internal-api.md`):
-//! the reads only PostgreSQL can answer. Served by the `inference` role at
-//! `CHAT_ENGINE_INTERNAL_API_URL`, on the compose network only.
-//!
-//! Add an endpoint as a method here, next to its section in the doc.
-
 use std::time::Duration;
 
 use serde::Deserialize;
@@ -12,10 +6,7 @@ use thiserror::Error;
 use url::Url;
 
 const PATH_PREFIX: &str = "/internal/chat-engine";
-/// How long one internal call may take, connection included.
 const CALL_TIMEOUT: Duration = Duration::from_secs(10);
-/// How long an OAuth Login token read may take: Nest waits up to 45 seconds
-/// for another caller's refresh, then may refresh itself.
 const OAUTH_LOGIN_TOKEN_TIMEOUT: Duration = Duration::from_secs(60);
 const HTTP_NOT_FOUND: u16 = 404;
 const HTTP_CONFLICT: u16 = 409;
@@ -31,35 +22,27 @@ pub(crate) enum InternalApiError {
     UnreadableBody(#[from] serde_json::Error),
 }
 
-/// Why no OAuth Login token was handed out.
 #[derive(Debug, Error)]
 pub(crate) enum OauthLoginTokenError {
-    /// 404: the account is gone or holds an API key; the snapshot is stale.
     #[error("the Provider Account holds no OAuth Login")]
     NotAnOauthLogin,
-    /// 409: the auth host refused the refresh, and Nest disabled the account.
     #[error("{0}")]
     Refused(String),
-    /// 503: the login cannot be used for now.
     #[error("{0}")]
     Unavailable(String),
     #[error(transparent)]
     Call(#[from] InternalApiError),
 }
 
-/// The answer of the OAuth Login token endpoint. No `Debug`: it holds the
-/// access token.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OauthLoginToken {
     pub(crate) access_token: String,
     pub(crate) expires_at: String,
-    /// In the order Nest wrote them.
     pub(crate) identity_headers: Map<String, Value>,
     pub(crate) prompt_cache_key_header_names: Vec<String>,
 }
 
-/// Nest's default exception body: only its message is read.
 #[derive(Deserialize)]
 struct NestErrorBody {
     message: Option<Value>,
@@ -85,9 +68,6 @@ impl ChatEngineInternalApi {
         })
     }
 
-    /// `POST /internal/chat-engine/api-keys/{apiKeyId}/spend-limit-flag`:
-    /// recomputes the API Key's Spend Limit flag from PostgreSQL, writes it to
-    /// Redis, and says whether the key has reached its Spend Limit.
     pub(crate) async fn recompute_spend_limit_flag(
         &self,
         api_key_id: &str,
@@ -107,9 +87,6 @@ impl ChatEngineInternalApi {
         Ok(flag.is_reached)
     }
 
-    /// `POST /internal/chat-engine/provider-accounts/{providerAccountId}/oauth-login-token`:
-    /// the OAuth Login's current access token, refreshed by Nest when it needs
-    /// to be, or forced past `rejected_access_token` after an upstream 401.
     pub(crate) async fn oauth_login_token(
         &self,
         provider_account_id: &str,
@@ -146,7 +123,6 @@ impl ChatEngineInternalApi {
     }
 }
 
-/// The `message` of Nest's exception body, or the status when it has none.
 fn message_of(body: &[u8], status: u16) -> String {
     let message = serde_json::from_slice::<NestErrorBody>(body)
         .ok()

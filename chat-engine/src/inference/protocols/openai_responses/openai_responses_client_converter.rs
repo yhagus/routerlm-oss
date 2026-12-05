@@ -1,9 +1,3 @@
-//! OpenAI Responses toward the client, the counterpart of
-//! `src/inference/protocols/openai-responses/openai-responses-client-converter.ts`.
-//! The gateway is stateless: stored responses and conversations are refused.
-//! Streamed answers are the Responses event sequence, each event numbered;
-//! errors take the Chat Completions shape.
-
 use serde_json::{Map, Value, json};
 
 use crate::inference::models::gateway_error::{ErrorOrigin, GatewayError, GatewayErrorCode};
@@ -14,14 +8,14 @@ use crate::inference::models::internal_format::{
 };
 use crate::inference::models::service_tier::service_tier_of_openai_client;
 use crate::inference::protocols::client_protocol_converter::{
-    ClientProtocolConverter, ClientStreamWriter, ResponseContext,
+    ClientProtocolConverter, ClientStreamWriter, ParseRequestError, ResponseContext,
 };
 use crate::inference::protocols::openai_chat::openai_chat_client_converter::{
     OPENAI_CHAT_CLIENT_CONVERTER, empty_parameters_schema, image_source_of,
 };
 use crate::libs::models::js_json::{js_string, to_js_json};
 use crate::libs::models::zod_issues::{
-    Issues, Path, PathSegment, array, at, boolean, invalid_discriminator, invalid_union, literal,
+    Issues, Path, PathSegment, Union, array, array_of, at, boolean, invalid_discriminator, literal,
     non_empty_string, nullish, number, object, one_of, optional, positive_int, record, string,
 };
 
@@ -36,8 +30,15 @@ const SUPPORTED_INPUT_ITEMS: [&str; 4] = [
     "function_call_output",
 ];
 const SUPPORTED_CONTENT_PARTS: [&str; 4] = ["input_text", "input_image", "output_text", "refusal"];
+const MESSAGE_ROLES: [&str; 4] = ["user", "system", "developer", "assistant"];
+const USER_PART_TYPES: [&str; 2] = ["input_text", "input_image"];
+const ASSISTANT_PART_TYPES: [&str; 3] = ["output_text", "input_text", "refusal"];
+const TOOL_CHOICE_MODES: [(&str, ToolChoice); 3] = [
+    ("auto", ToolChoice::Auto),
+    ("none", ToolChoice::None),
+    ("required", ToolChoice::Required),
+];
 const FORMAT_TYPES: [&str; 3] = ["text", "json_object", "json_schema"];
-/// `CLIENT_EFFORT_LEVELS`: `max` is the gateway's `xhigh`.
 const CLIENT_EFFORTS: [(&str, ReasoningEffort); 7] = [
     ("none", ReasoningEffort::None),
     ("minimal", ReasoningEffort::Minimal),
@@ -58,16 +59,16 @@ impl ClientProtocolConverter for OpenAiResponsesClientConverter {
         "openai-responses"
     }
 
-    fn parse_request(&self, body: Option<&Value>) -> Result<InferenceRequest, GatewayError> {
+    fn parse_request(&self, body: Option<&Value>) -> Result<InferenceRequest, ParseRequestError> {
         refuse_out_of_scope_features(body)?;
         let mut issues = Issues::default();
         let parsed = parse_request_schema(body, &mut issues);
         match parsed {
             Some(request) if issues.is_empty() => Ok(request),
-            _ => Err(GatewayError::client(
+            _ => Err(ParseRequestError::Refused(GatewayError::client(
                 GatewayErrorCode::InvalidRequest,
                 format!("Invalid request: {}", issues.prettify()),
-            )),
+            ))),
         }
     }
 
@@ -150,9 +151,7 @@ fn unsupported(feature: &str) -> GatewayError {
     )
 }
 
-/// `refuseOutOfScopeFeatures`: names a feature the gateway does not serve,
-/// when the body has the loose shape `featureRefusedSchema` accepts.
-fn refuse_out_of_scope_features(body: Option<&Value>) -> Result<(), GatewayError> {
+fn refuse_out_of_scope_features(body: Option<&Value>) -> Result<(), ParseRequestError> {
     let Some(Value::Object(body)) = body else {
         return Ok(());
     };
@@ -168,25 +167,25 @@ fn refuse_out_of_scope_features(body: Option<&Value>) -> Result<(), GatewayError
     let is_set = |name: &str| body.get(name).is_some_and(|value| !value.is_null());
     let is_true = |name: &str| body.get(name) == Some(&Value::Bool(true));
     if is_true("store") {
-        return Err(unsupported(&format!(
+        return Err(refused(&format!(
             "stored responses (`store: true`); {SEND_THE_CONVERSATION}"
         )));
     }
     if is_set("previous_response_id") {
-        return Err(unsupported(&format!(
+        return Err(refused(&format!(
             "`previous_response_id`; {SEND_THE_CONVERSATION}"
         )));
     }
     if is_set("conversation") {
-        return Err(unsupported(&format!(
+        return Err(refused(&format!(
             "stored conversations (`conversation`); {SEND_THE_CONVERSATION}"
         )));
     }
     if is_true("background") {
-        return Err(unsupported("background mode (`background`)"));
+        return Err(refused("background mode (`background`)"));
     }
     if is_set("prompt") {
-        return Err(unsupported("stored prompts (`prompt`)"));
+        return Err(refused("stored prompts (`prompt`)"));
     }
     let other_tool = tools
         .and_then(Value::as_array)
@@ -195,7 +194,7 @@ fn refuse_out_of_scope_features(body: Option<&Value>) -> Result<(), GatewayError
         .map(|tool| tool.get("type"))
         .find(|kind| kind.and_then(Value::as_str) != Some("function"));
     if let Some(kind) = other_tool {
-        return Err(unsupported(&format!(
+        return Err(refused(&format!(
             "tools of type `{}`; only function tools are supported",
             js_string(kind)
         )));
@@ -211,12 +210,17 @@ fn refuse_out_of_scope_features(body: Option<&Value>) -> Result<(), GatewayError
     Ok(())
 }
 
-fn refuse_unsupported_item(item: &Value) -> Result<(), GatewayError> {
+fn refuse_unsupported_item(item: &Value) -> Result<(), ParseRequestError> {
+    if item.is_null() {
+        return Err(ParseRequestError::Crashed(
+            "Cannot read properties of null (reading 'type')",
+        ));
+    }
     let kind = item.get("type").and_then(Value::as_str);
     if let Some(kind) = kind
         && !SUPPORTED_INPUT_ITEMS.contains(&kind)
     {
-        return Err(unsupported(&format!("input items of type `{kind}`")));
+        return Err(refused(&format!("input items of type `{kind}`")));
     }
     if kind == Some("reasoning") {
         return Ok(());
@@ -238,10 +242,10 @@ fn refuse_unsupported_item(item: &Value) -> Result<(), GatewayError> {
         if let Some(part_type) = part_type
             && !SUPPORTED_CONTENT_PARTS.contains(&part_type)
         {
-            return Err(unsupported(&format!("content parts of type `{part_type}`")));
+            return Err(refused(&format!("content parts of type `{part_type}`")));
         }
         if part_type == Some("input_image") && part.get("image_url").is_none_or(Value::is_null) {
-            return Err(unsupported(
+            return Err(refused(
                 "images by `file_id`; send an `image_url` (a URL or a data URL)",
             ));
         }
@@ -249,7 +253,10 @@ fn refuse_unsupported_item(item: &Value) -> Result<(), GatewayError> {
     Ok(())
 }
 
-/// `requestSchema` then `toInferenceRequest`.
+fn refused(feature: &str) -> ParseRequestError {
+    ParseRequestError::Refused(unsupported(feature))
+}
+
 fn parse_request_schema(body: Option<&Value>, issues: &mut Issues) -> Option<InferenceRequest> {
     let root: Path = Vec::new();
     let body = object(body, &root, issues)?;
@@ -326,7 +333,6 @@ fn parse_request_schema(body: Option<&Value>, issues: &mut Issues) -> Option<Inf
     })
 }
 
-/// One `inputItemSchema` item, parsed.
 enum InputItem {
     Instruction(Vec<TextPart>),
     User(Vec<UserContentPart>),
@@ -337,158 +343,176 @@ enum InputItem {
     },
 }
 
-/// `z.union([z.string(), z.array(inputItemSchema).min(1)])`.
 fn parse_input(value: Option<&Value>, path: &Path, issues: &mut Issues) -> Option<Vec<InputItem>> {
-    match value {
-        Some(Value::String(text)) => Some(vec![InputItem::User(vec![UserContentPart::Text(
-            TextPart::new(text.clone()),
-        )])]),
-        // The array option fails only its length check, which zod reports
-        // as it is rather than as a failed union.
-        Some(Value::Array(items)) if items.is_empty() => {
-            issues.add(path, "Too small: expected array to have >=1 items");
-            None
-        }
-        Some(Value::Array(items)) => {
-            let parsed: Option<Vec<InputItem>> = items.iter().map(input_item_of).collect();
-            if parsed.is_none() {
-                invalid_union(path, issues);
-            }
-            parsed
-        }
-        _ => {
-            invalid_union(path, issues);
-            None
-        }
+    let mut union = Union::default();
+    if let Some(text) = union.try_option(|issues| string(value, path, issues)) {
+        return Some(vec![InputItem::User(vec![UserContentPart::Text(
+            TextPart::new(text),
+        )])]);
     }
+    let items = union.try_option(|issues| {
+        let items = array_of(value, path, issues, input_item)?;
+        if items.is_empty() {
+            issues.add_failed_check(path, "Too small: expected array to have >=1 items");
+            return None;
+        }
+        Some(items)
+    });
+    if items.is_none() {
+        union.fail(path, issues);
+    }
+    items
 }
 
-/// `inputItemSchema`: the first of its options the item matches.
-fn input_item_of(item: &Value) -> Option<InputItem> {
-    let item = item.as_object()?;
-    message_item_of(item)
-        .or_else(|| reasoning_input_of(item))
-        .or_else(|| function_call_input_of(item))
-        .or_else(|| function_call_output_of(item))
+fn input_item(value: &Value, path: &Path, issues: &mut Issues) -> Option<InputItem> {
+    let mut union = Union::default();
+    let item = union
+        .try_option(|issues| message_input_item(value, path, issues))
+        .or_else(|| union.try_option(|issues| reasoning_input_item(value, path, issues)))
+        .or_else(|| union.try_option(|issues| function_call_input_item(value, path, issues)))
+        .or_else(|| {
+            union.try_option(|issues| function_call_output_input_item(value, path, issues))
+        });
+    if item.is_none() {
+        union.fail(path, issues);
+    }
+    item
 }
 
-fn text_of<'a>(object: &'a Map<String, Value>, name: &str) -> Option<&'a str> {
-    object.get(name).and_then(Value::as_str)
+fn key(path: &Path, name: &'static str) -> Path {
+    at(path, PathSegment::Key(name))
 }
 
-fn non_empty_text_of<'a>(object: &'a Map<String, Value>, name: &str) -> Option<&'a str> {
-    text_of(object, name).filter(|text| !text.is_empty())
-}
-
-/// `messageItemSchema`.
-fn message_item_of(item: &Map<String, Value>) -> Option<InputItem> {
-    let is_message = item
-        .get("type")
-        .is_none_or(|kind| kind.as_str() == Some("message"));
-    if !is_message {
+fn message_input_item(value: &Value, path: &Path, issues: &mut Issues) -> Option<InputItem> {
+    let item = object(Some(value), path, issues)?;
+    let role = item.get("role").and_then(Value::as_str);
+    let Some(role) = role.filter(|role| MESSAGE_ROLES.contains(role)) else {
+        invalid_discriminator(path, "role", &MESSAGE_ROLES, issues);
         return None;
-    }
-    let content = item.get("content")?;
-    match text_of(item, "role")? {
-        "user" => user_content_of(content).map(InputItem::User),
-        "system" | "developer" => instruction_content_of(content).map(InputItem::Instruction),
-        "assistant" => assistant_content_of(content).map(InputItem::Assistant),
-        _ => None,
-    }
-}
-
-/// `userContentSchema`: a string, or input text and image parts.
-fn user_content_of(content: &Value) -> Option<Vec<UserContentPart>> {
-    let parts = match content {
-        Value::String(text) => {
-            return Some(vec![UserContentPart::Text(TextPart::new(text.clone()))]);
-        }
-        Value::Array(parts) => parts,
-        _ => return None,
     };
-    parts
-        .iter()
-        .map(|part| {
-            let part = part.as_object()?;
-            match text_of(part, "type")? {
-                "input_text" => Some(UserContentPart::Text(TextPart::new(text_of(part, "text")?))),
-                "input_image" => Some(UserContentPart::Image {
-                    source: image_source_of(non_empty_text_of(part, "image_url")?),
-                    cache_marker: None,
-                }),
-                _ => None,
-            }
-        })
-        .collect()
+    let type_path = key(path, "type");
+    let is_message = optional(item.get("type"), |kind| {
+        literal(Some(kind), "message", &type_path, issues).then_some(())
+    });
+    let content_path = key(path, "content");
+    let content = item.get("content");
+    let parsed = match role {
+        "user" => user_content(content, &content_path, issues).map(InputItem::User),
+        "assistant" => assistant_content(content, &content_path, issues).map(InputItem::Assistant),
+        _ => instruction_content(content, &content_path, issues).map(InputItem::Instruction),
+    };
+    is_message?;
+    parsed
 }
 
-/// `instructionContentSchema`: a string, or input text parts.
-fn instruction_content_of(content: &Value) -> Option<Vec<TextPart>> {
-    match content {
-        Value::String(text) => Some(vec![TextPart::new(text.clone())]),
-        Value::Array(parts) => parts
-            .iter()
-            .map(|part| {
-                let part = part.as_object()?;
-                (text_of(part, "type")? == "input_text")
-                    .then(|| text_of(part, "text").map(TextPart::new))
-                    .flatten()
-            })
-            .collect(),
-        _ => None,
+fn user_content(
+    value: Option<&Value>,
+    path: &Path,
+    issues: &mut Issues,
+) -> Option<Vec<UserContentPart>> {
+    let mut union = Union::default();
+    if let Some(text) = union.try_option(|issues| string(value, path, issues)) {
+        return Some(vec![UserContentPart::Text(TextPart::new(text))]);
     }
+    let parts = union.try_option(|issues| array_of(value, path, issues, user_part));
+    if parts.is_none() {
+        union.fail(path, issues);
+    }
+    parts
 }
 
-/// `assistantContentSchema`: a string, or output text, input text and
-/// refusal parts, each as text.
-fn assistant_content_of(content: &Value) -> Option<Vec<AssistantContentPart>> {
-    let texts: Vec<&str> = match content {
-        Value::String(text) => vec![text],
-        Value::Array(parts) => parts
-            .iter()
-            .map(|part| {
-                let part = part.as_object()?;
-                match text_of(part, "type")? {
-                    "output_text" | "input_text" => text_of(part, "text"),
-                    "refusal" => text_of(part, "refusal"),
-                    _ => None,
+fn user_part(value: &Value, path: &Path, issues: &mut Issues) -> Option<UserContentPart> {
+    let part = object(Some(value), path, issues)?;
+    match part.get("type").and_then(Value::as_str) {
+        Some("input_text") => string(part.get("text"), &key(path, "text"), issues)
+            .map(|text| UserContentPart::Text(TextPart::new(text))),
+        Some("input_image") => {
+            non_empty_string(part.get("image_url"), &key(path, "image_url"), issues).map(|url| {
+                UserContentPart::Image {
+                    source: image_source_of(url),
+                    cache_marker: None,
                 }
             })
-            .collect::<Option<_>>()?,
-        _ => return None,
-    };
-    Some(
-        texts
-            .into_iter()
-            .map(|text| AssistantContentPart::Text(TextPart::new(text)))
-            .collect(),
-    )
+        }
+        _ => {
+            invalid_discriminator(path, "type", &USER_PART_TYPES, issues);
+            None
+        }
+    }
 }
 
-/// `reasoningItemSchema`: its content, or else its summary, as one part.
-fn reasoning_input_of(item: &Map<String, Value>) -> Option<InputItem> {
-    if text_of(item, "type")? != "reasoning" {
+fn instruction_content(
+    value: Option<&Value>,
+    path: &Path,
+    issues: &mut Issues,
+) -> Option<Vec<TextPart>> {
+    let mut union = Union::default();
+    if let Some(text) = union.try_option(|issues| string(value, path, issues)) {
+        return Some(vec![TextPart::new(text)]);
+    }
+    let parts = union.try_option(|issues| array_of(value, path, issues, input_text_part));
+    if parts.is_none() {
+        union.fail(path, issues);
+    }
+    parts
+}
+
+fn input_text_part(value: &Value, path: &Path, issues: &mut Issues) -> Option<TextPart> {
+    let part = object(Some(value), path, issues)?;
+    let is_input_text = literal(part.get("type"), "input_text", &key(path, "type"), issues);
+    let text = string(part.get("text"), &key(path, "text"), issues);
+    is_input_text.then_some(TextPart::new(text?))
+}
+
+fn assistant_content(
+    value: Option<&Value>,
+    path: &Path,
+    issues: &mut Issues,
+) -> Option<Vec<AssistantContentPart>> {
+    let mut union = Union::default();
+    if let Some(text) = union.try_option(|issues| string(value, path, issues)) {
+        return Some(vec![AssistantContentPart::Text(TextPart::new(text))]);
+    }
+    let parts = union.try_option(|issues| array_of(value, path, issues, assistant_part));
+    if parts.is_none() {
+        union.fail(path, issues);
+    }
+    parts
+}
+
+fn assistant_part(value: &Value, path: &Path, issues: &mut Issues) -> Option<AssistantContentPart> {
+    let part = object(Some(value), path, issues)?;
+    let text_field = match part.get("type").and_then(Value::as_str) {
+        Some("output_text" | "input_text") => "text",
+        Some("refusal") => "refusal",
+        _ => {
+            invalid_discriminator(path, "type", &ASSISTANT_PART_TYPES, issues);
+            return None;
+        }
+    };
+    string(part.get(text_field), &key(path, text_field), issues)
+        .map(|text| AssistantContentPart::Text(TextPart::new(text)))
+}
+
+fn reasoning_input_item(value: &Value, path: &Path, issues: &mut Issues) -> Option<InputItem> {
+    let item = object(Some(value), path, issues)?;
+    let is_reasoning = literal(item.get("type"), "reasoning", &key(path, "type"), issues);
+    let summary_path = key(path, "summary");
+    let summary = optional(item.get("summary"), |value| {
+        array_of(Some(value), &summary_path, issues, reasoning_text)
+    });
+    let content_path = key(path, "content");
+    let content = nullish(item.get("content"), |value| {
+        array_of(Some(value), &content_path, issues, reasoning_text)
+    });
+    let encrypted_path = key(path, "encrypted_content");
+    let encrypted_content = nullish(item.get("encrypted_content"), |value| {
+        string(Some(value), &encrypted_path, issues)
+    });
+    let (summary, content, encrypted_content) = (summary?, content?, encrypted_content?);
+    if !is_reasoning {
         return None;
     }
-    let texts_of = |value: &Value| -> Option<Vec<String>> {
-        value
-            .as_array()?
-            .iter()
-            .map(|text| Some(text.as_object()?.get("text")?.as_str()?.to_owned()))
-            .collect()
-    };
-    let summary = match item.get("summary") {
-        None => None,
-        Some(value) => Some(texts_of(value)?),
-    };
-    let content = match item.get("content") {
-        None | Some(Value::Null) => None,
-        Some(value) => Some(texts_of(value)?),
-    };
-    let encrypted_content = match item.get("encrypted_content") {
-        None | Some(Value::Null) => None,
-        Some(value) => Some(value.as_str()?),
-    };
     let texts = content
         .filter(|texts| !texts.is_empty())
         .or(summary)
@@ -503,32 +527,53 @@ fn reasoning_input_of(item: &Map<String, Value>) -> Option<InputItem> {
     ]))
 }
 
-/// `functionCallItemSchema`.
-fn function_call_input_of(item: &Map<String, Value>) -> Option<InputItem> {
-    if text_of(item, "type")? != "function_call" {
-        return None;
-    }
-    Some(InputItem::Assistant(vec![AssistantContentPart::ToolCall(
-        ToolCallPart {
-            id: non_empty_text_of(item, "call_id")?.to_owned(),
-            name: non_empty_text_of(item, "name")?.to_owned(),
-            arguments: text_of(item, "arguments")?.to_owned(),
-        },
-    )]))
+fn reasoning_text(value: &Value, path: &Path, issues: &mut Issues) -> Option<String> {
+    let text = object(Some(value), path, issues)?;
+    string(text.get("text"), &key(path, "text"), issues).map(str::to_owned)
 }
 
-/// `functionCallOutputItemSchema`.
-fn function_call_output_of(item: &Map<String, Value>) -> Option<InputItem> {
-    if text_of(item, "type")? != "function_call_output" {
-        return None;
-    }
-    Some(InputItem::FunctionCallOutput {
-        call_id: non_empty_text_of(item, "call_id")?.to_owned(),
-        output: user_content_of(item.get("output")?)?,
+fn function_call_input_item(value: &Value, path: &Path, issues: &mut Issues) -> Option<InputItem> {
+    let item = object(Some(value), path, issues)?;
+    let is_function_call = literal(
+        item.get("type"),
+        "function_call",
+        &key(path, "type"),
+        issues,
+    );
+    let call_id = non_empty_string(item.get("call_id"), &key(path, "call_id"), issues);
+    let name = non_empty_string(item.get("name"), &key(path, "name"), issues);
+    let arguments = string(item.get("arguments"), &key(path, "arguments"), issues);
+    let (call_id, name, arguments) = (call_id?, name?, arguments?);
+    is_function_call.then(|| {
+        InputItem::Assistant(vec![AssistantContentPart::ToolCall(ToolCallPart {
+            id: call_id.to_owned(),
+            name: name.to_owned(),
+            arguments: arguments.to_owned(),
+        })])
     })
 }
 
-/// `appendItem`: assistant items in a row make one assistant message.
+fn function_call_output_input_item(
+    value: &Value,
+    path: &Path,
+    issues: &mut Issues,
+) -> Option<InputItem> {
+    let item = object(Some(value), path, issues)?;
+    let is_output = literal(
+        item.get("type"),
+        "function_call_output",
+        &key(path, "type"),
+        issues,
+    );
+    let call_id = non_empty_string(item.get("call_id"), &key(path, "call_id"), issues);
+    let output = user_content(item.get("output"), &key(path, "output"), issues);
+    let (call_id, output) = (call_id?, output?);
+    is_output.then(|| InputItem::FunctionCallOutput {
+        call_id: call_id.to_owned(),
+        output,
+    })
+}
+
 fn append_item(messages: &mut Vec<InferenceMessage>, item: InputItem) {
     let parts = match item {
         InputItem::User(content) => {
@@ -594,27 +639,26 @@ fn parse_tool(value: &Value, path: &Path, issues: &mut Issues) -> Option<Functio
 }
 
 fn parse_tool_choice(value: &Value, path: &Path, issues: &mut Issues) -> Option<ToolChoice> {
-    let choice = match value {
-        Value::String(choice) => match choice.as_str() {
-            "auto" => Some(ToolChoice::Auto),
-            "none" => Some(ToolChoice::None),
-            "required" => Some(ToolChoice::Required),
-            _ => None,
-        },
-        Value::Object(choice) if text_of(choice, "type") == Some("function") => {
-            non_empty_text_of(choice, "name").map(|name| ToolChoice::Tool {
-                name: name.to_owned(),
-            })
-        }
-        _ => None,
-    };
+    let mut union = Union::default();
+    if let Some(choice) =
+        union.try_option(|issues| one_of(Some(value), &TOOL_CHOICE_MODES, path, issues))
+    {
+        return Some(choice);
+    }
+    let choice = union.try_option(|issues| {
+        let choice = object(Some(value), path, issues)?;
+        let is_function = literal(choice.get("type"), "function", &key(path, "type"), issues);
+        let name = non_empty_string(choice.get("name"), &key(path, "name"), issues)?;
+        is_function.then(|| ToolChoice::Tool {
+            name: name.to_owned(),
+        })
+    });
     if choice.is_none() {
-        invalid_union(path, issues);
+        union.fail(path, issues);
     }
     choice
 }
 
-/// `text`: its `format`, when the client set one.
 fn parse_text(value: &Value, path: &Path, issues: &mut Issues) -> Option<Option<ResponseFormat>> {
     let text = object(Some(value), path, issues)?;
     let format_path = at(path, PathSegment::Key("format"));
@@ -625,7 +669,7 @@ fn parse_text(value: &Value, path: &Path, issues: &mut Issues) -> Option<Option<
 
 fn parse_format(value: &Value, path: &Path, issues: &mut Issues) -> Option<ResponseFormat> {
     let format = object(Some(value), path, issues)?;
-    match text_of(format, "type") {
+    match format.get("type").and_then(Value::as_str) {
         Some("text") => Some(ResponseFormat::Text),
         Some("json_object") => Some(ResponseFormat::JsonObject),
         Some("json_schema") => {
@@ -649,7 +693,6 @@ fn parse_format(value: &Value, path: &Path, issues: &mut Issues) -> Option<Respo
     }
 }
 
-/// `reasoning`: its effort, when the client set one.
 fn parse_reasoning(
     value: &Value,
     path: &Path,
@@ -662,7 +705,6 @@ fn parse_reasoning(
     })
 }
 
-/// `mergeTextParts`: text parts in a row are one message.
 fn merge_text_parts(content: &[AssistantContentPart]) -> Vec<AssistantContentPart> {
     let mut merged: Vec<AssistantContentPart> = Vec::with_capacity(content.len());
     for part in content {
@@ -686,7 +728,6 @@ enum OutputItemType {
 }
 
 impl OutputItemType {
-    /// `ITEM_ID_PREFIXES`.
     fn id_prefix(self) -> &'static str {
         match self {
             Self::Message => "msg_",
@@ -746,7 +787,6 @@ fn output_text_part(text: &str) -> Value {
     json!({ "type": "output_text", "text": text, "annotations": [], "logprobs": [] })
 }
 
-/// `reasoningItem`: `reasoning` is its text and signature, `None` while open.
 fn reasoning_item(id: &str, status: ItemStatus, reasoning: Option<(&str, Option<&str>)>) -> Value {
     let content: Vec<Value> = reasoning
         .map(|(text, _)| reasoning_text_part(text))
@@ -783,13 +823,11 @@ fn function_call_item(id: &str, status: ItemStatus, call: &ToolCallPart) -> Valu
     })
 }
 
-/// How a response ended; `None` while it is in progress.
 struct ResponseEnding {
     stop_reason: StopReason,
     usage: TokenUsage,
 }
 
-/// `INCOMPLETE_REASONS`.
 fn incomplete_reason_of(stop_reason: StopReason) -> Option<&'static str> {
     match stop_reason {
         StopReason::MaxTokens => Some("max_output_tokens"),
@@ -806,7 +844,6 @@ fn response_status_of(ending: Option<&ResponseEnding>) -> &'static str {
     }
 }
 
-/// `responseObject`: the response with the request's settings echoed.
 fn response_object(
     request: &InferenceRequest,
     context: &ResponseContext,
@@ -884,7 +921,6 @@ fn write_response_format(format: Option<&ResponseFormat>) -> Value {
     }
 }
 
-/// `writeUsage`: Responses counts cached and cache-written tokens as input.
 fn write_usage(usage: &TokenUsage) -> Value {
     let cache_read_tokens = usage.cache_read_tokens.unwrap_or(0.0);
     let cache_write_tokens = usage.cache_write_tokens.unwrap_or(0.0);
@@ -902,9 +938,6 @@ fn write_usage(usage: &TokenUsage) -> Value {
     })
 }
 
-/// `OpenAiResponsesStreamWriter`: `response.created` and
-/// `response.in_progress`, the output item events, then the whole response
-/// in `response.completed` or `response.incomplete`.
 struct OpenAiResponsesStreamWriter {
     items: ResponseEventWriter,
     stop_reason: StopReason,
@@ -946,7 +979,6 @@ impl ClientStreamWriter for OpenAiResponsesStreamWriter {
     }
 }
 
-/// Where an open output item sits.
 struct ItemPosition {
     id: String,
     output_index: usize,
@@ -971,8 +1003,6 @@ struct OpenItem {
     kind: OpenItemKind,
 }
 
-/// `ResponseEventWriter`: one output item open at a time, every event
-/// numbered in order.
 struct ResponseEventWriter {
     request: InferenceRequest,
     context: ResponseContext,
@@ -1136,7 +1166,6 @@ impl ResponseEventWriter {
             )
     }
 
-    /// `openMessage`: what opening a message writes; nothing when one is open.
     fn open_message(&mut self) -> String {
         if matches!(
             self.open,
@@ -1169,7 +1198,6 @@ impl ResponseEventWriter {
         closing + &added + &part_added
     }
 
-    /// `unsignedReasoning`: reasoning after a signed item opens a new one.
     fn open_unsigned_reasoning(&mut self) -> String {
         if matches!(
             self.open,
@@ -1240,7 +1268,6 @@ impl ResponseEventWriter {
         )
     }
 
-    /// The open item's content position; every caller has just opened it.
     fn content_position(&self) -> Value {
         self.open
             .as_ref()
@@ -1267,7 +1294,6 @@ fn content_position_of(position: &ItemPosition) -> Value {
     })
 }
 
-/// `{ ...position, ...fields }`.
 fn with_fields(position: Value, fields: Value) -> Value {
     let mut merged = match position {
         Value::Object(position) => position,

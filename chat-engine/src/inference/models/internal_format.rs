@@ -1,11 +1,5 @@
-//! The one request and response format every Protocol converts through (ADR
-//! 0002), the counterpart of `src/inference/models/internal-format.ts`.
-//! Numbers stay `f64`, as JavaScript holds them, so they are written back
-//! exactly as Nest writes them.
-
 use serde_json::{Map, Value};
 
-/// How long a Provider keeps a marked prefix cached (`CacheMarker.ttl`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum CacheTtl {
     FiveMinutes,
@@ -21,8 +15,6 @@ impl CacheTtl {
     }
 }
 
-/// `CacheMarker`: the end of a prefix the Provider should cache. Set by the
-/// Anthropic Messages client and by automatic cache breakpoints.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct CacheMarker {
     pub(crate) ttl: Option<CacheTtl>,
@@ -35,7 +27,6 @@ pub(crate) struct TextPart {
 }
 
 impl TextPart {
-    /// A part without a cache marker.
     pub(crate) fn new(text: impl Into<String>) -> Self {
         Self {
             text: text.into(),
@@ -78,8 +69,6 @@ pub(crate) struct ToolCallPart {
 #[derive(Clone, Debug)]
 pub(crate) enum AssistantContentPart {
     Text(TextPart),
-    /// `signature` is what the Protocol that issued the reasoning needs to
-    /// accept it back (ADR 0045).
     Reasoning {
         text: String,
         signature: Option<String>,
@@ -129,7 +118,6 @@ pub(crate) enum ResponseFormat {
     },
 }
 
-/// `REASONING_EFFORTS`, lowest first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum ReasoningEffort {
     None,
@@ -175,7 +163,6 @@ pub(crate) struct Reasoning {
     pub(crate) budget_tokens: Option<f64>,
 }
 
-/// `SERVICE_TIERS`: the gateway's names for Provider service tiers (ADR 0014).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ServiceTier {
     Fast,
@@ -220,7 +207,6 @@ pub(crate) struct InferenceRequest {
     pub(crate) stop_sequences: Option<Vec<String>>,
     pub(crate) service_tier: Option<ServiceTier>,
     pub(crate) prompt_cache_key: Option<String>,
-    /// `None` for a request answered in one body.
     pub(crate) stream: Option<StreamOptions>,
 }
 
@@ -234,7 +220,6 @@ pub(crate) enum StopReason {
     Other,
 }
 
-/// `TokenUsage`: what the upstream reported; a missing count is `None` (ADR 0047).
 #[derive(Clone, Copy, Debug, Default, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TokenUsage {
@@ -255,7 +240,6 @@ pub(crate) struct InferenceResponse {
     pub(crate) served_model_name: Option<String>,
 }
 
-/// `InferenceStreamEvent`: one step of a streamed answer, in any Protocol.
 #[derive(Clone, Debug)]
 pub(crate) enum InferenceStreamEvent {
     TextDelta {
@@ -282,7 +266,6 @@ pub(crate) enum InferenceStreamEvent {
     Usage(UsageReport),
 }
 
-/// The usage an upstream reported, with the tier and model it says served.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct UsageReport {
     pub(crate) usage: TokenUsage,

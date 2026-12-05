@@ -1,8 +1,3 @@
-//! Whether an upstream body carries one of a Provider's error codes, the
-//! counterpart of `carriesProviderErrorCode` in
-//! `src/inference/models/quota-exhausted-error.ts` (ADR 0054), and when an
-//! Exhausted account's quota comes back.
-
 use serde_json::{Map, Value};
 
 use crate::snapshot::models::snapshot::ProviderErrorCode;
@@ -10,8 +5,6 @@ use crate::snapshot::models::snapshot::ProviderErrorCode;
 const NAMED_CODE_SEARCH_DEPTH: u32 = 4;
 const MS_PER_SECOND: f64 = 1000.0;
 
-/// `exhaustedUntilOf`: when the upstream says the quota comes back, from its
-/// error's `resets_at` (Unix seconds), as Unix milliseconds.
 pub(crate) fn exhausted_until_of(response_body: &str) -> Option<i64> {
     let Ok(Value::Object(body)) = serde_json::from_str::<Value>(response_body) else {
         return None;
@@ -68,8 +61,6 @@ fn numeric_error_codes_of(body: &Map<String, Value>) -> Vec<f64> {
     codes
 }
 
-/// `Number(code)` for a number or a string; a string that is no number never
-/// matches, as `NaN` matches nothing.
 fn number_of(value: &Value) -> Option<f64> {
     match value {
         Value::Number(number) => number.as_f64(),
@@ -106,7 +97,6 @@ fn named_error_codes_of(body: &Map<String, Value>, depth: u32) -> Vec<&str> {
     names
 }
 
-/// `CODE_AT_END_OF_MESSAGE`: a number in parentheses ending the message.
 fn code_at_end_of(message: &str) -> Option<String> {
     let trimmed = message.trim_end();
     let inner = trimmed.strip_suffix(')')?;

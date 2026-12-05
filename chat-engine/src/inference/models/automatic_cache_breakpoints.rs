@@ -1,18 +1,10 @@
-//! Cache markers the gateway adds for a Model that asks for them, the
-//! counterpart of `src/inference/models/automatic-cache-breakpoints.ts`: the
-//! latest turn, the previous turn, the system prompt and the tools, as many
-//! as the Provider accepts, and none when the client marked anything itself.
-//! Added after the Parameter Policy (ADR 0043).
-
 use crate::inference::models::internal_format::{
     AssistantContentPart, CacheMarker, InferenceMessage, InferenceRequest, TextPart,
     UserContentPart,
 };
 
-/// `DEFAULT_CACHE_MARKER_LIMIT`.
 pub(crate) const DEFAULT_CACHE_MARKER_LIMIT: usize = 4;
 
-/// The breakpoints in the order they are added, up to the marker limit.
 const BREAKPOINTS: [fn(&mut InferenceRequest); 4] = [
     mark_latest_turn,
     mark_previous_turn,
@@ -20,7 +12,6 @@ const BREAKPOINTS: [fn(&mut InferenceRequest); 4] = [
     mark_tools,
 ];
 
-/// `withAutomaticCacheBreakpoints`.
 pub(crate) fn with_automatic_cache_breakpoints(
     mut request: InferenceRequest,
     marker_limit: usize,
@@ -85,8 +76,6 @@ fn mark_previous_turn(request: &mut InferenceRequest) {
     }
 }
 
-/// `previousTurnIndex`: the last non-assistant message before the last
-/// assistant message.
 fn previous_turn_index(messages: &[InferenceMessage]) -> Option<usize> {
     let is_assistant =
         |message: &InferenceMessage| matches!(message, InferenceMessage::Assistant { .. });
@@ -96,7 +85,6 @@ fn previous_turn_index(messages: &[InferenceMessage]) -> Option<usize> {
         .rposition(|message| !is_assistant(message))
 }
 
-/// `withTurnMarked`: the last part written upstream (no empty text).
 fn mark_turn(message: &mut InferenceMessage) {
     match message {
         InferenceMessage::User { content } | InferenceMessage::Tool { content, .. } => {

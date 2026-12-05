@@ -1,9 +1,3 @@
-//! The routing snapshot, the counterpart of `src/snapshot/models/snapshot.ts`,
-//! built from the published blob (`docs/chat-engine/snapshot-format.md`).
-//! The blob is normalized; this rebuilds Nest's linked shape and its indexes
-//! (API Keys by key id, Models by name, Upstream Models by id and by Provider
-//! slug), so lookups read like Nest's.
-
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -11,8 +5,6 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 use thiserror::Error;
 
-/// A snapshot whose references do not resolve: refused, so the engine keeps
-/// the one it holds.
 #[derive(Debug, Error)]
 pub(crate) enum SnapshotShapeError {
     #[error("Upstream Model {upstream_model} refers to the unknown Provider {provider}")]
@@ -31,23 +23,14 @@ pub(crate) enum SnapshotShapeError {
 pub(crate) struct Snapshot {
     pub(crate) api_keys_by_key_id: HashMap<String, SnapshotApiKey>,
     pub(crate) models_by_name: HashMap<String, SnapshotModel>,
-    /// Provider slug, then `upstreamModelId`: Direct Upstream Access names and
-    /// the served model a response reports.
     pub(crate) upstream_models_by_provider_slug:
         HashMap<String, HashMap<String, Arc<SnapshotUpstreamModel>>>,
     pub(crate) captures_prompts: bool,
-    /// ADR 0030: whether upstream calls may reach loopback, private or
-    /// link-local addresses.
     pub(crate) allows_private_upstreams: bool,
-    /// How long an Affinity lives after its last use.
     pub(crate) affinity_idle_minutes: u64,
-    /// How long a request waits for its bound Provider Account's slot.
     pub(crate) affinity_grace_seconds: u64,
-    /// How long a kept Response Cache answer lives.
     pub(crate) response_cache_ttl_seconds: u64,
-    /// How long a request waits for a Concurrency Limit slot.
     pub(crate) concurrency_wait_seconds: u64,
-    /// Upstream Models by id: the current Concurrency Limit of a Provider Account.
     pub(crate) upstream_models_by_id: HashMap<String, Arc<SnapshotUpstreamModel>>,
 }
 
@@ -69,7 +52,6 @@ pub(crate) struct SnapshotApiKey {
     pub(crate) concurrency_limit: Option<u64>,
 }
 
-/// `KeyCustomer` (`src/api-keys/models/api-key.ts`).
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct KeyCustomer {
@@ -80,7 +62,6 @@ pub(crate) struct KeyCustomer {
     pub(crate) customer_id: String,
 }
 
-/// `ModelAllowance` (`src/libs/models/allowed-models.ts`).
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ModelAllowance {
@@ -94,9 +75,7 @@ pub(crate) struct SnapshotProvider {
     pub(crate) name: String,
     pub(crate) endpoints: Vec<SnapshotEndpoint>,
     pub(crate) auth_style: AuthStyle,
-    /// The stored quirks, or why they are invalid (ADR 0071).
     pub(crate) quirks: Result<StoredProviderQuirks, String>,
-    /// `ServiceTierValues`: service tier name to the value sent upstream.
     pub(crate) service_tier_values: HashMap<String, String>,
     pub(crate) is_usable: bool,
     pub(crate) provider_accounts: Vec<SnapshotProviderAccount>,
@@ -130,8 +109,6 @@ pub(crate) struct SnapshotProviderAccount {
     pub(crate) concurrency_limit: Option<u64>,
 }
 
-/// How an account authenticates: a key encrypted with `ENCRYPTION_KEY`, or an
-/// OAuth Login whose token only Nest's internal API hands out.
 #[derive(Debug, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub(crate) enum ProviderAccountCredentialSource {
@@ -142,8 +119,6 @@ pub(crate) enum ProviderAccountCredentialSource {
     OauthLogin,
 }
 
-/// `StoredProviderQuirks` (`src/catalog/schemas/catalog.schema.ts`): the
-/// flags the chat converters read.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct StoredProviderQuirks {
@@ -160,7 +135,6 @@ pub(crate) struct StoredProviderQuirks {
     pub(crate) cache_marker_limit: Option<usize>,
     pub(crate) uses_max_completion_tokens: Option<bool>,
     pub(crate) forwarded_client_headers: Option<Vec<String>>,
-    /// Kept in stored order: later headers override earlier ones by name.
     pub(crate) fixed_headers: Option<Map<String, Value>>,
     pub(crate) exhausted_error_codes: Option<Vec<ProviderErrorCode>>,
     pub(crate) not_in_plan_error_codes: Option<Vec<ProviderErrorCode>>,
@@ -176,12 +150,10 @@ pub(crate) enum ReasoningContentInHistory {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ReasoningAsThinking {
-    /// Reasoning effort name to the value the Provider takes.
     pub(crate) efforts: HashMap<String, String>,
     pub(crate) upstream_models_without_effort: Option<Vec<String>>,
 }
 
-/// A Provider error code: a number or a name.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(untagged)]
 pub(crate) enum ProviderErrorCode {
@@ -201,18 +173,13 @@ pub(crate) struct SnapshotUpstreamModel {
     pub(crate) max_output_tokens: Option<f64>,
     pub(crate) prices: UpstreamModelPrices,
     pub(crate) service_tiers: Vec<String>,
-    /// Service tier to its `TierPrices`, as stored.
     pub(crate) tier_prices: Map<String, Value>,
-    /// `UpstreamModelUnitPrices`, passed through to the Usage Log as stored.
     pub(crate) unit_prices: Value,
-    /// Enabled Pricing Windows, in the order Nest finds the applying one.
     pub(crate) pricing_windows: Vec<SnapshotPricingWindow>,
     pub(crate) plan_coverage: Option<Vec<String>>,
     pub(crate) is_enabled: bool,
 }
 
-/// A Pricing Window attached to an Upstream Model; `validFrom` and
-/// `validUntil` are wall-clock times in `time_zone`.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SnapshotPricingWindow {
@@ -225,8 +192,6 @@ pub(crate) struct SnapshotPricingWindow {
     pub(crate) window_prices: UpstreamModelPrices,
 }
 
-/// `PricingWindowRange` (`src/db/schemas/upstream.ts`): ISO weekdays and
-/// `HH:MM` times; an end before the start runs past midnight.
 #[derive(Debug, Deserialize)]
 pub(crate) struct PricingWindowRange {
     pub(crate) weekdays: Vec<u8>,
@@ -234,8 +199,6 @@ pub(crate) struct PricingWindowRange {
     pub(crate) end: String,
 }
 
-/// `UpstreamModelPrices` (`src/usage/models/usage-job.ts`), USD per million
-/// tokens.
 #[derive(Clone, Copy, Debug, Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct UpstreamModelPrices {
@@ -251,12 +214,10 @@ pub(crate) struct SnapshotModel {
     pub(crate) name: String,
     pub(crate) kind: String,
     pub(crate) is_enabled: bool,
-    /// `ParameterPolicy` (`src/db/schemas/routing.ts`), as stored.
     pub(crate) parameter_policy: Value,
     pub(crate) has_automatic_cache_breakpoints: bool,
     pub(crate) group_ids: Vec<String>,
     pub(crate) group_slugs: Vec<String>,
-    /// In priority order, then creation: the order Fallback tries them in.
     pub(crate) routes: Vec<SnapshotRoute>,
 }
 
@@ -272,19 +233,16 @@ pub(crate) struct SnapshotRoute {
 }
 
 impl SnapshotProvider {
-    /// `validQuirksOf`: the quirks, or the error that makes them unusable.
     pub(crate) fn valid_quirks(&self) -> Result<&StoredProviderQuirks, &str> {
         self.quirks.as_ref().map_err(String::as_str)
     }
 }
 
 impl SnapshotUpstreamModel {
-    /// `isUpstreamModelUsable`.
     pub(crate) fn is_usable(&self) -> bool {
         self.is_enabled && self.provider.is_usable
     }
 
-    /// `isUpstreamModelReachableDirectly`.
     pub(crate) fn is_reachable_directly(&self) -> bool {
         self.is_usable()
             && self
@@ -295,7 +253,6 @@ impl SnapshotUpstreamModel {
     }
 }
 
-/// The blob's `snapshot` object, normalized as the queue worker writes it.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SerializedSnapshot {

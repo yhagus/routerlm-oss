@@ -1,9 +1,3 @@
-//! Hands a Usage Log to the queue worker, the counterpart of
-//! `src/usage/jobs/usage.producer.ts`: an event on the chat engine stream
-//! instead of a BullMQ job, appended in the background so the client never
-//! waits for it. A failed Attempt's Provider Account events go the same way,
-//! once the client has its response (ADR 0114).
-
 use std::sync::Arc;
 
 use tokio_util::task::TaskTracker;
@@ -17,7 +11,6 @@ use crate::usage::models::usage_job::UsageJob;
 
 pub(crate) struct UsageProducer {
     appender: Arc<ChatEngineEventAppender>,
-    /// Shutdown waits for the appends in flight.
     tasks: TaskTracker,
 }
 
@@ -26,8 +19,6 @@ impl UsageProducer {
         Self { appender, tasks }
     }
 
-    /// Appends the Usage Log, and before it the events of its failed
-    /// Attempts' Provider Accounts.
     pub(crate) fn enqueue(&self, mut job: UsageJob) {
         let events = std::mem::take(&mut job.provider_account_events);
         let appender = Arc::clone(&self.appender);
@@ -37,7 +28,6 @@ impl UsageProducer {
         });
     }
 
-    /// Appends the events of a request that leaves no Usage Log.
     pub(crate) fn enqueue_provider_account_events(&self, events: Vec<ProviderAccountEvent>) {
         if events.is_empty() {
             return;

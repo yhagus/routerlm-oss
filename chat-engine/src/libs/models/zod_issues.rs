@@ -1,8 +1,3 @@
-//! Request validation that reports problems in the words and order zod 4 uses,
-//! so a refused request carries the same `Invalid request: ...` message as
-//! Nest's (`z.prettifyError`). Each check mirrors one zod schema; a check that
-//! fails records an issue at its path and returns `None`.
-
 use std::fmt::Write as _;
 
 use serde_json::{Map, Value};
@@ -17,16 +12,22 @@ pub(crate) enum PathSegment {
 
 pub(crate) type Path = Vec<PathSegment>;
 
-/// `path` with one more segment, for a nested check.
 pub(crate) fn at(path: &[PathSegment], segment: PathSegment) -> Path {
     let mut nested = path.to_vec();
     nested.push(segment);
     nested
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum IssueEffect {
+    AbortsParsing,
+    LetsParsingContinue,
+}
+
 struct Issue {
     path: Path,
     message: String,
+    effect: IssueEffect,
 }
 
 #[derive(Default)]
@@ -40,13 +41,31 @@ impl Issues {
     }
 
     pub(crate) fn add(&mut self, path: &[PathSegment], message: impl Into<String>) {
+        self.push(path, message.into(), IssueEffect::AbortsParsing);
+    }
+
+    pub(crate) fn add_failed_check(&mut self, path: &[PathSegment], message: impl Into<String>) {
+        self.push(path, message.into(), IssueEffect::LetsParsingContinue);
+    }
+
+    fn push(&mut self, path: &[PathSegment], message: String, effect: IssueEffect) {
         self.issues.push(Issue {
             path: path.to_vec(),
-            message: message.into(),
+            message,
+            effect,
         });
     }
 
-    /// `Invalid input: expected <expected>, received <type of value>`.
+    fn aborts_parsing(&self) -> bool {
+        self.issues
+            .iter()
+            .any(|issue| issue.effect == IssueEffect::AbortsParsing)
+    }
+
+    fn append(&mut self, other: Issues) {
+        self.issues.extend(other.issues);
+    }
+
     pub(crate) fn invalid_type(
         &mut self,
         path: &[PathSegment],
@@ -62,8 +81,6 @@ impl Issues {
         );
     }
 
-    /// What `z.prettifyError` writes: one `✖ message` line per issue, with
-    /// `→ at path` below it, issues ordered by path length.
     pub(crate) fn prettify(mut self) -> String {
         self.issues.sort_by_key(|issue| issue.path.len());
         let mut lines = Vec::with_capacity(self.issues.len());
@@ -96,7 +113,6 @@ fn dot_path(path: &[PathSegment]) -> String {
     written
 }
 
-/// How zod names the type of a value it did not expect.
 pub(crate) fn received_type(value: Option<&Value>) -> &'static str {
     match value {
         None => "undefined",
@@ -109,7 +125,6 @@ pub(crate) fn received_type(value: Option<&Value>) -> &'static str {
     }
 }
 
-/// `z.object(...)`: the value as an object.
 pub(crate) fn object<'a>(
     value: Option<&'a Value>,
     path: &[PathSegment],
@@ -124,7 +139,6 @@ pub(crate) fn object<'a>(
     }
 }
 
-/// `z.array(...)`: the value as an array.
 pub(crate) fn array<'a>(
     value: Option<&'a Value>,
     path: &[PathSegment],
@@ -139,7 +153,6 @@ pub(crate) fn array<'a>(
     }
 }
 
-/// `z.string()`.
 pub(crate) fn string<'a>(
     value: Option<&'a Value>,
     path: &[PathSegment],
@@ -154,7 +167,6 @@ pub(crate) fn string<'a>(
     }
 }
 
-/// `z.string().min(1)`.
 pub(crate) fn non_empty_string<'a>(
     value: Option<&'a Value>,
     path: &[PathSegment],
@@ -162,13 +174,12 @@ pub(crate) fn non_empty_string<'a>(
 ) -> Option<&'a str> {
     let string = string(value, path, issues)?;
     if string.is_empty() {
-        issues.add(path, "Too small: expected string to have >=1 characters");
+        issues.add_failed_check(path, "Too small: expected string to have >=1 characters");
         return None;
     }
     Some(string)
 }
 
-/// `z.boolean()`.
 pub(crate) fn boolean(
     value: Option<&Value>,
     path: &[PathSegment],
@@ -183,7 +194,6 @@ pub(crate) fn boolean(
     }
 }
 
-/// `z.number()`, optionally with `.min(min)` and `.max(max)`.
 pub(crate) fn number(
     value: Option<&Value>,
     range: (Option<f64>, Option<f64>),
@@ -199,7 +209,7 @@ pub(crate) fn number(
     if let Some(min) = min
         && number < min
     {
-        issues.add(
+        issues.add_failed_check(
             path,
             format!("Too small: expected number to be >={}", js_number_text(min)),
         );
@@ -208,7 +218,7 @@ pub(crate) fn number(
     if let Some(max) = max
         && number > max
     {
-        issues.add(
+        issues.add_failed_check(
             path,
             format!("Too big: expected number to be <={}", js_number_text(max)),
         );
@@ -217,7 +227,6 @@ pub(crate) fn number(
     is_valid.then_some(number)
 }
 
-/// `z.int().positive()`.
 pub(crate) fn positive_int(
     value: Option<&Value>,
     path: &[PathSegment],
@@ -232,14 +241,13 @@ pub(crate) fn positive_int(
         return None;
     }
     if number <= 0.0 {
-        issues.add(path, "Too small: expected number to be >0");
+        issues.add_failed_check(path, "Too small: expected number to be >0");
         return None;
     }
     Some(number)
 }
 
-/// `z.enum(options)`: the matching option.
-pub(crate) fn one_of<T: Copy>(
+pub(crate) fn one_of<T: Clone>(
     value: Option<&Value>,
     options: &[(&'static str, T)],
     path: &[PathSegment],
@@ -249,7 +257,7 @@ pub(crate) fn one_of<T: Copy>(
         .and_then(Value::as_str)
         .and_then(|text| options.iter().find(|(name, _)| *name == text));
     if let Some((_, option)) = found {
-        return Some(*option);
+        return Some(option.clone());
     }
     let names: Vec<String> = options
         .iter()
@@ -262,7 +270,6 @@ pub(crate) fn one_of<T: Copy>(
     None
 }
 
-/// `z.literal(expected)`.
 pub(crate) fn literal(
     value: Option<&Value>,
     expected: &str,
@@ -276,7 +283,6 @@ pub(crate) fn literal(
     false
 }
 
-/// `z.record(z.string(), z.unknown())`: the value as an object.
 pub(crate) fn record<'a>(
     value: Option<&'a Value>,
     path: &[PathSegment],
@@ -291,13 +297,61 @@ pub(crate) fn record<'a>(
     }
 }
 
-/// The issue of a `z.union(...)` none of whose options matched.
 pub(crate) fn invalid_union(path: &[PathSegment], issues: &mut Issues) {
     issues.add(path, "Invalid input");
 }
 
-/// The issue of a `z.discriminatedUnion(key, ...)` whose discriminator matched
-/// no option.
+pub(crate) fn array_of<T>(
+    value: Option<&Value>,
+    path: &Path,
+    issues: &mut Issues,
+    item_check: impl Fn(&Value, &Path, &mut Issues) -> Option<T>,
+) -> Option<Vec<T>> {
+    let items = array(value, path, issues)?;
+    let mut parsed = Vec::with_capacity(items.len());
+    let mut is_valid = true;
+    for (index, item) in items.iter().enumerate() {
+        match item_check(item, &at(path, PathSegment::Index(index)), issues) {
+            Some(item) => parsed.push(item),
+            None => is_valid = false,
+        }
+    }
+    is_valid.then_some(parsed)
+}
+
+#[derive(Default)]
+pub(crate) struct Union {
+    failed_options: Vec<Issues>,
+}
+
+impl Union {
+    pub(crate) fn try_option<T>(
+        &mut self,
+        check: impl FnOnce(&mut Issues) -> Option<T>,
+    ) -> Option<T> {
+        let mut option_issues = Issues::default();
+        let parsed = check(&mut option_issues);
+        if option_issues.is_empty()
+            && let Some(parsed) = parsed
+        {
+            return Some(parsed);
+        }
+        self.failed_options.push(option_issues);
+        None
+    }
+
+    pub(crate) fn fail(self, path: &[PathSegment], issues: &mut Issues) {
+        let mut only_continuing = self
+            .failed_options
+            .into_iter()
+            .filter(|option| !option.is_empty() && !option.aborts_parsing());
+        match (only_continuing.next(), only_continuing.next()) {
+            (Some(option), None) => issues.append(option),
+            _ => invalid_union(path, issues),
+        }
+    }
+}
+
 pub(crate) fn invalid_discriminator(
     path: &[PathSegment],
     key: &'static str,
@@ -314,7 +368,6 @@ pub(crate) fn invalid_discriminator(
     );
 }
 
-/// `.optional()`: absent is fine; anything else, `null` included, is checked.
 pub(crate) fn optional<'v, T>(
     value: Option<&'v Value>,
     check: impl FnOnce(&'v Value) -> Option<T>,
@@ -325,7 +378,6 @@ pub(crate) fn optional<'v, T>(
     }
 }
 
-/// `.nullish()`: absent and `null` are fine.
 pub(crate) fn nullish<'v, T>(
     value: Option<&'v Value>,
     check: impl FnOnce(&'v Value) -> Option<T>,

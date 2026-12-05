@@ -1,8 +1,3 @@
-//! OpenAI Chat Completions toward an upstream, the counterpart of
-//! `src/inference/protocols/openai-chat/openai-chat-upstream-converter.ts`.
-//! Keys are written in Nest's order and numbers as JavaScript writes them, so
-//! the body is byte-identical to Nest's (ADR 0043), quirks included (ADR 0046).
-
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
@@ -195,7 +190,6 @@ impl UpstreamProtocolConverter for OpenAiChatUpstreamConverter {
     }
 }
 
-/// `completionSchema`.
 #[derive(Deserialize)]
 struct Completion {
     choices: Vec<Choice>,
@@ -230,8 +224,6 @@ struct CompletionFunction {
     arguments: String,
 }
 
-/// `systemPartsOf`: the system prompt, or the default one for Providers that
-/// need one (`alwaysSendsSystem`).
 fn system_parts_of(request: &InferenceRequest, quirks: &StoredProviderQuirks) -> Vec<TextPart> {
     if !request.system.is_empty() {
         return request.system.clone();
@@ -242,8 +234,6 @@ fn system_parts_of(request: &InferenceRequest, quirks: &StoredProviderQuirks) ->
     Vec::new()
 }
 
-/// `keepsCacheMarkers`: the parts are written as an array, so a marked one
-/// can carry its `cache_control`.
 fn keeps_cache_markers(quirks: &StoredProviderQuirks, markers: &[Option<CacheMarker>]) -> bool {
     quirks.accepts_cache_control == Some(true) && markers.iter().any(Option::is_some)
 }
@@ -256,7 +246,6 @@ fn write_text_part(part: &TextPart, quirks: &StoredProviderQuirks) -> Value {
     )
 }
 
-/// `withCacheControl`: the TTL is not sent on this Protocol.
 fn with_cache_control(
     mut part: Value,
     marker: Option<CacheMarker>,
@@ -390,7 +379,6 @@ fn write_assistant_message(
     Value::Object(message)
 }
 
-/// `writeAssistantText`: the text parts, joined unless one carries a marker.
 fn write_assistant_text(text_parts: &[&TextPart], quirks: &StoredProviderQuirks) -> Value {
     let markers: Vec<Option<CacheMarker>> =
         text_parts.iter().map(|part| part.cache_marker).collect();
@@ -463,7 +451,6 @@ fn write_response_format(format: &ResponseFormat) -> Value {
     }
 }
 
-/// `ChatStreamParser`: chat completion chunks until `[DONE]`.
 #[derive(Default)]
 struct ChatStreamParser {
     is_done: bool,
@@ -494,8 +481,6 @@ impl UpstreamStreamParser for ChatStreamParser {
     }
 }
 
-/// `eventsOfTokenChunk`: the events of a chunk that carries only text and
-/// reasoning, or `None` for any other chunk, which the full schema reads.
 fn events_of_token_chunk(json: &Value) -> Option<Vec<InferenceStreamEvent>> {
     let chunk = json.as_object()?;
     if chunk.contains_key("error") {
@@ -547,7 +532,6 @@ fn non_empty_string(value: Option<&Value>) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// `chunkSchema`.
 #[derive(Deserialize)]
 struct Chunk {
     choices: Vec<ChunkChoice>,
@@ -583,7 +567,6 @@ struct ChunkFunction {
     arguments: Option<String>,
 }
 
-/// `eventsOfChunk`.
 fn events_of_chunk(json: Value) -> Result<Vec<InferenceStreamEvent>, UpstreamProtocolError> {
     if json
         .as_object()

@@ -1,8 +1,3 @@
-//! The limits an API Key sets on its own requests, the counterpart of
-//! `src/inference/providers/caller-limits.ts`: its Spend Limit and Request
-//! Rate before the request is read, and its Concurrency Limit before it is
-//! served.
-
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -38,8 +33,6 @@ impl CallerLimits {
         }
     }
 
-    /// `assertWithinLimits`: refuses a key past its Spend Limit, then a key
-    /// past its Request Rate (each request counts, refused ones included).
     pub(crate) async fn assert_within_limits(
         &self,
         principal: &ApiKeyPrincipal,
@@ -71,8 +64,6 @@ impl CallerLimits {
         Ok(())
     }
 
-    /// `waitForSlot`: one of the key's Concurrency Limit slots, waiting in
-    /// line for one when all are taken.
     pub(crate) async fn wait_for_slot(
         &self,
         principal: &ApiKeyPrincipal,

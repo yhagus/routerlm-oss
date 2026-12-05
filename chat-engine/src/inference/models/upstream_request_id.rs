@@ -1,6 +1,3 @@
-//! The id an upstream gives its answer, the counterpart of
-//! `src/inference/models/upstream-request-id.ts`.
-
 use std::collections::BTreeMap;
 
 const UPSTREAM_REQUEST_ID_HEADERS: [&str; 2] = ["x-request-id", "request-id"];

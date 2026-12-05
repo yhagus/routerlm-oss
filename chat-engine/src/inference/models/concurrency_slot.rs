@@ -1,6 +1,3 @@
-//! Who holds Concurrency Limit slots and how long a request waits for one,
-//! the counterpart of `src/inference/models/concurrency-slot.ts`.
-
 use std::time::{Duration, Instant};
 
 use tokio_util::sync::CancellationToken;
@@ -10,7 +7,6 @@ use crate::inference::models::gateway_error::{GatewayError, GatewayErrorCode};
 use crate::inference::models::route_selection::AttemptTarget;
 use crate::snapshot::models::snapshot::Snapshot;
 
-/// `SlotHolderKind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum SlotHolderKind {
     ApiKey,
@@ -26,22 +22,15 @@ impl SlotHolderKind {
     }
 }
 
-/// `SlotHolder`: an API Key or a Provider Account with a Concurrency Limit.
-/// Its limit is read from the current snapshot at each take, so a limit
-/// changed while a request waits applies to it.
 #[derive(Clone, Debug)]
 pub(crate) struct SlotHolder {
     pub(crate) kind: SlotHolderKind,
     pub(crate) id: String,
-    /// The limit when the request started, for a holder the current snapshot
-    /// no longer lists.
     limit_at_start: Option<u64>,
-    /// The Upstream Model a Provider Account was reached through.
     upstream_model_id: Option<String>,
 }
 
 impl SlotHolder {
-    /// `apiKeySlotHolder`.
     pub(crate) fn of_api_key(principal: &ApiKeyPrincipal) -> Self {
         Self {
             kind: SlotHolderKind::ApiKey,
@@ -51,7 +40,6 @@ impl SlotHolder {
         }
     }
 
-    /// `providerAccountSlotHolder`.
     pub(crate) fn of_provider_account(target: &AttemptTarget<'_>) -> Self {
         let account = target.provider_account();
         Self {
@@ -62,7 +50,6 @@ impl SlotHolder {
         }
     }
 
-    /// `currentLimit`: `None` when the holder has no Concurrency Limit.
     pub(crate) fn current_limit(&self, snapshot: Option<&Snapshot>) -> Option<u64> {
         let Some(snapshot) = snapshot else {
             return self.limit_at_start;
@@ -90,9 +77,6 @@ impl SlotHolder {
     }
 }
 
-/// `SlotWait`: one request's wait for slots. Its deadline is set once, from
-/// when the request arrived plus the wait budget read the first time it
-/// waits, and holds for every slot the request waits for.
 pub(crate) struct SlotWait<'a> {
     received: Instant,
     deadline: Option<Instant>,
@@ -108,7 +92,6 @@ impl<'a> SlotWait<'a> {
         }
     }
 
-    /// `deadline`: `budget` is read only the first time.
     pub(crate) fn deadline(&mut self, budget: impl FnOnce() -> Duration) -> Instant {
         *self
             .deadline
@@ -116,20 +99,15 @@ impl<'a> SlotWait<'a> {
     }
 }
 
-/// `SlotWaitAbandonedError`: the client went away while waiting in line.
 #[derive(Debug)]
 pub(crate) struct SlotWaitAbandoned;
 
-/// Why a request got no slot.
 #[derive(Debug)]
 pub(crate) enum SlotWaitFailure {
-    /// The client went away while waiting. Nest records no Usage Log for it.
     Abandoned,
-    /// Still waiting when the wait budget ran out.
     Exceeded(GatewayError),
 }
 
-/// `slotWaitExceededError`.
 pub(crate) fn slot_wait_exceeded_error(kind: SlotHolderKind) -> GatewayError {
     match kind {
         SlotHolderKind::ApiKey => GatewayError::client(

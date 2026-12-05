@@ -1,7 +1,3 @@
-//! The chat engine's environment, parsed once at startup. Mirrors the
-//! fields it shares with `src/config/schemas/env.schema.ts` and
-//! `trustProxyOf` in `src/configure-app.ts`, so one `.env` configures both.
-
 use std::fmt;
 use std::net::IpAddr;
 use std::time::Duration;
@@ -19,8 +15,6 @@ const INTERNAL_API_URL_HELP: &str = "CHAT_ENGINE_INTERNAL_API_URL is not set or 
 const DEFAULT_PORT: u16 = 3100;
 const DEFAULT_SNAPSHOT_RELOAD_INTERVAL_MS: u64 = 30_000;
 
-/// Every problem found in the environment, reported together so an operator
-/// fixes them in one pass.
 #[derive(Debug, Error)]
 #[error("invalid environment:\n  - {}", .problems.join("\n  - "))]
 pub(crate) struct EnvError {
@@ -36,8 +30,6 @@ pub(crate) struct Env {
     pub(crate) snapshot_reload_interval: Duration,
 }
 
-/// The AES-256-GCM key Provider Account API keys are encrypted with. Its
-/// `Debug` output never shows the bytes.
 pub(crate) struct EncryptionKey([u8; ENCRYPTION_KEY_BYTES]);
 
 impl EncryptionKey {
@@ -52,28 +44,19 @@ impl fmt::Debug for EncryptionKey {
     }
 }
 
-/// Which proxies may set the client IP through `X-Forwarded-For` (ADR 0032),
-/// read like Nest's `trustProxyOf` and compiled like `@fastify/proxy-addr`,
-/// which Nest's HTTP adapter hands the value to.
 #[derive(Debug)]
 pub(crate) enum TrustProxy {
-    /// Unset or `false`: the socket address is the client.
     Disabled,
-    /// `true`: every proxy is trusted.
     All,
-    /// A comma-separated list of addresses, CIDRs, `address/netmask` pairs
-    /// and the names `loopback`, `linklocal` and `uniquelocal`.
     Only(Vec<TrustedSubnet>),
 }
 
-/// One trusted address range: an address and its prefix length.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct TrustedSubnet {
     pub(crate) address: IpAddr,
     pub(crate) prefix_length: u8,
 }
 
-/// The ranges `@fastify/proxy-addr` puts behind its names.
 const NAMED_RANGES: [(&str, &[&str]); 3] = [
     ("linklocal", &["169.254.0.0/16", "fe80::/10"]),
     ("loopback", &["127.0.0.1/8", "::1/128"]),
@@ -84,8 +67,6 @@ const NAMED_RANGES: [(&str, &[&str]); 3] = [
 ];
 
 impl Env {
-    /// Reads the process environment. An empty value counts as unset, as it
-    /// does for Nest's optional settings.
     pub(crate) fn from_process() -> Result<Self, EnvError> {
         let read = |name: &str| std::env::var(name).ok().filter(|value| !value.is_empty());
         let mut problems = Vec::new();
@@ -202,7 +183,6 @@ fn trust_proxy_of(value: Option<String>, problems: &mut Vec<String>) -> TrustPro
     TrustProxy::Only(subnets)
 }
 
-/// Parses one entry the way `parseipNotation` in `@fastify/proxy-addr` does.
 fn trusted_subnet_of(notation: &str) -> Result<TrustedSubnet, String> {
     let (address_text, range_text) = match notation.rfind('/') {
         Some(position) => (&notation[..position], Some(&notation[position + 1..])),
@@ -238,7 +218,6 @@ fn trusted_subnet_of(notation: &str) -> Result<TrustedSubnet, String> {
     }
 }
 
-/// The prefix length of a contiguous IPv4 netmask, as `ipaddr.js` computes it.
 fn prefix_length_of_netmask(mask: u32) -> Option<u32> {
     let ones = mask.leading_ones();
     (mask.checked_shl(ones).unwrap_or(0) == 0).then_some(ones)

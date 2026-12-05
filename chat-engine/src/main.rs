@@ -1,10 +1,3 @@
-//! The experimental Rust chat engine (ADR 0114). Configured from the
-//! environment; serves `GET /health` and `POST /v1/chat/completions` on
-//! `PORT`, from the snapshot the queue worker publishes to Redis.
-//!
-//! `chat-engine healthcheck` probes a running engine instead, for images
-//! that have no curl.
-
 mod api_keys;
 mod app_module;
 mod chat_engine;
@@ -87,7 +80,6 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         "the Rust chat engine is experimental (EXPERIMENTAL_CHAT_ENGINE=rust); see ADR 0114"
     );
 
-    // ring builds without a C toolchain or CMake, unlike aws-lc-rs.
     #[expect(
         deprecated,
         reason = "ring has no post-quantum key exchange; chosen for portable builds"
@@ -164,7 +156,6 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     });
     tasks.close();
 
-    // `[::]` also accepts IPv4 on the hosts the engine runs on (Linux, macOS).
     let address = SocketAddr::from((Ipv6Addr::UNSPECIFIED, env.port));
     let listener = TcpListener::bind(address).await?;
     tracing::info!("listening on {address}");
@@ -184,7 +175,6 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     Ok(served?)
 }
 
-/// Resolves on Ctrl-C, or on SIGTERM where there is one (`docker stop`).
 async fn termination_signal() {
     let ctrl_c = async {
         if let Err(error) = tokio::signal::ctrl_c().await {

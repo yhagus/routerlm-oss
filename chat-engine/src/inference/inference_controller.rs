@@ -1,14 +1,3 @@
-//! `POST /v1/chat/completions`, `/v1/messages` and `/v1/responses`, the
-//! counterparts of `createChatCompletion`, `createMessage` and `createResponse` in
-//! `src/inference/inference.controller.ts`, with what Nest runs before it:
-//! the JSON body parser of `@nestjs/platform-node` (20 MB, strict), the
-//! `x-api-key` middleware (ADR 0005) and the API Key guard.
-//!
-//! The request runs in its own task, so its Usage Log is recorded even when
-//! the client goes away: dropping the handler cancels the token the upstream
-//! call watches, and the task records a cancelled request. A streamed answer
-//! is relayed by the same task; the client leaving closes its channel.
-
 use std::net::SocketAddr;
 use std::sync::Arc;
 
@@ -17,7 +6,7 @@ use axum::extract::{ConnectInfo, State};
 use axum::http::header::{AUTHORIZATION, CONTENT_LENGTH, CONTENT_TYPE, TRANSFER_ENCODING};
 use axum::http::{HeaderMap, HeaderName, HeaderValue};
 use axum::response::Response;
-use futures_util::StreamExt as _;
+use http_body_util::LengthLimitError;
 use serde_json::Value;
 use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
@@ -40,18 +29,18 @@ use crate::inference::providers::attempt_runner::AnswerError;
 use crate::libs::models::client_connection::{request_bytes_of, request_sender_of};
 use crate::libs::models::event_stream_response::event_stream_response;
 use crate::response_cache::providers::response_cache::AnsweredRequest;
-use crate::usage::models::usage_job::{UsageCaller, UsageCustomer, UsageJob};
+use crate::snapshot::models::published_snapshot::PublishedSnapshot;
+use crate::usage::models::usage_job::{UsageCaller, UsageCustomer};
 
-/// `REQUEST_BODY_LIMIT` (`20mb`, as the body parser counts megabytes).
 const REQUEST_BODY_LIMIT: usize = 20 * 1024 * 1024;
 const JSON_MEDIA_TYPE: &str = "application/json";
 const API_KEY_HEADER: &str = "x-api-key";
 const RESPONSE_CACHE_HEADER: HeaderName = HeaderName::from_static("x-routerlm-response-cache");
-/// The status Nest records for a request whose client went away.
+const CHAT_ENGINE_HEADER: HeaderName = HeaderName::from_static("x-routerlm-chat-engine");
+const NOT_READY: &str = "not-ready";
 const CLIENT_CLOSED_REQUEST: u16 = 499;
 const HTTP_OK: u16 = 200;
 const HTTP_INTERNAL_SERVER_ERROR: u16 = 500;
-/// Chunks a relay may write ahead of a slow client.
 const STREAM_BUFFER_CHUNKS: usize = 16;
 
 pub(crate) async fn create_chat_completion(
@@ -63,7 +52,6 @@ pub(crate) async fn create_chat_completion(
     serve(&OPENAI_CHAT_CLIENT_CONVERTER, state, socket, headers, body).await
 }
 
-/// `POST /v1/messages` (`createMessage`).
 pub(crate) async fn create_message(
     State(state): State<AppState>,
     ConnectInfo(socket): ConnectInfo<SocketAddr>,
@@ -80,7 +68,6 @@ pub(crate) async fn create_message(
     .await
 }
 
-/// `POST /v1/responses` (`createResponse`).
 pub(crate) async fn create_response(
     State(state): State<AppState>,
     ConnectInfo(socket): ConnectInfo<SocketAddr>,
@@ -97,7 +84,12 @@ pub(crate) async fn create_response(
     .await
 }
 
-/// Runs one chat request in its client Protocol, in a task of its own.
+struct ClientRequest {
+    socket: SocketAddr,
+    headers: HeaderMap,
+    body: Body,
+}
+
 async fn serve(
     converter: &'static dyn ClientProtocolConverter,
     state: AppState,
@@ -105,15 +97,21 @@ async fn serve(
     headers: HeaderMap,
     body: Body,
 ) -> Response {
+    let Some(published) = state.snapshot.current() else {
+        return not_ready_response(converter);
+    };
     let client_gone = CancellationToken::new();
     let cancel_when_dropped = client_gone.clone().drop_guard();
     let (reply, replied) = oneshot::channel();
     state.tasks.spawn(serve_chat_request(
         converter,
         state.clone(),
-        socket,
-        headers,
-        body,
+        published,
+        ClientRequest {
+            socket,
+            headers,
+            body,
+        },
         client_gone,
         reply,
     ));
@@ -127,12 +125,16 @@ async fn serve(
 async fn serve_chat_request(
     converter: &'static dyn ClientProtocolConverter,
     state: AppState,
-    socket: SocketAddr,
-    mut headers: HeaderMap,
-    body: Body,
+    published: Arc<PublishedSnapshot>,
+    request: ClientRequest,
     client_gone: CancellationToken,
     reply: oneshot::Sender<Response>,
 ) {
+    let ClientRequest {
+        socket,
+        mut headers,
+        body,
+    } = request;
     with_api_key_as_bearer(&mut headers);
     let sender = request_sender_of(&headers, socket, &state.trust_proxy);
     let request_bytes = request_bytes_of(&headers);
@@ -140,19 +142,16 @@ async fn serve_chat_request(
         converter,
         request_bytes,
         sender: sender.clone(),
-        usage: &state.usage,
     };
 
     let body = match read_json_body(&headers, body).await {
         Ok(body) => body,
         Err(error) => {
-            let _ = reply.send(refusal().refuse(&error, None));
+            let (response, job) = refusal().refuse(&error, None);
+            let _ = reply.send(response);
+            state.usage.enqueue(job);
             return;
         }
-    };
-    let Some(published) = state.snapshot.current() else {
-        let _ = reply.send(internal_error_response());
-        return;
     };
     let snapshot = &published.snapshot;
     let principal = match authenticate(&headers, snapshot) {
@@ -162,7 +161,9 @@ async fn serve_chat_request(
                 GatewayErrorCode::InvalidApiKey,
                 "Missing, invalid, revoked or expired API Key",
             );
-            let _ = reply.send(refusal().refuse(&error, Some(failure.challenge())));
+            let (response, job) = refusal().refuse(&error, Some(failure.challenge()));
+            let _ = reply.send(response);
+            state.usage.enqueue(job);
             return;
         }
     };
@@ -195,7 +196,7 @@ async fn serve_chat_request(
             let _ = reply.send(event_stream_response(chunks));
             let end = relay_stream(streamed, converter, snapshot, &mut meter, &client).await;
             let job = meter.finish(HTTP_OK, end == RelayEnd::ClientCancelled);
-            record_chosen_affinity(&state, &mut meter, &job);
+            state.inference.record_chosen_affinity(&mut meter, &job);
             state.usage.enqueue(job);
             return;
         }
@@ -206,7 +207,7 @@ async fn serve_chat_request(
         }) => {
             meter.response_written(json.len());
             let job = meter.finish(HTTP_OK, false);
-            record_chosen_affinity(&state, &mut meter, &job);
+            state.inference.record_chosen_affinity(&mut meter, &job);
             if let Some(question) = to_keep {
                 let answered = AnsweredRequest {
                     body: json.clone(),
@@ -237,7 +238,6 @@ async fn serve_chat_request(
             (Some(gateway_error_response(converter, &error)), job)
         }
         Err(AnswerError::ClientCancelled) => (None, meter.finish(CLIENT_CLOSED_REQUEST, true)),
-        // Nest records nothing for a client that left while waiting in line.
         Err(AnswerError::SlotWaitAbandoned) => return,
         Err(AnswerError::Internal(message)) => {
             tracing::error!("chat request failed in the gateway: {message}");
@@ -254,8 +254,18 @@ async fn serve_chat_request(
     state.usage.enqueue(job);
 }
 
-/// `ApiKeyHeaderMiddleware`: an `x-api-key` header stands for a Bearer token
-/// when the request has no `Authorization` header.
+fn not_ready_response(converter: &dyn ClientProtocolConverter) -> Response {
+    let error = GatewayError::gateway(
+        GatewayErrorCode::ChatEngineNotReady,
+        "The chat engine holds no snapshot yet",
+    );
+    let mut response = gateway_error_response(converter, &error);
+    response
+        .headers_mut()
+        .insert(CHAT_ENGINE_HEADER, HeaderValue::from_static(NOT_READY));
+    response
+}
+
 fn with_api_key_as_bearer(headers: &mut HeaderMap) {
     if headers.contains_key(AUTHORIZATION) {
         return;
@@ -268,8 +278,6 @@ fn with_api_key_as_bearer(headers: &mut HeaderMap) {
     }
 }
 
-/// The request's headers as Node lists them: lowercase names in arrival
-/// order, repeated ones joined with `, `.
 fn header_list_of(headers: &HeaderMap) -> Vec<(String, String)> {
     let mut list: Vec<(String, String)> = Vec::new();
     for (name, value) in headers {
@@ -288,9 +296,6 @@ fn header_list_of(headers: &HeaderMap) -> Vec<(String, String)> {
     list
 }
 
-/// The JSON body parser: `None` for a request without a body or of another
-/// content type; `{}` for an empty body; a 400 for one that is not a JSON
-/// object or array, and a 413 past the limit.
 async fn read_json_body(headers: &HeaderMap, body: Body) -> Result<Option<Value>, GatewayError> {
     let has_body = headers.contains_key(TRANSFER_ENCODING)
         || headers
@@ -325,20 +330,19 @@ async fn read_json_body(headers: &HeaderMap, body: Body) -> Result<Option<Value>
 }
 
 async fn read_limited(body: Body) -> Result<Bytes, GatewayError> {
-    let mut chunks = body.into_data_stream();
-    let mut collected = Vec::new();
-    while let Some(chunk) = chunks.next().await {
-        let chunk = chunk.map_err(|_| unreadable_json())?;
-        if collected.len() + chunk.len() > REQUEST_BODY_LIMIT {
-            return Err(too_large());
-        }
-        collected.extend_from_slice(&chunk);
-    }
-    Ok(Bytes::from(collected))
+    axum::body::to_bytes(body, REQUEST_BODY_LIMIT)
+        .await
+        .map_err(|error| {
+            let is_over_limit = std::error::Error::source(&error)
+                .is_some_and(|source| source.is::<LengthLimitError>());
+            if is_over_limit {
+                too_large()
+            } else {
+                unreadable_json()
+            }
+        })
 }
 
-/// `secure-json-parse`'s refusal: a `__proto__` key, or a `constructor` key
-/// holding a `prototype`.
 fn is_poisoned(value: &Value) -> bool {
     match value {
         Value::Array(items) => items.iter().any(is_poisoned),
@@ -366,15 +370,4 @@ fn too_large() -> GatewayError {
         GatewayErrorCode::RequestTooLarge,
         "The request body is over the size limit",
     )
-}
-
-/// Writes the Affinity the answer chose, with the Usage Log's token counts.
-fn record_chosen_affinity(state: &AppState, meter: &mut UsageMeter, job: &UsageJob) {
-    if let Some(chosen) = meter.take_chosen_affinity() {
-        state
-            .inference
-            .attempts
-            .affinities()
-            .record(chosen, job.usage);
-    }
 }

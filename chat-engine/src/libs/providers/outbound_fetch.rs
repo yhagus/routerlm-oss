@@ -1,21 +1,9 @@
-//! The private-upstream rule of ADR 0030 for upstream calls, the counterpart
-//! of `src/libs/providers/outbound-fetch.ts` and the address checks of
-//! `src/libs/schemas/provider-url.schema.ts`.
-//!
-//! Unless the Setting allows private upstreams, a call is refused when its URL
-//! is not https or names a private host, and when its hostname resolves to a
-//! loopback, private or link-local address. The resolver below is the one the
-//! HTTP client connects through, so the address checked is the address
-//! connected to: a hostname cannot answer a public address to the check and a
-//! private one to the connection.
-
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 
 use reqwest::dns::{Addrs, Name, Resolve, Resolving};
 use thiserror::Error;
 use url::{Host, Url};
 
-/// `NON_PUBLIC_IPV4_RANGES`: first address and prefix length.
 const NON_PUBLIC_IPV4_RANGES: [(Ipv4Addr, u32); 6] = [
     (Ipv4Addr::new(0, 0, 0, 0), 8),
     (Ipv4Addr::new(10, 0, 0, 0), 8),
@@ -27,8 +15,6 @@ const NON_PUBLIC_IPV4_RANGES: [(Ipv4Addr, u32); 6] = [
 const NOT_PUBLIC_HTTPS_REASON: &str = "the URL is not https or names a private host";
 const RESOLVES_PRIVATE_REASON: &str = "it resolves to a loopback, private or link-local address";
 
-/// `PrivateUpstreamError`: Nest's message, word for word, so the Attempt
-/// failure reads the same on both engines.
 #[derive(Debug, Error)]
 #[error(
     "Refused to connect to {hostname}: {reason} (turn on Allow private upstreams in Settings to allow it)"
@@ -38,8 +24,6 @@ pub(crate) struct PrivateUpstreamError {
     reason: &'static str,
 }
 
-/// `assertPublicUpstream`'s URL half: the URL is https and names no private
-/// host. The hostname half happens in [`PublicAddressResolver`].
 pub(crate) fn assert_public_https_url(url: &str) -> Result<(), PrivateUpstreamError> {
     let Ok(parsed) = Url::parse(url) else {
         return Err(PrivateUpstreamError {
@@ -56,7 +40,6 @@ pub(crate) fn assert_public_https_url(url: &str) -> Result<(), PrivateUpstreamEr
     })
 }
 
-/// The refusal behind a failed send, when the resolver refused the hostname.
 pub(crate) fn private_upstream_refusal_of<'e>(
     error: &'e (dyn std::error::Error + 'static),
 ) -> Option<&'e PrivateUpstreamError> {
@@ -70,8 +53,6 @@ pub(crate) fn private_upstream_refusal_of<'e>(
     None
 }
 
-/// Resolves a hostname and refuses it when any of its addresses is
-/// loopback, private or link-local, as Nest's `lookup(hostname, { all: true })`.
 pub(crate) struct PublicAddressResolver;
 
 impl Resolve for PublicAddressResolver {
@@ -97,7 +78,6 @@ impl Resolve for PublicAddressResolver {
     }
 }
 
-/// `isPrivateAddress`.
 fn is_private_address(address: IpAddr) -> bool {
     match address {
         IpAddr::V4(address) => is_private_ipv4(address),
@@ -113,8 +93,6 @@ fn is_private_ipv4(address: Ipv4Addr) -> bool {
     })
 }
 
-/// `isPrivateIpv6`: unspecified, loopback, unique local (`fc00::/7`), link
-/// local (`fe80::/10`), or an IPv4-mapped private address.
 fn is_private_ipv6(address: Ipv6Addr) -> bool {
     let first_group = address.segments()[0];
     let is_unique_local = first_group & 0xfe00 == 0xfc00;
@@ -126,8 +104,6 @@ fn is_private_ipv6(address: Ipv6Addr) -> bool {
         || address.to_ipv4_mapped().is_some_and(is_private_ipv4)
 }
 
-/// `hasPrivateHost`: `localhost`, a `.localhost` name, or a private address
-/// literal.
 fn has_private_host(url: &Url) -> bool {
     match url.host() {
         None => true,
@@ -140,7 +116,6 @@ fn has_private_host(url: &Url) -> bool {
     }
 }
 
-/// `bareHostname`: the host without IPv6 brackets.
 fn bare_hostname(url: &Url) -> String {
     match url.host() {
         Some(Host::Ipv6(address)) => address.to_string(),

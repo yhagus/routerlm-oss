@@ -1,8 +1,3 @@
-//! Sends one Attempt upstream, the counterpart of
-//! `src/inference/providers/upstream-client.ts`: never retries (ADR 0049),
-//! refuses redirects, bounds a non-stream Attempt by its total timeout alone,
-//! and a stream also by a connect and a first-token timeout (ADR 0050).
-
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
@@ -25,6 +20,7 @@ use crate::inference::protocols::upstream_protocol_converter::{
     UpstreamHttpRequest, UpstreamProtocolConverter, UpstreamProtocolError, UpstreamStreamParser,
     UpstreamTarget,
 };
+use crate::libs::models::bun_fetch_headers::headers_in_bun_fetch_order;
 use crate::libs::models::gateway_version::GATEWAY_USER_AGENT;
 use crate::libs::providers::outbound_fetch::{
     PublicAddressResolver, assert_public_https_url, private_upstream_refusal_of,
@@ -32,25 +28,19 @@ use crate::libs::providers::outbound_fetch::{
 use crate::snapshot::models::snapshot::StoredProviderQuirks;
 use crate::usage::models::usage_job::SentParameters;
 
-/// `DEFAULT_TIMEOUTS`.
 pub(crate) const DEFAULT_TIMEOUTS: AttemptTimeouts = AttemptTimeouts {
     connect: Duration::from_millis(10_000),
     first_token: Duration::from_millis(60_000),
     total: Duration::from_millis(600_000),
 };
 
-/// `AttemptTimeouts`.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct AttemptTimeouts {
-    /// From sending the request to the upstream's response headers.
     pub(crate) connect: Duration,
-    /// From the response headers to the stream's first event.
     pub(crate) first_token: Duration,
-    /// The whole Attempt, a stream's relay included.
     pub(crate) total: Duration,
 }
 
-/// `UpstreamCall`.
 pub(crate) struct UpstreamCall<'a> {
     pub(crate) converter: &'static dyn UpstreamProtocolConverter,
     pub(crate) request: &'a InferenceRequest,
@@ -58,27 +48,21 @@ pub(crate) struct UpstreamCall<'a> {
     pub(crate) auth_headers: Vec<(String, String)>,
     pub(crate) forwarded_headers: Vec<(String, String)>,
     pub(crate) timeouts: AttemptTimeouts,
-    /// The snapshot's private-upstream Setting (ADR 0030).
     pub(crate) allows_private_upstreams: bool,
 }
 
-/// `CompletedAttempt`.
 pub(crate) struct CompletedAttempt {
     pub(crate) response: InferenceResponse,
     pub(crate) upstream_status: u16,
     pub(crate) upstream_request_id: Option<String>,
 }
 
-/// Why an Attempt brought no answer.
 pub(crate) enum AttemptError {
     Failed(AttemptFailedError),
-    /// The client went away; nothing more is sent or recorded as a failure.
     ClientCancelled,
-    /// A fault of the gateway, not of the upstream: a 500.
     Internal(String),
 }
 
-/// `Deadline`: the timeouts of `AttemptTimeouts`, by Nest's names.
 #[derive(Clone, Copy)]
 enum Deadline {
     Connect,
@@ -87,7 +71,6 @@ enum Deadline {
 }
 
 impl Deadline {
-    /// `DeadlineExceeded`, as an Attempt failure.
     fn exceeded(self) -> AttemptFailedError {
         let name = match self {
             Self::Connect => "connectMs",
@@ -101,17 +84,12 @@ impl Deadline {
     }
 }
 
-/// Why reading an upstream stream stopped short.
 enum StreamReadError {
-    /// The converter could not read what the upstream sent.
     Protocol(UpstreamProtocolError),
-    /// The body broke off.
     Body(reqwest::Error),
 }
 
 impl StreamReadError {
-    /// `failureOf` for a thrown error: a broken stream once it has started,
-    /// otherwise a server or a connection error.
     fn failure(self, is_streaming: bool) -> AttemptFailedError {
         let (reason, message) = match self {
             Self::Protocol(error) => (AttemptFailureReason::ServerError, error.0),
@@ -126,9 +104,6 @@ impl StreamReadError {
     }
 }
 
-/// `UpstreamEventReader`: the stream's events in batches, one batch per
-/// packet that brought any. A converter error after some events of a packet
-/// is held back until those events are relayed.
 struct UpstreamEventReader {
     body: reqwest::Response,
     decoder: ServerSentEventDecoder,
@@ -148,7 +123,6 @@ impl UpstreamEventReader {
         }
     }
 
-    /// `None` once the stream is over.
     async fn next_batch(&mut self) -> Result<Option<Vec<InferenceStreamEvent>>, StreamReadError> {
         if let Some(failure) = self.deferred_failure.take() {
             return Err(StreamReadError::Protocol(failure));
@@ -215,8 +189,6 @@ impl UpstreamEventReader {
     }
 }
 
-/// `UpstreamStream`: an opened stream, its first batch already read. Dropping
-/// it closes the upstream connection.
 pub(crate) struct UpstreamStream {
     first_batch: Option<Vec<InferenceStreamEvent>>,
     events: UpstreamEventReader,
@@ -226,8 +198,6 @@ pub(crate) struct UpstreamStream {
 }
 
 impl UpstreamStream {
-    /// The next batch of events, `None` once the upstream completed. Fails
-    /// as a broken stream, or as the total timeout.
     pub(crate) async fn next_batch(
         &mut self,
     ) -> Result<Option<Vec<InferenceStreamEvent>>, AttemptFailedError> {
@@ -242,9 +212,7 @@ impl UpstreamStream {
 }
 
 pub(crate) struct UpstreamClient {
-    /// Connects to any address: private upstreams are allowed.
     http: reqwest::Client,
-    /// Connects only to public addresses (`OutboundFetch`).
     public_http: reqwest::Client,
 }
 
@@ -263,8 +231,6 @@ impl UpstreamClient {
         })
     }
 
-    /// `complete`: one non-stream Attempt. `on_request_written` gets the
-    /// parameters the written request carries.
     pub(crate) async fn complete(
         &self,
         call: UpstreamCall<'_>,
@@ -345,7 +311,6 @@ impl UpstreamClient {
         })
     }
 
-    /// `openStream`: sends a stream Attempt and reads its first events.
     pub(crate) async fn open_stream(
         &self,
         call: UpstreamCall<'_>,
@@ -391,8 +356,6 @@ impl UpstreamClient {
         }
     }
 
-    /// `send`: a response that is not 2xx fails the Attempt, its body read
-    /// first (ADR 0053).
     async fn send(
         &self,
         call: &UpstreamCall<'_>,
@@ -425,7 +388,7 @@ impl UpstreamClient {
             &self.public_http
         };
         let mut sent = http.post(&written.url).body(written.body);
-        for (name, value) in headers {
+        for (name, value) in headers_in_bun_fetch_order(headers, &written.url) {
             sent = sent.header(name, value);
         }
         let response = sent.send().await.map_err(send_failure)?;
@@ -447,15 +410,12 @@ impl UpstreamClient {
     }
 }
 
-/// `writeRequest` inside the Attempt: a request the converter refuses fails
-/// it as a connection error, as Nest's thrown error does.
 fn write_request(call: &UpstreamCall<'_>) -> Result<UpstreamHttpRequest, AttemptFailedError> {
     call.converter
         .write_request(call.request, &call.target)
         .map_err(|error| AttemptFailedError::new(AttemptFailureReason::ConnectionError, error.0))
 }
 
-/// Runs `step` until `deadline`, failing as that deadline once it passes.
 async fn within<T>(
     deadline: Instant,
     name: Deadline,
@@ -466,17 +426,16 @@ async fn within<T>(
         .map_err(|_elapsed| AttemptError::Failed(name.exceeded()))
 }
 
-/// Sets a header the way a later key wins in Nest's header object.
 fn set_header(headers: &mut Vec<(String, String)>, name: String, value: String) {
-    let name = name.to_ascii_lowercase();
-    match headers.iter_mut().find(|(existing, _)| *existing == name) {
-        Some(existing) => existing.1 = value,
+    match headers
+        .iter_mut()
+        .find(|(existing, _)| existing.eq_ignore_ascii_case(&name))
+    {
+        Some(existing) => *existing = (name, value),
         None => headers.push((name, value)),
     }
 }
 
-/// `Object.fromEntries(response.headers.entries())`: lowercase names in name
-/// order, repeated headers joined with `, `.
 fn headers_of(headers: &reqwest::header::HeaderMap) -> BTreeMap<String, String> {
     let mut collected: BTreeMap<String, String> = BTreeMap::new();
     for (name, value) in headers {
@@ -492,8 +451,6 @@ fn headers_of(headers: &reqwest::header::HeaderMap) -> BTreeMap<String, String> 
     collected
 }
 
-/// A request that got no response: Nest's message for a refused private
-/// upstream, else the client's error.
 fn send_failure(error: reqwest::Error) -> AttemptFailedError {
     let message =
         private_upstream_refusal_of(&error).map_or_else(|| error.to_string(), ToString::to_string);
@@ -504,7 +461,6 @@ fn connection_failure(error: reqwest::Error) -> AttemptFailedError {
     AttemptFailedError::new(AttemptFailureReason::ConnectionError, error.to_string())
 }
 
-/// `failureReasonOf`.
 fn failure_reason_of(
     status: u16,
     body: &str,

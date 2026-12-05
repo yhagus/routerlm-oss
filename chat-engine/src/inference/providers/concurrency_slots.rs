@@ -1,14 +1,3 @@
-//! Concurrency Limit slots in Redis, the counterpart of
-//! `src/inference/providers/concurrency-slots.ts`. Nest and the engine take,
-//! renew and give back the same slots with the same scripts and keys, so one
-//! limit holds across both engines.
-//!
-//! A slot is a ticket in the holder's `held` sorted set, scored by when its
-//! lease ends; a request keeps renewing it while it runs. A request that finds
-//! every slot taken joins the holder's line, describes itself for the Waiting
-//! Requests page, and tries again whenever a slot is announced as freed (or
-//! every half second) until its wait budget runs out.
-
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -46,8 +35,6 @@ const LEASE_RENEWAL_INTERVAL: Duration = Duration::from_secs(10);
 const WAKE_UP_POLL: Duration = Duration::from_millis(500);
 const TAKE_SCRIPT_KEY_COUNT: u8 = 4;
 const DESCRIBE_WAITER_SCRIPT_KEY_COUNT: u8 = 2;
-/// Freed-slot announces buffered per waiting request; a waiter that falls
-/// further behind just tries again.
 const FREED_ANNOUNCE_BUFFER: usize = 256;
 const FIRST_RESUBSCRIBE_DELAY: Duration = Duration::from_millis(100);
 const MAX_RESUBSCRIBE_DELAY: Duration = Duration::from_secs(5);
@@ -55,19 +42,15 @@ const MAX_RESUBSCRIBE_DELAY: Duration = Duration::from_secs(5);
 enum TakeOutcome {
     Taken,
     Full,
-    /// Redis failed: the request goes on without a slot, as on Nest.
     Unavailable,
 }
 
-/// A slot a request holds, given back when dropped. Uncounted when the holder
-/// has no limit or Redis could not count it.
 #[must_use = "dropping a slot gives it back at once"]
 pub(crate) struct HeldSlot {
     lease: Option<Lease>,
 }
 
 impl HeldSlot {
-    /// `UNCOUNTED_SLOT`.
     pub(crate) fn uncounted() -> Self {
         Self { lease: None }
     }
@@ -86,7 +69,6 @@ struct Lease {
 }
 
 impl Drop for Lease {
-    /// `release`: stops the renewal and gives the slot back in the background.
     fn drop(&mut self) {
         self.renewal.cancel();
         if tokio::runtime::Handle::try_current().is_err() {
@@ -100,7 +82,6 @@ impl Drop for Lease {
     }
 }
 
-/// `TakenSlot`: the slot, and which of the holders asked it belongs to.
 pub(crate) struct TakenSlot {
     pub(crate) holder_index: usize,
     pub(crate) slot: HeldSlot,
@@ -128,9 +109,6 @@ impl ConcurrencySlots {
         }
     }
 
-    /// Hears freed slots on `routerlm:concurrency-slot-freed`, from Nest and
-    /// from every engine, and wakes the requests waiting for them. Subscribes
-    /// again after the connection drops, until `shutdown`.
     pub(crate) async fn hear_freed_slots(&self, shutdown: CancellationToken) {
         let mut retry_delay = FIRST_RESUBSCRIBE_DELAY;
         loop {
@@ -146,7 +124,6 @@ impl ConcurrencySlots {
                             None => return,
                             Some(Some(announce)) => {
                                 if let Ok(holder_key) = announce.get_payload::<String>() {
-                                    // No receiver means no request is waiting.
                                     let _ = self.freed.send(holder_key);
                                 }
                             }
@@ -170,7 +147,6 @@ impl ConcurrencySlots {
         }
     }
 
-    /// `takeIfFree`: a slot without waiting, or `None` when all are taken.
     pub(crate) async fn take_if_free(&self, holder: &SlotHolder) -> Option<HeldSlot> {
         let Some(limit) = self.current_limit(holder) else {
             return Some(HeldSlot::uncounted());
@@ -187,8 +163,6 @@ impl ConcurrencySlots {
         }
     }
 
-    /// `takeFirstFree`: waits in line at every holder at once and takes the
-    /// first slot that frees, or fails once the wait budget runs out.
     pub(crate) async fn take_first_free(
         &self,
         holders: &[SlotHolder],
@@ -206,8 +180,6 @@ impl ConcurrencySlots {
         }
     }
 
-    /// `takeWithinGrace`: waits in line at one holder for at most `grace`,
-    /// within the request's wait budget; `None` when no slot freed in time.
     pub(crate) async fn take_within_grace(
         &self,
         holder: &SlotHolder,
@@ -222,8 +194,6 @@ impl ConcurrencySlots {
         Ok(taken.map(|taken| taken.slot))
     }
 
-    /// `waitInLine`: gives up at the request's wait deadline, or at
-    /// `gives_up_at` when that comes first.
     async fn wait_in_line(
         &self,
         holders: &[SlotHolder],
@@ -233,7 +203,6 @@ impl ConcurrencySlots {
     ) -> Result<Option<TakenSlot>, SlotWaitAbandoned> {
         let ticket = Uuid::new_v4().to_string();
         let started = Instant::now();
-        // Subscribed before the first take, so no slot freed after it is missed.
         let mut freed = self.freed.subscribe();
         let mut places = TicketPlaces::default();
         let mut description: Option<String> = None;
@@ -317,9 +286,6 @@ impl ConcurrencySlots {
         Ok(None)
     }
 
-    /// `waitForTurn`: `false` once the wait budget (or `gives_up_at`) has run
-    /// out, else waits for a freed slot of one of the holders, or half a
-    /// second.
     async fn wait_for_turn(
         &self,
         holders: &[SlotHolder],
@@ -343,7 +309,6 @@ impl ConcurrencySlots {
         }
     }
 
-    /// `descriptionOf`: the Waiting Request descriptor, as JSON.
     fn description_of(
         &self,
         holders: &[SlotHolder],
@@ -378,7 +343,6 @@ impl ConcurrencySlots {
         }
     }
 
-    /// `waitBudgetMs`: the snapshot's `concurrencyWaitSeconds`.
     fn wait_budget(&self) -> Duration {
         let seconds = self
             .snapshot
@@ -427,7 +391,6 @@ impl ConcurrencySlots {
         }
     }
 
-    /// `leased`: renews the slot's lease until the slot is dropped.
     fn leased(&self, holder: &SlotHolder, ticket: String) -> HeldSlot {
         let renewal = CancellationToken::new();
         self.tasks.spawn(renew_until_released(
@@ -448,15 +411,12 @@ impl ConcurrencySlots {
     }
 }
 
-/// Which holders a ticket asked, by index, and whether it joined a line.
 #[derive(Default)]
 struct TicketPlaces {
     holders_asked: Vec<usize>,
     has_joined_line: bool,
 }
 
-/// Resolves on the next announce that frees a slot of one of `holder_keys`,
-/// or when announces were missed. Never resolves once nothing can announce.
 async fn next_freed_slot_of(holder_keys: &[String], freed: &mut broadcast::Receiver<String>) {
     loop {
         match freed.recv().await {
@@ -468,7 +428,6 @@ async fn next_freed_slot_of(holder_keys: &[String], freed: &mut broadcast::Recei
     }
 }
 
-/// `waitsForOf`.
 fn waits_for_of(holders: &[SlotHolder]) -> Value {
     match holders.first() {
         Some(first) if first.kind == SlotHolderKind::ApiKey => {
@@ -510,7 +469,6 @@ async fn renew_until_released(
     }
 }
 
-/// `giveBack`: frees the slot and announces it, in one transaction.
 async fn give_back(mut redis: ConnectionManager, holder: SlotHolder, ticket: String) {
     let given_back: redis::RedisResult<()> = redis::pipe()
         .atomic()
@@ -525,8 +483,6 @@ async fn give_back(mut redis: ConnectionManager, holder: SlotHolder, ticket: Str
     }
 }
 
-/// `withdraw`: drops the Waiting Request and the ticket's places at
-/// `holders`, and announces each so the next in line tries again.
 async fn withdraw(mut redis: ConnectionManager, holders: Vec<SlotHolder>, ticket: String) {
     let mut transaction = redis::pipe();
     transaction

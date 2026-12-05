@@ -1,12 +1,3 @@
-//! The credential of a Provider Account, the engine's side of
-//! `src/upstream/providers/provider-account-credentials.ts`.
-//!
-//! An API key is decrypted from the snapshot. An OAuth Login's token comes
-//! from Nest's internal API, which keeps the stored login, the refresh lock
-//! and the disable on a refused refresh. The engine keeps a token until
-//! Nest's refresh margin before it expires, so a login Nest would refresh for
-//! being near its end is never served from the engine's copy.
-
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -23,24 +14,15 @@ use crate::snapshot::models::snapshot::{ProviderAccountCredentialSource, Snapsho
 use crate::upstream::models::provider_account_credential::ProviderAccountCredential;
 use crate::upstream::providers::provider_key_cipher::ProviderKeyCipher;
 
-/// `MIN_REFRESH_MARGIN_MS` of `needsRefresh`: Nest refreshes a login with
-/// less left than this.
 const MIN_REFRESH_MARGIN: Duration = Duration::from_secs(300);
-/// The Codex identity header Nest fills with a fresh UUID on every read.
 const CODEX_SESSION_ID_HEADER: &str = "session-id";
 
-/// Why no credential could be read.
 pub(crate) enum CredentialError {
-    /// `OauthLoginRefusedError`: the auth host refused the login, and Nest
-    /// disabled the account.
     LoginRefused(String),
-    /// `CredentialUnavailableError`: the login cannot be used for now.
     Unavailable(String),
-    /// A fault of the gateway: the stored key cannot be decrypted.
     Internal(String),
 }
 
-/// A token and the instant the engine stops using it.
 struct KeptLogin {
     credential: ProviderAccountCredential,
     kept_until: OffsetDateTime,
@@ -49,7 +31,6 @@ struct KeptLogin {
 pub(crate) struct ProviderAccountCredentials {
     cipher: Arc<ProviderKeyCipher>,
     internal_api: Arc<ChatEngineInternalApi>,
-    /// By Provider Account id.
     kept_logins: Mutex<HashMap<String, KeptLogin>>,
 }
 
@@ -65,7 +46,6 @@ impl ProviderAccountCredentials {
         }
     }
 
-    /// `credentialOf`.
     pub(crate) async fn credential_of(
         &self,
         account: &SnapshotProviderAccount,
@@ -82,8 +62,6 @@ impl ProviderAccountCredentials {
             .map_err(|error| CredentialError::Internal(error.to_string()))
     }
 
-    /// `credentialAfterRejection`: Nest refreshes the login unless another
-    /// caller already replaced the `rejected` token.
     pub(crate) async fn credential_after_rejection(
         &self,
         provider_account_id: &str,
@@ -166,7 +144,6 @@ fn credential_of_token(token: OauthLoginToken) -> ProviderAccountCredential {
     }
 }
 
-/// A kept Codex login gets a new `session-id`, as Nest sends one per Attempt.
 fn with_fresh_session_id(mut credential: ProviderAccountCredential) -> ProviderAccountCredential {
     for (name, value) in &mut credential.identity_headers {
         if name == CODEX_SESSION_ID_HEADER {

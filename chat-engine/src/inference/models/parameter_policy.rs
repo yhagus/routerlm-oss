@@ -1,8 +1,3 @@
-//! Parameter Policy, the counterpart of `src/inference/models/parameter-policy.ts`:
-//! defaults fill what the client left out, forced values replace what it
-//! sent, caps bound either (ADR 0022), and a Route's override replaces the
-//! Model's rules parameter by parameter.
-
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -10,7 +5,6 @@ use crate::inference::models::internal_format::{
     InferenceRequest, Reasoning, ReasoningEffort, ServiceTier, TextPart,
 };
 
-/// `ParameterPolicy` (`src/db/schemas/routing.ts`), the parameters chat reads.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ParameterPolicy {
@@ -46,13 +40,11 @@ struct ParameterCaps {
 }
 
 impl ParameterPolicy {
-    /// Reads a stored policy. One that does not parse applies no rule.
     pub(crate) fn of(stored: &Value) -> Self {
         Self::deserialize(stored).unwrap_or_default()
     }
 }
 
-/// `applyParameterPolicy`.
 pub(crate) fn apply_parameter_policy(
     request: &InferenceRequest,
     policy: &ParameterPolicy,
@@ -100,8 +92,6 @@ pub(crate) fn apply_parameter_policy(
     policed
 }
 
-/// `effectiveParameterPolicy`: each parameter the Route's override sets takes
-/// all its rules from the override, the rest from the Model.
 pub(crate) fn effective_parameter_policy(
     model_policy: &ParameterPolicy,
     route_override: Option<&ParameterPolicy>,
@@ -169,7 +159,6 @@ pub(crate) fn effective_parameter_policy(
     }
 }
 
-/// `numberUnderPolicy`: forced, else the client's, else the default, capped.
 fn number_under_policy(
     client: Option<f64>,
     forced: Option<f64>,
@@ -184,7 +173,6 @@ fn tier_of(values: &ParameterValues) -> Option<ServiceTier> {
     values.service_tier.as_deref().and_then(ServiceTier::of)
 }
 
-/// `reasoningUnderPolicy`.
 fn reasoning_under_policy(
     client: Option<Reasoning>,
     policy: &ParameterPolicy,

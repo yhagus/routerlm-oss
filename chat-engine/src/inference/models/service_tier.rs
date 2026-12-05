@@ -1,23 +1,16 @@
-//! Service Tiers, the counterpart of `src/inference/models/service-tier.ts`:
-//! gateway names mapped to each Provider's wire value, and dropped where the
-//! Upstream Model or Protocol does not take them (ADR 0014).
-
 use std::collections::HashMap;
 
 use crate::inference::models::internal_format::ServiceTier;
 use crate::snapshot::models::snapshot::SnapshotUpstreamModel;
 
-/// `PROTOCOLS_WITH_SERVICE_TIERS`.
 const PROTOCOLS_WITH_SERVICE_TIERS: [&str; 2] = ["openai-chat", "openai-responses"];
 
-/// `SentServiceTier`.
 #[derive(Clone, Debug)]
 pub(crate) struct SentServiceTier {
     pub(crate) tier: ServiceTier,
     pub(crate) wire_value: String,
 }
 
-/// `serviceTierOfOpenAiClient`.
 pub(crate) fn service_tier_of_openai_client(client_value: Option<&str>) -> Option<ServiceTier> {
     match client_value? {
         "priority" | "fast" => Some(ServiceTier::Fast),
@@ -26,7 +19,6 @@ pub(crate) fn service_tier_of_openai_client(client_value: Option<&str>) -> Optio
     }
 }
 
-/// `serviceTierSentTo`.
 pub(crate) fn service_tier_sent_to(
     tier: Option<ServiceTier>,
     upstream_model: &SnapshotUpstreamModel,
@@ -51,7 +43,6 @@ pub(crate) fn service_tier_sent_to(
     })
 }
 
-/// `serviceTierOfWireValue`: the tier an upstream reports serving.
 pub(crate) fn service_tier_of_wire_value(
     reported: &str,
     service_tier_values: &HashMap<String, String>,

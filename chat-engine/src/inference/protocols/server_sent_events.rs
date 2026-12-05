@@ -1,15 +1,7 @@
-//! Reads an upstream's server-sent events, the counterpart of
-//! `src/inference/protocols/server-sent-events.ts`: events end at a blank
-//! line (`\r?\n\r?\n`), `data:` lines join with `\n`, comments and other
-//! fields are skipped, and the bytes are decoded as `TextDecoder` decodes a
-//! stream (a character split between packets waits for its rest; invalid
-//! bytes become U+FFFD; a leading byte order mark is dropped).
-
 const DATA_FIELD: &str = "data:";
 const EVENT_FIELD: &str = "event:";
 const BYTE_ORDER_MARK: char = '\u{feff}';
 
-/// `ServerSentEvent`.
 #[derive(Clone, Debug)]
 pub(crate) struct ServerSentEvent {
     #[expect(dead_code, reason = "Nest's parsers read only the data, too")]
@@ -17,7 +9,6 @@ pub(crate) struct ServerSentEvent {
     pub(crate) data: String,
 }
 
-/// `ServerSentEventDecoder`.
 #[derive(Default)]
 pub(crate) struct ServerSentEventDecoder {
     undecoded: Vec<u8>,
@@ -26,7 +17,6 @@ pub(crate) struct ServerSentEventDecoder {
 }
 
 impl ServerSentEventDecoder {
-    /// The events a chunk completes.
     pub(crate) fn push(&mut self, chunk: &[u8]) -> Vec<ServerSentEvent> {
         self.undecoded.extend_from_slice(chunk);
         let decoded = self.decode_complete_characters();
@@ -41,7 +31,6 @@ impl ServerSentEventDecoder {
         events
     }
 
-    /// The event the stream's last bytes hold, if any.
     pub(crate) fn end(&mut self) -> Vec<ServerSentEvent> {
         let rest = String::from_utf8_lossy(&std::mem::take(&mut self.undecoded)).into_owned();
         self.append(&rest);
@@ -62,7 +51,6 @@ impl ServerSentEventDecoder {
         self.buffered.push_str(decoded);
     }
 
-    /// Decodes every complete character, keeping an incomplete one at the end.
     fn decode_complete_characters(&mut self) -> String {
         let mut decoded = String::new();
         let mut rest: &[u8] = &self.undecoded;
@@ -94,8 +82,6 @@ impl ServerSentEventDecoder {
     }
 }
 
-/// The first `\r?\n\r?\n` in `text`: where the block before it ends and the
-/// next one starts.
 fn event_separator_in(text: &str) -> Option<(usize, usize)> {
     let bytes = text.as_bytes();
     let line_break_at = |at: usize| -> Option<usize> {
@@ -131,7 +117,6 @@ fn parse_event_block(block: &str) -> Option<ServerSentEvent> {
     })
 }
 
-/// `block.split(/\r?\n/)`.
 fn lines_of(block: &str) -> Vec<&str> {
     let mut lines: Vec<&str> = block.split('\n').collect();
     let last = lines.len() - 1;

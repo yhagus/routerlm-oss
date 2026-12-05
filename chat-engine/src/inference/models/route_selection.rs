@@ -1,7 +1,3 @@
-//! Which Routes can serve a request and which Provider Accounts serve a Route,
-//! the counterpart of `src/inference/models/route-selection.ts` and
-//! `plan-coverage.ts`.
-
 use std::sync::Arc;
 
 use crate::inference::models::internal_format::{
@@ -13,25 +9,19 @@ use crate::snapshot::models::snapshot::{
 
 const CHARACTERS_PER_TOKEN: usize = 4;
 
-/// The upstream Protocols Nest has a converter for (`UPSTREAM_PROTOCOL_CONVERTERS`).
-/// Route selection counts them all, as Nest does, so both engines pick the
-/// same Routes; an Attempt on one the engine cannot speak yet fails then.
 const CHAT_UPSTREAM_PROTOCOLS: [&str; 3] =
     ["openai-chat", "anthropic-messages", "openai-responses"];
 
-/// A Route (or, for Direct Upstream Access, none) and its Upstream Model.
 #[derive(Clone, Debug)]
 pub(crate) struct AttemptPath<'s> {
     pub(crate) route: Option<&'s SnapshotRoute>,
     pub(crate) upstream_model: Arc<SnapshotUpstreamModel>,
 }
 
-/// A path and the Provider Account one Attempt on it uses.
 #[derive(Clone, Debug)]
 pub(crate) struct AttemptTarget<'s> {
     pub(crate) route: Option<&'s SnapshotRoute>,
     pub(crate) upstream_model: Arc<SnapshotUpstreamModel>,
-    /// Index into the Provider's accounts.
     provider_account_index: usize,
 }
 
@@ -41,8 +31,6 @@ impl AttemptTarget<'_> {
     }
 }
 
-/// `capableRoutes`: the enabled Routes, in order, whose Upstream Model can
-/// serve the request.
 pub(crate) fn capable_routes<'s>(
     model: &'s SnapshotModel,
     request: &InferenceRequest,
@@ -58,7 +46,6 @@ pub(crate) fn capable_routes<'s>(
         .collect()
 }
 
-/// `canServe`.
 pub(crate) fn can_serve(
     upstream_model: &SnapshotUpstreamModel,
     request: &InferenceRequest,
@@ -79,8 +66,6 @@ pub(crate) fn can_serve(
             .is_none_or(|context_size| needed_context <= context_size)
 }
 
-/// `endpointOf`: the Provider Endpoint of the preferred Protocol when the
-/// Upstream Model lists it, else of its first Protocol, else of its Kind.
 pub(crate) fn endpoint_of<'u>(
     upstream_model: &'u SnapshotUpstreamModel,
     preferred_protocol: Option<&str>,
@@ -101,16 +86,12 @@ pub(crate) fn endpoint_of<'u>(
     }
 }
 
-/// A Provider Account that serves a path, and where it sits in its
-/// Provider's accounts.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ServingAccount<'p> {
     pub(crate) index: usize,
     pub(crate) account: &'p SnapshotProviderAccount,
 }
 
-/// `servingProviderAccounts`: the path's enabled accounts whose Plan covers
-/// the model, in priority order.
 pub(crate) fn serving_provider_accounts<'p>(path: &'p AttemptPath<'_>) -> Vec<ServingAccount<'p>> {
     path.upstream_model
         .provider
@@ -124,8 +105,6 @@ pub(crate) fn serving_provider_accounts<'p>(path: &'p AttemptPath<'_>) -> Vec<Se
         .collect()
 }
 
-/// `attemptTargets`: each path's accounts in the order `accounts_in_order`
-/// gives (the indices of [`ServingAccount`]).
 pub(crate) fn attempt_targets<'s>(
     paths: &[AttemptPath<'s>],
     accounts_in_order: impl Fn(&AttemptPath<'s>) -> Vec<usize>,
@@ -143,7 +122,6 @@ pub(crate) fn attempt_targets<'s>(
     targets
 }
 
-/// `isOutsidePlanCoverage`.
 fn is_outside_plan_coverage(
     account: &SnapshotProviderAccount,
     upstream_model: &SnapshotUpstreamModel,
@@ -180,8 +158,6 @@ fn required_capabilities(request: &InferenceRequest) -> Vec<&'static str> {
     required
 }
 
-/// `estimatedPromptTokens`: characters (UTF-16 code units, as JavaScript
-/// counts them) over four.
 fn estimated_prompt_tokens(request: &InferenceRequest) -> usize {
     let length = |text: &str| text.encode_utf16().count();
     let mut characters: usize = request.system.iter().map(|part| length(&part.text)).sum();

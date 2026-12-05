@@ -1,7 +1,3 @@
-//! Request counting windows in Redis, the counterpart of
-//! `src/libs/providers/redis-throttler-storage.ts`. Nest and the engine count
-//! with the same script and keys, so one window holds across both engines.
-
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -11,12 +7,10 @@ const INCREMENT_SCRIPT: &str = include_str!("lua/redis_throttler_storage_increme
 const THROTTLE_KEY_PREFIX: &str = "routerlm:throttle:";
 const INCREMENT_SCRIPT_KEY_COUNT: u8 = 2;
 
-/// What one counted hit found.
 pub(crate) struct ThrottlerHit {
     pub(crate) is_blocked: bool,
 }
 
-/// A hit Redis could not count: never blocked.
 const UNCOUNTED_HIT: ThrottlerHit = ThrottlerHit { is_blocked: false };
 
 pub(crate) struct RedisThrottlerStorage {
@@ -28,9 +22,6 @@ impl RedisThrottlerStorage {
         Self { redis }
     }
 
-    /// `increment`: counts one hit on `key` in a window of `ttl`, blocked past
-    /// `limit` hits. A `block_duration` of zero blocks until the window ends.
-    /// When Redis fails the hit is not counted and never blocked.
     pub(crate) async fn increment(
         &self,
         key: &str,

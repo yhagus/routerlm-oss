@@ -1,8 +1,3 @@
-//! Holds the engine's current snapshot and keeps it fresh, like Nest's
-//! `SnapshotService` (`src/snapshot/providers/snapshot.service.ts`): it
-//! reloads on start, on every announce from the queue worker and on an
-//! interval, and keeps the last good snapshot when a reload fails.
-
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -22,7 +17,6 @@ const MAX_RESUBSCRIBE_DELAY: Duration = Duration::from_secs(5);
 pub(crate) struct SnapshotService {
     redis: Arc<RedisConnection>,
     snapshot: ArcSwapOption<PublishedSnapshot>,
-    /// Runs one reload at a time, so an older read never replaces a newer one.
     reloading: Mutex<()>,
 }
 
@@ -35,25 +29,18 @@ impl SnapshotService {
         }
     }
 
-    /// The snapshot held now, or `None` before the first successful load.
-    /// Lock-free: request handlers call it on every request.
     pub(crate) fn current(&self) -> Option<Arc<PublishedSnapshot>> {
         self.snapshot.load_full()
     }
 
-    /// Reloads on start and then every `interval`, until `shutdown`.
     pub(crate) async fn reload_on_interval(&self, interval: Duration, shutdown: CancellationToken) {
         let mut ticks = tokio::time::interval(interval);
         ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
-        // The first tick completes at once: that is the load on start.
         while shutdown.run_until_cancelled(ticks.tick()).await.is_some() {
             self.reload().await;
         }
     }
 
-    /// Reloads on every message on the announce channel, until `shutdown`.
-    /// Subscribes again after the connection drops, and reloads after each
-    /// subscribe to catch announces missed while it was down.
     pub(crate) async fn reload_on_announce(&self, shutdown: CancellationToken) {
         let mut retry_delay = FIRST_RESUBSCRIBE_DELAY;
         loop {

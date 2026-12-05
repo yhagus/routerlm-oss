@@ -1,6 +1,3 @@
-//! The prices a request is charged at, the counterpart of
-//! `src/inference/models/request-prices.ts`.
-
 use std::sync::Arc;
 
 use serde_json::Value;
@@ -10,15 +7,11 @@ use crate::inference::models::internal_format::ServiceTier;
 use crate::pricing_windows::models::pricing_window_activity::do_window_prices_apply_at;
 use crate::snapshot::models::snapshot::{Snapshot, SnapshotUpstreamModel, UpstreamModelPrices};
 
-/// `RequestPrices`.
 pub(crate) struct RequestPrices {
     pub(crate) prices: UpstreamModelPrices,
     pub(crate) pricing_window_name: Option<String>,
 }
 
-/// `pricesForRequest`: a served tier's prices over the standard ones; with no
-/// tier, the first Pricing Window applying when the request was received,
-/// its unset prices falling back to the standard ones.
 pub(crate) fn prices_for_request(
     upstream_model: &SnapshotUpstreamModel,
     tier: Option<ServiceTier>,
@@ -47,8 +40,6 @@ pub(crate) fn prices_for_request(
     }
 }
 
-/// `{ ...standard, ...tierPrices[tier] }`: a price the tier names, even as
-/// `null`, replaces the standard one.
 fn tier_prices_over(
     standard: UpstreamModelPrices,
     tier_prices: Option<&Value>,
@@ -68,8 +59,6 @@ fn tier_prices_over(
     }
 }
 
-/// `resolvedWindowPrices`: a window price that is not set keeps the standard
-/// one.
 fn resolved_window_prices(
     standard: UpstreamModelPrices,
     window_prices: UpstreamModelPrices,
@@ -84,8 +73,6 @@ fn resolved_window_prices(
     }
 }
 
-/// `pricedUpstreamModelOf`: the Upstream Model of the model the upstream says
-/// it served, when it is another one of the same Provider.
 pub(crate) fn priced_upstream_model_of(
     snapshot: &Snapshot,
     routed: &Arc<SnapshotUpstreamModel>,

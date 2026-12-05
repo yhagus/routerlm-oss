@@ -1,9 +1,3 @@
-//! API Key authentication against the snapshot, the counterpart of
-//! `src/api-keys/providers/api-key-auth.ts` and the `ApiKeyProvider` of
-//! `@nestjs/authentication` it extends: `Authorization: Bearer
-//! rlm_<16 hex id>_<43 base64url secret>`, verified by the SHA-256 of the
-//! whole key, compared in constant time even for an unknown id.
-
 use axum::http::HeaderMap;
 use axum::http::header::AUTHORIZATION;
 use base64::Engine as _;
@@ -20,8 +14,6 @@ const KEY_ID_LENGTH: usize = 16;
 const SECRET_LENGTH: usize = 43;
 const REALM_CHALLENGE: &str = "Bearer realm=\"api\"";
 
-/// Why a request carries no usable API Key. Each answers 401 with its own
-/// `WWW-Authenticate` challenge, as the authentication guard does.
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum AuthFailure {
     MissingCredentials,
@@ -32,7 +24,6 @@ pub(crate) enum AuthFailure {
 }
 
 impl AuthFailure {
-    /// The `WWW-Authenticate` header the guard sends (RFC 6750 §3.1).
     pub(crate) fn challenge(self) -> String {
         let description = match self {
             Self::MissingCredentials => return REALM_CHALLENGE.to_owned(),
@@ -45,8 +36,6 @@ impl AuthFailure {
     }
 }
 
-/// The caller of a request whose headers were normalized by
-/// `with_api_key_as_bearer`.
 pub(crate) fn authenticate(
     headers: &HeaderMap,
     snapshot: &Snapshot,
@@ -89,8 +78,6 @@ pub(crate) fn authenticate(
     })
 }
 
-/// `bearerToken`: the token of a `Bearer` header. A header naming another
-/// scheme, or none, carries no credentials for this provider.
 fn bearer_token_of(authorization: &str) -> Result<&str, AuthFailure> {
     if authorization.is_empty() {
         return Err(AuthFailure::MissingCredentials);
@@ -106,7 +93,6 @@ fn bearer_token_of(authorization: &str) -> Result<&str, AuthFailure> {
     }
 }
 
-/// The key id of a token of the shape `API_KEY_PATTERN` accepts.
 fn key_id_of(token: &str) -> Option<&str> {
     let rest = token.strip_prefix(API_KEY_PREFIX)?;
     let (key_id, secret) = rest.split_at_checked(KEY_ID_LENGTH)?;
@@ -125,8 +111,6 @@ fn sha256_base64url(text: &str) -> String {
     BASE64URL.encode(Sha256::digest(text.as_bytes()))
 }
 
-/// `safeEqual`: compares every byte whatever the first difference (the
-/// length is not secret).
 fn equals_in_constant_time(left: &[u8], right: &[u8]) -> bool {
     left.len() == right.len()
         && left

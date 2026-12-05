@@ -1,7 +1,3 @@
-//! The prompt cache key sent to Providers that take one, the counterpart of
-//! `src/inference/models/prompt-cache-key.ts` and `conversation-fingerprint.ts`:
-//! it follows the Conversation, not the API Key alone (ADR 0105).
-
 use std::fmt::Write as _;
 
 use base64::Engine as _;
@@ -14,7 +10,6 @@ use crate::inference::models::internal_format::{
 };
 use crate::libs::models::js_json::to_js_json;
 
-/// `promptCacheKey` for a request an API Key sent.
 pub(crate) fn prompt_cache_key(
     api_key_id: &str,
     destination_id: &str,
@@ -24,8 +19,6 @@ pub(crate) fn prompt_cache_key(
     BASE64URL.encode(Sha256::digest(source.as_bytes()))
 }
 
-/// `conversationFingerprintOf`: a hash of what stays the same through a
-/// Conversation (system prompt, tools, first user message).
 pub(crate) fn conversation_fingerprint_of(request: &InferenceRequest) -> String {
     let system: Vec<Value> = request
         .system
@@ -86,8 +79,6 @@ fn user_part_value(part: &UserContentPart) -> Value {
     }
 }
 
-/// `canonicalJsonOf`'s replacer: every object's keys sorted by UTF-16 code
-/// units, as JavaScript compares strings.
 fn with_sorted_keys(value: &Value) -> Value {
     match value {
         Value::Array(items) => Value::Array(items.iter().map(with_sorted_keys).collect()),

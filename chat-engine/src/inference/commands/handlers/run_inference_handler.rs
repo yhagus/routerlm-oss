@@ -1,13 +1,3 @@
-//! Serves one chat request, the counterpart of
-//! `src/inference/commands/handlers/run-inference.handler.ts`: parse, resolve
-//! the destination, run the Attempts, write the answer.
-//!
-//! Before parsing, the API Key's Spend Limit and Request Rate; between
-//! resolving and serving, the Response Cache lookup and the wait for the API
-//! Key's Concurrency Limit slot. A JSON answer gives its slots back before it
-//! is written; a streamed answer is relayed by `relay_stream`, which holds
-//! them until the stream ends.
-
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -41,7 +31,7 @@ use crate::inference::models::route_selection::{
 use crate::inference::models::service_tier::service_tier_sent_to;
 use crate::inference::models::usage_meter::UsageMeter;
 use crate::inference::protocols::client_protocol_converter::{
-    ClientProtocolConverter, ClientStreamWriter, ResponseContext,
+    ClientProtocolConverter, ClientStreamWriter, ParseRequestError, ResponseContext,
 };
 use crate::inference::protocols::converters::{quirks_sent_through, upstream_protocol_converter};
 use crate::inference::protocols::upstream_protocol_converter::{
@@ -65,12 +55,11 @@ use crate::response_cache::providers::response_cache::ResponseCache;
 use crate::snapshot::models::snapshot::{Snapshot, SnapshotModel, SnapshotUpstreamModel};
 use crate::upstream::models::provider_account_credential::ProviderAccountCredential;
 use crate::upstream::providers::cooldown_store::CooldownStore;
+use crate::usage::models::usage_job::UsageJob;
 
-/// The Kind the chat endpoints serve (`CLIENT_PROTOCOL_KINDS`).
 const CHAT_KIND: &str = "chat";
 const ANTHROPIC_MESSAGES_PROTOCOL: &str = "anthropic-messages";
 
-/// The providers a chat request uses.
 pub(crate) struct InferenceProviders {
     pub(crate) attempts: AttemptRunner,
     pub(crate) upstream: UpstreamClient,
@@ -78,19 +67,23 @@ pub(crate) struct InferenceProviders {
     pub(crate) response_cache: ResponseCache,
 }
 
-/// A served request's answer: JSON, or a stream still to relay.
+impl InferenceProviders {
+    pub(crate) fn record_chosen_affinity(&self, meter: &mut UsageMeter, job: &UsageJob) {
+        if let Some(chosen) = meter.take_chosen_affinity() {
+            self.attempts.affinities().record(chosen, job.usage);
+        }
+    }
+}
+
 pub(crate) enum InferenceAnswer<'s> {
     Json {
         json: String,
         response_cache: Option<ResponseCacheOutcome>,
-        /// What to keep the answer under once its Usage Log is written
-        /// (`ResponseCache.keep`); `None` for a hit or a request never kept.
         to_keep: Option<ResponseCacheQuestion>,
     },
     Stream(Box<StreamedAnswer<'s>>),
 }
 
-/// `ResponseCacheUse`.
 enum ResponseCacheUse {
     Ineligible,
     Eligible {
@@ -99,38 +92,30 @@ enum ResponseCacheUse {
     },
 }
 
-/// An Attempt's answer, before it is written for the client.
 enum ChatAnswer {
     Response(Value),
     Stream(Box<OpenedStream>),
 }
 
-/// An opened upstream stream and the writer of the client's events.
 struct OpenedStream {
     upstream: UpstreamStream,
     writer: Box<dyn ClientStreamWriter>,
 }
 
-/// An opened upstream stream, the writer of the client's events, the
-/// Attempt it belongs to (Nest's stream `AttemptResult`), and the
-/// Concurrency Limit slots held until the stream ends.
 pub(crate) struct StreamedAnswer<'s> {
     upstream: UpstreamStream,
     writer: Box<dyn ClientStreamWriter>,
     target: AttemptTarget<'s>,
     held_slots: [HeldSlot; 2],
-    /// Where a stream that breaks off rests its Provider Account.
     cooldowns: Arc<CooldownStore>,
 }
 
-/// How a relayed stream ended for the client.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RelayEnd {
     Relayed,
     ClientCancelled,
 }
 
-/// One chat request an API Key sent.
 pub(crate) struct RunInference<'r> {
     pub(crate) converter: &'static dyn ClientProtocolConverter,
     pub(crate) body: Option<&'r Value>,
@@ -139,8 +124,6 @@ pub(crate) struct RunInference<'r> {
     pub(crate) client_gone: &'r CancellationToken,
 }
 
-/// `execute`, up to the answer's text or its stream; the caller relays a
-/// stream and records the Usage Log.
 pub(crate) async fn execute<'s>(
     providers: &InferenceProviders,
     snapshot: &'s Snapshot,
@@ -151,10 +134,14 @@ pub(crate) async fn execute<'s>(
         .caller_limits
         .assert_within_limits(command.principal)
         .await?;
-    let client_request = command
-        .converter
-        .parse_request(command.body)
-        .map_err(AnswerError::Gateway)?;
+    let client_request =
+        command
+            .converter
+            .parse_request(command.body)
+            .map_err(|error| match error {
+                ParseRequestError::Refused(error) => AnswerError::Gateway(error),
+                ParseRequestError::Crashed(message) => AnswerError::Internal(message.to_owned()),
+            })?;
     meter.request_parsed(client_request.stream.is_some());
     meter.tools_defined(client_request.tools.len());
     let destination = resolve_named_model(snapshot, &client_request, command.principal, meter)
@@ -231,9 +218,6 @@ pub(crate) async fn execute<'s>(
     })))
 }
 
-/// `relayStream`: the stream's events written for the client, then its end,
-/// or the error event of an upstream that broke off (no Fallback once the
-/// client has bytes). Ends early, without a word, when the client leaves.
 pub(crate) async fn relay_stream(
     streamed: Box<StreamedAnswer<'_>>,
     converter: &'static dyn ClientProtocolConverter,
@@ -288,8 +272,6 @@ pub(crate) async fn relay_stream(
     send_text(client, meter, text).await
 }
 
-/// `encodedFor` and the `yield`: counts the bytes, then hands them to the
-/// client. Empty text sends nothing.
 async fn send_text(client: &mpsc::Sender<Bytes>, meter: &mut UsageMeter, text: String) -> RelayEnd {
     if text.is_empty() {
         return RelayEnd::Relayed;
@@ -301,8 +283,6 @@ async fn send_text(client: &mpsc::Sender<Bytes>, meter: &mut UsageMeter, text: S
     }
 }
 
-/// `responseCacheUseOf`: a non-streamed request from an API Key with the
-/// Response Cache on, asked under the Model's Parameter Policy.
 fn response_cache_use_of(
     command: &RunInference<'_>,
     request: &InferenceRequest,
@@ -328,7 +308,6 @@ fn response_cache_use_of(
     }
 }
 
-/// `resolveNamedModel`.
 fn resolve_named_model<'s>(
     snapshot: &'s Snapshot,
     request: &InferenceRequest,
@@ -363,7 +342,6 @@ fn resolve_named_model<'s>(
     })
 }
 
-/// `resolveUpstreamModel` through `upstreamModelServedHere`.
 fn resolve_upstream_model<'s>(
     upstream_model: Arc<SnapshotUpstreamModel>,
     request: &InferenceRequest,
@@ -402,7 +380,6 @@ fn resolve_upstream_model<'s>(
     })
 }
 
-/// `serve`: the Attempts, then the client's answer.
 async fn serve<'s>(
     providers: &InferenceProviders,
     snapshot: &'s Snapshot,
@@ -446,8 +423,6 @@ async fn serve<'s>(
         .await
 }
 
-/// Writes and sends the Attempts of one chat request (Nest's `prepare`
-/// callback and `attempt`).
 struct ChatAttempts<'a, 's> {
     providers: &'a InferenceProviders,
     snapshot: &'s Snapshot,
@@ -458,7 +433,6 @@ struct ChatAttempts<'a, 's> {
     prompt_cache_key: String,
 }
 
-/// An Attempt's request and where it goes.
 struct ChatAttemptRequest {
     request: InferenceRequest,
     converter: &'static dyn UpstreamProtocolConverter,
@@ -580,7 +554,6 @@ impl AttemptSender for ChatAttempts<'_, '_> {
     }
 }
 
-/// The Attempt's timeouts: the Route's, or the defaults.
 fn timeouts_of(target: &AttemptTarget<'_>) -> AttemptTimeouts {
     let route_timeout =
         |timeout_ms: fn(&crate::snapshot::models::snapshot::SnapshotRoute) -> Option<u64>,
@@ -600,9 +573,6 @@ fn timeouts_of(target: &AttemptTarget<'_>) -> AttemptTimeouts {
     }
 }
 
-/// `upstreamRequestFor`: the client's request under the effective Parameter
-/// Policy of the Model and the Route, with automatic cache breakpoints when
-/// the Model asks for them. Fails when the Provider's quirks are invalid.
 fn upstream_request_for(
     client_request: &InferenceRequest,
     model: Option<&SnapshotModel>,
@@ -624,7 +594,6 @@ fn upstream_request_for(
     with_cache_breakpoints_for(model, &target.upstream_model, upstream_protocol, policed)
 }
 
-/// `withCacheBreakpointsFor`: markers only for an Anthropic Messages endpoint.
 fn with_cache_breakpoints_for(
     model: &SnapshotModel,
     upstream_model: &SnapshotUpstreamModel,
@@ -641,7 +610,6 @@ fn with_cache_breakpoints_for(
     Ok(with_automatic_cache_breakpoints(request, marker_limit))
 }
 
-/// `forwardedClientHeadersOf`: the client headers a Provider asks for.
 fn forwarded_client_headers_of(names: &[String], headers: &HeaderMap) -> Vec<(String, String)> {
     names
         .iter()
