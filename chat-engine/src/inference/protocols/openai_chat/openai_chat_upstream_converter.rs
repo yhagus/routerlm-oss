@@ -2,20 +2,22 @@
 //! `src/inference/protocols/openai-chat/openai-chat-upstream-converter.ts`.
 //! Keys are written in Nest's order and numbers as JavaScript writes them, so
 //! the body is byte-identical to Nest's (ADR 0043), quirks included (ADR 0046).
-//! Cache markers join with the clients that set them.
 
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
 use crate::inference::models::internal_format::{
-    AssistantContentPart, FunctionTool, ImageSource, InferenceMessage, InferenceRequest,
-    InferenceResponse, ReasoningEffort, ResponseFormat, ToolCallPart, ToolChoice, UserContentPart,
+    AssistantContentPart, CacheMarker, FunctionTool, ImageSource, InferenceMessage,
+    InferenceRequest, InferenceResponse, InferenceStreamEvent, ReasoningEffort, ResponseFormat,
+    TextPart, ToolCallPart, ToolChoice, UsageReport, UserContentPart,
 };
 use crate::inference::protocols::openai_chat::openai_chat_usage::{
     OpenAiUsage, stop_reason_of, token_usage_of,
 };
+use crate::inference::protocols::server_sent_events::ServerSentEvent;
 use crate::inference::protocols::upstream_protocol_converter::{
-    UpstreamHttpRequest, UpstreamProtocolConverter, UpstreamProtocolError, UpstreamTarget,
+    UpstreamHttpRequest, UpstreamProtocolConverter, UpstreamProtocolError, UpstreamStreamParser,
+    UpstreamTarget, UpstreamWriteError, parse_event_json,
 };
 use crate::libs::models::js_json::to_js_json;
 use crate::snapshot::models::snapshot::{
@@ -24,6 +26,7 @@ use crate::snapshot::models::snapshot::{
 use crate::usage::models::usage_job::SentParameters;
 
 const CHAT_COMPLETIONS_PATH: &str = "/chat/completions";
+const STREAM_END: &str = "[DONE]";
 const REASONING_PLACEHOLDER: &str = " ";
 const DEFAULT_SYSTEM_PROMPT: &str = "You are a helpful assistant.";
 
@@ -41,11 +44,18 @@ impl UpstreamProtocolConverter for OpenAiChatUpstreamConverter {
         &self,
         request: &InferenceRequest,
         target: &UpstreamTarget,
-    ) -> UpstreamHttpRequest {
+    ) -> Result<UpstreamHttpRequest, UpstreamWriteError> {
         let quirks = &target.quirks;
-        let mut messages: Vec<Value> = system_texts_of(request, quirks)
-            .into_iter()
-            .map(|text| json!({ "role": "system", "content": text }))
+        let mut messages: Vec<Value> = system_parts_of(request, quirks)
+            .iter()
+            .map(|part| {
+                let content = if keeps_cache_markers(quirks, &[part.cache_marker]) {
+                    json!([write_text_part(part, quirks)])
+                } else {
+                    json!(part.text)
+                };
+                json!({ "role": "system", "content": content })
+            })
             .collect();
         messages.extend(
             request
@@ -125,7 +135,7 @@ impl UpstreamProtocolConverter for OpenAiChatUpstreamConverter {
                 json!({ "include_usage": true }),
             );
         }
-        UpstreamHttpRequest {
+        Ok(UpstreamHttpRequest {
             url: format!(
                 "{}{CHAT_COMPLETIONS_PATH}",
                 target.base_url.trim_end_matches('/')
@@ -138,7 +148,7 @@ impl UpstreamProtocolConverter for OpenAiChatUpstreamConverter {
                 thinking_budget_tokens: None,
             },
             is_answered_as_stream,
-        }
+        })
     }
 
     fn parse_response(&self, body: Value) -> Result<InferenceResponse, UpstreamProtocolError> {
@@ -155,12 +165,13 @@ impl UpstreamProtocolConverter for OpenAiChatUpstreamConverter {
             .reasoning_content
             .filter(|text| !text.is_empty())
         {
-            content.push(AssistantContentPart::Reasoning { text: reasoning });
+            content.push(AssistantContentPart::Reasoning {
+                text: reasoning,
+                signature: None,
+            });
         }
         if let Some(text) = choice.message.content.filter(|text| !text.is_empty()) {
-            content.push(AssistantContentPart::Text(
-                crate::inference::models::internal_format::TextPart { text },
-            ));
+            content.push(AssistantContentPart::Text(TextPart::new(text)));
         }
         for call in choice.message.tool_calls.unwrap_or_default() {
             content.push(AssistantContentPart::ToolCall(ToolCallPart {
@@ -177,6 +188,10 @@ impl UpstreamProtocolConverter for OpenAiChatUpstreamConverter {
             served_tier_value: completion.service_tier.filter(|tier| !tier.is_empty()),
             served_model_name: completion.model.filter(|model| !model.is_empty()),
         })
+    }
+
+    fn start_stream(&self) -> Box<dyn UpstreamStreamParser> {
+        Box::new(ChatStreamParser::default())
     }
 }
 
@@ -217,18 +232,43 @@ struct CompletionFunction {
 
 /// `systemPartsOf`: the system prompt, or the default one for Providers that
 /// need one (`alwaysSendsSystem`).
-fn system_texts_of(request: &InferenceRequest, quirks: &StoredProviderQuirks) -> Vec<String> {
+fn system_parts_of(request: &InferenceRequest, quirks: &StoredProviderQuirks) -> Vec<TextPart> {
     if !request.system.is_empty() {
-        return request
-            .system
-            .iter()
-            .map(|part| part.text.clone())
-            .collect();
+        return request.system.clone();
     }
     if quirks.always_sends_system == Some(true) {
-        return vec![DEFAULT_SYSTEM_PROMPT.to_owned()];
+        return vec![TextPart::new(DEFAULT_SYSTEM_PROMPT)];
     }
     Vec::new()
+}
+
+/// `keepsCacheMarkers`: the parts are written as an array, so a marked one
+/// can carry its `cache_control`.
+fn keeps_cache_markers(quirks: &StoredProviderQuirks, markers: &[Option<CacheMarker>]) -> bool {
+    quirks.accepts_cache_control == Some(true) && markers.iter().any(Option::is_some)
+}
+
+fn write_text_part(part: &TextPart, quirks: &StoredProviderQuirks) -> Value {
+    with_cache_control(
+        json!({ "type": "text", "text": part.text }),
+        part.cache_marker,
+        quirks,
+    )
+}
+
+/// `withCacheControl`: the TTL is not sent on this Protocol.
+fn with_cache_control(
+    mut part: Value,
+    marker: Option<CacheMarker>,
+    quirks: &StoredProviderQuirks,
+) -> Value {
+    if marker.is_some()
+        && quirks.accepts_cache_control == Some(true)
+        && let Some(object) = part.as_object_mut()
+    {
+        object.insert("cache_control".to_owned(), json!({ "type": "ephemeral" }));
+    }
+    part
 }
 
 fn effort_sent_as_thinking(
@@ -255,7 +295,7 @@ fn write_thinking(effort: Option<ReasoningEffort>, as_thinking: &ReasoningAsThin
 fn write_message(message: &InferenceMessage, quirks: &StoredProviderQuirks) -> Value {
     match message {
         InferenceMessage::User { content } => {
-            json!({ "role": "user", "content": write_user_content(content) })
+            json!({ "role": "user", "content": write_user_content(content, quirks) })
         }
         InferenceMessage::Tool {
             tool_call_id,
@@ -263,24 +303,33 @@ fn write_message(message: &InferenceMessage, quirks: &StoredProviderQuirks) -> V
         } => json!({
             "role": "tool",
             "tool_call_id": tool_call_id,
-            "content": write_user_content(content),
+            "content": write_user_content(content, quirks),
         }),
         InferenceMessage::Assistant { content } => write_assistant_message(content, quirks),
     }
 }
 
-fn write_user_content(content: &[UserContentPart]) -> Value {
-    if let [UserContentPart::Text(only)] = content {
+fn write_user_content(content: &[UserContentPart], quirks: &StoredProviderQuirks) -> Value {
+    let markers: Vec<Option<CacheMarker>> =
+        content.iter().map(UserContentPart::cache_marker).collect();
+    if let [UserContentPart::Text(only)] = content
+        && !keeps_cache_markers(quirks, &markers)
+    {
         return json!(only.text);
     }
     Value::Array(
         content
             .iter()
             .map(|part| match part {
-                UserContentPart::Text(text) => json!({ "type": "text", "text": text.text }),
-                UserContentPart::Image { source } => {
-                    json!({ "type": "image_url", "image_url": { "url": image_url_of(source) } })
-                }
+                UserContentPart::Text(text) => write_text_part(text, quirks),
+                UserContentPart::Image {
+                    source,
+                    cache_marker,
+                } => with_cache_control(
+                    json!({ "type": "image_url", "image_url": { "url": image_url_of(source) } }),
+                    *cache_marker,
+                    quirks,
+                ),
             })
             .collect(),
     )
@@ -298,12 +347,12 @@ fn write_assistant_message(
     quirks: &StoredProviderQuirks,
 ) -> Value {
     let mut reasoning = String::new();
-    let mut text = String::new();
+    let mut text_parts = Vec::new();
     let mut tool_calls = Vec::new();
     for part in content {
         match part {
-            AssistantContentPart::Reasoning { text: reasoned } => reasoning.push_str(reasoned),
-            AssistantContentPart::Text(part) => text.push_str(&part.text),
+            AssistantContentPart::Reasoning { text: reasoned, .. } => reasoning.push_str(reasoned),
+            AssistantContentPart::Text(part) => text_parts.push(part),
             AssistantContentPart::ToolCall(call) => tool_calls.push(call),
         }
     }
@@ -311,11 +360,7 @@ fn write_assistant_message(
     message.insert("role".to_owned(), json!("assistant"));
     message.insert(
         "content".to_owned(),
-        if text.is_empty() {
-            Value::Null
-        } else {
-            json!(text)
-        },
+        write_assistant_text(&text_parts, quirks),
     );
     if must_carry_reasoning(quirks, !tool_calls.is_empty()) {
         let carried = if reasoning.is_empty() {
@@ -343,6 +388,26 @@ fn write_assistant_message(
         );
     }
     Value::Object(message)
+}
+
+/// `writeAssistantText`: the text parts, joined unless one carries a marker.
+fn write_assistant_text(text_parts: &[&TextPart], quirks: &StoredProviderQuirks) -> Value {
+    let markers: Vec<Option<CacheMarker>> =
+        text_parts.iter().map(|part| part.cache_marker).collect();
+    if keeps_cache_markers(quirks, &markers) {
+        return Value::Array(
+            text_parts
+                .iter()
+                .map(|part| write_text_part(part, quirks))
+                .collect(),
+        );
+    }
+    let text: String = text_parts.iter().map(|part| part.text.as_str()).collect();
+    if text.is_empty() {
+        Value::Null
+    } else {
+        json!(text)
+    }
 }
 
 fn must_carry_reasoning(quirks: &StoredProviderQuirks, has_tool_calls: bool) -> bool {
@@ -396,4 +461,200 @@ fn write_response_format(format: &ResponseFormat) -> Value {
             json!({ "type": "json_schema", "json_schema": json_schema })
         }
     }
+}
+
+/// `ChatStreamParser`: chat completion chunks until `[DONE]`.
+#[derive(Default)]
+struct ChatStreamParser {
+    is_done: bool,
+}
+
+impl UpstreamStreamParser for ChatStreamParser {
+    fn parse(
+        &mut self,
+        event: &ServerSentEvent,
+    ) -> Result<Vec<InferenceStreamEvent>, UpstreamProtocolError> {
+        if event.data == STREAM_END {
+            self.is_done = true;
+            return Ok(Vec::new());
+        }
+        let json = parse_event_json(&event.data, "A stream chunk is not JSON")?;
+        match events_of_token_chunk(&json) {
+            Some(events) => Ok(events),
+            None => events_of_chunk(json),
+        }
+    }
+
+    fn is_done(&self) -> bool {
+        self.is_done
+    }
+
+    fn end(&mut self) -> Result<Vec<InferenceStreamEvent>, UpstreamProtocolError> {
+        Ok(Vec::new())
+    }
+}
+
+/// `eventsOfTokenChunk`: the events of a chunk that carries only text and
+/// reasoning, or `None` for any other chunk, which the full schema reads.
+fn events_of_token_chunk(json: &Value) -> Option<Vec<InferenceStreamEvent>> {
+    let chunk = json.as_object()?;
+    if chunk.contains_key("error") {
+        return None;
+    }
+    let choices = chunk.get("choices")?.as_array()?;
+    if !is_nullish(chunk.get("usage")) || !is_nullish_string(chunk.get("service_tier")) {
+        return None;
+    }
+    let mut events = Vec::new();
+    for choice in choices {
+        let choice = choice.as_object()?;
+        if !is_nullish(choice.get("finish_reason")) || !is_nullish(choice.get("usage")) {
+            return None;
+        }
+        let delta = choice.get("delta");
+        if is_nullish(delta) {
+            continue;
+        }
+        let delta = delta?.as_object()?;
+        if !is_nullish(delta.get("tool_calls"))
+            || !is_nullish_string(delta.get("content"))
+            || !is_nullish_string(delta.get("reasoning_content"))
+        {
+            return None;
+        }
+        if let Some(text) = non_empty_string(delta.get("reasoning_content")) {
+            events.push(InferenceStreamEvent::ReasoningDelta { text });
+        }
+        if let Some(text) = non_empty_string(delta.get("content")) {
+            events.push(InferenceStreamEvent::TextDelta { text });
+        }
+    }
+    Some(events)
+}
+
+fn is_nullish(value: Option<&Value>) -> bool {
+    matches!(value, None | Some(Value::Null))
+}
+
+fn is_nullish_string(value: Option<&Value>) -> bool {
+    matches!(value, Some(Value::String(_))) || is_nullish(value)
+}
+
+fn non_empty_string(value: Option<&Value>) -> Option<String> {
+    value
+        .and_then(Value::as_str)
+        .filter(|text| !text.is_empty())
+        .map(str::to_owned)
+}
+
+/// `chunkSchema`.
+#[derive(Deserialize)]
+struct Chunk {
+    choices: Vec<ChunkChoice>,
+    usage: Option<OpenAiUsage>,
+    service_tier: Option<String>,
+    model: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct ChunkChoice {
+    delta: Option<ChunkDelta>,
+    finish_reason: Option<String>,
+    usage: Option<OpenAiUsage>,
+}
+
+#[derive(Deserialize)]
+struct ChunkDelta {
+    content: Option<String>,
+    reasoning_content: Option<String>,
+    tool_calls: Option<Vec<ChunkToolCall>>,
+}
+
+#[derive(Deserialize)]
+struct ChunkToolCall {
+    index: f64,
+    id: Option<String>,
+    function: Option<ChunkFunction>,
+}
+
+#[derive(Deserialize)]
+struct ChunkFunction {
+    name: Option<String>,
+    arguments: Option<String>,
+}
+
+/// `eventsOfChunk`.
+fn events_of_chunk(json: Value) -> Result<Vec<InferenceStreamEvent>, UpstreamProtocolError> {
+    if json
+        .as_object()
+        .is_some_and(|chunk| chunk.contains_key("error"))
+    {
+        return Err(UpstreamProtocolError(format!(
+            "The upstream reported an error mid-stream: {}",
+            to_js_json(&json)
+        )));
+    }
+    let chunk = Chunk::deserialize(json)
+        .map_err(|error| UpstreamProtocolError(format!("Not a chat completion chunk: {error}")))?;
+    let mut events = Vec::new();
+    for choice in &chunk.choices {
+        if let Some(delta) = &choice.delta {
+            if let Some(text) = delta
+                .reasoning_content
+                .clone()
+                .filter(|text| !text.is_empty())
+            {
+                events.push(InferenceStreamEvent::ReasoningDelta { text });
+            }
+            if let Some(text) = delta.content.clone().filter(|text| !text.is_empty()) {
+                events.push(InferenceStreamEvent::TextDelta { text });
+            }
+            for call in delta.tool_calls.iter().flatten() {
+                let function = call.function.as_ref();
+                let name = function.and_then(|function| function.name.as_ref());
+                if let (Some(id), Some(name)) = (
+                    call.id.as_ref().filter(|id| !id.is_empty()),
+                    name.filter(|name| !name.is_empty()),
+                ) {
+                    events.push(InferenceStreamEvent::ToolCallStart {
+                        index: call.index,
+                        id: id.clone(),
+                        name: name.clone(),
+                    });
+                }
+                if let Some(arguments) = function
+                    .and_then(|function| function.arguments.as_ref())
+                    .filter(|arguments| !arguments.is_empty())
+                {
+                    events.push(InferenceStreamEvent::ToolCallDelta {
+                        index: call.index,
+                        arguments_delta: arguments.clone(),
+                    });
+                }
+            }
+        }
+        if let Some(finish_reason) = choice
+            .finish_reason
+            .as_ref()
+            .filter(|reason| !reason.is_empty())
+        {
+            events.push(InferenceStreamEvent::Finish {
+                stop_reason: stop_reason_of(finish_reason),
+            });
+        }
+    }
+    let usage = chunk.usage.as_ref().or_else(|| {
+        chunk
+            .choices
+            .first()
+            .and_then(|choice| choice.usage.as_ref())
+    });
+    if let Some(usage) = usage {
+        events.push(InferenceStreamEvent::Usage(UsageReport {
+            usage: token_usage_of(Some(usage)),
+            served_tier_value: chunk.service_tier.filter(|tier| !tier.is_empty()),
+            served_model_name: chunk.model.filter(|model| !model.is_empty()),
+        }));
+    }
+    Ok(events)
 }

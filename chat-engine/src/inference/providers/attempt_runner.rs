@@ -70,14 +70,15 @@ impl AttemptRunner {
         Self { cipher }
     }
 
-    /// `firstAnswer`: the first answer, or the error that sums up the failures.
-    pub(crate) async fn answer<Sender: AttemptSender>(
+    /// `firstAnswer`: the first answer and the Attempt that gave it, or the
+    /// error that sums up the failures.
+    pub(crate) async fn answer<'s, Sender: AttemptSender>(
         &self,
-        destination: &Destination<'_>,
+        destination: &Destination<'s>,
         meter: &mut UsageMeter,
         sender: &Sender,
         client_gone: &CancellationToken,
-    ) -> Result<Sender::Answer, AnswerError> {
+    ) -> Result<(Sender::Answer, AttemptTarget<'s>), AnswerError> {
         let mut failures: Vec<AttemptFailedError> = Vec::new();
         for target in attempt_targets(&destination.paths) {
             if failures.len() == MAX_ATTEMPTS_PER_REQUEST {
@@ -87,7 +88,7 @@ impl AttemptRunner {
                 return Err(AnswerError::ClientCancelled);
             }
             match self.attempt(&target, meter, sender).await {
-                Ok(answer) => return Ok(answer),
+                Ok(answer) => return Ok((answer, target)),
                 Err(AttemptError::ClientCancelled) => return Err(AnswerError::ClientCancelled),
                 Err(AttemptError::Internal(message)) => return Err(AnswerError::Internal(message)),
                 Err(AttemptError::Failed(failure)) => {
@@ -142,7 +143,7 @@ impl AttemptRunner {
 
 /// `afterFailedAttempt`: logs the failure. Cooldowns, refusal counts, disables
 /// and exhausted quota reads are events for the queue worker (#126).
-fn after_failed_attempt(failure: &AttemptFailedError, target: &AttemptTarget<'_>) {
+pub(crate) fn after_failed_attempt(failure: &AttemptFailedError, target: &AttemptTarget<'_>) {
     let path = target.route.map_or_else(
         || format!("Upstream Model {} (direct)", target.upstream_model.id),
         |route| format!("Route {}", route.id),

@@ -74,7 +74,7 @@ pub(crate) fn conversation_fingerprint_of(request: &InferenceRequest) -> String 
 fn user_part_value(part: &UserContentPart) -> Value {
     match part {
         UserContentPart::Text(text) => json!({ "type": "text", "text": text.text }),
-        UserContentPart::Image { source } => {
+        UserContentPart::Image { source, .. } => {
             let source = match source {
                 ImageSource::Url { url } => json!({ "type": "url", "url": url }),
                 ImageSource::Base64 { media_type, data } => {
