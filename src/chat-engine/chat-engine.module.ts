@@ -1,13 +1,15 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { RedisModule } from '@/redis/redis.module';
 import { SpendLimitsModule } from '@/spend-limits/spend-limits.module';
+import { UpstreamModule } from '@/upstream/upstream.module';
 import { UsageWriter } from '@/usage/providers/usage-writer';
 import { ChatEngineInternalController } from './chat-engine-internal.controller';
 import { CommandHandlers } from './commands/handlers';
 import { ChatEngineEventConsumer } from './jobs/chat-engine-event-consumer';
+import { AppliedChatEngineEvents } from './providers/applied-chat-engine-events';
 
 @Module({
-  imports: [RedisModule, SpendLimitsModule],
+  imports: [RedisModule, SpendLimitsModule, UpstreamModule],
   providers: [...CommandHandlers],
 })
 export class ChatEngineModule {
@@ -16,6 +18,9 @@ export class ChatEngineModule {
   }
 
   static inWorker(): DynamicModule {
-    return { module: ChatEngineModule, providers: [ChatEngineEventConsumer, UsageWriter] };
+    return {
+      module: ChatEngineModule,
+      providers: [ChatEngineEventConsumer, AppliedChatEngineEvents, UsageWriter],
+    };
   }
 }
