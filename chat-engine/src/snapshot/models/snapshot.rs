@@ -50,6 +50,20 @@ pub(crate) struct SnapshotApiKey {
     pub(crate) spend_limit: Option<f64>,
     pub(crate) request_rate: Option<u64>,
     pub(crate) concurrency_limit: Option<u64>,
+    pub(crate) model_allowances: Vec<SnapshotModelAllowance>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SnapshotModelAllowance {
+    pub(crate) id: String,
+    pub(crate) label: Option<String>,
+    pub(crate) model_ids: Vec<String>,
+    pub(crate) spend_limit: Option<f64>,
+    #[allow(dead_code)]
+    pub(crate) request_rate: Option<u64>,
+    #[allow(dead_code)]
+    pub(crate) concurrency_limit: Option<u64>,
 }
 
 #[derive(Clone, Debug, Deserialize)]

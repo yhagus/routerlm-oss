@@ -87,6 +87,25 @@ impl ChatEngineInternalApi {
         Ok(flag.is_reached)
     }
 
+    pub(crate) async fn recompute_model_allowance_spend_limit_flag(
+        &self,
+        model_allowance_id: &str,
+    ) -> Result<bool, InternalApiError> {
+        let url = format!(
+            "{}{PATH_PREFIX}/model-allowances/{model_allowance_id}/spend-limit-flag",
+            self.base_url
+        );
+        let response = self.http.post(url).send().await?;
+        let status = response.status();
+        if !status.is_success() {
+            return Err(InternalApiError::Refused {
+                status: status.as_u16(),
+            });
+        }
+        let flag: SpendLimitFlag = serde_json::from_slice(&response.bytes().await?)?;
+        Ok(flag.is_reached)
+    }
+
     pub(crate) async fn oauth_login_token(
         &self,
         provider_account_id: &str,

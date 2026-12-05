@@ -50,6 +50,28 @@ Request:
 curl -X POST http://inference:3000/internal/chat-engine/api-keys/0b9d2c1e-5f8a-4a57-9a43-2f6d1f3c8e10/spend-limit-flag
 ```
 
+## Recompute a Model Allowance's Spend Limit flag
+
+`POST /internal/chat-engine/model-allowances/{modelAllowanceId}/spend-limit-flag`
+
+The Model Allowance flag lives in Redis at `routerlm:model-allowance-spend-limit-reached:{modelAllowanceId}`, with the same value format, 600-second expiry and rule as the key flag above. Before serving a request to a Model that sits in a Model Allowance with a Spend Limit, the engine reads this flag, calls this endpoint when it is missing or `1`, and refuses with `402` `model_allowance_spend_limit_reached` when the answer is `true`. Nest's `SpendLimitFlags.isAllowanceReached` uses the same key and fallback.
+
+Request: no body. `modelAllowanceId` is the Model Allowance's id (a UUID) from the snapshot.
+
+Response `200`:
+
+```json
+{ "isReached": true }
+```
+
+An id that no longer exists answers `false` and writes `0`, as Nest does. A failed internal call is an internal error to the engine, never a pass.
+
+Request:
+
+```sh
+curl -X POST http://inference:3000/internal/chat-engine/model-allowances/5c6d7e8f-9a0b-4c1d-8e2f-3a4b5c6d7e8f/spend-limit-flag
+```
+
 ## Read an OAuth Login's access token
 
 `POST /internal/chat-engine/provider-accounts/{providerAccountId}/oauth-login-token`

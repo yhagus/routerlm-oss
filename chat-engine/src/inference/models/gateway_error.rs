@@ -7,6 +7,7 @@ pub(crate) enum GatewayErrorCode {
     NoCapableRoute,
     InvalidApiKey,
     SpendLimitReached,
+    ModelAllowanceSpendLimitReached,
     ModelNotAllowed,
     ModelNotFound,
     RequestTooLarge,
@@ -25,6 +26,7 @@ impl GatewayErrorCode {
             Self::NoCapableRoute => "no_capable_route",
             Self::InvalidApiKey => "invalid_api_key",
             Self::SpendLimitReached => "spend_limit_reached",
+            Self::ModelAllowanceSpendLimitReached => "model_allowance_spend_limit_reached",
             Self::ModelNotAllowed => "model_not_allowed",
             Self::ModelNotFound => "model_not_found",
             Self::RequestTooLarge => "request_too_large",
@@ -41,7 +43,7 @@ impl GatewayErrorCode {
         match self {
             Self::InvalidRequest | Self::NoCapableRoute => 400,
             Self::InvalidApiKey => 401,
-            Self::SpendLimitReached => 402,
+            Self::SpendLimitReached | Self::ModelAllowanceSpendLimitReached => 402,
             Self::ModelNotAllowed => 403,
             Self::ModelNotFound => 404,
             Self::RequestTooLarge => 413,
@@ -70,6 +72,7 @@ pub(crate) struct GatewayError {
     pub(crate) code: GatewayErrorCode,
     pub(crate) message: String,
     pub(crate) origin: ErrorOrigin,
+    pub(crate) model_allowance_id: Option<String>,
 }
 
 impl GatewayError {
@@ -82,6 +85,7 @@ impl GatewayError {
             code,
             message: message.into(),
             origin,
+            model_allowance_id: None,
         }
     }
 
@@ -91,6 +95,19 @@ impl GatewayError {
 
     pub(crate) fn client(code: GatewayErrorCode, message: impl Into<String>) -> Self {
         Self::new(code, message, ErrorOrigin::Client)
+    }
+
+    pub(crate) fn client_for_model_allowance(
+        code: GatewayErrorCode,
+        message: impl Into<String>,
+        model_allowance_id: impl Into<String>,
+    ) -> Self {
+        Self {
+            code,
+            message: message.into(),
+            origin: ErrorOrigin::Client,
+            model_allowance_id: Some(model_allowance_id.into()),
+        }
     }
 
     pub(crate) fn status(&self) -> u16 {

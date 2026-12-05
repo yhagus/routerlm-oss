@@ -332,7 +332,7 @@ export class UsageMeter {
     const job: UsageJob = {
       usageLogId: this.usageLogId,
       receivedAt: this.receivedAt.toISOString(),
-      caller: this.caller,
+      caller: this.callerOf(),
       modelId: this.modelId,
       modelName: this.modelName,
       requestedModelName: this.requestedModelName,

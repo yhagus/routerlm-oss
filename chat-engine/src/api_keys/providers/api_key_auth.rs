@@ -65,7 +65,7 @@ pub(crate) fn authenticate(
     Ok(ApiKeyPrincipal {
         api_key_id: found.id.clone(),
         api_key_name: found.name.clone(),
-        allowance: crate::snapshot::models::snapshot::AllowedModels {
+        allowed_models: crate::snapshot::models::snapshot::AllowedModels {
             allowed_model_ids: found.allowed_model_ids.clone(),
             allowed_model_group_ids: found.allowed_model_group_ids.clone(),
         },
@@ -75,6 +75,7 @@ pub(crate) fn authenticate(
         spend_limit: found.spend_limit,
         request_rate: found.request_rate,
         concurrency_limit: found.concurrency_limit,
+        model_allowances: found.model_allowances.clone(),
     })
 }
 

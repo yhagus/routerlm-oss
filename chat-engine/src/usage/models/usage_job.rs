@@ -39,8 +39,16 @@ pub(crate) enum UsageCaller {
         api_key_id: String,
         api_key_name: String,
         customer: Option<UsageCustomer>,
+        model_allowance: Option<UsageModelAllowance>,
     },
     Unidentified,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct UsageModelAllowance {
+    pub(crate) id: String,
+    pub(crate) label: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]

@@ -28,7 +28,7 @@ use crate::upstream::models::provider_account_event::ProviderAccountEvent;
 use crate::usage::models::usage_job::{
     AttemptRecord, CapturedMessage, CapturedRequest, ErrorCaptureRecord, FailedAttemptCapture,
     FinishReason, RecordedAttemptFailure, SentParameters, ServedBy, ServingTarget, UsageCaller,
-    UsageJob,
+    UsageJob, UsageModelAllowance,
 };
 
 const FIRST_ERROR_STATUS: u16 = 400;
@@ -62,6 +62,7 @@ pub(crate) struct UsageMeter {
     received_at: OffsetDateTime,
     received: Instant,
     caller: UsageCaller,
+    model_allowance: Option<UsageModelAllowance>,
     client_protocol: &'static str,
     request_bytes: u64,
     sender: RequestSender,
@@ -103,6 +104,7 @@ impl UsageMeter {
             received_at: OffsetDateTime::now_utc(),
             received: Instant::now(),
             caller,
+            model_allowance: None,
             client_protocol,
             request_bytes,
             sender,
@@ -217,6 +219,27 @@ impl UsageMeter {
     pub(crate) fn model_resolved(&mut self, model_id: &str, model_name: &str) {
         self.model_id = Some(model_id.to_owned());
         self.model_name = Some(model_name.to_owned());
+    }
+
+    pub(crate) fn model_allowance_resolved(&mut self, id: String, label: Option<String>) {
+        self.model_allowance = Some(UsageModelAllowance { id, label });
+    }
+
+    fn caller_of(&self) -> UsageCaller {
+        match &self.caller {
+            UsageCaller::ApiKey {
+                api_key_id,
+                api_key_name,
+                customer,
+                ..
+            } => UsageCaller::ApiKey {
+                api_key_id: api_key_id.clone(),
+                api_key_name: api_key_name.clone(),
+                customer: customer.clone(),
+                model_allowance: self.model_allowance.clone(),
+            },
+            UsageCaller::Unidentified => UsageCaller::Unidentified,
+        }
     }
 
     pub(crate) fn attempt_started(
@@ -425,7 +448,7 @@ impl UsageMeter {
         UsageJob {
             usage_log_id: self.usage_log_id.clone(),
             received_at: iso_string_of(self.received_at),
-            caller: self.caller.clone(),
+            caller: self.caller_of(),
             model_id: self.model_id.clone(),
             model_name: self.model_name.clone(),
             requested_model_name: self.requested_model_name.clone(),

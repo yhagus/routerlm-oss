@@ -9,7 +9,7 @@ use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
-use crate::api_keys::models::api_key::ApiKeyPrincipal;
+use crate::api_keys::models::api_key::{ApiKeyPrincipal, allowance_for_model};
 use crate::inference::models::affinity::affinity_owner_of;
 use crate::inference::models::attempt_failure::gateway_error_for;
 use crate::inference::models::automatic_cache_breakpoints::{
@@ -146,6 +146,15 @@ pub(crate) async fn execute<'s>(
     meter.tools_defined(client_request.tools.len());
     let destination = resolve_named_model(snapshot, &client_request, command.principal, meter)
         .map_err(AnswerError::Gateway)?;
+    if let Some(model) = destination.model
+        && let Some(allowance) = allowance_for_model(command.principal, &model.id)
+    {
+        meter.model_allowance_resolved(allowance.id.clone(), allowance.label.clone());
+        providers
+            .caller_limits
+            .assert_within_model_allowance_spend_limit(allowance)
+            .await?;
+    }
     let cache_use = response_cache_use_of(&command, &client_request, &destination);
     if let ResponseCacheUse::Eligible {
         question,

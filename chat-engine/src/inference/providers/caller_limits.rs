@@ -8,6 +8,7 @@ use crate::inference::models::usage_meter::UsageMeter;
 use crate::inference::providers::attempt_runner::AnswerError;
 use crate::inference::providers::concurrency_slots::{ConcurrencySlots, HeldSlot};
 use crate::libs::providers::redis_throttler_storage::RedisThrottlerStorage;
+use crate::snapshot::models::snapshot::SnapshotModelAllowance;
 use crate::spend_limits::providers::spend_limit_flags::SpendLimitFlags;
 
 const REQUEST_RATE_THROTTLER: &str = "request-rate";
@@ -60,6 +61,35 @@ impl CallerLimits {
                 GatewayErrorCode::RequestRateExceeded,
                 "This API Key has sent more requests this minute than its Request Rate allows",
             )));
+        }
+        Ok(())
+    }
+
+    pub(crate) async fn assert_within_model_allowance_spend_limit(
+        &self,
+        allowance: &SnapshotModelAllowance,
+    ) -> Result<(), AnswerError> {
+        if allowance.spend_limit.is_none() {
+            return Ok(());
+        }
+        let is_reached = self
+            .spend_limit_flags
+            .is_model_allowance_reached(&allowance.id)
+            .await
+            .map_err(|error| {
+                AnswerError::Internal(format!(
+                    "the Spend Limit of Model Allowance {} could not be checked: {error}",
+                    allowance.id
+                ))
+            })?;
+        if is_reached {
+            return Err(AnswerError::Gateway(
+                GatewayError::client_for_model_allowance(
+                    GatewayErrorCode::ModelAllowanceSpendLimitReached,
+                    "This Model Allowance has reached its Spend Limit",
+                    allowance.id.clone(),
+                ),
+            ));
         }
         Ok(())
     }
