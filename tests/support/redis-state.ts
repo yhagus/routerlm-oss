@@ -8,6 +8,7 @@ import {
   RESPONSE_CACHE_KEY_PREFIX,
   responseCacheKeyPatternOf,
 } from '@/response-cache/models/response-cache-keys';
+import { spendLimitFlagKeyOf } from '@/spend-limits/providers/spend-limit-flags';
 import { COOLDOWN_KEY_PREFIX, COOLDOWN_VALUE_SEPARATOR } from '@/upstream/providers/cooldown-store';
 
 export async function forgetThrottleCounts(app: INestApplicationContext): Promise<void> {
@@ -81,4 +82,12 @@ export async function responseCacheEntryTtlSeconds(
   const { client } = app.get(RedisConnection);
   const keys = await client.keys(responseCacheKeyPatternOf(apiKeyId));
   return Promise.all(keys.map((key) => client.ttl(key)));
+}
+
+export async function storedSpendLimitFlag(
+  app: INestApplicationContext,
+  apiKeyId: string,
+): Promise<string | null> {
+  const { client } = app.get(RedisConnection);
+  return client.get(spendLimitFlagKeyOf(apiKeyId));
 }
