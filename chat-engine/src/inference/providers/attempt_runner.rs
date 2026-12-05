@@ -2,23 +2,31 @@
 //! `src/inference/providers/attempt-runner.ts`: paths in order, each path's
 //! serving Provider Accounts in priority order, at most five failures.
 //!
+//! Each Attempt holds a Concurrency Limit slot of its Provider Account. A
+//! target whose account is at its limit is passed over; once every other
+//! target was tried, the request waits in line at all of them at once and is
+//! served by the first that frees.
+//!
 //! Extension points for the tickets that follow: Cooldown skips and Affinity
-//! order go where targets are listed (`attempt_targets`), Concurrency Limit slots
-//! around each Attempt in `answer`, and Provider Account health, Cooldowns and
-//! exhausted quota reads in `after_failed_attempt`.
+//! order go where targets are listed (`attempt_targets`), the Affinity grace
+//! where a slot is taken without waiting (`take_if_free`), and Provider
+//! Account health, Cooldowns and exhausted quota reads in
+//! `after_failed_attempt`. A streamed Attempt must keep its slot until the
+//! stream ends (`fallback_attempt` gives it back when the Attempt returns).
 
+use std::collections::HashSet;
 use std::sync::Arc;
-
-use tokio_util::sync::CancellationToken;
 
 use crate::inference::models::attempt_failure::{
     AttemptFailedError, AttemptFailureReason, exhaustion_error, gateway_error_for,
 };
+use crate::inference::models::concurrency_slot::{SlotHolder, SlotWait};
 use crate::inference::models::destination::Destination;
 use crate::inference::models::gateway_error::GatewayError;
 use crate::inference::models::route_selection::{AttemptTarget, attempt_targets};
 use crate::inference::models::service_tier::SentServiceTier;
 use crate::inference::models::usage_meter::UsageMeter;
+use crate::inference::providers::concurrency_slots::{ConcurrencySlots, HeldSlot};
 use crate::inference::providers::upstream_client::AttemptError;
 use crate::snapshot::models::snapshot::{ProviderAccountCredentialSource, SnapshotProviderAccount};
 use crate::upstream::providers::provider_key_cipher::ProviderKeyCipher;
@@ -32,6 +40,9 @@ pub(crate) enum AnswerError {
     Gateway(GatewayError),
     /// The client went away.
     ClientCancelled,
+    /// The client went away while waiting for a Concurrency Limit slot: Nest
+    /// records no Usage Log for it.
+    SlotWaitAbandoned,
     /// A fault of the gateway itself: a 500.
     Internal(String),
 }
@@ -63,11 +74,20 @@ pub(crate) trait AttemptSender {
 
 pub(crate) struct AttemptRunner {
     cipher: Arc<ProviderKeyCipher>,
+    slots: Arc<ConcurrencySlots>,
+}
+
+/// `FallbackProgress`: the failed Attempts so far, and the Provider Accounts
+/// not to wait for again.
+#[derive(Default)]
+struct FallbackProgress {
+    failures: Vec<AttemptFailedError>,
+    skipped_account_ids: HashSet<String>,
 }
 
 impl AttemptRunner {
-    pub(crate) fn new(cipher: Arc<ProviderKeyCipher>) -> Self {
-        Self { cipher }
+    pub(crate) fn new(cipher: Arc<ProviderKeyCipher>, slots: Arc<ConcurrencySlots>) -> Self {
+        Self { cipher, slots }
     }
 
     /// `firstAnswer`: the first answer, or the error that sums up the failures.
@@ -76,31 +96,94 @@ impl AttemptRunner {
         destination: &Destination<'_>,
         meter: &mut UsageMeter,
         sender: &Sender,
-        client_gone: &CancellationToken,
+        wait: &mut SlotWait<'_>,
     ) -> Result<Sender::Answer, AnswerError> {
-        let mut failures: Vec<AttemptFailedError> = Vec::new();
+        let mut progress = FallbackProgress::default();
+        let mut full_targets: Vec<AttemptTarget<'_>> = Vec::new();
         for target in attempt_targets(&destination.paths) {
-            if failures.len() == MAX_ATTEMPTS_PER_REQUEST {
+            if progress.failures.len() == MAX_ATTEMPTS_PER_REQUEST {
                 break;
             }
-            if client_gone.is_cancelled() {
+            if wait.client_gone.is_cancelled() {
                 return Err(AnswerError::ClientCancelled);
             }
-            match self.attempt(&target, meter, sender).await {
-                Ok(answer) => return Ok(answer),
-                Err(AttemptError::ClientCancelled) => return Err(AnswerError::ClientCancelled),
-                Err(AttemptError::Internal(message)) => return Err(AnswerError::Internal(message)),
-                Err(AttemptError::Failed(failure)) => {
-                    meter.attempt_failed(&failure);
-                    after_failed_attempt(&failure, &target);
-                    if failure.reason == AttemptFailureReason::BadRequest {
-                        return Err(AnswerError::Gateway(gateway_error_for(&failure)));
-                    }
-                    failures.push(failure);
-                }
+            let account_id = &target.provider_account().id;
+            let is_known_full = full_targets
+                .iter()
+                .any(|full| &full.provider_account().id == account_id);
+            let slot = if is_known_full {
+                None
+            } else {
+                self.slots
+                    .take_if_free(&SlotHolder::of_provider_account(&target))
+                    .await
+            };
+            let Some(slot) = slot else {
+                full_targets.push(target);
+                continue;
+            };
+            if let Some(answer) = self
+                .fallback_attempt(&target, slot, meter, sender, &mut progress)
+                .await?
+            {
+                return Ok(answer);
             }
         }
-        Err(AnswerError::Gateway(exhaustion_error(&failures)))
+        while progress.failures.len() < MAX_ATTEMPTS_PER_REQUEST {
+            let holders = waiting_holders_of(&full_targets, &progress);
+            if holders.is_empty() {
+                break;
+            }
+            let taken = self.slots.take_first_free(&holders, wait, meter).await?;
+            let freed_account_id = &holders[taken.holder_index].id;
+            let Some(index) = full_targets
+                .iter()
+                .position(|target| &target.provider_account().id == freed_account_id)
+            else {
+                break;
+            };
+            let target = full_targets.remove(index);
+            if let Some(answer) = self
+                .fallback_attempt(&target, taken.slot, meter, sender, &mut progress)
+                .await?
+            {
+                return Ok(answer);
+            }
+        }
+        Err(AnswerError::Gateway(exhaustion_error(&progress.failures)))
+    }
+
+    /// `fallbackAttempt`: one Attempt holding `slot`, given back when the
+    /// Attempt returns. `None` when it failed and the next target may answer.
+    async fn fallback_attempt<Sender: AttemptSender>(
+        &self,
+        target: &AttemptTarget<'_>,
+        slot: HeldSlot,
+        meter: &mut UsageMeter,
+        sender: &Sender,
+        progress: &mut FallbackProgress,
+    ) -> Result<Option<Sender::Answer>, AnswerError> {
+        let attempted = self.attempt(target, meter, sender).await;
+        drop(slot);
+        match attempted {
+            Ok(answer) => Ok(Some(answer)),
+            Err(AttemptError::ClientCancelled) => Err(AnswerError::ClientCancelled),
+            Err(AttemptError::Internal(message)) => Err(AnswerError::Internal(message)),
+            Err(AttemptError::Failed(failure)) => {
+                meter.attempt_failed(&failure);
+                if failure.reason != AttemptFailureReason::NotInPlan {
+                    progress
+                        .skipped_account_ids
+                        .insert(target.provider_account().id.clone());
+                }
+                after_failed_attempt(&failure, target);
+                if failure.reason == AttemptFailureReason::BadRequest {
+                    return Err(AnswerError::Gateway(gateway_error_for(&failure)));
+                }
+                progress.failures.push(failure);
+                Ok(None)
+            }
+        }
     }
 
     /// `attemptHoldingSlot`.
@@ -138,6 +221,22 @@ impl AttemptRunner {
             }
         }
     }
+}
+
+/// `distinctSlotHolders` of the full targets whose accounts may still answer.
+fn waiting_holders_of(
+    full_targets: &[AttemptTarget<'_>],
+    progress: &FallbackProgress,
+) -> Vec<SlotHolder> {
+    let mut holders: Vec<SlotHolder> = Vec::new();
+    for target in full_targets {
+        let account_id = &target.provider_account().id;
+        let is_listed = holders.iter().any(|holder| &holder.id == account_id);
+        if !is_listed && !progress.skipped_account_ids.contains(account_id) {
+            holders.push(SlotHolder::of_provider_account(target));
+        }
+    }
+    holders
 }
 
 /// `afterFailedAttempt`: logs the failure. Cooldowns, refusal counts, disables

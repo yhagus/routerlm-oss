@@ -36,6 +36,12 @@ pub(crate) struct Snapshot {
     pub(crate) upstream_models_by_provider_slug:
         HashMap<String, HashMap<String, Arc<SnapshotUpstreamModel>>>,
     pub(crate) captures_prompts: bool,
+    /// How long a kept Response Cache answer lives.
+    pub(crate) response_cache_ttl_seconds: u64,
+    /// How long a request waits for a Concurrency Limit slot.
+    pub(crate) concurrency_wait_seconds: u64,
+    /// Upstream Models by id: the current Concurrency Limit of a Provider Account.
+    pub(crate) upstream_models_by_id: HashMap<String, Arc<SnapshotUpstreamModel>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -51,6 +57,9 @@ pub(crate) struct SnapshotApiKey {
     pub(crate) has_direct_upstream_access: bool,
     pub(crate) customer: Option<KeyCustomer>,
     pub(crate) has_response_cache: bool,
+    pub(crate) spend_limit: Option<f64>,
+    pub(crate) request_rate: Option<u64>,
+    pub(crate) concurrency_limit: Option<u64>,
 }
 
 /// `KeyCustomer` (`src/api-keys/models/api-key.ts`).
@@ -110,6 +119,7 @@ pub(crate) struct SnapshotProviderAccount {
     pub(crate) is_enabled: bool,
     pub(crate) plan: Option<String>,
     pub(crate) pays_beyond_plan: bool,
+    pub(crate) concurrency_limit: Option<u64>,
 }
 
 /// How an account authenticates: a key encrypted with `ENCRYPTION_KEY`, or an
@@ -252,6 +262,8 @@ pub(crate) struct SerializedSnapshot {
     upstream_models: Vec<SerializedUpstreamModel>,
     models: Vec<SerializedModel>,
     captures_prompts: bool,
+    response_cache_ttl_seconds: u64,
+    concurrency_wait_seconds: u64,
 }
 
 #[derive(Deserialize)]
@@ -361,6 +373,9 @@ impl TryFrom<SerializedSnapshot> for Snapshot {
             models_by_name,
             upstream_models_by_provider_slug,
             captures_prompts: serialized.captures_prompts,
+            response_cache_ttl_seconds: serialized.response_cache_ttl_seconds,
+            concurrency_wait_seconds: serialized.concurrency_wait_seconds,
+            upstream_models_by_id,
         })
     }
 }

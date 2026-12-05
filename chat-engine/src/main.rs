@@ -14,7 +14,9 @@ mod health;
 mod inference;
 mod libs;
 mod redis;
+mod response_cache;
 mod snapshot;
+mod spend_limits;
 mod upstream;
 mod usage;
 
@@ -30,12 +32,19 @@ use tracing_subscriber::EnvFilter;
 
 use crate::app_module::{AppState, router};
 use crate::chat_engine::providers::chat_engine_event_appender::ChatEngineEventAppender;
+use crate::chat_engine::providers::chat_engine_internal_api::ChatEngineInternalApi;
 use crate::config::schemas::env_schema::Env;
 use crate::inference::commands::handlers::run_inference_handler::InferenceProviders;
 use crate::inference::providers::attempt_runner::AttemptRunner;
+use crate::inference::providers::caller_limits::CallerLimits;
+use crate::inference::providers::concurrency_slots::ConcurrencySlots;
 use crate::inference::providers::upstream_client::UpstreamClient;
+use crate::libs::providers::redis_throttler_storage::RedisThrottlerStorage;
 use crate::redis::providers::redis_connection::RedisConnection;
+use crate::response_cache::providers::response_cache::ResponseCache;
+use crate::response_cache::providers::response_cache_cipher::ResponseCacheCipher;
 use crate::snapshot::providers::snapshot_service::SnapshotService;
+use crate::spend_limits::providers::spend_limit_flags::SpendLimitFlags;
 use crate::upstream::providers::provider_key_cipher::ProviderKeyCipher;
 use crate::usage::jobs::usage_producer::UsageProducer;
 
@@ -90,11 +99,26 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let shutdown = CancellationToken::new();
     let tasks = TaskTracker::new();
     let cipher = Arc::new(ProviderKeyCipher::new(&env.encryption_key));
+    let internal_api = Arc::new(ChatEngineInternalApi::new(&env.internal_api_url)?);
+    let slots = Arc::new(ConcurrencySlots::new(
+        Arc::clone(&redis),
+        Arc::clone(&snapshot),
+        tasks.clone(),
+    ));
     let state = AppState {
         snapshot: Arc::clone(&snapshot),
         inference: Arc::new(InferenceProviders {
-            attempts: AttemptRunner::new(cipher),
+            attempts: AttemptRunner::new(cipher, Arc::clone(&slots)),
             upstream: UpstreamClient::new()?,
+            caller_limits: CallerLimits::new(
+                SpendLimitFlags::new(Arc::clone(&redis), internal_api),
+                RedisThrottlerStorage::new(Arc::clone(&redis)),
+                Arc::clone(&slots),
+            ),
+            response_cache: ResponseCache::new(
+                Arc::clone(&redis),
+                ResponseCacheCipher::new(&env.encryption_key),
+            ),
         }),
         usage: Arc::new(UsageProducer::new(
             Arc::new(ChatEngineEventAppender::new(redis)),
@@ -113,6 +137,10 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let snapshot = Arc::clone(&snapshot);
         let shutdown = shutdown.clone();
         async move { snapshot.reload_on_announce(shutdown).await }
+    });
+    tasks.spawn({
+        let shutdown = shutdown.clone();
+        async move { slots.hear_freed_slots(shutdown).await }
     });
     tasks.close();
 

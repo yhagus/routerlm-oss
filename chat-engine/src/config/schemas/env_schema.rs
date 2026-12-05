@@ -31,10 +31,6 @@ pub(crate) struct Env {
     pub(crate) redis_url: Url,
     pub(crate) encryption_key: EncryptionKey,
     pub(crate) trust_proxy: TrustProxy,
-    #[expect(
-        dead_code,
-        reason = "read by the internal API client in a later ticket"
-    )]
     pub(crate) internal_api_url: Url,
     pub(crate) port: u16,
     pub(crate) snapshot_reload_interval: Duration,

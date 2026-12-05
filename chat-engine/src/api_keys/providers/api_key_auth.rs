@@ -83,6 +83,9 @@ pub(crate) fn authenticate(
         has_direct_upstream_access: found.has_direct_upstream_access,
         customer: found.customer.clone(),
         has_response_cache: found.has_response_cache,
+        spend_limit: found.spend_limit,
+        request_rate: found.request_rate,
+        concurrency_limit: found.concurrency_limit,
     })
 }
 

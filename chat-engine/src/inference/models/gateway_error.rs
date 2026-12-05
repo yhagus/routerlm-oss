@@ -11,9 +11,12 @@ pub(crate) enum GatewayErrorCode {
     InvalidRequest,
     NoCapableRoute,
     InvalidApiKey,
+    SpendLimitReached,
     ModelNotAllowed,
     ModelNotFound,
     RequestTooLarge,
+    RequestRateExceeded,
+    ConcurrencyWaitExceeded,
     UpstreamRateLimited,
     UpstreamError,
     UpstreamTimeout,
@@ -25,9 +28,12 @@ impl GatewayErrorCode {
             Self::InvalidRequest => "invalid_request",
             Self::NoCapableRoute => "no_capable_route",
             Self::InvalidApiKey => "invalid_api_key",
+            Self::SpendLimitReached => "spend_limit_reached",
             Self::ModelNotAllowed => "model_not_allowed",
             Self::ModelNotFound => "model_not_found",
             Self::RequestTooLarge => "request_too_large",
+            Self::RequestRateExceeded => "request_rate_exceeded",
+            Self::ConcurrencyWaitExceeded => "concurrency_wait_exceeded",
             Self::UpstreamRateLimited => "upstream_rate_limited",
             Self::UpstreamError => "upstream_error",
             Self::UpstreamTimeout => "upstream_timeout",
@@ -39,15 +45,22 @@ impl GatewayErrorCode {
         match self {
             Self::InvalidRequest | Self::NoCapableRoute => 400,
             Self::InvalidApiKey => 401,
+            Self::SpendLimitReached => 402,
             Self::ModelNotAllowed => 403,
             Self::ModelNotFound => 404,
             Self::RequestTooLarge => 413,
-            Self::UpstreamRateLimited => 429,
+            Self::RequestRateExceeded
+            | Self::ConcurrencyWaitExceeded
+            | Self::UpstreamRateLimited => 429,
             Self::UpstreamError => 502,
             Self::UpstreamTimeout => 504,
         }
     }
 }
+
+/// `CONCURRENCY_WAIT_RETRY_AFTER_SECONDS`: the `Retry-After` of a request
+/// that waited past the Concurrency Limit wait budget.
+pub(crate) const CONCURRENCY_WAIT_RETRY_AFTER_SECONDS: u64 = 1;
 
 /// `ERROR_ORIGINS`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -76,6 +89,10 @@ impl GatewayError {
             message: message.into(),
             origin,
         }
+    }
+
+    pub(crate) fn gateway(code: GatewayErrorCode, message: impl Into<String>) -> Self {
+        Self::new(code, message, ErrorOrigin::Gateway)
     }
 
     pub(crate) fn client(code: GatewayErrorCode, message: impl Into<String>) -> Self {
