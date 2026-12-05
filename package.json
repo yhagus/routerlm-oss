@@ -33,6 +33,7 @@
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:docker": "bun scripts/test-docker.ts",
+    "test:rust": "TEST_CHAT_ENGINE=rust bun scripts/test-docker.ts",
     "test:changed": "bun scripts/test-changed.ts",
     "perf:k6": "sh tests/k6/benchmark.sh",
     "perf:k6:run": "sh tests/k6/run.sh",
