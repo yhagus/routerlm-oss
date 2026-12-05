@@ -55,6 +55,7 @@ use crate::response_cache::providers::response_cache::ResponseCache;
 use crate::snapshot::models::snapshot::{Snapshot, SnapshotModel, SnapshotUpstreamModel};
 use crate::upstream::models::provider_account_credential::ProviderAccountCredential;
 use crate::upstream::providers::cooldown_store::CooldownStore;
+use crate::usage::models::usage_job::UsageJob;
 
 const CHAT_KIND: &str = "chat";
 const ANTHROPIC_MESSAGES_PROTOCOL: &str = "anthropic-messages";
@@ -64,6 +65,14 @@ pub(crate) struct InferenceProviders {
     pub(crate) upstream: UpstreamClient,
     pub(crate) caller_limits: CallerLimits,
     pub(crate) response_cache: ResponseCache,
+}
+
+impl InferenceProviders {
+    pub(crate) fn record_chosen_affinity(&self, meter: &mut UsageMeter, job: &UsageJob) {
+        if let Some(chosen) = meter.take_chosen_affinity() {
+            self.attempts.affinities().record(chosen, job.usage);
+        }
+    }
 }
 
 pub(crate) enum InferenceAnswer<'s> {

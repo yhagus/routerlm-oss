@@ -199,6 +199,7 @@ dependencies = [
  "futures-util",
  "hkdf",
  "hmac",
+ "http-body-util",
  "jiff",
  "redis",
  "reqwest",

@@ -6,7 +6,7 @@ use axum::extract::{ConnectInfo, State};
 use axum::http::header::{AUTHORIZATION, CONTENT_LENGTH, CONTENT_TYPE, TRANSFER_ENCODING};
 use axum::http::{HeaderMap, HeaderName, HeaderValue};
 use axum::response::Response;
-use futures_util::StreamExt as _;
+use http_body_util::LengthLimitError;
 use serde_json::Value;
 use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
@@ -30,7 +30,7 @@ use crate::libs::models::client_connection::{request_bytes_of, request_sender_of
 use crate::libs::models::event_stream_response::event_stream_response;
 use crate::response_cache::providers::response_cache::AnsweredRequest;
 use crate::snapshot::models::published_snapshot::PublishedSnapshot;
-use crate::usage::models::usage_job::{UsageCaller, UsageCustomer, UsageJob};
+use crate::usage::models::usage_job::{UsageCaller, UsageCustomer};
 
 const REQUEST_BODY_LIMIT: usize = 20 * 1024 * 1024;
 const JSON_MEDIA_TYPE: &str = "application/json";
@@ -84,6 +84,12 @@ pub(crate) async fn create_response(
     .await
 }
 
+struct ClientRequest {
+    socket: SocketAddr,
+    headers: HeaderMap,
+    body: Body,
+}
+
 async fn serve(
     converter: &'static dyn ClientProtocolConverter,
     state: AppState,
@@ -101,9 +107,11 @@ async fn serve(
         converter,
         state.clone(),
         published,
-        socket,
-        headers,
-        body,
+        ClientRequest {
+            socket,
+            headers,
+            body,
+        },
         client_gone,
         reply,
     ));
@@ -118,12 +126,15 @@ async fn serve_chat_request(
     converter: &'static dyn ClientProtocolConverter,
     state: AppState,
     published: Arc<PublishedSnapshot>,
-    socket: SocketAddr,
-    mut headers: HeaderMap,
-    body: Body,
+    request: ClientRequest,
     client_gone: CancellationToken,
     reply: oneshot::Sender<Response>,
 ) {
+    let ClientRequest {
+        socket,
+        mut headers,
+        body,
+    } = request;
     with_api_key_as_bearer(&mut headers);
     let sender = request_sender_of(&headers, socket, &state.trust_proxy);
     let request_bytes = request_bytes_of(&headers);
@@ -182,7 +193,7 @@ async fn serve_chat_request(
             let _ = reply.send(event_stream_response(chunks));
             let end = relay_stream(streamed, converter, snapshot, &mut meter, &client).await;
             let job = meter.finish(HTTP_OK, end == RelayEnd::ClientCancelled);
-            record_chosen_affinity(&state, &mut meter, &job);
+            state.inference.record_chosen_affinity(&mut meter, &job);
             state.usage.enqueue(job);
             return;
         }
@@ -193,7 +204,7 @@ async fn serve_chat_request(
         }) => {
             meter.response_written(json.len());
             let job = meter.finish(HTTP_OK, false);
-            record_chosen_affinity(&state, &mut meter, &job);
+            state.inference.record_chosen_affinity(&mut meter, &job);
             if let Some(question) = to_keep {
                 let answered = AnsweredRequest {
                     body: json.clone(),
@@ -316,16 +327,17 @@ async fn read_json_body(headers: &HeaderMap, body: Body) -> Result<Option<Value>
 }
 
 async fn read_limited(body: Body) -> Result<Bytes, GatewayError> {
-    let mut chunks = body.into_data_stream();
-    let mut collected = Vec::new();
-    while let Some(chunk) = chunks.next().await {
-        let chunk = chunk.map_err(|_| unreadable_json())?;
-        if collected.len() + chunk.len() > REQUEST_BODY_LIMIT {
-            return Err(too_large());
-        }
-        collected.extend_from_slice(&chunk);
-    }
-    Ok(Bytes::from(collected))
+    axum::body::to_bytes(body, REQUEST_BODY_LIMIT)
+        .await
+        .map_err(|error| {
+            let is_over_limit = std::error::Error::source(&error)
+                .is_some_and(|source| source.is::<LengthLimitError>());
+            if is_over_limit {
+                too_large()
+            } else {
+                unreadable_json()
+            }
+        })
 }
 
 fn is_poisoned(value: &Value) -> bool {
@@ -355,14 +367,4 @@ fn too_large() -> GatewayError {
         GatewayErrorCode::RequestTooLarge,
         "The request body is over the size limit",
     )
-}
-
-fn record_chosen_affinity(state: &AppState, meter: &mut UsageMeter, job: &UsageJob) {
-    if let Some(chosen) = meter.take_chosen_affinity() {
-        state
-            .inference
-            .attempts
-            .affinities()
-            .record(chosen, job.usage);
-    }
 }
