@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Ban, Copy, DatabaseZap, KeyRound, Pencil, Plus, RefreshCw } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { Ban, Copy, DatabaseZap, KeyRound, Layers, Pencil, Plus, RefreshCw } from '@lucide/vue';
+import { computed, ref, watch } from 'vue';
 import type { RowAction } from '~/components/RowActionsMenu.vue';
 import { type ActiveFilter, listFilterTokens } from '~/lib/activeFilters';
 import { apiErrorMessage } from '~/lib/api';
@@ -26,6 +26,7 @@ import { dateFormat } from '~/lib/dateFormats';
 useHead({ title: 'API Keys' });
 
 const API_KEY_STATUSES = ['active', 'expired', 'revoked'] as const satisfies ApiKeyStatus[];
+const DEFAULT_HIDDEN_COLUMNS = ['created'];
 const statusFilterOptions = API_KEY_STATUSES.map((status) => ({
   label: API_KEY_STATUS_LABELS[status],
   value: status,
@@ -88,31 +89,71 @@ function matchesFilters(row: ApiKeyRow): boolean {
 
 const filteredRows = computed(() => rows.value.filter(matchesFilters));
 
+function customerOf(apiKey: ApiKeyRow): { label: string; note?: string } {
+  return {
+    label: apiKey.customerId ?? '—',
+    note: apiKey.integration?.name,
+  };
+}
+
+function allowanceNoteOf(apiKey: ApiKeyRow): string {
+  const names = apiKey.modelAllowances.map(modelAllowanceName);
+  return names.length === 0 ? '' : `Allowances · ${names.join(' · ')}`;
+}
+
+function limitsNoteOf(apiKey: ApiKeyRow): string {
+  if (apiKey.requestRate === null && apiKey.concurrencyLimit === null) {
+    return 'No rate or concurrency limit';
+  }
+  const rate = apiKey.requestRate === null ? 'No rate limit' : requestRateLabel(apiKey);
+  const concurrency =
+    apiKey.concurrencyLimit === null
+      ? 'No concurrency limit'
+      : concurrencyLimitLabel(apiKey.concurrencyLimit);
+  return `${rate} · ${concurrency}`;
+}
+
 function clearFilters(): void {
   statusFilter.value = [];
   clearOwnerFilters();
 }
 
 const columns: DataTableColumn<ApiKeyRow>[] = [
-  { id: 'name', header: 'Name', enableHiding: false, accessorFn: (row) => row.name },
-  { id: 'keyId', header: 'Key id', accessorFn: (row) => `rlm_${row.keyId}` },
-  { id: 'integration', header: 'Integration', accessorFn: (row) => row.integration?.name ?? '' },
-  { id: 'customer', header: 'Customer', accessorFn: (row) => row.customerId ?? '' },
-  { id: 'allowedModels', header: 'Allowed Models', accessorFn: allowedAccessLabel },
   {
-    id: 'modelAllowances',
-    header: 'Model Allowances',
+    id: 'key',
+    header: 'Key',
+    enableHiding: false,
     accessorFn: (row) =>
-      row.modelAllowances.map((allowance) => modelAllowanceName(allowance)).join(', '),
+      `${row.name}\nrlm_${row.keyId}\n${row.directUpstreamAccess ? 'Upstream' : ''}\n${row.responseCache ? 'Response Cache' : ''}`,
   },
-  { id: 'spendLimit', header: 'Spend Limit' },
-  { id: 'requestRate', header: 'Request Rate' },
-  { id: 'concurrencyLimit', header: 'Concurrency Limit' },
-  { id: 'created', header: 'Created' },
-  { id: 'createdBy', header: 'Created by', accessorFn: (row) => row.createdBy?.email ?? '' },
-  { id: 'expires', header: 'Expires' },
-  { id: 'lastRotated', header: 'Last rotated' },
-  { id: 'status', header: 'Status' },
+  {
+    id: 'customer',
+    header: 'Customer',
+    accessorFn: (row) => `${row.customerId ?? ''}\n${row.integration?.name ?? ''}`,
+  },
+  {
+    id: 'access',
+    header: 'Access',
+    accessorFn: (row) =>
+      `${allowedAccessLabel(row)}\n${row.modelAllowances.map(modelAllowanceName).join('\n')}`,
+  },
+  {
+    id: 'limits',
+    header: 'Limits',
+    accessorFn: (row) =>
+      `${row.spendLimit ?? ''}\n${row.spent}\n${row.requestRate ?? ''}\n${row.concurrencyLimit ?? ''}\n${limitsNoteOf(row)}`,
+  },
+  {
+    id: 'created',
+    header: 'Created',
+    accessorFn: (row) => `${row.createdAt}\n${row.createdBy?.email ?? ''}`,
+  },
+  {
+    id: 'expires',
+    header: 'Expires',
+    accessorFn: (row) => `${row.expiresAt ?? ''}\n${row.lastRotatedAt ?? ''}`,
+  },
+  { id: 'status', header: 'Status', accessorFn: (row) => row.status },
   actionsColumn(),
 ];
 
@@ -137,6 +178,38 @@ function openEditDialog(apiKey: ApiKeySummary): void {
   isFormOpen.value = true;
 }
 
+const allowancesOf = ref<ApiKeySummary | null>(null);
+const resumeAllowancesAfterEdit = ref(false);
+const isAllowancesOpen = computed({
+  get: () => allowancesOf.value !== null,
+  set: (isOpen) => {
+    if (!isOpen) allowancesOf.value = null;
+  },
+});
+
+function openAllowancesDialog(apiKey: ApiKeySummary): void {
+  isFormOpen.value = false;
+  allowancesOf.value = apiKey;
+}
+
+function editKeyFromAllowances(): void {
+  const apiKey = allowancesOf.value;
+  if (!apiKey) return;
+  resumeAllowancesAfterEdit.value = true;
+  allowancesOf.value = null;
+  openEditDialog(apiKey);
+}
+
+watch(isFormOpen, (isOpen) => {
+  if (!isOpen) resumeAllowancesAfterEdit.value = false;
+});
+
+async function handleAllowancesSaved(): Promise<void> {
+  allowancesOf.value = null;
+  showToast('Saved Model Allowances');
+  await refresh();
+}
+
 async function handleCreated(apiKey: CreatedApiKey): Promise<void> {
   isFormOpen.value = false;
   revealed.value = { apiKey, verb: 'created' };
@@ -144,9 +217,14 @@ async function handleCreated(apiKey: CreatedApiKey): Promise<void> {
 }
 
 async function handleUpdated(apiKey: ApiKeySummary): Promise<void> {
+  const shouldResumeAllowances = resumeAllowancesAfterEdit.value;
+  resumeAllowancesAfterEdit.value = false;
   isFormOpen.value = false;
   showToast(`Saved ${apiKey.name}`);
   await refresh();
+  if (shouldResumeAllowances) {
+    allowancesOf.value = apiKeys.value?.find((key) => key.id === apiKey.id) ?? apiKey;
+  }
 }
 
 const revealed = ref<{ apiKey: CreatedApiKey; verb: 'created' | 'rotated' } | null>(null);
@@ -222,7 +300,7 @@ async function confirmAction(): Promise<void> {
   }
 }
 
-type ApiKeyActionId = 'copy' | 'edit' | ApiKeyConfirmKind;
+type ApiKeyActionId = 'copy' | 'edit' | 'allowances' | ApiKeyConfirmKind;
 
 const REVOKE_ACTION: RowAction<ApiKeyActionId> = {
   id: 'revoke',
@@ -249,6 +327,7 @@ function actionsFor(apiKey: ApiKeyRow): RowAction<ApiKeyActionId>[] {
       hint: apiKey.isCopyable ? undefined : 'Made before keys were kept. Rotate it to copy.',
     },
     { id: 'edit', label: 'Edit', icon: Pencil },
+    { id: 'allowances', label: 'Model Allowances', icon: Layers },
     { id: 'rotate', label: 'Rotate key', icon: RefreshCw },
     ...responseCacheActions,
     REVOKE_ACTION,
@@ -260,6 +339,8 @@ function handleAction(apiKey: ApiKeyRow, id: ApiKeyActionId): void {
     void copyApiKey(apiKey);
   } else if (id === 'edit') {
     openEditDialog(apiKey);
+  } else if (id === 'allowances') {
+    openAllowancesDialog(apiKey);
   } else {
     confirmError.value = '';
     confirming.value = { kind: id, apiKey };
@@ -283,6 +364,7 @@ function handleAction(apiKey: ApiKeyRow, id: ApiKeyActionId): void {
       label="API Keys"
       search-placeholder="Search name, key id, Integration, Customer, Model or creator"
       :columns="columns"
+      :default-hidden-columns="DEFAULT_HIDDEN_COLUMNS"
       :rows="filteredRows"
       :get-row-id="(row) => row.id"
       :row-class="(row) => ({ 'row--receded': row.status !== 'active' })"
@@ -309,64 +391,68 @@ function handleAction(apiKey: ApiKeyRow, id: ApiKeyActionId): void {
           :integration-options="integrationOptions"
         />
       </template>
-      <template #cell-name="{ row: apiKey }">
+      <template #cell-key="{ row: apiKey }">
         <div class="table-entity">
-          <span class="key-icon"><KeyRound :size="15" /></span><strong>{{ apiKey.name }}</strong
-          ><span
-            v-if="apiKey.directUpstreamAccess"
-            class="status-badge"
-            title="Can call Upstream Models directly as upstream/<provider>/<model>"
-            >Upstream</span
-          ><span
-            v-if="apiKey.responseCache"
-            class="status-badge"
-            title="Answers exact repeats of a non-streamed chat request from the Response Cache"
-            >Response Cache</span
-          >
+          <span class="key-icon"><KeyRound :size="15" /></span>
+          <span class="table-entity__stack">
+            <span class="table-entity__name">
+              <strong class="api-key-name" :title="apiKey.name">{{ apiKey.name }}</strong>
+              <span
+                v-if="apiKey.directUpstreamAccess"
+                class="status-badge"
+                title="Can call Upstream Models directly as upstream/<provider>/<model>"
+                >Upstream</span
+              >
+              <span
+                v-if="apiKey.responseCache"
+                class="status-badge"
+                title="Answers exact repeats of a non-streamed chat request from the Response Cache"
+                >Response Cache</span
+              >
+            </span>
+            <span class="cell-note tabular api-key-id" :title="`rlm_${apiKey.keyId}_…`"
+              >rlm_…{{ apiKey.keyId.slice(-6) }}</span
+            >
+          </span>
         </div>
       </template>
-      <template #cell-keyId="{ row: apiKey }">
-        <span class="tabular">rlm_{{ apiKey.keyId }}_…</span>
-      </template>
-      <template #cell-integration="{ row: apiKey }">{{ apiKey.integration?.name ?? '—' }}</template>
       <template #cell-customer="{ row: apiKey }">
-        <span class="tabular">{{ apiKey.customerId ?? '—' }}</span>
+        <span class="cell-ellipsis tabular" :title="customerOf(apiKey).label">{{
+          customerOf(apiKey).label
+        }}</span>
+        <span v-if="customerOf(apiKey).note" class="cell-note">{{ customerOf(apiKey).note }}</span>
       </template>
-      <template #cell-modelAllowances="{ row: apiKey }">
-        <ModelAllowancesCell :allowances="apiKey.modelAllowances" />
-      </template>
-      <template #cell-spendLimit="{ row: apiKey }">
-        <span class="tabular">{{ spendLimitLabel(apiKey) }}</span>
-      </template>
-      <template #cell-requestRate="{ row: apiKey }">
-        <span class="tabular">{{ requestRateLabel(apiKey) }}</span>
-      </template>
-      <template #cell-concurrencyLimit="{ row: apiKey }">
-        <span class="tabular">{{ concurrencyLimitLabel(apiKey.concurrencyLimit) }}</span>
-      </template>
-      <template #cell-allowedModels="{ row: apiKey }">
+      <template #cell-access="{ row: apiKey }">
         <span class="models-summary" :title="allowedAccessLabel(apiKey)">{{
           allowedAccessLabel(apiKey)
         }}</span>
+        <span
+          v-if="apiKey.modelAllowances.length"
+          class="cell-note cell-ellipsis cell-ellipsis--wide"
+          :title="allowanceNoteOf(apiKey)"
+        >
+          {{ allowanceNoteOf(apiKey) }}
+        </span>
+      </template>
+      <template #cell-limits="{ row: apiKey }">
+        <span class="tabular">{{ spendLimitLabel(apiKey) }}</span>
+        <span class="cell-note tabular">{{ limitsNoteOf(apiKey) }}</span>
       </template>
       <template #cell-created="{ row: apiKey }">
         <span class="tabular">{{ formatDate(apiKey.createdAt, '—') }}</span>
+        <span v-if="apiKey.createdBy" class="cell-note">{{ apiKey.createdBy.email }}</span>
       </template>
-      <template #cell-createdBy="{ row: apiKey }">{{ apiKey.createdBy?.email ?? '—' }}</template>
       <template #cell-expires="{ row: apiKey }">
         <span class="tabular">{{ formatDate(apiKey.expiresAt, 'Never') }}</span>
-      </template>
-      <template #cell-lastRotated="{ row: apiKey }">
         <button
           v-if="apiKey.lastRotatedAt"
-          class="api-key-rotated tabular"
+          class="cell-note api-key-rotated tabular"
           type="button"
           :aria-label="`Rotation history of ${apiKey.name}, last rotated ${formatDate(apiKey.lastRotatedAt, '')}`"
           @click="historyOf = apiKey"
         >
-          {{ formatDate(apiKey.lastRotatedAt, '') }}
+          Rotated {{ formatDate(apiKey.lastRotatedAt, '') }}
         </button>
-        <span v-else class="value-never">Never</span>
       </template>
       <template #cell-status="{ row: apiKey }">
         <span
@@ -401,6 +487,14 @@ function handleAction(apiKey: ApiKeyRow, id: ApiKeyActionId): void {
       :is-loading-model-choices="isLoadingModelChoices"
       @created="handleCreated"
       @updated="handleUpdated"
+    />
+
+    <ModelAllowancesDialog
+      v-if="allowancesOf"
+      v-model:open="isAllowancesOpen"
+      :api-key="allowancesOf"
+      @saved="handleAllowancesSaved"
+      @choose-models="editKeyFromAllowances"
     />
 
     <AppDialog

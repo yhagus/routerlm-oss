@@ -1532,6 +1532,28 @@ tbody tr:hover {
   align-items: center;
   gap: 9px;
 }
+.table-entity__stack {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.table-entity__name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.api-key-name {
+  flex: none;
+  overflow: hidden;
+  max-width: 220px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cell-note.api-key-id {
+  white-space: nowrap;
+}
 .key-icon {
   width: 29px;
   height: 29px;
@@ -2282,6 +2304,18 @@ tbody tr:hover {
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
+.field__label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.field__unit {
+  color: var(--faint);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
 .field__note {
   color: var(--muted);
   font-size: 11px;
@@ -2923,10 +2957,17 @@ tbody tr:hover {
   display: grid;
   gap: 12px;
   justify-items: start;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
 }
 .form__option {
   display: grid;
   gap: 4px;
+}
+.form__section {
+  display: grid;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
 }
 .endpoint-list {
   display: grid;
@@ -3428,6 +3469,16 @@ tbody tr:hover {
 }
 .cell-truncate--narrow {
   width: 160px;
+}
+.cell-ellipsis {
+  display: block;
+  overflow: hidden;
+  max-width: 150px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cell-ellipsis--wide {
+  max-width: 210px;
 }
 .cell-center {
   text-align: center;

@@ -158,7 +158,7 @@ async function submit(): Promise<void> {
           v-model="allowedModelGroupIds"
           :options="groupOptions"
           label="Allowed Groups"
-          placeholder="No Groups"
+          placeholder="All Groups"
           noun="Groups"
           match="all"
           empty-text="No Groups yet"
