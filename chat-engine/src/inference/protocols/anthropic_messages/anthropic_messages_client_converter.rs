@@ -124,7 +124,9 @@ fn error_type_of(code: GatewayErrorCode) -> &'static str {
         GatewayErrorCode::RequestRateExceeded
         | GatewayErrorCode::ConcurrencyWaitExceeded
         | GatewayErrorCode::UpstreamRateLimited => "rate_limit_error",
-        GatewayErrorCode::UpstreamError | GatewayErrorCode::UpstreamTimeout => "api_error",
+        GatewayErrorCode::UpstreamError
+        | GatewayErrorCode::UpstreamTimeout
+        | GatewayErrorCode::ChatEngineNotReady => "api_error",
     }
 }
 

@@ -15,6 +15,7 @@ pub(crate) enum GatewayErrorCode {
     UpstreamRateLimited,
     UpstreamError,
     UpstreamTimeout,
+    ChatEngineNotReady,
 }
 
 impl GatewayErrorCode {
@@ -32,6 +33,7 @@ impl GatewayErrorCode {
             Self::UpstreamRateLimited => "upstream_rate_limited",
             Self::UpstreamError => "upstream_error",
             Self::UpstreamTimeout => "upstream_timeout",
+            Self::ChatEngineNotReady => "chat_engine_not_ready",
         }
     }
 
@@ -48,6 +50,7 @@ impl GatewayErrorCode {
             | Self::UpstreamRateLimited => 429,
             Self::UpstreamError => 502,
             Self::UpstreamTimeout => 504,
+            Self::ChatEngineNotReady => 503,
         }
     }
 }

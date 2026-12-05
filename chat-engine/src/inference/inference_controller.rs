@@ -29,12 +29,15 @@ use crate::inference::providers::attempt_runner::AnswerError;
 use crate::libs::models::client_connection::{request_bytes_of, request_sender_of};
 use crate::libs::models::event_stream_response::event_stream_response;
 use crate::response_cache::providers::response_cache::AnsweredRequest;
+use crate::snapshot::models::published_snapshot::PublishedSnapshot;
 use crate::usage::models::usage_job::{UsageCaller, UsageCustomer, UsageJob};
 
 const REQUEST_BODY_LIMIT: usize = 20 * 1024 * 1024;
 const JSON_MEDIA_TYPE: &str = "application/json";
 const API_KEY_HEADER: &str = "x-api-key";
 const RESPONSE_CACHE_HEADER: HeaderName = HeaderName::from_static("x-routerlm-response-cache");
+const CHAT_ENGINE_HEADER: HeaderName = HeaderName::from_static("x-routerlm-chat-engine");
+const NOT_READY: &str = "not-ready";
 const CLIENT_CLOSED_REQUEST: u16 = 499;
 const HTTP_OK: u16 = 200;
 const HTTP_INTERNAL_SERVER_ERROR: u16 = 500;
@@ -88,12 +91,16 @@ async fn serve(
     headers: HeaderMap,
     body: Body,
 ) -> Response {
+    let Some(published) = state.snapshot.current() else {
+        return not_ready_response(converter);
+    };
     let client_gone = CancellationToken::new();
     let cancel_when_dropped = client_gone.clone().drop_guard();
     let (reply, replied) = oneshot::channel();
     state.tasks.spawn(serve_chat_request(
         converter,
         state.clone(),
+        published,
         socket,
         headers,
         body,
@@ -110,6 +117,7 @@ async fn serve(
 async fn serve_chat_request(
     converter: &'static dyn ClientProtocolConverter,
     state: AppState,
+    published: Arc<PublishedSnapshot>,
     socket: SocketAddr,
     mut headers: HeaderMap,
     body: Body,
@@ -132,10 +140,6 @@ async fn serve_chat_request(
             let _ = reply.send(refusal().refuse(&error, None));
             return;
         }
-    };
-    let Some(published) = state.snapshot.current() else {
-        let _ = reply.send(internal_error_response());
-        return;
     };
     let snapshot = &published.snapshot;
     let principal = match authenticate(&headers, snapshot) {
@@ -234,6 +238,18 @@ async fn serve_chat_request(
         let _ = reply.send(response);
     }
     state.usage.enqueue(job);
+}
+
+fn not_ready_response(converter: &dyn ClientProtocolConverter) -> Response {
+    let error = GatewayError::gateway(
+        GatewayErrorCode::ChatEngineNotReady,
+        "The chat engine holds no snapshot yet",
+    );
+    let mut response = gateway_error_response(converter, &error);
+    response
+        .headers_mut()
+        .insert(CHAT_ENGINE_HEADER, HeaderValue::from_static(NOT_READY));
+    response
 }
 
 fn with_api_key_as_bearer(headers: &mut HeaderMap) {
