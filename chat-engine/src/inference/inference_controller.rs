@@ -1,4 +1,5 @@
-//! `POST /v1/chat/completions`, the counterpart of `createChatCompletion` in
+//! `POST /v1/chat/completions`, `/v1/messages` and `/v1/responses`, the
+//! counterparts of `createChatCompletion`, `createMessage` and `createResponse` in
 //! `src/inference/inference.controller.ts`, with what Nest runs before it:
 //! the JSON body parser of `@nestjs/platform-node` (20 MB, strict), the
 //! `x-api-key` middleware (ADR 0005) and the API Key guard.
@@ -31,8 +32,10 @@ use crate::inference::filters::inference_exception_filter::{
 };
 use crate::inference::models::gateway_error::{GatewayError, GatewayErrorCode};
 use crate::inference::models::usage_meter::UsageMeter;
+use crate::inference::protocols::anthropic_messages::anthropic_messages_client_converter::ANTHROPIC_MESSAGES_CLIENT_CONVERTER;
 use crate::inference::protocols::client_protocol_converter::ClientProtocolConverter;
 use crate::inference::protocols::openai_chat::openai_chat_client_converter::OPENAI_CHAT_CLIENT_CONVERTER;
+use crate::inference::protocols::openai_responses::openai_responses_client_converter::OPENAI_RESPONSES_CLIENT_CONVERTER;
 use crate::inference::providers::attempt_runner::AnswerError;
 use crate::libs::models::client_connection::{request_bytes_of, request_sender_of};
 use crate::libs::models::event_stream_response::event_stream_response;
@@ -57,10 +60,56 @@ pub(crate) async fn create_chat_completion(
     headers: HeaderMap,
     body: Body,
 ) -> Response {
+    serve(&OPENAI_CHAT_CLIENT_CONVERTER, state, socket, headers, body).await
+}
+
+/// `POST /v1/messages` (`createMessage`).
+pub(crate) async fn create_message(
+    State(state): State<AppState>,
+    ConnectInfo(socket): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    body: Body,
+) -> Response {
+    serve(
+        &ANTHROPIC_MESSAGES_CLIENT_CONVERTER,
+        state,
+        socket,
+        headers,
+        body,
+    )
+    .await
+}
+
+/// `POST /v1/responses` (`createResponse`).
+pub(crate) async fn create_response(
+    State(state): State<AppState>,
+    ConnectInfo(socket): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    body: Body,
+) -> Response {
+    serve(
+        &OPENAI_RESPONSES_CLIENT_CONVERTER,
+        state,
+        socket,
+        headers,
+        body,
+    )
+    .await
+}
+
+/// Runs one chat request in its client Protocol, in a task of its own.
+async fn serve(
+    converter: &'static dyn ClientProtocolConverter,
+    state: AppState,
+    socket: SocketAddr,
+    headers: HeaderMap,
+    body: Body,
+) -> Response {
     let client_gone = CancellationToken::new();
     let cancel_when_dropped = client_gone.clone().drop_guard();
     let (reply, replied) = oneshot::channel();
     state.tasks.spawn(serve_chat_request(
+        converter,
         state.clone(),
         socket,
         headers,
@@ -76,6 +125,7 @@ pub(crate) async fn create_chat_completion(
 }
 
 async fn serve_chat_request(
+    converter: &'static dyn ClientProtocolConverter,
     state: AppState,
     socket: SocketAddr,
     mut headers: HeaderMap,
@@ -83,7 +133,6 @@ async fn serve_chat_request(
     client_gone: CancellationToken,
     reply: oneshot::Sender<Response>,
 ) {
-    let converter: &'static dyn ClientProtocolConverter = &OPENAI_CHAT_CLIENT_CONVERTER;
     with_api_key_as_bearer(&mut headers);
     let sender = request_sender_of(&headers, socket, &state.trust_proxy);
     let request_bytes = request_bytes_of(&headers);

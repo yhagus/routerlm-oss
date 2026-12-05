@@ -35,6 +35,8 @@ pub(crate) fn router(state: AppState) -> Router {
             "/v1/chat/completions",
             post(inference_controller::create_chat_completion),
         )
+        .route("/v1/messages", post(inference_controller::create_message))
+        .route("/v1/responses", post(inference_controller::create_response))
         // The chat controller enforces Nest's own body limit and answers it.
         .layer(DefaultBodyLimit::disable())
         .with_state(state)
