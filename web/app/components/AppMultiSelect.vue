@@ -20,6 +20,7 @@ const MODE_OPTIONS: { label: string; value: ListFilterMode }[] = [
 const MAX_NAMED_PICKS = 2;
 const MENU_OFFSET = 5;
 const VIEWPORT_MARGIN = 12;
+const ALL_ROW_VALUE = 'all-row';
 
 const props = withDefaults(
   defineProps<{
@@ -30,10 +31,12 @@ const props = withDefaults(
     noun: string;
     match?: 'any' | 'all';
     emptyText?: string;
+    allLabel?: string;
+    isAllPicked?: boolean;
   }>(),
-  { match: 'any' },
+  { match: 'any', allLabel: undefined, isAllPicked: false },
 );
-const emit = defineEmits<{ 'update:modelValue': [value: Value[]] }>();
+const emit = defineEmits<{ 'update:modelValue': [value: Value[]]; pickAll: [] }>();
 const mode = defineModel<ListFilterMode>('mode');
 
 const open = ref(false);
@@ -42,6 +45,9 @@ const listbox = useTemplateRef('listbox');
 const hasPicks = computed(() => props.modelValue.length > 0);
 const pickedLabels = computed(() =>
   props.options.filter((option) => isPicked(option)).map((option) => option.label),
+);
+const listboxValue = computed<string[]>(() =>
+  props.isAllPicked ? [...props.modelValue, ALL_ROW_VALUE] : props.modelValue,
 );
 const isExcludable = computed(() => mode.value !== undefined);
 const isExcluding = computed(() => mode.value === 'isNot');
@@ -61,6 +67,10 @@ function isPicked(option: SelectOption): boolean {
 
 function handlePicksChange(picked: unknown): void {
   const pickedValues: unknown[] = Array.isArray(picked) ? picked : [];
+  if (props.allLabel !== undefined && !props.isAllPicked && pickedValues.includes(ALL_ROW_VALUE)) {
+    emit('pickAll');
+    return;
+  }
   const next = props.options
     .filter((option) => pickedValues.includes(option.value))
     .map((option) => option.value);
@@ -129,12 +139,25 @@ function handleTriggerArrowKey(event: KeyboardEvent): void {
           </div>
           <ListboxRoot
             ref="listbox"
-            :model-value="modelValue"
+            :model-value="listboxValue"
             multiple
             highlight-on-hover
             @update:model-value="handlePicksChange"
           >
             <ListboxContent class="app-select-options" :aria-label="label">
+              <ListboxItem
+                v-if="allLabel !== undefined"
+                :value="ALL_ROW_VALUE"
+                class="app-select-item app-select-item--multi app-select-item--all"
+              >
+                <span
+                  class="app-select-check app-select-check--radio"
+                  :class="{ 'app-select-check--on': isAllPicked }"
+                >
+                  <Check v-if="isAllPicked" :size="11" :stroke-width="3" aria-hidden="true" />
+                </span>
+                <span class="app-select-item__label">{{ allLabel }}</span>
+              </ListboxItem>
               <ListboxItem
                 v-for="option in options"
                 :key="option.value"

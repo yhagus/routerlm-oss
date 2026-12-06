@@ -52,6 +52,8 @@ const name = ref('');
 const expiryDate = ref('');
 const allowedModelIds = ref<string[]>([]);
 const allowedModelGroupIds = ref<string[]>([]);
+const { isEveryModel, modelsPlaceholder, groupsPlaceholder, allowEveryModel } =
+  useModelAccessPickers(allowedModelIds, allowedModelGroupIds);
 const directUpstreamAccess = ref(false);
 const responseCache = ref(false);
 const spendLimit = ref('');
@@ -227,10 +229,13 @@ async function submit(): Promise<void> {
             v-model="allowedModelGroupIds"
             :options="groupOptions"
             label="Allowed Groups"
-            placeholder="All Groups"
+            :placeholder="groupsPlaceholder"
+            all-label="All Groups"
+            :is-all-picked="isEveryModel"
             noun="Groups"
             match="all"
             empty-text="No Groups yet"
+            @pick-all="allowEveryModel"
           />
         </div>
         <div class="field">
@@ -240,10 +245,13 @@ async function submit(): Promise<void> {
             class="api-key-form__models"
             :options="modelOptions"
             label="Allowed Models"
-            placeholder="All Models"
+            :placeholder="modelsPlaceholder"
+            all-label="All Models"
+            :is-all-picked="isEveryModel"
             noun="Models"
             match="all"
             empty-text="No Models yet"
+            @pick-all="allowEveryModel"
           />
         </div>
       </div>

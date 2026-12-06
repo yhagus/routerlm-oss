@@ -731,6 +731,14 @@ select:focus-visible {
   background: var(--ink);
   color: var(--panel);
 }
+.app-select-check--radio {
+  border-radius: 50%;
+}
+.app-select-item--all {
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: 8px 8px 0 0;
+}
 .app-select-clear {
   justify-content: flex-start;
   margin-top: 4px;
