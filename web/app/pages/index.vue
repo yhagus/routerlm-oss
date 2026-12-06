@@ -13,6 +13,7 @@ import {
   type OverviewRange,
   type OverviewStats,
 } from '~/lib/overview';
+import { SETUP_PATH } from '~/lib/setup';
 import { formatCost, formatCount } from '~/lib/usage';
 
 useHead({ title: 'Overview' });
@@ -166,6 +167,7 @@ const rangeLabel = computed(() => OVERVIEW_RANGES[range.value].toLowerCase());
           <h2>No requests yet</h2>
           <p>The charts fill in once the gateway serves its first request. To get there:</p>
         </div>
+        <NuxtLink class="button button--primary" :to="SETUP_PATH">Open the setup guide</NuxtLink>
       </header>
       <ol class="setup-steps">
         <li>

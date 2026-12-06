@@ -1,7 +1,7 @@
+import { SETUP_PATH } from '~/lib/setup';
 import type { User } from '~/lib/users';
 
 const LOGIN_PATH = '/login';
-const SETUP_PATH = '/setup';
 const DOCS_PATHS = ['/docs', '/id/docs'];
 
 export default defineNuxtRouteMiddleware(async (to) => {
@@ -14,9 +14,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
     currentUser.value = await fetchCurrentUser();
   }
 
-  const isSignInPage = to.path === LOGIN_PATH || to.path === SETUP_PATH;
   if (currentUser.value) {
-    return isSignInPage ? navigateTo('/') : undefined;
+    return to.path === LOGIN_PATH ? navigateTo('/') : undefined;
   }
 
   const { $dashboardApi } = useNuxtApp();
