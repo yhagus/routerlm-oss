@@ -11,12 +11,12 @@
 #                $ROUTERLM_API_ADDRESS        /v1/*, /health -> inference
 #                (default :3000)              /integration/v1/* -> admin
 #                                             anything else -> 404
-#                $ROUTERLM_DASHBOARD_ADDRESS  -> web
-#                (default :3001)
+#                $ROUTERLM_DASHBOARD_ADDRESS  /api/* -> admin
+#                (default :3001)              anything else -> web
 #   inference -> the gateway's inference endpoints only, no host port
 #   admin     -> the dashboard API, Playground and control plane over HTTP, no host port
 #   chat-engine -> experimental Rust chat engine, rust-chat profile only (ADR 0114)
-#   web       -> the dashboard; reaches admin's /api on the compose network only
+#   web       -> the dashboard's static files; WEB_REPLICAS=0 when a CDN serves them
 #   worker    -> runs queue jobs; serves gRPC on the compose network when CONTROL_PLANE_PORT is set
 #   migrate   -> one-shot: applies migrations and seeds the Catalog, then exits
 #   db, redis -> not published to the host
@@ -237,6 +237,8 @@ services:
     depends_on:
       admin:
         condition: service_healthy
+    deploy:
+      replicas: ${WEB_REPLICAS:-1}
     restart: unless-stopped
 
 # docker-compose.yml carries the same routes for development. Keep the two in step.

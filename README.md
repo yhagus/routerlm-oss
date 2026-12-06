@@ -85,6 +85,8 @@ The web app serves the full client docs at http://localhost:3001/docs.
 >
 > The gateway does not rate limit `/v1`. Set rate limits in Caddy, or in a proxy in front of it.
 
+**Other ways to deploy:** [deploy/README.md](deploy/README.md) compares the options: this Compose stack, Docker Swarm (below), and serving the dashboard from Cloudflare so your server runs only the gateway and the backend.
+
 ---
 
 ## Docker Swarm (several machines)
