@@ -493,6 +493,7 @@ function handleAction(apiKey: ApiKeyRow, id: ApiKeyActionId): void {
       v-if="allowancesOf"
       v-model:open="isAllowancesOpen"
       :api-key="allowancesOf"
+      :model-choices="modelChoices ?? undefined"
       @saved="handleAllowancesSaved"
       @choose-models="editKeyFromAllowances"
     />

@@ -7,10 +7,12 @@ import {
   MAX_REQUEST_RATE,
   MAX_SPEND_LIMIT_USD,
   type ModelAllowanceSummary,
+  type ModelChoice,
 } from '~/lib/api-keys';
 import { MAX_CONCURRENCY_LIMIT } from '~/lib/concurrencyLimit';
+import { modelOptionOf } from '~/lib/routing';
 
-const props = defineProps<{ apiKey: ApiKeySummary }>();
+const props = defineProps<{ apiKey: ApiKeySummary; modelChoices: ModelChoice[] | undefined }>();
 const isOpen = defineModel<boolean>('open', { required: true });
 const emit = defineEmits<{ saved: []; chooseModels: [] }>();
 
@@ -31,6 +33,7 @@ const allowances = ref<AllowanceRow[]>([]);
 const removing = ref<AllowanceRow | null>(null);
 const isSaving = ref(false);
 const error = ref('');
+const addToAllowedModels = ref(false);
 
 watch(
   isOpen,
@@ -47,20 +50,49 @@ watch(
     }));
     removing.value = null;
     error.value = '';
+    addToAllowedModels.value = false;
   },
   { immediate: true },
 );
+
+const isEveryModel = computed(
+  () => props.apiKey.allowedModels.length === 0 && props.apiKey.allowedModelGroups.length === 0,
+);
+
+const canAddToAllowedModels = computed(
+  () => !isEveryModel.value && (props.modelChoices ?? []).length > 0,
+);
+
+const allowedModelIds = computed(
+  () => new Set(props.apiKey.allowedModels.map((model) => model.id)),
+);
+
+watch(addToAllowedModels, (adding) => {
+  if (adding) return;
+  for (const row of allowances.value) {
+    const original = props.apiKey.modelAllowances.find((entry) => entry.id === row.id);
+    const originalIds = new Set(original?.models.map((model) => model.id) ?? []);
+    row.modelIds = row.modelIds.filter(
+      (id) => allowedModelIds.value.has(id) || originalIds.has(id),
+    );
+  }
+});
 
 const modelLabels = computed(
   () =>
     new Map(props.apiKey.allowedModels.map((model) => [model.id, model.name ?? 'Deleted Model'])),
 );
 
-const allowanceModelChoices = computed(() =>
-  props.apiKey.allowedModels.flatMap((model) =>
+const allowanceModelChoices = computed(() => {
+  const allowed = props.apiKey.allowedModels.flatMap((model) =>
     model.name === null ? [] : [{ value: model.id, label: model.name }],
-  ),
-);
+  );
+  if (!addToAllowedModels.value) return allowed;
+  const others = (props.modelChoices ?? [])
+    .filter((model) => !allowedModelIds.value.has(model.id))
+    .map(modelOptionOf);
+  return [...allowed, ...others];
+});
 
 const availableModelCount = computed(() => {
   const held = new Set(allowances.value.flatMap((row) => row.modelIds));
@@ -125,6 +157,7 @@ function allowanceBodyOf(row: AllowanceRow) {
     spendLimit: limitValue(row.spendLimit),
     requestRate: limitValue(row.requestRate),
     concurrencyLimit: limitValue(row.concurrencyLimit),
+    ...(addToAllowedModels.value ? { addToAllowedModels: true } : {}),
   };
 }
 
@@ -202,9 +235,10 @@ async function saveRemainingAllowances(): Promise<void> {
     if (!entry) continue;
     const patch = allowancePatchOf(row, entry);
     if (Object.keys(patch).length === 0) continue;
+    const isAdding = addToAllowedModels.value && patch.modelIds !== undefined;
     await $dashboardApi(`/api-keys/${props.apiKey.id}/allowances/${row.id}`, {
       method: 'PATCH',
-      body: patch,
+      body: isAdding ? { ...patch, addToAllowedModels: true } : patch,
     });
   }
 }
@@ -235,6 +269,13 @@ async function submit(): Promise<void> {
     <form class="form" @submit.prevent="submit">
       <p class="form__hint">
         Each Model can sit in only one Model Allowance. Removing one takes its Models off the key.
+      </p>
+      <label v-if="canAddToAllowedModels" class="check-field justify-self-start"
+        ><input v-model="addToAllowedModels" type="checkbox" /> Also allow Models the key doesn't
+        list yet</label
+      >
+      <p v-if="addToAllowedModels" class="form__hint" role="status">
+        Saving adds the picked Models to the key's Allowed Models.
       </p>
       <p v-if="allowances.length === 0 && allowanceModelChoices.length === 0" class="form__hint">
         Model Allowances only apply to explicitly Allowed Models. Choose the key's Allowed Models
