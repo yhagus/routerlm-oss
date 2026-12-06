@@ -33,3 +33,4 @@ Model Allowances are offered to dashboard keys and Integration keys alike, manag
 - A key with Model Allowances needs up to two more Redis reads per request (the Model Allowance's flag and rate) and a second Concurrency slot.
 - An Integration ending a package by deleting its Model Allowance also loses the Models' access on that key; to keep them it must re-add them to Allowed Models.
 - Amends ADR 0034: limits are no longer only on the whole API Key.
+- Amended by ADR 0117: a Model Allowance may add its Models to the key's Allowed Models when the caller opts in.

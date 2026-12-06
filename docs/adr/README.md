@@ -16,6 +16,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0103 A request past a Concurrency Limit waits for a slot instead of being refused](0103-a-request-past-a-concurrency-limit-waits-for-a-slot-instead-of-being-refused.md)
 - [0107 An opt-in Response Cache keeps answers that only the same request can read](0107-an-opt-in-response-cache-keeps-answers-only-the-same-request-can-read.md)
 - [0116 Model Allowances layer limits per set of Models on an API Key](0116-model-allowances-layer-limits-per-set-of-models-on-an-api-key.md)
+- [0117 A Model Allowance may add its Models to the key's Allowed Models, by opt-in](0117-a-model-allowance-may-add-its-models-to-allowed-models-by-opt-in.md)
 
 ## app
 
@@ -72,6 +73,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0075 An Integration's API Keys are paged by created_at and id, compared in SQL](0075-an-integration-s-api-keys-are-paged-by-created-at-and-id.md)
 - [0102 API Keys may be granted Direct Upstream Access as `upstream/<provider>/<name>`](0102-api-keys-may-be-granted-direct-upstream-access-as-upstream-provider-name.md)
 - [0116 Model Allowances layer limits per set of Models on an API Key](0116-model-allowances-layer-limits-per-set-of-models-on-an-api-key.md)
+- [0117 A Model Allowance may add its Models to the key's Allowed Models, by opt-in](0117-a-model-allowance-may-add-its-models-to-allowed-models-by-opt-in.md)
 
 ## db
 
