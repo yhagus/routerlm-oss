@@ -1,16 +1,16 @@
-# v7.1.0 (2026-12-06)
+# v7.1.0 (2026-12-07)
 
 #### Notable changes
 
 **Upgrade**
 * Two new migrations, both additive and not breaking: `20261205141227_ambiguous_dark_beast` creates the `api_key_allowances` table, and `20261205145558_mysterious_sir_ram` adds `model_allowance_id` and `model_allowance_label` columns and an index to `usage_logs`. The usual migrate step applies them, and v7.0.0 code keeps running on the new schema during a rolling deploy – [4a76f70](https://github.com/yhagus/routerlm-oss/commit/4a76f7059e07159383f438be5e38496ef9e482a6), [6a50d41](https://github.com/yhagus/routerlm-oss/commit/6a50d41f10cd833edc8e6dca4d0fa22c0d02fd89)
 * Caddy's dashboard site now sends `/api/*` straight to admin instead of through the web container. Nothing to do if you use the release `deploy/Caddyfile`; if you keep your own copies of `deploy/Caddyfile`, `deploy/compose.yaml` or `docker-compose.yml`, merge the change – [9c8ce0e](https://github.com/yhagus/routerlm-oss/commit/9c8ce0e8439c5caab6d607109b70e53e46bcb8ab)
-* New optional setting `WEB_REPLICAS` in `stack.yaml` and `.env.example` (default 1). Set it to 0 to drop the web container when the dashboard's static files are served elsewhere, such as a CDN (ADR 0118) – [9c8ce0e](https://github.com/yhagus/routerlm-oss/commit/9c8ce0e8439c5caab6d607109b70e53e46bcb8ab)
+* New optional setting `WEB_REPLICAS` in `.env.example` (default 1), which works in both `deploy/compose.yaml` and `stack.yaml`. Set it to 0 to drop the web container when the dashboard's static files are served elsewhere, such as a CDN (ADR 0118). The new `deploy/README.md` compares Docker Compose, Docker Swarm and serving the dashboard from Cloudflare – [9c8ce0e](https://github.com/yhagus/routerlm-oss/commit/9c8ce0e8439c5caab6d607109b70e53e46bcb8ab), [2d0f58f](https://github.com/yhagus/routerlm-oss/commit/2d0f58fccd6affa526d528e7b6bfcb9caadaa68d)
 * The release workflow can also deploy the dashboard as a Cloudflare Worker (`web/wrangler.jsonc`), gated by the repository variable `CLOUDFLARE_DEPLOY_ENABLED`. This is optional and only affects a deployment that sets the variable – [9c8ce0e](https://github.com/yhagus/routerlm-oss/commit/9c8ce0e8439c5caab6d607109b70e53e46bcb8ab)
 
 **Model Allowances**
 * New Model Allowances on API Keys (ADR 0116): a set of Models on one key with its own Spend Limit, Request Rate and Concurrency Limit, layered under the key's own limits. A key may have up to 20, and a Model sits in at most one. Both the Nest and the Rust chat engine enforce the spend limit, request rate and concurrency, so the Rust engine's exclusions list does not grow – [6a50d41](https://github.com/yhagus/routerlm-oss/commit/6a50d41f10cd833edc8e6dca4d0fa22c0d02fd89), [485fab2](https://github.com/yhagus/routerlm-oss/commit/485fab28a62adc3780a0c1274ed415a0b886f2cb), [2e213e0](https://github.com/yhagus/routerlm-oss/commit/2e213e0d2b2aa4fd3c8bee8afb7277c84859e3c9), [dcbfed8](https://github.com/yhagus/routerlm-oss/commit/dcbfed8a6e22b491a4ad032af46b6df27d37ad44)
-* Model Allowances are managed per allowance over the control plane (HTTP and gRPC) and shown on keys, for dashboard keys and Integration keys alike. Requests that reach an allowance's limit are refused with 402 `model_allowance_spend_limit_reached` or a 429 with its own code, each naming the allowance – [9216531](https://github.com/yhagus/routerlm-oss/commit/921653108ce9b7e299a39c4f1af3ebf0befa51a9), [4a76f70](https://github.com/yhagus/routerlm-oss/commit/4a76f7059e07159383f438be5e38496ef9e482a6)
+* Model Allowances are managed per allowance over the control plane (HTTP and gRPC) and shown on keys, for dashboard keys and Integration keys alike. Requests that reach an allowance's limit are refused with 402 `model_allowance_spend_limit_reached` or a 429 with its own code, each naming the allowance. The client docs' Errors page (English and Indonesian) now lists both codes, `model_allowance_spend_limit_reached` (402) and `model_allowance_request_rate_exceeded` (429) – [9216531](https://github.com/yhagus/routerlm-oss/commit/921653108ce9b7e299a39c4f1af3ebf0befa51a9), [4a76f70](https://github.com/yhagus/routerlm-oss/commit/4a76f7059e07159383f438be5e38496ef9e482a6), [b245ef0](https://github.com/yhagus/routerlm-oss/commit/b245ef04833bc57225aeba78f588540e5385312f)
 * `CreateModelAllowance` and `UpdateModelAllowance` take an opt-in `add_to_allowed_models` flag that appends the allowance's Models to the key's Allowed Models in the same transaction (ADR 0117). It is refused (409, or `FAILED_PRECONDITION` over gRPC) on a key allowed every Model – [0b9df94](https://github.com/yhagus/routerlm-oss/commit/0b9df9468e3d96166d20554643dc5a3208267380)
 * Hardening after review: updates to a revoked key are refused, a malformed allowance id is answered as not found, and Integration key updates cannot drop a Model an allowance still holds – [37da8a1](https://github.com/yhagus/routerlm-oss/commit/37da8a1dad7e190f1ed2b04f6bbe669b752a3d01)
 * Usage Logs keep a snapshot of the allowance id and label, and the usage list filters by Model Allowance – [fd536a7](https://github.com/yhagus/routerlm-oss/commit/fd536a7764dd853407a10510b0c50255ccec8d65), [5014a75](https://github.com/yhagus/routerlm-oss/commit/5014a75e6a0051121275e5730431c227b8440314)
@@ -53,6 +53,8 @@
 #### Bug fixes
 * `control-plane,inference`
   * [37da8a1](https://github.com/yhagus/routerlm-oss/commit/37da8a1dad7e190f1ed2b04f6bbe669b752a3d01) fix(control-plane,inference): close model allowance review gaps
+* `docs`
+  * [b245ef0](https://github.com/yhagus/routerlm-oss/commit/b245ef04833bc57225aeba78f588540e5385312f) fix(docs): list the model allowance error codes
 * `web`
   * [696fbb3](https://github.com/yhagus/routerlm-oss/commit/696fbb3286ef55b688e597888285a68dbae3e2a2) fix(web): show every-model access explicitly in model pickers
   * [b468cf6](https://github.com/yhagus/routerlm-oss/commit/b468cf67aba947db7910255bae1206dea213a458) fix(web): keep key Allowed Models consistent when a Model Allowance is deleted
@@ -64,6 +66,8 @@
   * [3656f05](https://github.com/yhagus/routerlm-oss/commit/3656f058ad54f36d10757211dbf656b87d78f177) docs(adr): record model allowances on api keys
 * `agents`
   * [a9ecee5](https://github.com/yhagus/routerlm-oss/commit/a9ecee552ff6cc742d2e1dec0c32c34147c89ed0) docs(agents): point impeccable at the design context in web
+* `deploy`
+  * [2d0f58f](https://github.com/yhagus/routerlm-oss/commit/2d0f58fccd6affa526d528e7b6bfcb9caadaa68d) docs(deploy): add a guide to the deployment options
 
 #### Tests
 * `control-plane`
