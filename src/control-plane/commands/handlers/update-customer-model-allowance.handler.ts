@@ -4,6 +4,7 @@ import { and, eq } from 'drizzle-orm';
 import { apiKeyAllowances } from '@/db/schemas';
 import type { Database } from '@/db/schemas/relations';
 import {
+  appendToAllowedModels,
   assertModelsAllowedToKey,
   assertNoOverlap,
   MODEL_ALLOWANCE_REVOKED_MESSAGE,
@@ -36,6 +37,7 @@ export class UpdateCustomerModelAllowanceHandler implements ICommandHandler<Upda
     apiKeyId,
     allowanceId,
     changes,
+    addToAllowedModels,
   }: UpdateCustomerModelAllowanceCommand): Promise<ModelAllowance> {
     const { integrationId } = integration;
     assertModelAllowanceId(allowanceId);
@@ -58,8 +60,11 @@ export class UpdateCustomerModelAllowanceHandler implements ICommandHandler<Upda
       if (!existing) {
         throw modelAllowanceNotFound();
       }
+      const allowedModelIds = addToAllowedModels
+        ? await appendToAllowedModels(tx, key, changes.modelIds ?? [])
+        : key.allowedModelIds;
       if (changes.modelIds) {
-        assertModelsAllowedToKey(key.allowedModelIds, changes.modelIds);
+        assertModelsAllowedToKey(allowedModelIds, changes.modelIds);
         await assertNoOverlap(tx, apiKeyId, changes.modelIds, allowanceId);
       }
       await tx.update(apiKeyAllowances).set(changes).where(eq(apiKeyAllowances.id, allowanceId));

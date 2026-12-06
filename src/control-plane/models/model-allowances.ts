@@ -71,6 +71,7 @@ export function modelAllowanceNotFound(): ControlPlaneError {
 export interface LockedCustomerApiKey {
   id: string;
   allowedModelIds: string[];
+  allowedModelGroupIds: string[];
 }
 
 export async function lockCustomerApiKeyForAllowanceWrite(
@@ -79,7 +80,11 @@ export async function lockCustomerApiKeyForAllowanceWrite(
   apiKeyId: string,
 ): Promise<LockedCustomerApiKey> {
   const [key] = await tx
-    .select({ id: apiKeys.id, allowedModelIds: apiKeys.allowedModelIds })
+    .select({
+      id: apiKeys.id,
+      allowedModelIds: apiKeys.allowedModelIds,
+      allowedModelGroupIds: apiKeys.allowedModelGroupIds,
+    })
     .from(apiKeys)
     .where(
       and(

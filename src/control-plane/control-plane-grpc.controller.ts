@@ -6,8 +6,8 @@ import { z } from 'zod';
 import type { IntegrationPrincipal } from '@/integrations/models/integration';
 import { IntegrationSecretAuth } from '@/integrations/providers/integration-secret-auth';
 import {
-  modelAllowanceChangesSchema,
-  newModelAllowanceSchema,
+  modelAllowanceCreationSchema,
+  modelAllowanceUpdateSchema,
 } from '@/api-keys/schemas/model-allowance.schema';
 import { CreateCustomerApiKeyCommand } from './commands/impl/create-customer-api-key.command';
 import { CreateCustomerModelAllowanceCommand } from './commands/impl/create-customer-model-allowance.command';
@@ -38,7 +38,8 @@ import {
   type ListUsageLogsRequest,
   type ListUsageLogsResponseMessage,
   listUsageLogsResponseMessageOf,
-  modelAllowanceChangesJsonOf,
+  modelAllowanceCreationJsonOf,
+  modelAllowanceUpdateJsonOf,
   newKeyJsonOf,
   type UpdateKeyRequest,
   type UpdateModelAllowanceRequest,
@@ -147,9 +148,17 @@ export class ControlPlaneGrpcController {
     @Payload() request: CreateModelAllowanceRequest,
     @CurrentUser() integration: IntegrationPrincipal,
   ): Promise<ModelAllowanceJson> {
-    const allowance = parsedRequest(newModelAllowanceSchema, request.allowance ?? {});
+    const { allowance, addToAllowedModels } = parsedRequest(
+      modelAllowanceCreationSchema,
+      modelAllowanceCreationJsonOf(request),
+    );
     const created = await this.commandBus.execute(
-      new CreateCustomerModelAllowanceCommand(integration, request.keyId ?? '', allowance),
+      new CreateCustomerModelAllowanceCommand(
+        integration,
+        request.keyId ?? '',
+        allowance,
+        addToAllowedModels,
+      ),
     );
     return modelAllowanceJsonOf(created);
   }
@@ -159,9 +168,9 @@ export class ControlPlaneGrpcController {
     @Payload() request: UpdateModelAllowanceRequest,
     @CurrentUser() integration: IntegrationPrincipal,
   ): Promise<ModelAllowanceJson> {
-    const changes = parsedRequest(
-      modelAllowanceChangesSchema,
-      modelAllowanceChangesJsonOf(request),
+    const { changes, addToAllowedModels } = parsedRequest(
+      modelAllowanceUpdateSchema,
+      modelAllowanceUpdateJsonOf(request),
     );
     const updated = await this.commandBus.execute(
       new UpdateCustomerModelAllowanceCommand(
@@ -169,6 +178,7 @@ export class ControlPlaneGrpcController {
         request.keyId ?? '',
         request.id ?? '',
         changes,
+        addToAllowedModels,
       ),
     );
     return modelAllowanceJsonOf(updated);

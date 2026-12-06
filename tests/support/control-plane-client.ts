@@ -14,6 +14,11 @@ export type ControlPlaneOutcome<T> =
   | { ok: true; body: T }
   | { ok: false; code: ControlPlaneErrorCode };
 
+export interface ModelAllowanceRequest {
+  addToAllowedModels?: boolean;
+  [field: string]: unknown;
+}
+
 export interface ControlPlaneClient {
   createKey(
     secret: string | undefined,
@@ -26,13 +31,13 @@ export interface ControlPlaneClient {
   createModelAllowance(
     secret: string,
     keyId: string,
-    allowance: object,
+    allowance: ModelAllowanceRequest,
   ): Promise<ControlPlaneOutcome<ModelAllowanceJson>>;
   updateModelAllowance(
     secret: string,
     keyId: string,
     allowanceId: string,
-    changes: object,
+    changes: ModelAllowanceRequest,
   ): Promise<ControlPlaneOutcome<ModelAllowanceJson>>;
   deleteModelAllowance(
     secret: string,

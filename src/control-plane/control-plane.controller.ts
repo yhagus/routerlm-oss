@@ -13,12 +13,12 @@ import {
   UseFilters,
 } from '@nestjs/common';
 import type {
-  ModelAllowanceChanges,
-  NewModelAllowance,
+  ModelAllowanceCreation,
+  ModelAllowanceUpdate,
 } from '@/api-keys/schemas/model-allowance.schema';
 import {
-  modelAllowanceChangesSchema,
-  newModelAllowanceSchema,
+  modelAllowanceCreationSchema,
+  modelAllowanceUpdateSchema,
 } from '@/api-keys/schemas/model-allowance.schema';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import type { IntegrationPrincipal } from '@/integrations/models/integration';
@@ -135,10 +135,11 @@ export class ControlPlaneController {
   async createModelAllowance(
     @CurrentUser() integration: IntegrationPrincipal,
     @Param('id') id: string,
-    @Body({ schema: newModelAllowanceSchema }) allowance: NewModelAllowance,
+    @Body({ schema: modelAllowanceCreationSchema })
+    { allowance, addToAllowedModels }: ModelAllowanceCreation,
   ): Promise<ModelAllowanceJson> {
     const created = await this.commandBus.execute(
-      new CreateCustomerModelAllowanceCommand(integration, id, allowance),
+      new CreateCustomerModelAllowanceCommand(integration, id, allowance, addToAllowedModels),
     );
     return modelAllowanceJsonOf(created);
   }
@@ -148,10 +149,19 @@ export class ControlPlaneController {
     @CurrentUser() integration: IntegrationPrincipal,
     @Param('id') id: string,
     @Param('allowanceId') allowanceId: string,
-    @Body({ schema: modelAllowanceChangesSchema }) changes: ModelAllowanceChanges,
+    @Body({ schema: modelAllowanceUpdateSchema }) {
+      changes,
+      addToAllowedModels,
+    }: ModelAllowanceUpdate,
   ): Promise<ModelAllowanceJson> {
     const updated = await this.commandBus.execute(
-      new UpdateCustomerModelAllowanceCommand(integration, id, allowanceId, changes),
+      new UpdateCustomerModelAllowanceCommand(
+        integration,
+        id,
+        allowanceId,
+        changes,
+        addToAllowedModels,
+      ),
     );
     return modelAllowanceJsonOf(updated);
   }

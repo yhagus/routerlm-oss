@@ -3,6 +3,7 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { apiKeyAllowances } from '@/db/schemas';
 import type { Database } from '@/db/schemas/relations';
 import {
+  appendToAllowedModels,
   assertModelsAllowedToKey,
   assertNoOverlap,
   assertUnderModelAllowanceLimit,
@@ -33,6 +34,7 @@ export class CreateCustomerModelAllowanceHandler implements ICommandHandler<Crea
     integration,
     apiKeyId,
     allowance,
+    addToAllowedModels,
   }: CreateCustomerModelAllowanceCommand): Promise<ModelAllowance> {
     const { integrationId } = integration;
     await findUnrevokedCustomerApiKey(
@@ -44,7 +46,10 @@ export class CreateCustomerModelAllowanceHandler implements ICommandHandler<Crea
     await assertWithinCeiling(this.db, integration, allowance.modelIds);
     const created = await this.db.transaction(async (tx) => {
       const key = await lockCustomerApiKeyForAllowanceWrite(tx, integrationId, apiKeyId);
-      assertModelsAllowedToKey(key.allowedModelIds, allowance.modelIds);
+      const allowedModelIds = addToAllowedModels
+        ? await appendToAllowedModels(tx, key, allowance.modelIds)
+        : key.allowedModelIds;
+      assertModelsAllowedToKey(allowedModelIds, allowance.modelIds);
       await assertUnderModelAllowanceLimit(tx, apiKeyId);
       await assertNoOverlap(tx, apiKeyId, allowance.modelIds);
       const [row] = await tx

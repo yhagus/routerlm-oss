@@ -40,12 +40,12 @@ import {
   apiKeyListQuerySchema,
 } from './schemas/api-key.schema';
 import {
-  type ModelAllowanceChanges,
-  modelAllowanceChangesSchema,
+  type ModelAllowanceCreation,
+  modelAllowanceCreationSchema,
+  type ModelAllowanceUpdate,
+  modelAllowanceUpdateSchema,
   type NewApiKeyWithModelAllowances,
-  type NewModelAllowance,
   newApiKeyWithModelAllowancesSchema,
-  newModelAllowanceSchema,
 } from './schemas/model-allowance.schema';
 
 @DashboardController('api-keys')
@@ -99,18 +99,26 @@ export class ApiKeysController {
   @Post(':id/allowances')
   createModelAllowance(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body({ schema: newModelAllowanceSchema }) allowance: NewModelAllowance,
+    @Body({ schema: modelAllowanceCreationSchema })
+    { allowance, addToAllowedModels }: ModelAllowanceCreation,
   ): Promise<ModelAllowanceSummary> {
-    return this.commandBus.execute(new CreateModelAllowanceCommand(id, allowance));
+    return this.commandBus.execute(
+      new CreateModelAllowanceCommand(id, allowance, addToAllowedModels),
+    );
   }
 
   @Patch(':id/allowances/:allowanceId')
   updateModelAllowance(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('allowanceId', ParseUUIDPipe) allowanceId: string,
-    @Body({ schema: modelAllowanceChangesSchema }) changes: ModelAllowanceChanges,
+    @Body({ schema: modelAllowanceUpdateSchema }) {
+      changes,
+      addToAllowedModels,
+    }: ModelAllowanceUpdate,
   ): Promise<ModelAllowanceSummary> {
-    return this.commandBus.execute(new UpdateModelAllowanceCommand(id, allowanceId, changes));
+    return this.commandBus.execute(
+      new UpdateModelAllowanceCommand(id, allowanceId, changes, addToAllowedModels),
+    );
   }
 
   @Delete(':id/allowances/:allowanceId')

@@ -6,6 +6,7 @@ export class CreateModelAllowanceCommand extends Command<ModelAllowanceSummary> 
   constructor(
     readonly apiKeyId: string,
     readonly allowance: NewModelAllowance,
+    readonly addToAllowedModels: boolean,
   ) {
     super();
   }

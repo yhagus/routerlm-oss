@@ -18,7 +18,7 @@
 //   UNAUTHENTICATED      401  missing, wrong, rotated-away or disabled-Integration secret
 //   INVALID_ARGUMENT     400  a malformed request, a missing Customer id, a Model outside the ceiling
 //   NOT_FOUND            404  no such API Key, including another Integration's and the operators'
-//   FAILED_PRECONDITION  409  updating or rotating a revoked API Key
+//   FAILED_PRECONDITION  409  updating or rotating a revoked API Key, adding Models to a key that allows every Model
 syntax = "proto3";
 
 package routerlm.integration.v1;
@@ -36,11 +36,13 @@ service ControlPlane {
   rpc RotateKey(RotateKeyRequest) returns (IssuedKey);
   // POST /integration/v1/keys/{id}/revoke. Revoking a revoked key changes nothing.
   rpc RevokeKey(RevokeKeyRequest) returns (ApiKey);
-  // POST /integration/v1/keys/{key_id}/allowances, body: the request. Answers 201.
+  // POST /integration/v1/keys/{key_id}/allowances, body: `allowance` and
+  // `addToAllowedModels`. Answers 201.
   rpc CreateModelAllowance(CreateModelAllowanceRequest) returns (ModelAllowance);
-  // PATCH /integration/v1/keys/{key_id}/allowances/{id}, body: `allowance`. Over
-  // HTTP the update mask is the set of fields present in the body; a field sent
-  // as null is cleared. The update mask over gRPC must name at least one field.
+  // PATCH /integration/v1/keys/{key_id}/allowances/{id}, body: `allowance` and
+  // `addToAllowedModels`. Over HTTP the update mask is the set of `allowance`
+  // fields present in the body; a field sent as null is cleared. The update mask
+  // over gRPC must name at least one field.
   rpc UpdateModelAllowance(UpdateModelAllowanceRequest) returns (ModelAllowance);
   // DELETE /integration/v1/keys/{key_id}/allowances/{id}. Answers 204.
   // Takes the Model Allowance's Models out of the key's Allowed Models.
@@ -179,6 +181,11 @@ message CreateModelAllowanceRequest {
   // The key the Model Allowance belongs to.
   string key_id = 1;
   ModelAllowanceSettings allowance = 2;
+  // Appends the Models the key doesn't list yet to its Allowed Models, in the
+  // same step. They must still fall within the Integration's allowed Models.
+  // Refused with FAILED_PRECONDITION when the key's Allowed Models are empty
+  // (every Model): list them first.
+  bool add_to_allowed_models = 3;
 }
 
 message UpdateModelAllowanceRequest {
@@ -190,6 +197,10 @@ message UpdateModelAllowanceRequest {
   // unset is cleared (label, Spend Limit, Request Rate, Concurrency Limit) or
   // emptied (Models), and Models at least one means it is never emptied.
   google.protobuf.FieldMask update_mask = 4;
+  // As on create, for the Models the update sets. Models the update removes
+  // stay in the key's Allowed Models. Not a field of `allowance`, so the update
+  // mask never names it.
+  bool add_to_allowed_models = 5;
 }
 
 message DeleteModelAllowanceRequest {

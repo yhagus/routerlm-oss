@@ -8,6 +8,7 @@ export class CreateCustomerModelAllowanceCommand extends Command<ModelAllowance>
     readonly integration: IntegrationPrincipal,
     readonly apiKeyId: string,
     readonly allowance: NewModelAllowance,
+    readonly addToAllowedModels: boolean,
   ) {
     super();
   }

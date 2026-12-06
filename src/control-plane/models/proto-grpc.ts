@@ -62,6 +62,7 @@ export interface ModelAllowanceSettingsMessage {
 export interface CreateModelAllowanceRequest {
   keyId?: string;
   allowance?: ModelAllowanceSettingsMessage;
+  addToAllowedModels?: boolean;
 }
 
 export interface UpdateModelAllowanceRequest {
@@ -69,6 +70,7 @@ export interface UpdateModelAllowanceRequest {
   id?: string;
   allowance?: ModelAllowanceSettingsMessage;
   updateMask?: { paths?: string[] };
+  addToAllowedModels?: boolean;
 }
 
 export interface DeleteModelAllowanceRequest {
@@ -170,13 +172,17 @@ export function keyChangesJsonOf(request: UpdateKeyRequest): object {
   return Object.fromEntries(changes);
 }
 
-export function modelAllowanceChangesJsonOf(request: UpdateModelAllowanceRequest): object {
+export function modelAllowanceCreationJsonOf(request: CreateModelAllowanceRequest): object {
+  return { ...request.allowance, addToAllowedModels: request.addToAllowedModels };
+}
+
+export function modelAllowanceUpdateJsonOf(request: UpdateModelAllowanceRequest): object {
   const settings: Record<string, unknown> = { ...request.allowance };
   const changes = (request.updateMask?.paths ?? []).map((path) => {
     const field = lowerCamelCaseOf(path);
     return [field, settings[field] ?? unsetValueOf(field)];
   });
-  return Object.fromEntries(changes);
+  return { ...Object.fromEntries(changes), addToAllowedModels: request.addToAllowedModels };
 }
 
 export function apiKeyMessageOf(apiKey: CustomerApiKey): ApiKeyMessage {

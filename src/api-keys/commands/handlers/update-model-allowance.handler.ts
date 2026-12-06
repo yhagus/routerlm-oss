@@ -10,6 +10,7 @@ import { SpendLimitFlags } from '@/spend-limits/providers/spend-limit-flags';
 import type { ModelAllowanceSummary } from '@/api-keys/models/api-key';
 import { assertUserOwnsKey, findUnrevokedApiKey } from '@/api-keys/models/find-unrevoked-api-key';
 import {
+  appendToAllowedModels,
   assertModelsAllowedToKey,
   assertNoOverlap,
   lockKeyForAllowanceWrite,
@@ -31,6 +32,7 @@ export class UpdateModelAllowanceHandler implements ICommandHandler<UpdateModelA
     apiKeyId,
     allowanceId,
     changes,
+    addToAllowedModels,
   }: UpdateModelAllowanceCommand): Promise<ModelAllowanceSummary> {
     assertUserOwnsKey(
       await findUnrevokedApiKey(this.db, apiKeyId, MODEL_ALLOWANCE_REVOKED_MESSAGE),
@@ -48,8 +50,11 @@ export class UpdateModelAllowanceHandler implements ICommandHandler<UpdateModelA
       if (!existing) {
         throw new NotFoundException(MODEL_ALLOWANCE_NOT_FOUND_MESSAGE);
       }
+      const allowedModelIds = addToAllowedModels
+        ? await appendToAllowedModels(tx, key, changes.modelIds ?? [])
+        : key.allowedModelIds;
       if (changes.modelIds) {
-        assertModelsAllowedToKey(key.allowedModelIds, changes.modelIds);
+        assertModelsAllowedToKey(allowedModelIds, changes.modelIds);
         await assertNoOverlap(tx, apiKeyId, changes.modelIds, allowanceId);
       }
       await tx.update(apiKeyAllowances).set(changes).where(eq(apiKeyAllowances.id, allowanceId));

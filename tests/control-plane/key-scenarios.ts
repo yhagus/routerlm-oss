@@ -699,6 +699,84 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
           }),
         ).resolves.toEqual(invalid);
       });
+
+      it('adds its Models to the Allowed Models when asked, appending only the missing ones', async () => {
+        const [listed, first, second] = await modelsOf(3);
+        const issued = await issueKey('cus_1', { allowedModelIds: [listed.id] });
+
+        const created = await client.createModelAllowance(acme.secret, issued.apiKey.id, {
+          modelIds: [first.id, listed.id, second.id],
+          addToAllowedModels: true,
+        });
+        if (!created.ok) throw new Error(`createModelAllowance failed with ${created.code}`);
+
+        await expect(client.getKey(acme.secret, issued.apiKey.id)).resolves.toMatchObject({
+          ok: true,
+          body: {
+            allowedModelIds: [listed.id, first.id, second.id],
+            modelAllowances: [created.body],
+          },
+        });
+      });
+
+      it('swaps the Models of a Model Allowance in one update, keeping the removed ones', async () => {
+        const [before, after] = await modelsOf(2);
+        const issued = await issueKey('cus_1', { allowedModelIds: [before.id] });
+        const created = await client.createModelAllowance(acme.secret, issued.apiKey.id, {
+          modelIds: [before.id],
+        });
+        if (!created.ok) throw new Error(`createModelAllowance failed with ${created.code}`);
+
+        const updated = await client.updateModelAllowance(
+          acme.secret,
+          issued.apiKey.id,
+          created.body.id,
+          { modelIds: [after.id], addToAllowedModels: true },
+        );
+
+        expect(updated).toEqual({ ok: true, body: { ...created.body, modelIds: [after.id] } });
+        await expect(client.getKey(acme.secret, issued.apiKey.id)).resolves.toMatchObject({
+          ok: true,
+          body: { allowedModelIds: [before.id, after.id] },
+        });
+      });
+
+      it('refuses to add Models to a key that allows every Model, and changes nothing', async () => {
+        const [model] = await modelsOf(1);
+        const issued = await issueKey('cus_1');
+
+        await expect(
+          client.createModelAllowance(acme.secret, issued.apiKey.id, {
+            modelIds: [model.id],
+            addToAllowedModels: true,
+          }),
+        ).resolves.toEqual({ ok: false, code: 'FAILED_PRECONDITION' });
+        await expect(client.getKey(acme.secret, issued.apiKey.id)).resolves.toEqual({
+          ok: true,
+          body: issued.apiKey,
+        });
+      });
+
+      it("refuses to add a Model outside the Integration's ceiling, and changes nothing", async () => {
+        const [sold, outside] = await modelsOf(2);
+        await request(app.getHttpServer())
+          .patch(`/api/integrations/${acme.id}`)
+          .set('Cookie', adaCookie)
+          .send({ allowedModelIds: [sold.id] })
+          .expect(200);
+        const issued = await issueKey('cus_1', { allowedModelIds: [sold.id] });
+
+        await expect(
+          client.createModelAllowance(acme.secret, issued.apiKey.id, {
+            modelIds: [outside.id],
+            addToAllowedModels: true,
+          }),
+        ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
+        await expect(client.getKey(acme.secret, issued.apiKey.id)).resolves.toEqual({
+          ok: true,
+          body: issued.apiKey,
+        });
+      });
     });
 
     describe('isolation', () => {

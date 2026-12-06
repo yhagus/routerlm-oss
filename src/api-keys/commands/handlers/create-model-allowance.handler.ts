@@ -8,6 +8,7 @@ import { SpendLimitFlags } from '@/spend-limits/providers/spend-limit-flags';
 import type { ModelAllowanceSummary } from '@/api-keys/models/api-key';
 import { assertUserOwnsKey, findUnrevokedApiKey } from '@/api-keys/models/find-unrevoked-api-key';
 import {
+  appendToAllowedModels,
   assertModelsAllowedToKey,
   assertNoOverlap,
   assertUnderModelAllowanceLimit,
@@ -28,6 +29,7 @@ export class CreateModelAllowanceHandler implements ICommandHandler<CreateModelA
   async execute({
     apiKeyId,
     allowance,
+    addToAllowedModels,
   }: CreateModelAllowanceCommand): Promise<ModelAllowanceSummary> {
     assertUserOwnsKey(
       await findUnrevokedApiKey(this.db, apiKeyId, MODEL_ALLOWANCE_REVOKED_MESSAGE),
@@ -35,7 +37,10 @@ export class CreateModelAllowanceHandler implements ICommandHandler<CreateModelA
     await assertModelsExist(this.db, allowance.modelIds, 'Unknown Model in modelIds');
     const created = await this.db.transaction(async (tx) => {
       const key = await lockKeyForAllowanceWrite(tx, apiKeyId);
-      assertModelsAllowedToKey(key.allowedModelIds, allowance.modelIds);
+      const allowedModelIds = addToAllowedModels
+        ? await appendToAllowedModels(tx, key, allowance.modelIds)
+        : key.allowedModelIds;
+      assertModelsAllowedToKey(allowedModelIds, allowance.modelIds);
       await assertUnderModelAllowanceLimit(tx, apiKeyId);
       await assertNoOverlap(tx, apiKeyId, allowance.modelIds);
       const [row] = await tx

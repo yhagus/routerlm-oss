@@ -7,6 +7,7 @@ export class UpdateModelAllowanceCommand extends Command<ModelAllowanceSummary> 
     readonly apiKeyId: string,
     readonly allowanceId: string,
     readonly changes: ModelAllowanceChanges,
+    readonly addToAllowedModels: boolean,
   ) {
     super();
   }

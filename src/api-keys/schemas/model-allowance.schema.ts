@@ -25,16 +25,27 @@ export const newModelAllowanceSchema = z.object({
 });
 export type NewModelAllowance = z.infer<typeof newModelAllowanceSchema>;
 
-export const modelAllowanceChangesSchema = z
-  .object({
-    label: labelSchema.optional(),
-    modelIds: modelIdsSchema.optional(),
-    spendLimit: spendLimitSchema.optional(),
-    requestRate: requestRateSchema.optional(),
-    concurrencyLimit: concurrencyLimitSchema.optional(),
-  })
-  .refine(hasAnyField, nothingToChange);
+const addToAllowedModelsSchema = z.boolean().default(false);
+
+export const modelAllowanceCreationSchema = newModelAllowanceSchema
+  .extend({ addToAllowedModels: addToAllowedModelsSchema })
+  .transform(({ addToAllowedModels, ...allowance }) => ({ allowance, addToAllowedModels }));
+export type ModelAllowanceCreation = z.infer<typeof modelAllowanceCreationSchema>;
+
+const modelAllowanceChangesSchema = z.object({
+  label: labelSchema.optional(),
+  modelIds: modelIdsSchema.optional(),
+  spendLimit: spendLimitSchema.optional(),
+  requestRate: requestRateSchema.optional(),
+  concurrencyLimit: concurrencyLimitSchema.optional(),
+});
 export type ModelAllowanceChanges = z.infer<typeof modelAllowanceChangesSchema>;
+
+export const modelAllowanceUpdateSchema = modelAllowanceChangesSchema
+  .extend({ addToAllowedModels: addToAllowedModelsSchema })
+  .transform(({ addToAllowedModels, ...changes }) => ({ changes, addToAllowedModels }))
+  .refine(({ changes }) => hasAnyField(changes), nothingToChange);
+export type ModelAllowanceUpdate = z.infer<typeof modelAllowanceUpdateSchema>;
 
 export const newApiKeyWithModelAllowancesSchema = newApiKeySchema.extend({
   modelAllowances: z.array(newModelAllowanceSchema).max(MAX_MODEL_ALLOWANCES).default([]),

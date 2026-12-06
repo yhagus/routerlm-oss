@@ -131,17 +131,19 @@ export async function grpcControlPlaneClient(
     rotateKey: (secret, id) => call('RotateKey', secret, { id }),
     revokeKey: (secret, id) => call('RevokeKey', secret, { id }),
     getKey: (secret, id) => call('GetKey', secret, { id }),
-    createModelAllowance: (secret, keyId, allowance) =>
+    createModelAllowance: (secret, keyId, { addToAllowedModels, ...allowance }) =>
       call<ModelAllowanceJson>('CreateModelAllowance', secret, {
         keyId,
         allowance: modelAllowanceSettingsOf(allowance),
+        addToAllowedModels,
       }),
-    updateModelAllowance: (secret, keyId, allowanceId, changes) =>
+    updateModelAllowance: (secret, keyId, allowanceId, { addToAllowedModels, ...changes }) =>
       call<ModelAllowanceJson>('UpdateModelAllowance', secret, {
         keyId,
         id: allowanceId,
         allowance: modelAllowanceSettingsOf(changes),
         updateMask: { paths: Object.keys(changes).map(snakeCaseOf) },
+        addToAllowedModels,
       }),
     deleteModelAllowance: (secret, keyId, allowanceId) =>
       call('DeleteModelAllowance', secret, { keyId, id: allowanceId }),

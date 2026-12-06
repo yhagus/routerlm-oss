@@ -247,6 +247,65 @@ describe('Model Allowances on a dashboard API Key (e2e)', () => {
     await createAllowance(key.id, { modelIds: [other.id] }).expect(400);
   });
 
+  it('adds its Models to the Allowed Models when asked, appending only the missing ones', async () => {
+    const smart = await insertModel('smart');
+    const fast = await insertModel('fast');
+    const cheap = await insertModel('cheap');
+    const key = await createApiKey(app, adaCookie, { name: 'CI', allowedModelIds: [smart.id] });
+
+    await createAllowance(key.id, {
+      modelIds: [fast.id, smart.id, cheap.id],
+      addToAllowedModels: true,
+    }).expect(201);
+
+    await expect(authenticateWithApiKey(app, key.key)).resolves.toMatchObject({
+      user: { allowedModelIds: [smart.id, fast.id, cheap.id] },
+    });
+  });
+
+  it('swaps the Models of a Model Allowance in one update, keeping the removed ones allowed', async () => {
+    const smart = await insertModel('smart');
+    const fast = await insertModel('fast');
+    const key = await createApiKey(app, adaCookie, { name: 'CI', allowedModelIds: [smart.id] });
+    const created = await createAllowance(key.id, { modelIds: [smart.id] }).expect(201);
+
+    const updated = await updateAllowance(key.id, created.body.id, {
+      modelIds: [fast.id],
+      addToAllowedModels: true,
+    }).expect(200);
+
+    expect(updated.body.models).toEqual([{ id: fast.id, name: 'fast' }]);
+    await expect(authenticateWithApiKey(app, key.key)).resolves.toMatchObject({
+      user: { allowedModelIds: [smart.id, fast.id] },
+    });
+  });
+
+  it('adds its Models to a key that allows only Model Groups', async () => {
+    const smart = await insertModel('smart');
+    const fast = await insertModel('fast');
+    const groupId = await insertModelGroup(app, db, 'fast', [fast.id]);
+    const key = await createApiKey(app, adaCookie, {
+      name: 'CI',
+      allowedModelGroupIds: [groupId],
+    });
+
+    await createAllowance(key.id, { modelIds: [smart.id], addToAllowedModels: true }).expect(201);
+
+    await expect(authenticateWithApiKey(app, key.key)).resolves.toMatchObject({
+      user: { allowedModelIds: [smart.id], allowedModelGroupIds: [groupId] },
+    });
+  });
+
+  it('refuses to add Models to a key that allows every Model, and changes nothing', async () => {
+    const model = await insertModel('smart');
+    const key = await createApiKey(app, adaCookie, { name: 'CI', allowedModelIds: [] });
+
+    await createAllowance(key.id, { modelIds: [model.id], addToAllowedModels: true }).expect(409);
+
+    const list = await listKeys();
+    expect(list.body[0]).toMatchObject({ allowedModels: [], modelAllowances: [] });
+  });
+
   it('refuses a limit outside the key-level bounds', async () => {
     const model = await insertModel('smart');
     const key = await createApiKey(app, adaCookie, { name: 'CI', allowedModelIds: [model.id] });
@@ -353,5 +412,6 @@ describe('Model Allowances on a dashboard API Key (e2e)', () => {
     const created = await createAllowance(key.id, { modelIds: [model.id] }).expect(201);
 
     await updateAllowance(key.id, created.body.id, {}).expect(400);
+    await updateAllowance(key.id, created.body.id, { addToAllowedModels: true }).expect(400);
   });
 });
