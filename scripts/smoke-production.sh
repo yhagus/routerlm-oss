@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Boots deploy/compose.yaml against images already present locally and checks
 # that migrate exits 0, Caddy routes /health and /v1 to inference and
-# /integration/v1 to admin, keeps /api and /internal off the API port, and
-# serves the web app. Then it checks the experimental Rust chat engine's
-# routing (ADR 0114): with EXPERIMENTAL_CHAT_ENGINE=rust and the rust-chat
-# profile, chat completions, messages and responses reach chat-engine and
-# /v1/models stays on inference; unset, they reach inference; with the engine
-# stopped, they fall back to inference; any other value stops Caddy.
+# /integration/v1 to admin, keeps /api and /internal off the API port, sends
+# the dashboard port's /api to admin, and serves the web app. Then it checks
+# the experimental Rust chat engine's routing (ADR 0114): with
+# EXPERIMENTAL_CHAT_ENGINE=rust and the rust-chat profile, chat completions,
+# messages and responses reach chat-engine and /v1/models stays on inference;
+# unset, they reach inference; with the engine stopped, they fall back to
+# inference; any other value stops Caddy.
 # Removes the stack and its volumes afterwards, pass or fail.
 #
 #   ROUTERLM_VERSION=<local tag> scripts/smoke-production.sh
@@ -66,7 +67,7 @@ expect_status() { # url, status, label
 expect_status "http://localhost:$BACKEND_PORT/v1/models" 401 "inference serves /v1"
 expect_status "http://localhost:$BACKEND_PORT/integration/v1/models" 401 "admin serves /integration/v1"
 expect_status "http://localhost:$BACKEND_PORT/api/auth/me" 404 "/api is not on the API port"
-expect_status "http://localhost:$WEB_PORT/api/auth/me" 401 "web reaches admin's /api"
+expect_status "http://localhost:$WEB_PORT/api/auth/me" 401 "the dashboard port sends /api to admin"
 
 # Caddy's own 404 has an empty body; Nest's has a JSON one.
 internal_url="http://localhost:$BACKEND_PORT/internal/chat-engine/oauth-tokens"

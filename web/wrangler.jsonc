@@ -1,0 +1,9 @@
+{
+  "name": "routerlm-dashboard",
+  "compatibility_date": "2026-12-06",
+  "assets": {
+    "directory": "./.output/public",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "single-page-application"
+  }
+}

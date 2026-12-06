@@ -32,6 +32,9 @@
 # turn it on, set EXPERIMENTAL_CHAT_ENGINE=rust and CHAT_ENGINE_REPLICAS=1 (or
 # more) in .env and rerun swarm-deploy.sh; set nest and 0 to turn it off.
 #
+# Serving the dashboard's static files elsewhere, such as a CDN (ADR 0118)?
+# Set WEB_REPLICAS=0; Caddy still sends the dashboard's /api to admin.
+#
 # Postgres is not part of the stack: DATABASE_URL points at your own server.
 #
 # Zero-downtime upgrades (ADR 0108): every app service updates start-first,
@@ -204,6 +207,7 @@ services:
       NUXT_PUBLIC_GATEWAY_URL: ${NUXT_PUBLIC_GATEWAY_URL:-}
     stop_grace_period: 30s
     deploy:
+      replicas: ${WEB_REPLICAS:-1}
       update_config: *rolling-update
       rollback_config: *rolling-rollback
       restart_policy: *restart

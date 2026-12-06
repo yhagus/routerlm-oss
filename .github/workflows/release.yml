@@ -14,7 +14,12 @@
 #      environment over SSH (its secrets: DEPLOY_SSH_HOST, DEPLOY_SSH_PORT,
 #      DEPLOY_SSH_USER, DEPLOY_SSH_KEY, DEPLOY_SSH_KNOWN_HOSTS). The key is
 #      expected to be locked to a forced command that accepts "deploy X.Y.Z".
-# See ADR 0018.
+#   6. for a final release, when the repository variable
+#      CLOUDFLARE_DEPLOY_ENABLED is true, build the dashboard with
+#      `nuxt generate` and deploy it as a Cloudflare Worker on the route in
+#      vars.CLOUDFLARE_DASHBOARD_ROUTE, after the Swarm rollout when that runs
+#      (`production` secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID).
+# See ADR 0018 and ADR 0118.
 name: Release
 
 on:
@@ -29,6 +34,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  BUN_VERSION: 1.4.5
+  WRANGLER_VERSION: 4.171.0
   BACKEND_IMAGE: ghcr.io/${{ github.repository_owner }}/routerlm-backend
   WEB_IMAGE: ghcr.io/${{ github.repository_owner }}/routerlm-web
   CHAT_ENGINE_IMAGE: ghcr.io/${{ github.repository_owner }}/routerlm-chat-engine
@@ -311,3 +318,35 @@ jobs:
       - name: Remove the deploy key
         if: always()
         run: rm -f ~/.ssh/deploy_key
+
+  dashboard:
+    needs: [version, release, deploy]
+    if: >-
+      !cancelled() && needs.release.result == 'success' && needs.deploy.result != 'failure'
+      && needs.version.outputs.prerelease == 'false' && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-dashboard
+      cancel-in-progress: false
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - run: bun install --frozen-lockfile
+      - name: Build the dashboard's static files
+        run: bun run generate
+        env:
+          NUXT_PUBLIC_GATEWAY_URL: ${{ vars.NUXT_PUBLIC_GATEWAY_URL }}
+      - name: Deploy the dashboard Worker
+        run: bunx "wrangler@$WRANGLER_VERSION" deploy --route "$ROUTE" --tag "v$VERSION" --message "v$VERSION"
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          ROUTE: ${{ vars.CLOUDFLARE_DASHBOARD_ROUTE }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

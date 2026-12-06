@@ -316,8 +316,15 @@ configs:
       	}
       }
 
+      # /api/* goes straight to admin, so the dashboard's static files can be
+      # served from anywhere (a CDN, the web image) in front of this route.
       ${ROUTERLM_DASHBOARD_ADDRESS:-:3001} {
-      	reverse_proxy web:3000
+      	handle /api/* {
+      		reverse_proxy admin:3000
+      	}
+      	handle {
+      		reverse_proxy web:3000
+      	}
       }
 
       # The chat engine tier: every chat-engine replica, balanced by least

@@ -24,6 +24,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0027 A video id is an encrypted handle to the upstream task, not a stored job](0027-video-ids-are-encrypted-handles-not-stored-jobs.md)
 - [0094 Backend roles split inference from admin behind an edge proxy](0094-backend-roles-split-inference-from-admin-behind-an-edge-proxy.md)
 - [0114 An experimental Rust chat engine serves the chat endpoints behind a setting](0114-an-experimental-rust-chat-engine-serves-the-chat-endpoints-behind-a-setting.md)
+- [0118 The edge proxy sends dashboard /api calls to admin, so the dashboard's static files can live anywhere](0118-the-edge-proxy-sends-dashboard-api-calls-to-admin-so-the-static-files-can-live-anywhere.md)
 
 ## auth
 
@@ -298,6 +299,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0092 Client docs examples are written against a placeholder URL that tests run and the page swaps](0092-client-docs-examples-are-written-against-a-placeholder-url-that-tests-run.md)
 - [0093 Nuxt Content uses node:sqlite and renders code blocks without a highlight theme](0093-nuxt-content-uses-node-sqlite-and-renders-code-blocks-without-a-highlight.md)
 - [0100 Operators choose a Plan from the Plans the Catalog lists for each Provider](0100-operators-choose-a-plan-from-the-plans-the-catalog-lists-for-each.md)
+- [0118 The edge proxy sends dashboard /api calls to admin, so the dashboard's static files can live anywhere](0118-the-edge-proxy-sends-dashboard-api-calls-to-admin-so-the-static-files-can-live-anywhere.md)
 
 ## Superseded and deprecated
 
