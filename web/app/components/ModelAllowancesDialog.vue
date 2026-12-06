@@ -14,7 +14,11 @@ import { modelOptionOf } from '~/lib/routing';
 
 const props = defineProps<{ apiKey: ApiKeySummary; modelChoices: ModelChoice[] | undefined }>();
 const isOpen = defineModel<boolean>('open', { required: true });
-const emit = defineEmits<{ saved: []; chooseModels: [] }>();
+const emit = defineEmits<{
+  saved: [];
+  chooseModels: [];
+  keyUpdated: [apiKey: ApiKeySummary];
+}>();
 
 const { $dashboardApi } = useNuxtApp();
 
@@ -34,6 +38,7 @@ const removing = ref<AllowanceRow | null>(null);
 const isSaving = ref(false);
 const error = ref('');
 const addToAllowedModels = ref(false);
+const isListingModels = ref(false);
 
 watch(
   isOpen,
@@ -60,8 +65,30 @@ const isEveryModel = computed(
 );
 
 const canAddToAllowedModels = computed(
-  () => !isEveryModel.value && (props.modelChoices ?? []).length > 0,
+  () =>
+    !isEveryModel.value &&
+    (props.modelChoices ?? []).some((model) => !allowedModelIds.value.has(model.id)),
 );
+
+const canListEveryModel = computed(
+  () => isEveryModel.value && (props.modelChoices ?? []).length > 0,
+);
+
+async function listEveryModel(): Promise<void> {
+  isListingModels.value = true;
+  error.value = '';
+  try {
+    const updated = await $dashboardApi<ApiKeySummary>(`/api-keys/${props.apiKey.id}`, {
+      method: 'PATCH',
+      body: { allowedModelIds: (props.modelChoices ?? []).map((model) => model.id) },
+    });
+    emit('keyUpdated', updated);
+  } catch (caught) {
+    error.value = apiErrorMessage(caught, "Couldn't list the key's Models.");
+  } finally {
+    isListingModels.value = false;
+  }
+}
 
 const allowedModelIds = computed(
   () => new Set(props.apiKey.allowedModels.map((model) => model.id)),
@@ -277,7 +304,15 @@ async function submit(): Promise<void> {
       <p v-if="addToAllowedModels" class="form__hint" role="status">
         Saving adds the picked Models to the key's Allowed Models.
       </p>
-      <p v-if="allowances.length === 0 && allowanceModelChoices.length === 0" class="form__hint">
+      <p v-if="canListEveryModel" class="form__hint">
+        This key is allowed every Model, so a Model Allowance has nothing to take back when it is
+        removed. List every current Model on the key first; the key then stops getting new Models on
+        its own.
+      </p>
+      <p
+        v-else-if="allowances.length === 0 && allowanceModelChoices.length === 0"
+        class="form__hint"
+      >
         Model Allowances only apply to explicitly Allowed Models. Choose the key's Allowed Models
         first.
       </p>
@@ -378,8 +413,21 @@ async function submit(): Promise<void> {
             </p>
           </template>
         </div>
+        <div v-if="canListEveryModel" class="dialog__actions justify-self-start">
+          <button
+            class="button button--primary"
+            type="button"
+            :disabled="isListingModels"
+            @click="listEveryModel"
+          >
+            List every current Model
+          </button>
+          <button class="button" type="button" @click="emit('chooseModels')">
+            Choose Allowed Models
+          </button>
+        </div>
         <button
-          v-if="allowanceModelChoices.length === 0"
+          v-else-if="allowanceModelChoices.length === 0"
           class="button button--primary justify-self-start"
           type="button"
           @click="emit('chooseModels')"

@@ -210,6 +210,14 @@ async function handleAllowancesSaved(): Promise<void> {
   await refresh();
 }
 
+async function handleAllowancesKeyUpdated(apiKey: ApiKeySummary): Promise<void> {
+  showToast(`Listed every current Model on ${apiKey.name}`);
+  await refresh();
+  if (allowancesOf.value?.id === apiKey.id) {
+    allowancesOf.value = apiKeys.value?.find((key) => key.id === apiKey.id) ?? apiKey;
+  }
+}
+
 async function handleCreated(apiKey: CreatedApiKey): Promise<void> {
   isFormOpen.value = false;
   revealed.value = { apiKey, verb: 'created' };
@@ -495,6 +503,7 @@ function handleAction(apiKey: ApiKeyRow, id: ApiKeyActionId): void {
       :api-key="allowancesOf"
       :model-choices="modelChoices ?? undefined"
       @saved="handleAllowancesSaved"
+      @key-updated="handleAllowancesKeyUpdated"
       @choose-models="editKeyFromAllowances"
     />
 
