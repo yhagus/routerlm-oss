@@ -2290,6 +2290,7 @@ tbody tr:hover {
 }
 .auth-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   width: 100%;
   max-width: 380px;
@@ -2313,6 +2314,7 @@ tbody tr:hover {
 }
 .auth-card > .page-view {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
 .page-wrap > .panel + .panel,
@@ -6609,6 +6611,7 @@ svg.lucide {
 }
 .setup {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 26px;
 }
 .setup-rail {
