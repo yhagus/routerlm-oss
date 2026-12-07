@@ -7,7 +7,7 @@ import { formatPageNumber } from '~/composables/useDocsContents';
 import type { DocsLocale } from '~/lib/docsMessages';
 import { firstMatchIndexOf, type SearchRow, type Section, searchSections } from '~/lib/docsSearch';
 
-const { locale, collection, t } = useDocsLocale();
+const { locale, collection, contentPathOf, routePathOf, t } = useDocsLocale();
 const { pages } = useDocsContents();
 const { withGatewayUrl } = useGatewayUrl();
 const route = useRoute();
@@ -48,7 +48,9 @@ async function loadIndex(): Promise<void> {
 const pageNumbers = computed(() => new Map(pages.value.map((page) => [page.path, page.number])));
 const rows = computed<SearchRow[]>(() =>
   index.value.status === 'ready'
-    ? searchSections(index.value.sections, query.value, (path) => pageNumbers.value.get(path))
+    ? searchSections(index.value.sections, query.value, (path) =>
+        pageNumbers.value.get(routePathOf(path)),
+      ).map((row) => ({ ...row, to: routePathOf(row.to) }))
     : [],
 );
 const hasQuery = computed(() => query.value.trim() !== '');
@@ -79,7 +81,7 @@ function handleClosed(): void {
 async function go(row: SearchRow): Promise<void> {
   close();
   const [path, hash] = row.to.split('#');
-  if (hash && path === docsPagePathOf(route.path)) {
+  if (hash && path === routePathOf(contentPathOf(route.path))) {
     pickHeading(hash);
     return;
   }

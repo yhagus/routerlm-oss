@@ -300,6 +300,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0093 Nuxt Content uses node:sqlite and renders code blocks without a highlight theme](0093-nuxt-content-uses-node-sqlite-and-renders-code-blocks-without-a-highlight.md)
 - [0100 Operators choose a Plan from the Plans the Catalog lists for each Provider](0100-operators-choose-a-plan-from-the-plans-the-catalog-lists-for-each.md)
 - [0118 The edge proxy sends dashboard /api calls to admin, so the dashboard's static files can live anywhere](0118-the-edge-proxy-sends-dashboard-api-calls-to-admin-so-the-static-files-can-live-anywhere.md)
+- [0119 The client docs can be built as their own site, with clean URLs](0119-the-client-docs-can-be-built-as-their-own-site-with-clean-urls.md)
 
 ## Superseded and deprecated
 

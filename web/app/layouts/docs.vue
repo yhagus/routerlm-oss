@@ -6,7 +6,7 @@ import { nextTick, shallowRef, useTemplateRef, watch } from 'vue';
 import type { DocsLocale } from '~/lib/docsMessages';
 
 const route = useRoute();
-const { locale, t } = useDocsLocale();
+const { locale, contentPathOf, routePathOf, t } = useDocsLocale();
 
 const search = useTemplateRef<{ open: () => void }>('search');
 const contentsCloseButton = useTemplateRef<HTMLButtonElement>('contentsCloseButton');
@@ -38,7 +38,7 @@ function handleContentsKeydown(event: KeyboardEvent): void {
 
 const origin = useRequestURL().origin;
 const pageUrlIn = (target: DocsLocale): string =>
-  `${origin}${docsPathIn(target, docsPagePathOf(route.path))}`;
+  `${origin}${routePathOf(docsPathIn(target, contentPathOf(route.path)))}`;
 useHead({
   htmlAttrs: { lang: locale },
   link: () => [

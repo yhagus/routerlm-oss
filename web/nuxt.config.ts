@@ -1,5 +1,21 @@
 import tailwindcss from '@tailwindcss/vite';
+import type { NuxtPage } from 'nuxt/schema';
 import packageJson from './package.json';
+
+const isDocsSite = process.env.ROUTERLM_WEB_TARGET === 'docs';
+
+const DOCS_SITE_PATHS: Record<string, string> = {
+  '/docs/:slug(.*)*': '/:slug(.*)*',
+  '/id/docs/:slug(.*)*': '/id/:slug(.*)*',
+};
+
+function keepOnlyDocsPages(pages: NuxtPage[]): void {
+  const docsPages = pages.flatMap((page) => {
+    const sitePath = DOCS_SITE_PATHS[page.path];
+    return sitePath ? [{ ...page, path: sitePath }] : [];
+  });
+  pages.splice(0, pages.length, ...docsPages);
+}
 
 const themeBootScript = `(function(){try{var t=localStorage.getItem("routerlm-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}})()`;
 
@@ -18,11 +34,21 @@ export default defineNuxtConfig({
     public: {
       gatewayUrl: '',
       appVersion: packageJson.version,
+      isDocsSite,
+      docsUrl: '',
+      dashboardUrl: '',
     },
   },
-  routeRules: {
-    '/doc': { redirect: '/docs' },
-    '/doc/**': { redirect: '/docs/**' },
+  routeRules: isDocsSite
+    ? {}
+    : {
+        '/doc': { redirect: '/docs' },
+        '/doc/**': { redirect: '/docs/**' },
+      },
+  hooks: {
+    'pages:extend'(pages) {
+      if (isDocsSite) keepOnlyDocsPages(pages);
+    },
   },
   css: ['@fontsource-variable/plus-jakarta-sans', '~/assets/css/main.css'],
   vite: { plugins: [tailwindcss()] },

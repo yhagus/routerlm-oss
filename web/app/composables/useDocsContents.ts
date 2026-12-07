@@ -27,7 +27,7 @@ export function useDocsContents(): {
   pageCounter: ComputedRef<string | null>;
 } {
   const route = useRoute();
-  const { locale, collection } = useDocsLocale();
+  const { locale, collection, contentPathOf, routePathOf } = useDocsLocale();
 
   const { data, status } = useAsyncData(
     () => `docs-contents-${locale.value}`,
@@ -37,13 +37,14 @@ export function useDocsContents(): {
 
   const pages = computed(() =>
     (data.value ?? []).toSorted(byReadingOrder).map((page, index) => ({
-      path: page.path,
+      path: routePathOf(page.path),
       title: page.title,
       number: index + 1,
     })),
   );
+  const currentRoutePath = computed(() => routePathOf(contentPathOf(route.path)));
   const currentPage = computed(
-    () => pages.value.find((page) => page.path === docsPagePathOf(route.path)) ?? null,
+    () => pages.value.find((page) => page.path === currentRoutePath.value) ?? null,
   );
 
   const pageCount = computed(() => pages.value.length);

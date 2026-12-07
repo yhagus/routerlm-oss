@@ -7,6 +7,7 @@ Every release attaches the files in this folder, pinned to its version. Pick a w
 | **Docker Compose** | One machine. The simplest setup. | `compose.yaml`, `env.example` |
 | **Docker Swarm** | Inference spread over several machines, upgrades without downtime. | `stack.yaml`, `Caddyfile`, `swarm-deploy.sh`, `env.example` |
 | **Dashboard on Cloudflare** (add-on) | You want the dashboard on a CDN instead of in a container on your server. Works with either option above. | `web/wrangler.jsonc` |
+| **Docs on their own host** (add-on) | You want the client docs at `docs.example.com` instead of under the dashboard's `/docs`. | `web/wrangler.docs.jsonc` |
 
 Compose and Swarm are set up in the main README: [Quick start](../README.md#quick-start) and [Docker Swarm](../README.md#docker-swarm-several-machines). Settings for both live in [`.env.example`](.env.example).
 
@@ -48,15 +49,54 @@ bunx wrangler deploy --route 'dashboard.example.com/*'
 
 To roll back, delete the `dashboard.example.com/*` route and set `WEB_REPLICAS=1` again.
 
-### Deploy it on every release
+## Docs on their own host
 
-`.github/workflows/release.yml` has a `dashboard` job that builds and deploys the Worker for each final release tag. It runs after the Swarm rollout job, when that job runs. Turn it on in your fork's settings:
+By default the dashboard serves the client docs at `/docs` (English) and `/id/docs` (Indonesian). The same app can also build them as a site of their own with clean URLs, `docs.example.com/errors` and `docs.example.com/id/errors`, and the dashboard then sends its `/docs` links there. See [ADR 0119](../docs/adr/0119-the-client-docs-can-be-built-as-their-own-site-with-clean-urls.md).
+
+**1. Add a DNS record for the docs host.** A proxied `A` record `docs` pointing at `192.0.2.1` is enough: the Worker answers every request, so nothing reaches that address.
+
+**2. Build and deploy the docs site:**
+
+```bash
+cd web
+ROUTERLM_WEB_TARGET=docs \
+NUXT_PUBLIC_GATEWAY_URL=https://api.example.com \
+NUXT_PUBLIC_DASHBOARD_URL=https://dashboard.example.com \
+  bun run generate
+bunx wrangler deploy -c wrangler.docs.jsonc --route 'docs.example.com/*'
+```
+
+**3. Send the dashboard's docs to it.** Rebuild the dashboard with `NUXT_PUBLIC_DOCS_URL=https://docs.example.com`, add a `_redirects` file so old links answer with a 301 before the app loads, and deploy:
+
+```bash
+NUXT_PUBLIC_GATEWAY_URL=https://api.example.com \
+NUXT_PUBLIC_DOCS_URL=https://docs.example.com \
+  bun run generate
+cat > .output/public/_redirects <<'REDIRECTS'
+/doc https://docs.example.com/ 301
+/doc/* https://docs.example.com/:splat 301
+/docs https://docs.example.com/ 301
+/docs/* https://docs.example.com/:splat 301
+/id/docs https://docs.example.com/id 301
+/id/docs/* https://docs.example.com/id/:splat 301
+REDIRECTS
+bunx wrangler deploy --route 'dashboard.example.com/*'
+```
+
+A dashboard served by the `web` container instead of Cloudflare also follows `NUXT_PUBLIC_DOCS_URL`, from the app itself rather than with a 301.
+
+## Deploy them on every release
+
+`.github/workflows/release.yml` has a `dashboard` job that builds and deploys the Workers for each final release tag: the docs site first when it is turned on, then the dashboard. It runs after the Swarm rollout job, when that job runs. Turn it on in your fork's settings:
 
 | Where | Name | Value |
 | --- | --- | --- |
 | Repository variable | `CLOUDFLARE_DEPLOY_ENABLED` | `true` |
 | Repository variable | `CLOUDFLARE_DASHBOARD_ROUTE` | `dashboard.example.com/*` |
 | Repository variable | `NUXT_PUBLIC_GATEWAY_URL` | `https://api.example.com` |
+| Repository variable, docs site only | `CLOUDFLARE_DOCS_ROUTE` | `docs.example.com/*` |
+| Repository variable, docs site only | `NUXT_PUBLIC_DOCS_URL` | `https://docs.example.com` |
+| Repository variable, docs site only | `NUXT_PUBLIC_DASHBOARD_URL` | `https://dashboard.example.com` |
 | `production` environment secret | `CLOUDFLARE_API_TOKEN` | A token from the **Edit Cloudflare Workers** template, limited to your zone and account |
 | `production` environment secret | `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account ID |
 

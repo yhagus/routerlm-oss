@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import type { DocsLocale } from '~/lib/docsMessages';
 
 const route = useRoute();
-const { locale, t } = useDocsLocale();
+const { locale, contentPathOf, routePathOf, t } = useDocsLocale();
 
 const LANGUAGES: { locale: DocsLocale; code: string; name: string }[] = [
   { locale: 'en', code: 'EN', name: 'English' },
@@ -13,7 +13,7 @@ const LANGUAGES: { locale: DocsLocale; code: string; name: string }[] = [
 const options = computed(() =>
   LANGUAGES.map((language) => ({
     ...language,
-    to: docsPathIn(language.locale, route.path),
+    to: routePathOf(docsPathIn(language.locale, contentPathOf(route.path))),
     isCurrent: language.locale === locale.value,
   })),
 );

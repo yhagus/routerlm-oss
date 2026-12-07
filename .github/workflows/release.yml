@@ -19,6 +19,9 @@
 #      `nuxt generate` and deploy it as a Cloudflare Worker on the route in
 #      vars.CLOUDFLARE_DASHBOARD_ROUTE, after the Swarm rollout when that runs
 #      (`production` secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID).
+#      With vars.CLOUDFLARE_DOCS_ROUTE set, it first deploys the docs site
+#      (ROUTERLM_WEB_TARGET=docs) as a second Worker, and with
+#      vars.NUXT_PUBLIC_DOCS_URL set the dashboard sends /docs there (ADR 0119).
 # See ADR 0018 and ADR 0118.
 name: Release
 
@@ -339,10 +342,39 @@ jobs:
         with:
           bun-version: ${{ env.BUN_VERSION }}
       - run: bun install --frozen-lockfile
+      - name: Build the docs site's static files
+        if: vars.CLOUDFLARE_DOCS_ROUTE != ''
+        run: bun run generate
+        env:
+          ROUTERLM_WEB_TARGET: docs
+          NUXT_PUBLIC_GATEWAY_URL: ${{ vars.NUXT_PUBLIC_GATEWAY_URL }}
+          NUXT_PUBLIC_DASHBOARD_URL: ${{ vars.NUXT_PUBLIC_DASHBOARD_URL }}
+      - name: Deploy the docs Worker
+        if: vars.CLOUDFLARE_DOCS_ROUTE != ''
+        run: bunx "wrangler@$WRANGLER_VERSION" deploy -c wrangler.docs.jsonc --route "$ROUTE" --tag "v$VERSION" --message "v$VERSION"
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          ROUTE: ${{ vars.CLOUDFLARE_DOCS_ROUTE }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Build the dashboard's static files
         run: bun run generate
         env:
           NUXT_PUBLIC_GATEWAY_URL: ${{ vars.NUXT_PUBLIC_GATEWAY_URL }}
+          NUXT_PUBLIC_DOCS_URL: ${{ vars.NUXT_PUBLIC_DOCS_URL }}
+      - name: Send the dashboard's docs pages to the docs site
+        if: vars.NUXT_PUBLIC_DOCS_URL != ''
+        run: |
+          docs_url="${DOCS_URL%/}"
+          printf '%s\n' \
+            "/doc $docs_url/ 301" \
+            "/doc/* $docs_url/:splat 301" \
+            "/docs $docs_url/ 301" \
+            "/docs/* $docs_url/:splat 301" \
+            "/id/docs $docs_url/id 301" \
+            "/id/docs/* $docs_url/id/:splat 301" > .output/public/_redirects
+        env:
+          DOCS_URL: ${{ vars.NUXT_PUBLIC_DOCS_URL }}
       - name: Deploy the dashboard Worker
         run: bunx "wrangler@$WRANGLER_VERSION" deploy --route "$ROUTE" --tag "v$VERSION" --message "v$VERSION"
         env:

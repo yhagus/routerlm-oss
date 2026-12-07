@@ -205,6 +205,7 @@ services:
     environment:
       NUXT_BACKEND_URL: http://admin:3000
       NUXT_PUBLIC_GATEWAY_URL: ${NUXT_PUBLIC_GATEWAY_URL:-}
+      NUXT_PUBLIC_DOCS_URL: ${NUXT_PUBLIC_DOCS_URL:-}
     stop_grace_period: 30s
     deploy:
       replicas: ${WEB_REPLICAS:-1}

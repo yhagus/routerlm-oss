@@ -2,11 +2,16 @@ import { SETUP_PATH } from '~/lib/setup';
 import type { User } from '~/lib/users';
 
 const LOGIN_PATH = '/login';
-const DOCS_PATHS = ['/docs', '/id/docs'];
 
 export default defineNuxtRouteMiddleware(async (to) => {
-  if (isDocsPath(to.path)) {
+  const { isDocsSite, docsUrl } = useRuntimeConfig().public;
+  if (isDocsSite) {
     return undefined;
+  }
+  if (isDocsContentPath(to.path)) {
+    return docsUrl
+      ? navigateTo(docsSiteUrlOf(docsUrl, to.path, to.hash), { external: true })
+      : undefined;
   }
 
   const currentUser = useCurrentUser();
@@ -41,6 +46,6 @@ async function fetchCurrentUser(): Promise<User | null> {
   }
 }
 
-function isDocsPath(path: string): boolean {
-  return DOCS_PATHS.some((docsPath) => path === docsPath || path.startsWith(`${docsPath}/`));
+function docsSiteUrlOf(docsUrl: string, path: string, hash: string): string {
+  return `${docsUrl.replace(/\/+$/, '')}${docsSitePathOf(path)}${hash}`;
 }

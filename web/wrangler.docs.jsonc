@@ -1,0 +1,9 @@
+{
+  "name": "routerlm-docs",
+  "compatibility_date": "2026-12-07",
+  "assets": {
+    "directory": "./.output/public",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "single-page-application"
+  }
+}
