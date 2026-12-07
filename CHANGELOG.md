@@ -1,3 +1,22 @@
+# v7.2.0 (2026-12-07)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: no migrations, and every new setting below is optional. The dashboard build and the Docker images behave as before unless you opt in – [0362efd](https://github.com/yhagus/routerlm-oss/commit/0362efdcb9f94964844641e5af0ca9360ee1763e)
+* New optional setting `NUXT_PUBLIC_DOCS_URL` in `.env.example`, passed to the web container by `deploy/compose.yaml` and `deploy/stack.yaml`. When set, the dashboard sends its `/docs` and `/id/docs` pages to that site; unset, the dashboard serves the docs as before. If you keep your own copies of the deploy files, merge the change (ADR 0119) – [0362efd](https://github.com/yhagus/routerlm-oss/commit/0362efdcb9f94964844641e5af0ca9360ee1763e)
+* The release workflow can deploy the docs site as a second Cloudflare Worker (`web/wrangler.docs.jsonc`) when the repository variable `CLOUDFLARE_DOCS_ROUTE` is set, before the dashboard. It only affects a deployment that sets the variable – [0362efd](https://github.com/yhagus/routerlm-oss/commit/0362efdcb9f94964844641e5af0ca9360ee1763e)
+
+**Dashboard**
+* The client docs can be built as a standalone site with clean URLs (`docs.example.com/errors`, `docs.example.com/id/errors`) by building the web app with `ROUTERLM_WEB_TARGET=docs`. The default dashboard build is unchanged. A docs-site build reads `NUXT_PUBLIC_DASHBOARD_URL` for its "Dashboard" link. The "Docs on their own host" section of `deploy/README.md` describes the setup – [0362efd](https://github.com/yhagus/routerlm-oss/commit/0362efdcb9f94964844641e5af0ca9360ee1763e)
+* When the repository variable `NUXT_PUBLIC_DOCS_URL` is set, the release workflow writes a `_redirects` file so the dashboard's `/doc`, `/docs` and `/id/docs` answer with a 301 to the docs site – [0362efd](https://github.com/yhagus/routerlm-oss/commit/0362efdcb9f94964844641e5af0ca9360ee1763e)
+
+#### Features
+* `web`
+  * [0362efd](https://github.com/yhagus/routerlm-oss/commit/0362efdcb9f94964844641e5af0ca9360ee1763e) feat(web): serve the client docs as their own site
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v7.1.0...v7.2.0
+
 # v7.1.0 (2026-12-07)
 
 #### Notable changes
