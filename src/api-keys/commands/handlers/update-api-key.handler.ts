@@ -42,9 +42,7 @@ export class UpdateApiKeyHandler implements ICommandHandler<UpdateApiKeyCommand>
       if (!current) {
         throw new ConflictException(REVOKED_MESSAGE);
       }
-      if (changes.allowedModelIds) {
-        await assertHeldModelsRemainAllowed(tx, id, changes.allowedModelIds);
-      }
+      await assertHeldModelsRemainAllowed(tx, id, changes);
       await tx
         .update(apiKeys)
         .set(changes)

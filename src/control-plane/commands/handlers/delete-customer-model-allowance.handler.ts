@@ -3,7 +3,10 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq } from 'drizzle-orm';
 import { apiKeyAllowances, apiKeys } from '@/db/schemas';
 import type { Database } from '@/db/schemas/relations';
-import { MODEL_ALLOWANCE_REVOKED_MESSAGE } from '@/api-keys/models/model-allowances';
+import {
+  allowedModelsWithout,
+  MODEL_ALLOWANCE_REVOKED_MESSAGE,
+} from '@/api-keys/models/model-allowances';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { SpendLimitFlags } from '@/spend-limits/providers/spend-limit-flags';
 import { findUnrevokedCustomerApiKey } from '@/control-plane/models/customer-api-keys';
@@ -38,18 +41,20 @@ export class DeleteCustomerModelAllowanceHandler implements ICommandHandler<Dele
     await this.db.transaction(async (tx) => {
       const key = await lockCustomerApiKeyForAllowanceWrite(tx, integrationId, apiKeyId);
       const [existing] = await tx
-        .select({ modelIds: apiKeyAllowances.modelIds })
+        .select({
+          modelIds: apiKeyAllowances.modelIds,
+          modelGroupIds: apiKeyAllowances.modelGroupIds,
+        })
         .from(apiKeyAllowances)
         .where(and(eq(apiKeyAllowances.id, allowanceId), eq(apiKeyAllowances.apiKeyId, apiKeyId)))
         .for('update');
       if (!existing) {
         throw modelAllowanceNotFound();
       }
-      const deleted = new Set(existing.modelIds);
       await tx.delete(apiKeyAllowances).where(eq(apiKeyAllowances.id, allowanceId));
       await tx
         .update(apiKeys)
-        .set({ allowedModelIds: key.allowedModelIds.filter((id) => !deleted.has(id)) })
+        .set(allowedModelsWithout(key, existing))
         .where(eq(apiKeys.id, apiKeyId));
     });
     await this.spendLimitFlags.forgetAllowance(allowanceId);

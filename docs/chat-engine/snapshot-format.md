@@ -12,7 +12,7 @@ The queue worker publishes the Snapshot (`src/snapshot/models/snapshot.ts`) for 
 | --- | --- |
 | Key | `routerlm:chat-engine:snapshot`, a string holding the JSON document below, no expiry |
 | Announce channel | `routerlm:chat-engine:snapshot-published` |
-| Announce message | `{"formatVersion":2,"publishId":"<uuid v4>"}` |
+| Announce message | `{"formatVersion":3,"publishId":"<uuid v4>"}` |
 
 The worker writes the key, then announces. A reader re-reads the key on any announce message; the message body is informational.
 
@@ -22,7 +22,7 @@ Until a replica holds a snapshot, its `GET /health` answers 503 and every chat r
 
 ## Format version
 
-`formatVersion` is `2`. Bump it on any change an older reader would misread: a field removed, renamed or retyped, a value's meaning changed, or a new field the engine must honour to behave like Nest. Adding a field the engine may safely ignore does not bump it. A reader refuses a version it does not know and keeps its previous snapshot. Version `2` adds `modelAllowances` to each API Key; the engine enforces them, so it must not read version `1`.
+`formatVersion` is `3`. Bump it on any change an older reader would misread: a field removed, renamed or retyped, a value's meaning changed, or a new field the engine must honour to behave like Nest. Adding a field the engine may safely ignore does not bump it. A reader refuses a version it does not know and keeps its previous snapshot. Version `2` adds `modelAllowances` to each API Key; the engine enforces them, so it must not read version `1`. Version `3` adds `modelGroupIds` to each Model Allowance; a Model Allowance then also holds the Models in those groups, so a version `2` reader would leave them unlimited.
 
 ## Conventions
 
@@ -36,7 +36,7 @@ Until a replica holds a snapshot, its `GET /health` answers 503 and every chat r
 
 ```jsonc
 {
-  "formatVersion": 2,
+  "formatVersion": 3,
   "publishedAt": "<ISO date>",
   "snapshot": {
     "apiKeys": [ApiKey],
@@ -86,7 +86,7 @@ One per API Key that is not revoked and whose Integration (if any) is not disabl
 | `requestRate` | integer or null | |
 | `concurrencyLimit` | integer or null | |
 | `hasResponseCache` | boolean | |
-| `modelAllowances` | ModelAllowance[] | the key's Model Allowances, ordered by creation; each has `id` (uuid), `label` (string or null), `modelIds` (uuid[]), `spendLimit` (number or null), `requestRate` (integer or null), `concurrencyLimit` (integer or null). The engine enforces the Spend Limit of the one that holds the resolved Model (ADR 0116). |
+| `modelAllowances` | ModelAllowance[] | the key's Model Allowances, ordered by creation; each has `id` (uuid), `label` (string or null), `modelIds` (uuid[]), `modelGroupIds` (uuid[]), `spendLimit` (number or null), `requestRate` (integer or null), `concurrencyLimit` (integer or null). A Model Allowance holds the Models in `modelIds` directly and the Models whose `groupIds` meet its `modelGroupIds`. The engine enforces the one that holds the resolved Model directly, else the first, by creation order, that holds it through a Model Group (ADRs 0116, 0121). |
 
 ### Provider
 

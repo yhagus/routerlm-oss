@@ -2,6 +2,7 @@ import { and, desc, eq, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   allowsEveryModel,
+  assertModelGroupsExist,
   assertModelsExist,
   findModelIdsInGroups,
 } from '@/libs/models/allowed-models';
@@ -115,6 +116,23 @@ export async function assertWithinCeiling(
     );
   }
   await assertModelsExist(db, modelIds);
+}
+
+export async function assertModelGroupsWithinCeiling(
+  db: Database,
+  integration: IntegrationPrincipal,
+  modelGroupIds: string[],
+): Promise<void> {
+  const outside = allowsEveryModel(integration)
+    ? []
+    : modelGroupIds.filter((id) => !integration.allowedModelGroupIds.includes(id));
+  if (outside.length > 0) {
+    throw new ControlPlaneError(
+      'INVALID_ARGUMENT',
+      `Not among the Integration's allowed Model Groups: ${outside.join(', ')}`,
+    );
+  }
+  await assertModelGroupsExist(db, modelGroupIds, 'Unknown Model Group in modelGroupIds');
 }
 
 async function modelIdsOutsideCeiling(

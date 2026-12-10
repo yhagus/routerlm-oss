@@ -43,6 +43,7 @@ export interface ModelAllowanceSummary {
   id: string;
   label: string | null;
   models: { id: string; name: string | null }[];
+  modelGroups: { id: string; name: string | null }[];
   spendLimit: number | null;
   spent: number;
   requestRate: number | null;

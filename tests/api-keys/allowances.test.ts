@@ -76,6 +76,7 @@ describe('Model Allowances on a dashboard API Key (e2e)', () => {
       id: expect.any(String),
       label: 'Package A',
       models: [{ id: model.id, name: 'smart' }],
+      modelGroups: [],
       spendLimit: 5,
       spent: 0,
       requestRate: 10,
@@ -115,6 +116,7 @@ describe('Model Allowances on a dashboard API Key (e2e)', () => {
       id: created.body.id,
       label: 'After',
       models: [{ id: fast.id, name: 'fast' }],
+      modelGroups: [],
       spendLimit: 9,
       spent: 3.5,
       requestRate: 4,
@@ -336,6 +338,174 @@ describe('Model Allowances on a dashboard API Key (e2e)', () => {
       'That Model is already in another Model Allowance of this API Key.',
     );
     expect(first.body.models).toEqual([{ id: smart.id, name: 'smart' }]);
+  });
+
+  describe('targeting Model Groups', () => {
+    const HELD_GROUP_REMOVED =
+      "A Model Group held by a Model Allowance can't be removed from the API Key's Allowed Model Groups.";
+
+    async function keyAllowingGroup() {
+      const model = await insertModel('smart');
+      const groupId = await insertModelGroup(app, db, 'frontier', [model.id]);
+      const key = await createApiKey(app, adaCookie, {
+        name: 'CI',
+        allowedModelGroupIds: [groupId],
+      });
+      return { model, groupId, key };
+    }
+
+    it('creates a Model Allowance over a Model Group, alone or beside Models', async () => {
+      const fast = await insertModel('fast');
+      const frontier = await insertModelGroup(app, db, 'frontier', []);
+      const budget = await insertModelGroup(app, db, 'budget', []);
+      const key = await createApiKey(app, adaCookie, {
+        name: 'CI',
+        allowedModelIds: [fast.id],
+        allowedModelGroupIds: [frontier, budget],
+      });
+
+      const groupOnly = await createAllowance(key.id, {
+        label: 'Bundle',
+        modelGroupIds: [frontier],
+        spendLimit: 5,
+      }).expect(201);
+      const both = await createAllowance(key.id, {
+        modelIds: [fast.id],
+        modelGroupIds: [budget],
+      }).expect(201);
+
+      expect(groupOnly.body).toEqual({
+        id: expect.any(String),
+        label: 'Bundle',
+        models: [],
+        modelGroups: [{ id: frontier, name: 'frontier group' }],
+        spendLimit: 5,
+        spent: 0,
+        requestRate: null,
+        concurrencyLimit: null,
+      });
+      expect(both.body).toMatchObject({
+        models: [{ id: fast.id, name: 'fast' }],
+        modelGroups: [{ id: budget, name: 'budget group' }],
+      });
+      const list = await listKeys();
+      expect(list.body[0].modelAllowances).toEqual([groupOnly.body, both.body]);
+    });
+
+    it('refuses a Model Allowance with neither Models nor Model Groups', async () => {
+      const { key } = await keyAllowingGroup();
+
+      await createAllowance(key.id, { modelIds: [], modelGroupIds: [] }).expect(400);
+    });
+
+    it('refuses an unknown Model Group', async () => {
+      const { key } = await keyAllowingGroup();
+
+      const created = await createAllowance(key.id, { modelGroupIds: [UNKNOWN_ID] }).expect(400);
+
+      expect(created.body.message).toBe('Unknown Model Group in modelGroupIds');
+    });
+
+    it("refuses a Model Group that is not in the key's Allowed Model Groups", async () => {
+      const model = await insertModel('smart');
+      const groupId = await insertModelGroup(app, db, 'frontier', [model.id]);
+      const key = await createApiKey(app, adaCookie, { name: 'CI', allowedModelIds: [model.id] });
+
+      const created = await createAllowance(key.id, { modelGroupIds: [groupId] }).expect(400);
+
+      expect(created.body.message).toBe(
+        "A Model Allowance can only hold Model Groups listed in the API Key's Allowed Model Groups.",
+      );
+    });
+
+    it('adds its Model Groups to the Allowed Model Groups when asked', async () => {
+      const smart = await insertModel('smart');
+      const groupId = await insertModelGroup(app, db, 'frontier', []);
+      const key = await createApiKey(app, adaCookie, { name: 'CI', allowedModelIds: [smart.id] });
+
+      await createAllowance(key.id, {
+        modelGroupIds: [groupId],
+        addToAllowedModels: true,
+      }).expect(201);
+
+      await expect(authenticateWithApiKey(app, key.key)).resolves.toMatchObject({
+        user: { allowedModelIds: [smart.id], allowedModelGroupIds: [groupId] },
+      });
+    });
+
+    it('refuses to add Model Groups to a key that allows every Model', async () => {
+      const groupId = await insertModelGroup(app, db, 'frontier', []);
+      const key = await createApiKey(app, adaCookie, { name: 'CI' });
+
+      await createAllowance(key.id, {
+        modelGroupIds: [groupId],
+        addToAllowedModels: true,
+      }).expect(409);
+    });
+
+    it('refuses an update that leaves neither Models nor Model Groups', async () => {
+      const { model, groupId, key } = await keyAllowingGroup();
+      await createAllowance(key.id, { modelGroupIds: [groupId] }).expect(201);
+      const other = await createAllowance(key.id, {
+        modelIds: [model.id],
+        addToAllowedModels: true,
+      }).expect(201);
+
+      await updateAllowance(key.id, other.body.id, { modelIds: [] }).expect(400);
+      const emptied = await updateAllowance(key.id, other.body.id, {
+        modelIds: [],
+        modelGroupIds: [],
+      }).expect(400);
+
+      expect(emptied.body.message).toBe(
+        'A Model Allowance needs at least one Model or Model Group.',
+      );
+    });
+
+    it('refuses a Model Group already held by another Model Allowance of the key', async () => {
+      const { model, groupId, key } = await keyAllowingGroup();
+      await createAllowance(key.id, { modelGroupIds: [groupId] }).expect(201);
+
+      const created = await createAllowance(key.id, { modelGroupIds: [groupId] }).expect(400);
+      const direct = await createAllowance(key.id, {
+        modelIds: [model.id],
+        addToAllowedModels: true,
+      }).expect(201);
+
+      expect(created.body.message).toBe(
+        'That Model Group is already in another Model Allowance of this API Key.',
+      );
+      expect(direct.body.models).toEqual([{ id: model.id, name: 'smart' }]);
+    });
+
+    it('deletes a Model Allowance and removes its Model Groups from the key', async () => {
+      const { model, groupId, key } = await keyAllowingGroup();
+      await request(app.getHttpServer())
+        .patch(`/api/api-keys/${key.id}`)
+        .set('Cookie', adaCookie)
+        .send({ allowedModelIds: [model.id] })
+        .expect(200);
+      const created = await createAllowance(key.id, { modelGroupIds: [groupId] }).expect(201);
+
+      await deleteAllowance(key.id, created.body.id).expect(204);
+
+      await expect(authenticateWithApiKey(app, key.key)).resolves.toMatchObject({
+        user: { allowedModelIds: [model.id], allowedModelGroupIds: [] },
+      });
+    });
+
+    it("refuses removing a Model Group from the key's allowed groups while a Model Allowance holds it", async () => {
+      const { groupId, key } = await keyAllowingGroup();
+      await createAllowance(key.id, { modelGroupIds: [groupId] }).expect(201);
+
+      const edited = await request(app.getHttpServer())
+        .patch(`/api/api-keys/${key.id}`)
+        .set('Cookie', adaCookie)
+        .send({ allowedModelGroupIds: [] })
+        .expect(400);
+
+      expect(edited.body.message).toBe(HELD_GROUP_REMOVED);
+    });
   });
 
   it('refuses more than 20 Model Allowances on a key', async () => {

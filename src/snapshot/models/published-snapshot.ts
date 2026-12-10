@@ -8,7 +8,7 @@ import type {
   SnapshotUpstreamModel,
 } from './snapshot';
 
-export const PUBLISHED_SNAPSHOT_FORMAT_VERSION = 2;
+export const PUBLISHED_SNAPSHOT_FORMAT_VERSION = 3;
 export const PUBLISHED_SNAPSHOT_KEY = 'routerlm:chat-engine:snapshot';
 export const SNAPSHOT_PUBLISHED_CHANNEL = 'routerlm:chat-engine:snapshot-published';
 

@@ -9,7 +9,8 @@ import { ApiKeyAuth } from '@/api-keys/providers/api-key-auth';
 import { API_KEY_CIPHER_PURPOSE, type CreatedApiKey } from '@/api-keys/models/api-key';
 import { assertModelGroupsExist, assertModelsExist } from '@/libs/models/allowed-models';
 import {
-  assertModelsAllowedToKey,
+  assertTargetsAllowedToKey,
+  combinedTargetsOf,
   assertNoOverlapInList,
   assertWithinModelAllowanceCount,
 } from '@/api-keys/models/model-allowances';
@@ -26,15 +27,18 @@ export class CreateApiKeyHandler implements ICommandHandler<CreateApiKeyCommand>
   ) {}
 
   async execute({ newKey, createdById }: CreateApiKeyCommand): Promise<CreatedApiKey> {
-    const allowanceModelIds = [
-      ...new Set(newKey.modelAllowances.flatMap(({ modelIds }) => modelIds)),
-    ];
+    const allowanceTargets = combinedTargetsOf(newKey.modelAllowances);
     await assertModelsExist(this.db, newKey.allowedModelIds);
     await assertModelGroupsExist(this.db, newKey.allowedModelGroupIds);
-    await assertModelsExist(this.db, allowanceModelIds, 'Unknown Model in modelIds');
+    await assertModelsExist(this.db, allowanceTargets.modelIds, 'Unknown Model in modelIds');
+    await assertModelGroupsExist(
+      this.db,
+      allowanceTargets.modelGroupIds,
+      'Unknown Model Group in modelGroupIds',
+    );
     const { key, id: keyId, hash } = this.apiKeyAuth.generate();
     const created = await this.db.transaction(async (tx) => {
-      assertModelsAllowedToKey(newKey.allowedModelIds, allowanceModelIds);
+      assertTargetsAllowedToKey(newKey, allowanceTargets);
       assertNoOverlapInList(newKey.modelAllowances);
       assertWithinModelAllowanceCount(newKey.modelAllowances.length);
       const [inserted] = await tx
@@ -62,6 +66,7 @@ export class CreateApiKeyHandler implements ICommandHandler<CreateApiKeyCommand>
             apiKeyId: inserted.id,
             label: allowance.label,
             modelIds: allowance.modelIds,
+            modelGroupIds: allowance.modelGroupIds,
             spendLimit: allowance.spendLimit,
             requestRate: allowance.requestRate,
             concurrencyLimit: allowance.concurrencyLimit,

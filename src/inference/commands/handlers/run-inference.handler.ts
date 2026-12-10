@@ -166,11 +166,7 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
       meter.requestParsed(clientRequest.stream !== null);
       meter.toolsDefined(clientRequest.tools.length);
       const destination = this.resolve(target, clientRequest, converter, caller, meter);
-      allowance = await this.callerLimits.admitForResolvedModel(
-        caller,
-        destination.model?.id ?? null,
-        meter,
-      );
+      allowance = await this.callerLimits.admitForResolvedModel(caller, destination.model, meter);
       await this.callerLimits.assertWithinRequestRate(caller);
       const cacheUse = responseCacheUseOf(
         target,

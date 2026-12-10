@@ -55,6 +55,7 @@ export interface CreateKeyRequest extends KeySettingsMessage {
 export interface ModelAllowanceSettingsMessage {
   label?: string;
   modelIds?: string[];
+  modelGroupIds?: string[];
   spendLimit?: number;
   requestRate?: number;
   concurrencyLimit?: number;
@@ -156,6 +157,7 @@ const lowerCamelCaseOf = (fieldName: string): string =>
 const UNSET_VALUES: Record<string, unknown> = {
   allowedModelIds: [],
   modelIds: [],
+  modelGroupIds: [],
   directUpstreamAccess: false,
   spendLimitMode: 'cap',
 };

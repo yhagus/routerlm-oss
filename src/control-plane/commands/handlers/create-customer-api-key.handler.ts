@@ -2,7 +2,8 @@ import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { ApiKeyAuth } from '@/api-keys/providers/api-key-auth';
 import {
-  assertModelsAllowedToKey,
+  assertTargetsAllowedToKey,
+  combinedTargetsOf,
   assertNoOverlapInList,
   assertWithinModelAllowanceCount,
 } from '@/api-keys/models/model-allowances';
@@ -12,6 +13,7 @@ import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import type { IssuedCustomerApiKey } from '@/control-plane/models/customer-api-key';
 import {
   assertDirectUpstreamAccessWithinCeiling,
+  assertModelGroupsWithinCeiling,
   assertWithinCeiling,
   findCustomerApiKey,
 } from '@/control-plane/models/customer-api-keys';
@@ -29,12 +31,14 @@ export class CreateCustomerApiKeyHandler implements ICommandHandler<CreateCustom
     integration,
     newKey,
   }: CreateCustomerApiKeyCommand): Promise<IssuedCustomerApiKey> {
-    const allowanceModelIds = [
-      ...new Set(newKey.modelAllowances.flatMap(({ modelIds }) => modelIds)),
-    ];
+    const allowanceTargets = combinedTargetsOf(newKey.modelAllowances);
     await assertWithinCeiling(this.db, integration, newKey.allowedModelIds);
-    await assertWithinCeiling(this.db, integration, allowanceModelIds);
-    assertModelsAllowedToKey(newKey.allowedModelIds, allowanceModelIds);
+    await assertWithinCeiling(this.db, integration, allowanceTargets.modelIds);
+    await assertModelGroupsWithinCeiling(this.db, integration, allowanceTargets.modelGroupIds);
+    assertTargetsAllowedToKey(
+      { allowedModelIds: newKey.allowedModelIds, allowedModelGroupIds: [] },
+      allowanceTargets,
+    );
     assertNoOverlapInList(newKey.modelAllowances);
     assertWithinModelAllowanceCount(newKey.modelAllowances.length);
     assertDirectUpstreamAccessWithinCeiling(integration, newKey.directUpstreamAccess);
@@ -63,6 +67,7 @@ export class CreateCustomerApiKeyHandler implements ICommandHandler<CreateCustom
             apiKeyId: inserted.id,
             label: allowance.label,
             modelIds: allowance.modelIds,
+            modelGroupIds: allowance.modelGroupIds,
             spendLimit: allowance.spendLimit,
             requestRate: allowance.requestRate,
             concurrencyLimit: allowance.concurrencyLimit,

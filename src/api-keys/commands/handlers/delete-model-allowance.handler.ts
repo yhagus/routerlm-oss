@@ -8,6 +8,7 @@ import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { SpendLimitFlags } from '@/spend-limits/providers/spend-limit-flags';
 import { assertUserOwnsKey, findUnrevokedApiKey } from '@/api-keys/models/find-unrevoked-api-key';
 import {
+  allowedModelsWithout,
   lockKeyForAllowanceWrite,
   MODEL_ALLOWANCE_NOT_FOUND_MESSAGE,
   MODEL_ALLOWANCE_REVOKED_MESSAGE,
@@ -29,18 +30,20 @@ export class DeleteModelAllowanceHandler implements ICommandHandler<DeleteModelA
     await this.db.transaction(async (tx) => {
       const key = await lockKeyForAllowanceWrite(tx, apiKeyId);
       const [existing] = await tx
-        .select({ modelIds: apiKeyAllowances.modelIds })
+        .select({
+          modelIds: apiKeyAllowances.modelIds,
+          modelGroupIds: apiKeyAllowances.modelGroupIds,
+        })
         .from(apiKeyAllowances)
         .where(and(eq(apiKeyAllowances.id, allowanceId), eq(apiKeyAllowances.apiKeyId, apiKeyId)))
         .for('update');
       if (!existing) {
         throw new NotFoundException(MODEL_ALLOWANCE_NOT_FOUND_MESSAGE);
       }
-      const deleted = new Set(existing.modelIds);
       await tx.delete(apiKeyAllowances).where(eq(apiKeyAllowances.id, allowanceId));
       await tx
         .update(apiKeys)
-        .set({ allowedModelIds: key.allowedModelIds.filter((id) => !deleted.has(id)) })
+        .set(allowedModelsWithout(key, existing))
         .where(eq(apiKeys.id, apiKeyId));
     });
     await this.spendLimitFlags.forgetAllowance(allowanceId);

@@ -14,6 +14,7 @@ const allowanceColumns = {
   apiKeyId: apiKeyAllowances.apiKeyId,
   label: apiKeyAllowances.label,
   modelIds: apiKeyAllowances.modelIds,
+  modelGroupIds: apiKeyAllowances.modelGroupIds,
   spendLimit: apiKeyAllowances.spendLimit,
   spent: apiKeyAllowances.spent,
   requestRate: apiKeyAllowances.requestRate,

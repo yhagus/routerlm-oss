@@ -2,15 +2,15 @@ import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { apiKeyAllowances } from '@/db/schemas';
 import type { Database } from '@/db/schemas/relations';
-import { assertModelsExist } from '@/libs/models/allowed-models';
+import { assertModelGroupsExist, assertModelsExist } from '@/libs/models/allowed-models';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { SpendLimitFlags } from '@/spend-limits/providers/spend-limit-flags';
 import type { ModelAllowanceSummary } from '@/api-keys/models/api-key';
 import { assertUserOwnsKey, findUnrevokedApiKey } from '@/api-keys/models/find-unrevoked-api-key';
 import {
   appendToAllowedModels,
-  assertModelsAllowedToKey,
   assertNoOverlap,
+  assertTargetsAllowedToKey,
   assertUnderModelAllowanceLimit,
   lockKeyForAllowanceWrite,
   MODEL_ALLOWANCE_REVOKED_MESSAGE,
@@ -35,20 +35,24 @@ export class CreateModelAllowanceHandler implements ICommandHandler<CreateModelA
       await findUnrevokedApiKey(this.db, apiKeyId, MODEL_ALLOWANCE_REVOKED_MESSAGE),
     );
     await assertModelsExist(this.db, allowance.modelIds, 'Unknown Model in modelIds');
+    await assertModelGroupsExist(
+      this.db,
+      allowance.modelGroupIds,
+      'Unknown Model Group in modelGroupIds',
+    );
     const created = await this.db.transaction(async (tx) => {
       const key = await lockKeyForAllowanceWrite(tx, apiKeyId);
-      const allowedModelIds = addToAllowedModels
-        ? await appendToAllowedModels(tx, key, allowance.modelIds)
-        : key.allowedModelIds;
-      assertModelsAllowedToKey(allowedModelIds, allowance.modelIds);
+      const allowed = addToAllowedModels ? await appendToAllowedModels(tx, key, allowance) : key;
+      assertTargetsAllowedToKey(allowed, allowance);
       await assertUnderModelAllowanceLimit(tx, apiKeyId);
-      await assertNoOverlap(tx, apiKeyId, allowance.modelIds);
+      await assertNoOverlap(tx, apiKeyId, allowance);
       const [row] = await tx
         .insert(apiKeyAllowances)
         .values({
           apiKeyId,
           label: allowance.label,
           modelIds: allowance.modelIds,
+          modelGroupIds: allowance.modelGroupIds,
           spendLimit: allowance.spendLimit,
           requestRate: allowance.requestRate,
           concurrencyLimit: allowance.concurrencyLimit,

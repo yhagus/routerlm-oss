@@ -41,7 +41,11 @@ export async function assertModelsExist(
   }
 }
 
-export async function assertModelGroupsExist(db: Database, modelGroupIds: string[]): Promise<void> {
+export async function assertModelGroupsExist(
+  db: Database,
+  modelGroupIds: string[],
+  message = 'Unknown Model Group in allowedModelGroupIds',
+): Promise<void> {
   if (modelGroupIds.length === 0) {
     return;
   }
@@ -50,7 +54,7 @@ export async function assertModelGroupsExist(db: Database, modelGroupIds: string
     .from(modelGroups)
     .where(inArray(modelGroups.id, modelGroupIds));
   if (found.length !== modelGroupIds.length) {
-    throw new BadRequestException('Unknown Model Group in allowedModelGroupIds');
+    throw new BadRequestException(message);
   }
 }
 

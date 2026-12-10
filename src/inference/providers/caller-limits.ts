@@ -5,6 +5,7 @@ import {
   type ApiKeyPrincipal,
   type ModelAllowanceLimits,
 } from '@/api-keys/models/api-key';
+import type { GroupedModel } from '@/libs/models/allowed-models';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { SpendLimitFlags } from '@/spend-limits/providers/spend-limit-flags';
 import {
@@ -65,13 +66,13 @@ export class CallerLimits {
 
   async admitForResolvedModel(
     caller: InferenceCaller,
-    modelId: string | null,
+    model: GroupedModel | null,
     meter: UsageMeter,
   ): Promise<ModelAllowanceLimits | null> {
     if (caller.kind !== 'api-key') {
       return null;
     }
-    const allowance = modelId !== null ? this.modelAllowanceFor(caller, modelId) : null;
+    const allowance = model !== null ? this.modelAllowanceFor(caller, model) : null;
     if (caller.principal.spendLimitMode === 'cap') {
       if (allowance !== null) {
         meter.modelAllowanceResolved({ id: allowance.id, label: allowance.label });
@@ -115,11 +116,11 @@ export class CallerLimits {
     }
   }
 
-  modelAllowanceFor(caller: InferenceCaller, modelId: string): ModelAllowanceLimits | null {
+  modelAllowanceFor(caller: InferenceCaller, model: GroupedModel): ModelAllowanceLimits | null {
     if (caller.kind !== 'api-key') {
       return null;
     }
-    return allowanceForModel(caller.principal, modelId);
+    return allowanceForModel(caller.principal, model);
   }
 
   async admitModelAllowance(allowance: ModelAllowanceLimits): Promise<void> {
