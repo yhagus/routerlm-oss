@@ -54,9 +54,7 @@ export class UpdateCustomerApiKeyHandler implements ICommandHandler<UpdateCustom
       if (!current) {
         throw new ControlPlaneError('FAILED_PRECONDITION', REVOKED_MESSAGE);
       }
-      if (changes.allowedModelIds) {
-        await assertHeldModelsRemainAllowed(tx, id, changes.allowedModelIds);
-      }
+      await assertHeldModelsRemainAllowed(tx, id, changes);
       await tx
         .update(apiKeys)
         .set(changes)

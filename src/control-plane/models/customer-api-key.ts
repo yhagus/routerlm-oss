@@ -4,6 +4,7 @@ export interface ModelAllowance {
   id: string;
   label: string | null;
   modelIds: string[];
+  modelGroupIds: string[];
   spendLimit: number | null;
   spent: number;
   requestRate: number | null;

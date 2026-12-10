@@ -102,6 +102,7 @@ export async function loadSnapshot(
         id: apiKeyAllowances.id,
         label: apiKeyAllowances.label,
         modelIds: apiKeyAllowances.modelIds,
+        modelGroupIds: apiKeyAllowances.modelGroupIds,
         spendLimit: apiKeyAllowances.spendLimit,
         requestRate: apiKeyAllowances.requestRate,
         concurrencyLimit: apiKeyAllowances.concurrencyLimit,

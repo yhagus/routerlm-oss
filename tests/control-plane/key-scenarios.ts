@@ -435,6 +435,7 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
           id: expect.any(String),
           label: 'Frontier',
           modelIds: [model.id],
+          modelGroupIds: [],
           spendLimit: 25,
           spent: 0,
           requestRate: 60,
@@ -461,6 +462,7 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
             id: expect.any(String),
             label: 'Package',
             modelIds: [first.id],
+            modelGroupIds: [],
             spendLimit: 10,
             spent: 0,
           },
@@ -815,6 +817,151 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
           ok: true,
           body: issued.apiKey,
         });
+      });
+    });
+
+    describe('Model Allowances over Model Groups', () => {
+      async function groupedModel() {
+        const [model] = await db
+          .insert(models)
+          .values({ name: `model-${crypto.randomUUID()}` })
+          .returning();
+        const groupId = await insertModelGroup(app, db, 'frontier', [model.id]);
+        return { model, groupId };
+      }
+
+      it('creates one over a Model Group, adding the group to the key when asked', async () => {
+        const { model, groupId } = await groupedModel();
+        const issued = await issueKey('cus_1', { allowedModelIds: [model.id] });
+
+        const created = await client.createModelAllowance(acme.secret, issued.apiKey.id, {
+          label: 'Bundle',
+          modelGroupIds: [groupId],
+          spendLimit: 10,
+          addToAllowedModels: true,
+        });
+        if (!created.ok) throw new Error(`createModelAllowance failed with ${created.code}`);
+
+        expect(created.body).toEqual({
+          id: expect.any(String),
+          label: 'Bundle',
+          modelIds: [],
+          modelGroupIds: [groupId],
+          spendLimit: 10,
+          spent: 0,
+        });
+        await expect(client.getKey(acme.secret, issued.apiKey.id)).resolves.toEqual({
+          ok: true,
+          body: { ...issued.apiKey, modelAllowances: [created.body] },
+        });
+        await eventually(() =>
+          expect(authenticateWithApiKey(app, issued.key)).resolves.toMatchObject({
+            user: { allowedModelIds: [model.id], allowedModelGroupIds: [groupId] },
+          }),
+        );
+      });
+
+      it("refuses a Model Group the key doesn't list, an unknown one, or one outside the ceiling", async () => {
+        const { model, groupId } = await groupedModel();
+        const otherGroupId = await insertModelGroup(app, db, 'budget', []);
+        const issued = await issueKey('cus_1', { allowedModelIds: [model.id] });
+        const invalid = { ok: false, code: 'INVALID_ARGUMENT' };
+
+        await expect(
+          client.createModelAllowance(acme.secret, issued.apiKey.id, { modelGroupIds: [groupId] }),
+        ).resolves.toEqual(invalid);
+        await expect(
+          client.createModelAllowance(acme.secret, issued.apiKey.id, {
+            modelGroupIds: [UNKNOWN_ID],
+            addToAllowedModels: true,
+          }),
+        ).resolves.toEqual(invalid);
+        await request(app.getHttpServer())
+          .patch(`/api/integrations/${acme.id}`)
+          .set('Cookie', adaCookie)
+          .send({ allowedModelIds: [model.id], allowedModelGroupIds: [otherGroupId] })
+          .expect(200);
+        await expect(
+          client.createModelAllowance(acme.secret, issued.apiKey.id, {
+            modelGroupIds: [groupId],
+            addToAllowedModels: true,
+          }),
+        ).resolves.toEqual(invalid);
+        await expect(client.getKey(acme.secret, issued.apiKey.id)).resolves.toEqual({
+          ok: true,
+          body: issued.apiKey,
+        });
+      });
+
+      it('refuses to add a Model Group to a key that allows every Model', async () => {
+        const { groupId } = await groupedModel();
+        const issued = await issueKey('cus_1');
+
+        await expect(
+          client.createModelAllowance(acme.secret, issued.apiKey.id, {
+            modelGroupIds: [groupId],
+            addToAllowedModels: true,
+          }),
+        ).resolves.toEqual({ ok: false, code: 'FAILED_PRECONDITION' });
+      });
+
+      it('lets an update clear its Models while it keeps a Model Group, but never both', async () => {
+        const { model, groupId } = await groupedModel();
+        const issued = await issueKey('cus_1', { allowedModelIds: [model.id] });
+        const created = await client.createModelAllowance(acme.secret, issued.apiKey.id, {
+          modelIds: [model.id],
+          modelGroupIds: [groupId],
+          addToAllowedModels: true,
+        });
+        if (!created.ok) throw new Error(`createModelAllowance failed with ${created.code}`);
+
+        await expect(
+          client.updateModelAllowance(acme.secret, issued.apiKey.id, created.body.id, {
+            modelIds: [],
+          }),
+        ).resolves.toMatchObject({ ok: true, body: { modelIds: [], modelGroupIds: [groupId] } });
+        await expect(
+          client.updateModelAllowance(acme.secret, issued.apiKey.id, created.body.id, {
+            modelGroupIds: [],
+          }),
+        ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
+      });
+
+      it('refuses a Model Group held by another Model Allowance, but not its Model named directly', async () => {
+        const { model, groupId } = await groupedModel();
+        const issued = await issueKey('cus_1', { allowedModelIds: [model.id] });
+        await expect(
+          client.createModelAllowance(acme.secret, issued.apiKey.id, {
+            modelGroupIds: [groupId],
+            addToAllowedModels: true,
+          }),
+        ).resolves.toMatchObject({ ok: true });
+
+        await expect(
+          client.createModelAllowance(acme.secret, issued.apiKey.id, { modelGroupIds: [groupId] }),
+        ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
+        await expect(
+          client.createModelAllowance(acme.secret, issued.apiKey.id, { modelIds: [model.id] }),
+        ).resolves.toMatchObject({ ok: true });
+      });
+
+      it('takes its Model Groups away from the key when deleted', async () => {
+        const { model, groupId } = await groupedModel();
+        const issued = await issueKey('cus_1', { allowedModelIds: [model.id] });
+        const created = await client.createModelAllowance(acme.secret, issued.apiKey.id, {
+          modelGroupIds: [groupId],
+          addToAllowedModels: true,
+        });
+        if (!created.ok) throw new Error(`createModelAllowance failed with ${created.code}`);
+
+        await expect(
+          client.deleteModelAllowance(acme.secret, issued.apiKey.id, created.body.id),
+        ).resolves.toMatchObject({ ok: true });
+        await eventually(() =>
+          expect(authenticateWithApiKey(app, issued.key)).resolves.toMatchObject({
+            user: { allowedModelIds: [model.id], allowedModelGroupIds: [] },
+          }),
+        );
       });
     });
 

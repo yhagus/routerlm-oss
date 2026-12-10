@@ -85,7 +85,7 @@ export class RunMediaInferenceHandler implements ICommandHandler<RunMediaInferen
       const destination = this.resolve(command, request, meter);
       allowance = await this.callerLimits.admitForResolvedModel(
         command.caller,
-        destination.model?.id ?? null,
+        destination.model,
         meter,
       );
       await this.callerLimits.assertWithinRequestRate(command.caller);

@@ -11,6 +11,7 @@ export interface ModelAllowanceJson {
   id: string;
   label?: string;
   modelIds: string[];
+  modelGroupIds: string[];
   spendLimit?: number;
   spent: number;
   requestRate?: number;
@@ -151,6 +152,7 @@ export function modelAllowanceJsonOf(allowance: ModelAllowance): ModelAllowanceJ
     id: allowance.id,
     label: allowance.label ?? undefined,
     modelIds: allowance.modelIds,
+    modelGroupIds: allowance.modelGroupIds,
     spendLimit: allowance.spendLimit ?? undefined,
     spent: allowance.spent,
     requestRate: allowance.requestRate ?? undefined,

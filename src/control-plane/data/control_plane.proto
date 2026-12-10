@@ -16,7 +16,7 @@
 // `{"code": "<gRPC code name>", "message": "…"}`:
 //
 //   UNAUTHENTICATED      401  missing, wrong, rotated-away or disabled-Integration secret
-//   INVALID_ARGUMENT     400  a malformed request, a missing Customer id, a Model outside the ceiling
+//   INVALID_ARGUMENT     400  a malformed request, a missing Customer id, a Model or Model Group outside the ceiling
 //   NOT_FOUND            404  no such API Key, including another Integration's and the operators'
 //   FAILED_PRECONDITION  409  updating or rotating a revoked API Key, adding Models to a key that allows every Model
 syntax = "proto3";
@@ -45,7 +45,7 @@ service ControlPlane {
   // over gRPC must name at least one field.
   rpc UpdateModelAllowance(UpdateModelAllowanceRequest) returns (ModelAllowance);
   // DELETE /integration/v1/keys/{key_id}/allowances/{id}. Answers 204.
-  // Takes the Model Allowance's Models out of the key's Allowed Models.
+  // Takes the Model Allowance's Models and Model Groups away from the key.
   rpc DeleteModelAllowance(DeleteModelAllowanceRequest) returns (DeleteModelAllowanceResponse);
   // GET /integration/v1/keys/{id}
   rpc GetKey(GetKeyRequest) returns (ApiKey);
@@ -90,13 +90,16 @@ message ApiKey {
 }
 
 // Limits on a set of the key's Models, under the key's own limits. A Model sits
-// in at most one Model Allowance of its key.
+// in at most one Model Allowance of its key, and so does a Model Group. A Model
+// named directly and a Model Group holding it may sit in different Model
+// Allowances; the one naming the Model directly applies to it.
 message ModelAllowance {
   // The Model Allowance's id, as every other operation names it.
   string id = 1;
   // Unset when it has no label.
   optional string label = 2;
-  // Model ids, all listed in the key's Allowed Models. At least one.
+  // Model ids, all listed in the key's Allowed Models. At least one Model or
+  // Model Group.
   repeated string model_ids = 3;
   // USD. Unset means no Spend Limit.
   optional double spend_limit = 4;
@@ -106,6 +109,9 @@ message ModelAllowance {
   optional int32 request_rate = 6;
   // Requests in flight at once. Unset means no limit.
   optional int32 concurrency_limit = 7;
+  // Model Group ids, all among the key's allowed Model Groups. The Model
+  // Allowance covers every Model in them, as membership stands at request time.
+  repeated string model_group_ids = 8;
 }
 
 // What a Model Allowance is set up with: on create, and as the body of an update.
@@ -115,6 +121,7 @@ message ModelAllowanceSettings {
   optional double spend_limit = 3;
   optional int32 request_rate = 4;
   optional int32 concurrency_limit = 5;
+  repeated string model_group_ids = 6;
 }
 
 // What a key is set up with: on create, and as the body of an update.
@@ -187,10 +194,13 @@ message CreateModelAllowanceRequest {
   // The key the Model Allowance belongs to.
   string key_id = 1;
   ModelAllowanceSettings allowance = 2;
-  // Appends the Models the key doesn't list yet to its Allowed Models, in the
-  // same step. They must still fall within the Integration's allowed Models.
-  // Refused with FAILED_PRECONDITION when the key's Allowed Models are empty
-  // (every Model): list them first.
+  // Appends the Models and Model Groups the key doesn't list yet to its
+  // Allowed Models and allowed Model Groups, in the same step. They must still
+  // fall within the Integration's allowed Models; a Model Group must be one the
+  // Integration lists, unless it allows every Model. The control plane lists
+  // no Model Groups on a key, so this flag is how a key gets them. Refused with
+  // FAILED_PRECONDITION when the key's Allowed Models are empty (every Model):
+  // list them first.
   bool add_to_allowed_models = 3;
 }
 
@@ -201,10 +211,11 @@ message UpdateModelAllowanceRequest {
   ModelAllowanceSettings allowance = 3;
   // Which fields of `allowance` to change; at least one. A listed field left
   // unset is cleared (label, Spend Limit, Request Rate, Concurrency Limit) or
-  // emptied (Models), and Models at least one means it is never emptied.
+  // emptied (Models, Model Groups). The Model Allowance keeps at least one
+  // Model or Model Group, so an update that would empty both is refused.
   google.protobuf.FieldMask update_mask = 4;
-  // As on create, for the Models the update sets. Models the update removes
-  // stay in the key's Allowed Models. Not a field of `allowance`, so the update
+  // As on create, for the Models and Model Groups the update sets. Those the
+  // update removes stay allowed to the key. Not a field of `allowance`, so the update
   // mask never names it.
   bool add_to_allowed_models = 5;
 }

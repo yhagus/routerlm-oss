@@ -26,6 +26,7 @@ export interface ModelAllowanceSummary {
   id: string;
   label: string | null;
   models: AllowedModel[];
+  modelGroups: AllowedModelGroup[];
   spendLimit: number | null;
   spent: number;
   requestRate: number | null;
@@ -36,6 +37,7 @@ export interface ModelAllowanceLimits {
   id: string;
   label: string | null;
   modelIds: string[];
+  modelGroupIds: string[];
   spendLimit: number | null;
   requestRate: number | null;
   concurrencyLimit: number | null;
@@ -112,9 +114,17 @@ export function mayUseUpstreamModels(principal: ApiKeyPrincipal): boolean {
 
 export function allowanceForModel(
   principal: ApiKeyPrincipal,
-  modelId: string,
+  model: GroupedModel,
 ): ModelAllowanceLimits | null {
+  const direct = principal.modelAllowances.find((allowance) =>
+    allowance.modelIds.includes(model.id),
+  );
+  if (direct) {
+    return direct;
+  }
   return (
-    principal.modelAllowances.find((allowance) => allowance.modelIds.includes(modelId)) ?? null
+    principal.modelAllowances.find((allowance) =>
+      allowance.modelGroupIds.some((groupId) => model.groupIds.includes(groupId)),
+    ) ?? null
   );
 }
