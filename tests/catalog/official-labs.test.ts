@@ -1,19 +1,22 @@
 import { CATALOG_DIRECTORY, loadCatalog } from '@/catalog/models/load-catalog';
 
 const OFFICIAL_LABS = [
+  'alibaba-model-studio-intl',
   'anthropic',
+  'byteplus',
   'deepseek',
   'google-gemini',
   'meta-ai',
   'minimax-api',
   'moonshot',
   'openai',
+  'tencent-tokenhub-intl',
   'xiaomi-mimo',
   'zai',
 ];
 
 describe('Official Labs in the shipped Catalog', () => {
-  it('flags exactly the nine first-party lab APIs', async () => {
+  it('flags exactly the twelve AI lab APIs', async () => {
     const catalog = await loadCatalog(CATALOG_DIRECTORY);
 
     const flagged = catalog
@@ -40,20 +43,17 @@ describe('Official Labs in the shipped Catalog', () => {
     expect(withPlans).toEqual([]);
   });
 
-  it('leaves every subscription plan and marketplace unflagged', async () => {
+  it('leaves every subscription plan and pure marketplace unflagged', async () => {
     const catalog = await loadCatalog(CATALOG_DIRECTORY);
     const bySlug = new Map(catalog.map((provider) => [provider.slug, provider]));
 
     const unflagged = [
-      'alibaba-model-studio-intl',
       'alibaba-token-plan',
       'amazon-bedrock',
-      'byteplus',
       'google-ai-plan',
       'kimi-code',
       'minimax-m-plan',
       'openai-codex',
-      'tencent-tokenhub-intl',
       'tencent-tokenhub-token-plan',
       'xiaomi-mimo-token-plan',
       'zai-coding-plan',

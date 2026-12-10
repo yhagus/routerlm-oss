@@ -62,7 +62,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0112 The whole models.dev snapshot is listed as a paginated Catalog Gaps page](0112-the-whole-models-dev-snapshot-is-listed-as-a-paginated-catalog-gaps-page.md)
 - [0120 A Subscription Provider is named for its plan family, never one of its tiers](0120-a-subscription-provider-is-named-for-its-plan-family-never-one-tier.md)
 - [0122 Google AI Plan speaks the Interactions API, a fifth upstream Protocol, and signs in through the browser](0122-google-ai-plan-speaks-the-interactions-api-and-signs-in-through-the-browser.md)
-- [0123 The Official Lab badge marks pure first-party APIs only](0123-the-official-lab-badge-marks-pure-first-party-apis-only.md)
+- [0123 The Official Lab badge marks Providers run by an AI lab](0123-the-official-lab-badge-marks-ai-lab-providers.md)
 
 ## chat-engine
 
@@ -90,6 +90,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0108 Swarm deploys roll start-first, and migrations stay compatible within a major version](0108-swarm-deploys-roll-start-first-and-migrations-stay-compatible-within-a-major.md)
 - [0109 Released migrations are immutable](0109-released-migrations-are-immutable.md)
 - [0110 A Provider's own usage numbers live in one flagged Usage Metadata column](0110-a-providers-own-usage-numbers-live-in-one-flagged-usage-metadata-column.md)
+- [0124 A migration is named for what it changes](0124-a-migration-is-named-for-what-it-changes.md)
 
 ## error-captures
 
@@ -247,6 +248,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0109 Released migrations are immutable](0109-released-migrations-are-immutable.md)
 - [0114 An experimental Rust chat engine serves the chat endpoints behind a setting](0114-an-experimental-rust-chat-engine-serves-the-chat-endpoints-behind-a-setting.md)
 - [0115 How the Rust chat engine departs from Nest where Rust forces it](0115-how-the-rust-chat-engine-departs-from-nest-where-rust-forces-it.md)
+- [0124 A migration is named for what it changes](0124-a-migration-is-named-for-what-it-changes.md)
 
 ## upstream
 
@@ -271,7 +273,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0111 WorkBuddy's Plan Coverage ships in the Catalog, and an operator sets its Plan](0111-workbuddys-plan-coverage-ships-in-the-catalog-and-an-operator-sets-its-plan.md)
 - [0115 How the Rust chat engine departs from Nest where Rust forces it](0115-how-the-rust-chat-engine-departs-from-nest-where-rust-forces-it.md)
 - [0122 Google AI Plan speaks the Interactions API, a fifth upstream Protocol, and signs in through the browser](0122-google-ai-plan-speaks-the-interactions-api-and-signs-in-through-the-browser.md)
-- [0123 The Official Lab badge marks pure first-party APIs only](0123-the-official-lab-badge-marks-pure-first-party-apis-only.md)
+- [0123 The Official Lab badge marks Providers run by an AI lab](0123-the-official-lab-badge-marks-ai-lab-providers.md)
 
 ## usage
 

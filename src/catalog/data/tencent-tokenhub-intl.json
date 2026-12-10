@@ -2,6 +2,7 @@
   "slug": "tencent-tokenhub-intl",
   "name": "Tencent TokenHub API (International)",
   "logo": "tencent",
+  "officialLab": true,
   "termsRisk": false,
   "verified": false,
   "endpoints": [

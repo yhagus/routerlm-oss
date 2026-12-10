@@ -64,7 +64,7 @@ A flag on a Provider that someone confirmed, with a real Provider Account, that 
 _Avoid_: Tested, live-checked, certified
 
 **Official Lab**:
-The company that created an Upstream Model. A Provider is an Official Lab when the company that operates it created every Upstream Model it serves, rather than reselling, hosting or aggregating another lab's models. A Provider that also carries another lab's models is not one, even if it created some of its own.
+The company that created an Upstream Model. A Provider is an Official Lab when the company that operates it created at least one of the Upstream Models it serves, rather than only reselling, hosting or aggregating another lab's models. The mark says the operator is an AI lab, not that every model on the Provider is its own.
 _Avoid_: Official provider, first-party, AI lab, original vendor
 
 **Provider Account**:

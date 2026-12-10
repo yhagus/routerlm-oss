@@ -2,6 +2,7 @@
   "slug": "alibaba-model-studio-intl",
   "name": "Alibaba Model Studio (International)",
   "logo": "alibabacloud",
+  "officialLab": true,
   "endpoints": [
     {
       "kind": "chat",

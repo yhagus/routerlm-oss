@@ -281,7 +281,7 @@ export function verifiedHint(verifiedAt: string | null): string {
 }
 
 export function officialLabHint(name: string): string {
-  return `Official Lab — ${name} builds and sells its own models.`;
+  return `Official Lab — the company behind ${name} builds and sells its own models.`;
 }
 
 export type PricesByTier = Record<string, number>;

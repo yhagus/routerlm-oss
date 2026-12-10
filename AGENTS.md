@@ -26,7 +26,9 @@ Before reporting work done, run the checks for each app you changed:
 
 ### Migrations
 
-A migration folder in `drizzle/` that is part of any release tag is immutable: never edit, rename or delete its `migration.sql` or `snapshot.json`, not even through a tool such as `drizzle-kit up`. Fix a released migration with a new migration. `bun run check` fails when a released migration changed. See `docs/adr/0109-released-migrations-are-immutable.md`.
+Name a migration for what it changes, in snake_case: `bun run db:generate --name concurrency_limits`, never the random name `drizzle-kit` picks (`mysterious_sir_ram`, `jazzy_the_fallen`). Rename an unreleased migration folder before it ships.
+
+A migration folder in `drizzle/` that is part of any release tag is immutable: never edit, rename or delete its `migration.sql` or `snapshot.json`, not even through a tool such as `drizzle-kit up`. Fix a released migration with a new migration. `bun run check` fails when a released migration changed. See `docs/adr/0109-released-migrations-are-immutable.md` and `docs/adr/0124-a-migration-is-named-for-what-it-changes.md`.
 
 ### Tests
 

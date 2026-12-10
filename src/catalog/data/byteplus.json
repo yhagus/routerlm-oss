@@ -2,6 +2,7 @@
   "slug": "byteplus",
   "name": "BytePlus",
   "logo": "byteplus",
+  "officialLab": true,
   "termsRisk": false,
   "verified": false,
   "endpoints": [
