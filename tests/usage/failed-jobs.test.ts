@@ -24,6 +24,7 @@ function unwritableUsageJob(): UsageJob {
       kind: 'api-key',
       apiKeyId: randomUUID(),
       apiKeyName: 'Deleted key',
+      spendLimitMode: 'cap',
       customer: null,
       modelAllowance: null,
     },

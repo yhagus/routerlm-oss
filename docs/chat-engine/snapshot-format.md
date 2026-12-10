@@ -82,6 +82,7 @@ One per API Key that is not revoked and whose Integration (if any) is not disabl
 | `hasDirectUpstreamAccess` | boolean | |
 | `customer` | object or null | `KeyCustomer` (`src/api-keys/models/api-key.ts`): `integrationId`, `integrationName`, `integrationAllowance` (`allowedModelIds`, `allowedModelGroupIds`), `integrationHasDirectUpstreamAccess`, `customerId` |
 | `spendLimit` | number or null | |
+| `spendLimitMode` | `cap` or `fallback` | how the Spend Limit interacts with Model Allowances; absent means `cap` |
 | `requestRate` | integer or null | |
 | `concurrencyLimit` | integer or null | |
 | `hasResponseCache` | boolean | |

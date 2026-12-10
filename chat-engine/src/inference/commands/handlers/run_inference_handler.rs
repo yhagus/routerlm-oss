@@ -9,7 +9,7 @@ use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
-use crate::api_keys::models::api_key::{ApiKeyPrincipal, allowance_for_model};
+use crate::api_keys::models::api_key::ApiKeyPrincipal;
 use crate::inference::models::affinity::affinity_owner_of;
 use crate::inference::models::attempt_failure::gateway_error_for;
 use crate::inference::models::automatic_cache_breakpoints::{
@@ -132,7 +132,7 @@ pub(crate) async fn execute<'s>(
 ) -> Result<InferenceAnswer<'s>, AnswerError> {
     providers
         .caller_limits
-        .assert_within_spend_limit(command.principal)
+        .assert_within_cap_spend_limit(command.principal)
         .await?;
     let client_request =
         command
@@ -146,21 +146,14 @@ pub(crate) async fn execute<'s>(
     meter.tools_defined(client_request.tools.len());
     let destination = resolve_named_model(snapshot, &client_request, command.principal, meter)
         .map_err(AnswerError::Gateway)?;
-    let mut allowance = None;
-    if let Some(model) = destination.model
-        && let Some(found) = allowance_for_model(command.principal, &model.id)
-    {
-        meter.model_allowance_resolved(found.id.clone(), found.label.clone());
-        providers
-            .caller_limits
-            .assert_within_model_allowance_spend_limit(found)
-            .await?;
-        providers
-            .caller_limits
-            .assert_within_model_allowance_request_rate(found)
-            .await?;
-        allowance = Some(found);
-    }
+    let allowance = providers
+        .caller_limits
+        .admit_for_resolved_model(
+            command.principal,
+            destination.model.map(|model| model.id.as_str()),
+            meter,
+        )
+        .await?;
     providers
         .caller_limits
         .assert_within_request_rate(command.principal)

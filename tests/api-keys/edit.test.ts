@@ -76,6 +76,31 @@ describe('Editing an API Key (e2e)', () => {
     expect(withdrawn.body).toMatchObject({ directUpstreamAccess: false });
   });
 
+  it('defaults spendLimitMode to cap and switches between cap and fallback', async () => {
+    const created = await createApiKey(app, adaCookie);
+    await expect(authenticateWithApiKey(app, created.key)).resolves.toMatchObject({
+      user: { spendLimitMode: 'cap' },
+    });
+
+    const switched = await request(app.getHttpServer())
+      .patch(`/api/api-keys/${created.id}`)
+      .set('Cookie', adaCookie)
+      .send({ spendLimitMode: 'fallback' })
+      .expect(200);
+
+    expect(switched.body).toMatchObject({ spendLimitMode: 'fallback' });
+    await expect(authenticateWithApiKey(app, created.key)).resolves.toMatchObject({
+      user: { spendLimitMode: 'fallback' },
+    });
+
+    const reverted = await request(app.getHttpServer())
+      .patch(`/api/api-keys/${created.id}`)
+      .set('Cookie', adaCookie)
+      .send({ spendLimitMode: 'cap' })
+      .expect(200);
+    expect(reverted.body).toMatchObject({ spendLimitMode: 'cap' });
+  });
+
   it('clears the expiry when sent null', async () => {
     const created = await createApiKey(app, adaCookie, {
       name: 'CI',

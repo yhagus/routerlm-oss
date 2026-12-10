@@ -145,6 +145,7 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
           allowedModelIds: [model.id],
           directUpstreamAccess: false,
           spendLimit: 25.5,
+          spendLimitMode: 'cap',
           spent: 0,
           requestRate: 60,
           concurrencyLimit: 4,
@@ -239,6 +240,44 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
 
         expect(issued.apiKey.directUpstreamAccess).toBe(true);
         expect(withdrawn).toMatchObject({ ok: true, body: { directUpstreamAccess: false } });
+      });
+    });
+
+    describe('Spend Limit mode', () => {
+      it('defaults to cap when a key is created', async () => {
+        const issued = await issueKey('cus_1');
+
+        expect(issued.apiKey.spendLimitMode).toBe('cap');
+      });
+
+      it('accepts fallback on create and update, and returns it when read', async () => {
+        const created = await issueKey('cus_1', { spendLimitMode: 'fallback' });
+        const other = await issueKey('cus_2');
+        const updated = await client.updateKey(acme.secret, other.apiKey.id, {
+          spendLimitMode: 'fallback',
+        });
+
+        expect(created.apiKey.spendLimitMode).toBe('fallback');
+        expect(updated).toMatchObject({ ok: true, body: { spendLimitMode: 'fallback' } });
+        await expect(client.getKey(acme.secret, other.apiKey.id)).resolves.toMatchObject({
+          ok: true,
+          body: { spendLimitMode: 'fallback' },
+        });
+        await expect(client.listKeys(acme.secret, { customerId: 'cus_2' })).resolves.toMatchObject({
+          ok: true,
+          body: { keys: [{ spendLimitMode: 'fallback' }] },
+        });
+      });
+
+      it('rejects a mode it does not know on create and update', async () => {
+        const issued = await issueKey('cus_1');
+
+        await expect(
+          client.createKey(acme.secret, { customerId: 'cus_2', spendLimitMode: 'invalid' }),
+        ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
+        await expect(
+          client.updateKey(acme.secret, issued.apiKey.id, { spendLimitMode: 'invalid' }),
+        ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
       });
     });
 

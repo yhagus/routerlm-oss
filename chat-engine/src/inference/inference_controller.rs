@@ -171,6 +171,7 @@ async fn serve_chat_request(
     let caller = UsageCaller::ApiKey {
         api_key_id: principal.api_key_id.clone(),
         api_key_name: principal.api_key_name.clone(),
+        spend_limit_mode: principal.spend_limit_mode,
         customer: principal.customer.as_ref().map(|customer| UsageCustomer {
             integration_id: customer.integration_id.clone(),
             integration_name: customer.integration_name.clone(),

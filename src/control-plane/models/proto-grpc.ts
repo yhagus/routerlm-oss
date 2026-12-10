@@ -42,6 +42,7 @@ export interface KeySettingsMessage {
   allowedModelIds?: string[];
   directUpstreamAccess?: boolean;
   spendLimit?: number;
+  spendLimitMode?: string;
   requestRate?: number;
   concurrencyLimit?: number;
 }
@@ -156,6 +157,7 @@ const UNSET_VALUES: Record<string, unknown> = {
   allowedModelIds: [],
   modelIds: [],
   directUpstreamAccess: false,
+  spendLimitMode: 'cap',
 };
 
 const unsetValueOf = (field: string): unknown => UNSET_VALUES[field] ?? null;

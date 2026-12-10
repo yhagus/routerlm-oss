@@ -161,18 +161,16 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
       }
     };
     try {
-      await this.callerLimits.assertWithinSpendLimit(caller);
+      await this.callerLimits.assertWithinCapSpendLimit(caller);
       const clientRequest = converter.parseRequest(body);
       meter.requestParsed(clientRequest.stream !== null);
       meter.toolsDefined(clientRequest.tools.length);
       const destination = this.resolve(target, clientRequest, converter, caller, meter);
-      if (destination.model !== null) {
-        allowance = this.callerLimits.modelAllowanceFor(caller, destination.model.id);
-        if (allowance !== null) {
-          meter.modelAllowanceResolved({ id: allowance.id, label: allowance.label });
-          await this.callerLimits.admitModelAllowance(allowance);
-        }
-      }
+      allowance = await this.callerLimits.admitForResolvedModel(
+        caller,
+        destination.model?.id ?? null,
+        meter,
+      );
       await this.callerLimits.assertWithinRequestRate(caller);
       const cacheUse = responseCacheUseOf(
         target,

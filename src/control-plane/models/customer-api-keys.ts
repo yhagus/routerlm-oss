@@ -23,6 +23,7 @@ const customerApiKeyColumns = {
   allowedModelIds: apiKeys.allowedModelIds,
   directUpstreamAccess: apiKeys.directUpstreamAccess,
   spendLimit: apiKeys.spendLimit,
+  spendLimitMode: apiKeys.spendLimitMode,
   spent: apiKeys.spent,
   requestRate: apiKeys.requestRate,
   concurrencyLimit: apiKeys.concurrencyLimit,

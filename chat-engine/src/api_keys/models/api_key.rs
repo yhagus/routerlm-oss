@@ -1,5 +1,5 @@
 use crate::snapshot::models::snapshot::{
-    AllowedModels, KeyCustomer, SnapshotModel, SnapshotModelAllowance,
+    AllowedModels, KeyCustomer, SnapshotModel, SnapshotModelAllowance, SpendLimitMode,
 };
 
 #[derive(Clone, Debug)]
@@ -11,6 +11,7 @@ pub(crate) struct ApiKeyPrincipal {
     pub(crate) customer: Option<KeyCustomer>,
     pub(crate) has_response_cache: bool,
     pub(crate) spend_limit: Option<f64>,
+    pub(crate) spend_limit_mode: SpendLimitMode,
     pub(crate) request_rate: Option<u64>,
     pub(crate) concurrency_limit: Option<u64>,
     pub(crate) model_allowances: Vec<SnapshotModelAllowance>,

@@ -77,6 +77,7 @@ export async function loadSnapshot(
         allowedModelGroupIds: apiKeys.allowedModelGroupIds,
         hasDirectUpstreamAccess: apiKeys.directUpstreamAccess,
         spendLimit: apiKeys.spendLimit,
+        spendLimitMode: apiKeys.spendLimitMode,
         requestRate: apiKeys.requestRate,
         concurrencyLimit: apiKeys.concurrencyLimit,
         hasResponseCache: apiKeys.responseCache,
@@ -281,6 +282,7 @@ function snapshotApiKeyOf(
     allowedModelGroupIds: string[];
     hasDirectUpstreamAccess: boolean;
     spendLimit: number | null;
+    spendLimitMode: SnapshotApiKey['spendLimitMode'];
     requestRate: number | null;
     concurrencyLimit: number | null;
     hasResponseCache: boolean;

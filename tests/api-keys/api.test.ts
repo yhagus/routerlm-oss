@@ -61,6 +61,7 @@ describe('API Keys (e2e)', () => {
         integration: null,
         customerId: null,
         spendLimit: null,
+        spendLimitMode: 'cap',
         spent: 0,
         requestRate: null,
         concurrencyLimit: null,

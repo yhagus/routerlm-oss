@@ -33,6 +33,7 @@ export class ApiKeyAuth extends ApiKeyProvider<ApiKeyPrincipal> {
         hasDirectUpstreamAccess: found.hasDirectUpstreamAccess,
         customer: found.customer,
         spendLimit: found.spendLimit,
+        spendLimitMode: found.spendLimitMode,
         requestRate: found.requestRate,
         concurrencyLimit: found.concurrencyLimit,
         hasResponseCache: found.hasResponseCache,

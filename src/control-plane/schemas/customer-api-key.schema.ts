@@ -7,6 +7,7 @@ import {
   MAX_MODEL_ALLOWANCES,
   MAX_NAME_LENGTH,
   requestRateSchema,
+  spendLimitModeSchema,
   spendLimitSchema,
 } from '@/api-keys/schemas/api-key.schema';
 import { newModelAllowanceSchema } from '@/api-keys/schemas/model-allowance.schema';
@@ -25,6 +26,7 @@ export const newCustomerApiKeySchema = z.object({
   allowedModelIds: allowedModelIdsSchema.default([]),
   directUpstreamAccess: z.boolean().default(false),
   spendLimit: spendLimitSchema.default(null),
+  spendLimitMode: spendLimitModeSchema.default('cap'),
   requestRate: requestRateSchema.default(null),
   concurrencyLimit: concurrencyLimitSchema.default(null),
   modelAllowances: z.array(newModelAllowanceSchema).max(MAX_MODEL_ALLOWANCES).default([]),
@@ -38,6 +40,7 @@ export const customerApiKeyChangesSchema = z
     allowedModelIds: allowedModelIdsSchema,
     directUpstreamAccess: z.boolean(),
     spendLimit: spendLimitSchema,
+    spendLimitMode: spendLimitModeSchema,
     requestRate: requestRateSchema,
     concurrencyLimit: concurrencyLimitSchema,
   })

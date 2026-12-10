@@ -13,6 +13,8 @@ export interface ModelChoice {
   displayName: string | null;
 }
 
+export type SpendLimitMode = 'cap' | 'fallback';
+
 export interface ApiKeySummary {
   id: string;
   name: string;
@@ -30,6 +32,7 @@ export interface ApiKeySummary {
   integration: { id: string; name: string } | null;
   customerId: string | null;
   spendLimit: number | null;
+  spendLimitMode: SpendLimitMode;
   spent: number;
   requestRate: number | null;
   concurrencyLimit: number | null;

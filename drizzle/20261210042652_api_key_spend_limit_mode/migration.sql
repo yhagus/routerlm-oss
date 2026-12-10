@@ -1,0 +1,1 @@
+ALTER TABLE "api_keys" ADD COLUMN "spend_limit_mode" text DEFAULT 'cap' NOT NULL;

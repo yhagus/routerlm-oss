@@ -5,6 +5,7 @@ import type {
   PricesByTier,
   GatewayErrorCode,
   RecordedAttemptFailure,
+  SpendLimitMode,
   UpstreamProtocol,
 } from '@/db/schemas';
 import type { ReasoningEffort, ServiceTier, TokenUsage } from '@/inference/models/internal-format';
@@ -31,6 +32,7 @@ export type UsageCaller =
       kind: 'api-key';
       apiKeyId: string;
       apiKeyName: string;
+      spendLimitMode: SpendLimitMode;
       customer: UsageCustomer | null;
       modelAllowance: { id: string; label: string | null } | null;
     }

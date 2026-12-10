@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use thiserror::Error;
 
@@ -34,6 +34,14 @@ pub(crate) struct Snapshot {
     pub(crate) upstream_models_by_id: HashMap<String, Arc<SnapshotUpstreamModel>>,
 }
 
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum SpendLimitMode {
+    #[default]
+    Cap,
+    Fallback,
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SnapshotApiKey {
@@ -48,6 +56,8 @@ pub(crate) struct SnapshotApiKey {
     pub(crate) customer: Option<KeyCustomer>,
     pub(crate) has_response_cache: bool,
     pub(crate) spend_limit: Option<f64>,
+    #[serde(default)]
+    pub(crate) spend_limit_mode: SpendLimitMode,
     pub(crate) request_rate: Option<u64>,
     pub(crate) concurrency_limit: Option<u64>,
     pub(crate) model_allowances: Vec<SnapshotModelAllowance>,

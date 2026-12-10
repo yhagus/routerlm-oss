@@ -5,6 +5,7 @@ import {
   FINISH_REASONS,
   GATEWAY_ERROR_CODES,
   RECORDED_ATTEMPT_FAILURES,
+  SPEND_LIMIT_MODES,
   UPSTREAM_PROTOCOLS,
 } from '@/db/schemas';
 import { REASONING_EFFORTS, SERVICE_TIERS } from '@/inference/models/internal-format';
@@ -75,6 +76,7 @@ const callerSchema = z.discriminatedUnion('kind', [
     kind: z.literal('api-key'),
     apiKeyId: z.string(),
     apiKeyName: z.string(),
+    spendLimitMode: z.enum(SPEND_LIMIT_MODES).default('cap'),
     customer: z
       .object({ integrationId: z.string(), integrationName: z.string(), customerId: z.string() })
       .nullable(),

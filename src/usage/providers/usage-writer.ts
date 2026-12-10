@@ -9,6 +9,7 @@ import {
   attempts,
   CLIENT_PROTOCOL_KINDS,
   errorCaptures,
+  type SpendLimitMode,
   usageLogs,
 } from '@/db/schemas';
 import { SpendLimitFlags } from '@/spend-limits/providers/spend-limit-flags';
@@ -125,6 +126,7 @@ export class UsageWriter {
         ? addToSpent(
             transaction,
             job.caller.apiKeyId,
+            job.caller.spendLimitMode,
             modelAllowance?.id ?? null,
             measurements.cost,
           )
@@ -151,17 +153,23 @@ const NO_SPEND: SpendTouched = { keyHasLimit: false, allowanceHasLimit: false };
 async function addToSpent(
   transaction: Transaction,
   apiKeyId: string,
+  spendLimitMode: SpendLimitMode,
   modelAllowanceId: string | null,
   cost: number | null,
 ): Promise<SpendTouched> {
   if (cost === null || cost === 0) {
     return NO_SPEND;
   }
-  const [keySpend] = await transaction
-    .update(apiKeys)
-    .set({ spent: sql`${apiKeys.spent} + ${cost}` })
-    .where(eq(apiKeys.id, apiKeyId))
-    .returning({ spendLimit: apiKeys.spendLimit });
+  const chargesKey = spendLimitMode === 'cap' || modelAllowanceId === null;
+  let keyHasLimit = false;
+  if (chargesKey) {
+    const [keySpend] = await transaction
+      .update(apiKeys)
+      .set({ spent: sql`${apiKeys.spent} + ${cost}` })
+      .where(eq(apiKeys.id, apiKeyId))
+      .returning({ spendLimit: apiKeys.spendLimit });
+    keyHasLimit = keySpend !== undefined && keySpend.spendLimit !== null;
+  }
   let allowanceHasLimit = false;
   if (modelAllowanceId !== null) {
     const [allowanceSpend] = await transaction
@@ -172,7 +180,7 @@ async function addToSpent(
     allowanceHasLimit = allowanceSpend !== undefined && allowanceSpend.spendLimit !== null;
   }
   return {
-    keyHasLimit: keySpend !== undefined && keySpend.spendLimit !== null,
+    keyHasLimit,
     allowanceHasLimit,
   };
 }

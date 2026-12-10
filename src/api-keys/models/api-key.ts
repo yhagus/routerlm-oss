@@ -1,3 +1,4 @@
+import type { SpendLimitMode } from '@/db/schemas';
 import {
   allowsModel,
   EVERY_MODEL,
@@ -58,6 +59,7 @@ export interface ApiKeySummary {
   integration: { id: string; name: string } | null;
   customerId: string | null;
   spendLimit: number | null;
+  spendLimitMode: SpendLimitMode;
   spent: number;
   requestRate: number | null;
   concurrencyLimit: number | null;
@@ -91,6 +93,7 @@ export interface ApiKeyPrincipal extends AllowedModels {
   hasDirectUpstreamAccess: boolean;
   customer: KeyCustomer | null;
   spendLimit: number | null;
+  spendLimitMode: SpendLimitMode;
   requestRate: number | null;
   concurrencyLimit: number | null;
   hasResponseCache: boolean;

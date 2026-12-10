@@ -14,11 +14,12 @@ export function requestOwnerOf(caller: InferenceCaller): PromptCacheKeyOwner {
   if (caller.kind !== 'api-key') {
     return { kind: 'playground', userId: caller.userId, userEmail: caller.userEmail };
   }
-  const { apiKeyId, apiKeyName, customer } = caller.principal;
+  const { apiKeyId, apiKeyName, spendLimitMode, customer } = caller.principal;
   return {
     kind: 'api-key',
     apiKeyId,
     apiKeyName,
+    spendLimitMode,
     customer: customer
       ? {
           integrationId: customer.integrationId,

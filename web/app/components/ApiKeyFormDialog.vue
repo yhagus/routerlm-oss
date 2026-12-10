@@ -9,6 +9,7 @@ import {
   MAX_REQUEST_RATE,
   MAX_SPEND_LIMIT_USD,
   type ModelChoice,
+  type SpendLimitMode,
 } from '~/lib/api-keys';
 import { MAX_CONCURRENCY_LIMIT } from '~/lib/concurrencyLimit';
 import { allowedGroupOptions, type ModelGroup } from '~/lib/modelGroups';
@@ -57,6 +58,7 @@ const { isEveryModel, modelsPlaceholder, groupsPlaceholder, allowEveryModel } =
 const directUpstreamAccess = ref(false);
 const responseCache = ref(false);
 const spendLimit = ref('');
+const spendLimitMode = ref<SpendLimitMode>('cap');
 const requestRate = ref('');
 const concurrencyLimit = ref('');
 const isSaving = ref(false);
@@ -64,6 +66,19 @@ const error = ref('');
 
 const isEdit = computed(() => props.apiKey !== undefined);
 const today = new Date().toLocaleDateString('en-CA');
+
+const SPEND_LIMIT_MODE_OPTIONS: { label: string; value: SpendLimitMode; note: string }[] = [
+  {
+    value: 'cap',
+    label: 'Cap (outer limit)',
+    note: 'Model Allowances also count against this key’s Spend Limit',
+  },
+  {
+    value: 'fallback',
+    label: 'Fallback (isolated tiers)',
+    note: 'Used only when matching Model Allowances run out',
+  },
+];
 
 watch(
   isOpen,
@@ -76,6 +91,7 @@ watch(
     directUpstreamAccess.value = props.apiKey?.directUpstreamAccess ?? false;
     responseCache.value = props.apiKey?.responseCache ?? false;
     spendLimit.value = limitText(props.apiKey?.spendLimit ?? null);
+    spendLimitMode.value = props.apiKey?.spendLimitMode ?? 'cap';
     requestRate.value = limitText(props.apiKey?.requestRate ?? null);
     concurrencyLimit.value = limitText(props.apiKey?.concurrencyLimit ?? null);
     error.value = '';
@@ -122,6 +138,7 @@ const changes = computed(() => {
     directUpstreamAccess?: boolean;
     responseCache?: boolean;
     spendLimit?: number | null;
+    spendLimitMode?: SpendLimitMode;
     requestRate?: number | null;
     concurrencyLimit?: number | null;
   } = {};
@@ -141,6 +158,9 @@ const changes = computed(() => {
   if (responseCache.value !== original.responseCache) fields.responseCache = responseCache.value;
   if (spendLimit.value !== limitText(original.spendLimit)) {
     fields.spendLimit = limitValue(spendLimit.value);
+  }
+  if (spendLimitMode.value !== original.spendLimitMode) {
+    fields.spendLimitMode = spendLimitMode.value;
   }
   if (requestRate.value !== limitText(original.requestRate)) {
     fields.requestRate = limitValue(requestRate.value);
@@ -176,6 +196,7 @@ async function submit(): Promise<void> {
           directUpstreamAccess: directUpstreamAccess.value,
           responseCache: responseCache.value,
           spendLimit: limitValue(spendLimit.value),
+          spendLimitMode: spendLimitMode.value,
           requestRate: limitValue(requestRate.value),
           concurrencyLimit: limitValue(concurrencyLimit.value),
         },
@@ -295,6 +316,14 @@ async function submit(): Promise<void> {
               unit-label="requests at once"
               placeholder="No limit"
           /></label>
+        </div>
+        <div class="field">
+          <span class="field__label">Spend Limit Mode</span>
+          <AppSelect
+            v-model="spendLimitMode"
+            :options="SPEND_LIMIT_MODE_OPTIONS"
+            label="Spend Limit Mode"
+          />
         </div>
       </div>
       <div class="form__options">

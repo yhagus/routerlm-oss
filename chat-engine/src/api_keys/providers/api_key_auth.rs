@@ -73,6 +73,7 @@ pub(crate) fn authenticate(
         customer: found.customer.clone(),
         has_response_cache: found.has_response_cache,
         spend_limit: found.spend_limit,
+        spend_limit_mode: found.spend_limit_mode,
         request_rate: found.request_rate,
         concurrency_limit: found.concurrency_limit,
         model_allowances: found.model_allowances.clone(),

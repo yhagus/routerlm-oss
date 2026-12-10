@@ -6,7 +6,7 @@ use serde_json::Value;
 use crate::inference::models::attempt_failure::AttemptFailureReason;
 use crate::inference::models::gateway_error::{ErrorOrigin, GatewayErrorCode};
 use crate::inference::models::internal_format::{ReasoningEffort, TokenUsage};
-use crate::snapshot::models::snapshot::UpstreamModelPrices;
+use crate::snapshot::models::snapshot::{SpendLimitMode, UpstreamModelPrices};
 use crate::upstream::models::provider_account_event::ProviderAccountEvent;
 
 #[derive(Clone, Copy, Debug, Serialize)]
@@ -38,6 +38,7 @@ pub(crate) enum UsageCaller {
     ApiKey {
         api_key_id: String,
         api_key_name: String,
+        spend_limit_mode: SpendLimitMode,
         customer: Option<UsageCustomer>,
         model_allowance: Option<UsageModelAllowance>,
     },

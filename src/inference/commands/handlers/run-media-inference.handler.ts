@@ -79,17 +79,15 @@ export class RunMediaInferenceHandler implements ICommandHandler<RunMediaInferen
     let heldSlots: HeldSlot[] = [];
     let allowance: ModelAllowanceLimits | null = null;
     try {
-      await this.callerLimits.assertWithinSpendLimit(command.caller);
+      await this.callerLimits.assertWithinCapSpendLimit(command.caller);
       const request = command.contract.parseRequest(body);
       meter.requestParsed(false);
       const destination = this.resolve(command, request, meter);
-      if (destination.model !== null) {
-        allowance = this.callerLimits.modelAllowanceFor(command.caller, destination.model.id);
-        if (allowance !== null) {
-          meter.modelAllowanceResolved({ id: allowance.id, label: allowance.label });
-          await this.callerLimits.admitModelAllowance(allowance);
-        }
-      }
+      allowance = await this.callerLimits.admitForResolvedModel(
+        command.caller,
+        destination.model?.id ?? null,
+        meter,
+      );
       await this.callerLimits.assertWithinRequestRate(command.caller);
       heldSlots = await this.callerLimits.waitForSlots(command.caller, allowance, wait);
       const reply = await this.serve(command, request, destination, meter, wait);

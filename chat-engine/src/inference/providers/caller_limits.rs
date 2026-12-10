@@ -1,14 +1,14 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::api_keys::models::api_key::ApiKeyPrincipal;
+use crate::api_keys::models::api_key::{ApiKeyPrincipal, allowance_for_model};
 use crate::inference::models::concurrency_slot::{SlotHolder, SlotWait, SlotWaitFailure};
 use crate::inference::models::gateway_error::{GatewayError, GatewayErrorCode};
 use crate::inference::models::usage_meter::UsageMeter;
 use crate::inference::providers::attempt_runner::AnswerError;
 use crate::inference::providers::concurrency_slots::{ConcurrencySlots, HeldSlot};
 use crate::libs::providers::redis_throttler_storage::RedisThrottlerStorage;
-use crate::snapshot::models::snapshot::SnapshotModelAllowance;
+use crate::snapshot::models::snapshot::{SnapshotModelAllowance, SpendLimitMode};
 use crate::spend_limits::providers::spend_limit_flags::SpendLimitFlags;
 
 const REQUEST_RATE_THROTTLER: &str = "request-rate";
@@ -53,6 +53,65 @@ impl CallerLimits {
                 .await?,
         );
         Ok(held)
+    }
+
+    pub(crate) async fn assert_within_cap_spend_limit(
+        &self,
+        principal: &ApiKeyPrincipal,
+    ) -> Result<(), AnswerError> {
+        if principal.spend_limit_mode != SpendLimitMode::Cap {
+            return Ok(());
+        }
+        self.assert_within_spend_limit(principal).await
+    }
+
+    pub(crate) async fn admit_for_resolved_model<'a>(
+        &self,
+        principal: &'a ApiKeyPrincipal,
+        model_id: Option<&str>,
+        meter: &mut UsageMeter,
+    ) -> Result<Option<&'a SnapshotModelAllowance>, AnswerError> {
+        let allowance = model_id.and_then(|id| allowance_for_model(principal, id));
+        if principal.spend_limit_mode == SpendLimitMode::Cap {
+            if let Some(found) = allowance {
+                meter.model_allowance_resolved(found.id.clone(), found.label.clone());
+                self.assert_within_model_allowance_spend_limit(found)
+                    .await?;
+                self.assert_within_model_allowance_request_rate(found)
+                    .await?;
+            }
+            return Ok(allowance);
+        }
+        if let Some(found) = allowance
+            && self.has_allowance_spend_room(found).await?
+        {
+            meter.model_allowance_resolved(found.id.clone(), found.label.clone());
+            self.assert_within_model_allowance_request_rate(found)
+                .await?;
+            return Ok(Some(found));
+        }
+        self.assert_within_spend_limit(principal).await?;
+        Ok(None)
+    }
+
+    async fn has_allowance_spend_room(
+        &self,
+        allowance: &SnapshotModelAllowance,
+    ) -> Result<bool, AnswerError> {
+        if allowance.spend_limit.is_none() {
+            return Ok(true);
+        }
+        let is_reached = self
+            .spend_limit_flags
+            .is_model_allowance_reached(&allowance.id)
+            .await
+            .map_err(|error| {
+                AnswerError::Internal(format!(
+                    "the Spend Limit of Model Allowance {} could not be checked: {error}",
+                    allowance.id
+                ))
+            })?;
+        Ok(!is_reached)
     }
 
     pub(crate) async fn assert_within_spend_limit(

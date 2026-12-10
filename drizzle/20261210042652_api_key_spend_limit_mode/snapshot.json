@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "7e47af60-8c87-4254-804c-6291b6b86e43",
+  "prevIds": [
+    "4d1a6ad8-0973-4f57-8ee9-7350f0b30b7d"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "api_keys",
+        "spend_limit_mode"
+      ],
+      "writes": [
+        "s|col|public.api_keys.spend_limit_mode",
+        "n|col|public.api_keys.spend_limit_mode",
+        "e|col|public.api_keys.spend_limit_mode"
+      ],
+      "reads": [
+        "n|tbl|public.api_keys",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_keys",
+        "name": "spend_limit_mode",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'cap'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

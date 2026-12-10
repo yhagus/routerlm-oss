@@ -28,6 +28,7 @@ export interface ApiKeyJson {
   allowedModelIds: string[];
   directUpstreamAccess: boolean;
   spendLimit?: number;
+  spendLimitMode: string;
   spent: number;
   requestRate?: number;
   concurrencyLimit?: number;
@@ -137,6 +138,7 @@ export function apiKeyJsonOf(apiKey: CustomerApiKey): ApiKeyJson {
     allowedModelIds: apiKey.allowedModelIds,
     directUpstreamAccess: apiKey.directUpstreamAccess,
     spendLimit: apiKey.spendLimit ?? undefined,
+    spendLimitMode: apiKey.spendLimitMode,
     spent: apiKey.spent,
     requestRate: apiKey.requestRate ?? undefined,
     concurrencyLimit: apiKey.concurrencyLimit ?? undefined,

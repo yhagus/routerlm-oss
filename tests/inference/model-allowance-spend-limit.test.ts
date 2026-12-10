@@ -20,6 +20,7 @@ import { insertModelAllowance, setModelAllowanceSpent } from '@tests/support/mod
 import {
   forgetModelAllowanceSpendLimitFlag,
   storedModelAllowanceSpendLimitFlag,
+  storedSpendLimitFlag,
   writeModelAllowanceSpendLimitFlag,
 } from '@tests/support/redis-state';
 import { truncateTables } from '@tests/support/truncate';
@@ -118,6 +119,16 @@ describe('Model Allowance Spend Limits (e2e)', () => {
     upstreamAnswers();
     await chat(key, model).expect(200);
     await untilUsageQueueIsDrained(usageQueue);
+  }
+
+  function sleep(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  async function untilUpstreamReceived(count: number): Promise<void> {
+    while (upstream.requests.length < count) {
+      await sleep(10);
+    }
   }
 
   async function allowancesOf(keyId: string) {
@@ -591,5 +602,213 @@ describe('Model Allowance Spend Limits (e2e)', () => {
       modelAllowanceId: allowanceId,
       modelAllowanceLabel: 'Art package',
     });
+  });
+
+  describe('spendLimitMode = fallback', () => {
+    it('skips ApiKey.spendLimit and increments only allowance spent while the allowance has room', async () => {
+      const { id, key } = await newKey({ spendLimit: 0, spendLimitMode: 'fallback' });
+      const allowanceId = await insertModelAllowance(app, db, id, {
+        label: 'Smart pack',
+        modelIds: [smart.modelId],
+        spendLimit: 1,
+      });
+
+      await spend(key);
+
+      expect(await keySpentOf(id)).toBe(0);
+      expect(await spentOf(id, allowanceId)).toBeCloseTo(REQUEST_COST);
+      expect(await storedModelAllowanceSpendLimitFlag(app, allowanceId)).toBe('0');
+      expect(await storedSpendLimitFlag(app, id)).toBeNull();
+      const [logged] = await usageLogsOf(id);
+      expect(logged).toMatchObject({
+        httpStatus: 200,
+        modelAllowanceId: allowanceId,
+        modelAllowanceLabel: 'Smart pack',
+      });
+    });
+
+    it('falls back to ApiKey.spendLimit when the matching allowance is exhausted and attributes Usage Log to null', async () => {
+      const { id, key } = await newKey({ spendLimit: 1, spendLimitMode: 'fallback' });
+      const allowanceId = await insertModelAllowance(app, db, id, {
+        label: 'Smart pack',
+        modelIds: [smart.modelId],
+        spendLimit: REQUEST_COST,
+      });
+
+      await spend(key);
+      expect(await spentOf(id, allowanceId)).toBeCloseTo(REQUEST_COST);
+      expect(await keySpentOf(id)).toBe(0);
+
+      await spend(key);
+      expect(await spentOf(id, allowanceId)).toBeCloseTo(REQUEST_COST);
+      expect(await keySpentOf(id)).toBeCloseTo(REQUEST_COST);
+      const [fallbackLog, allowanceLog] = await usageLogsOf(id);
+      expect(allowanceLog).toMatchObject({
+        httpStatus: 200,
+        modelAllowanceId: allowanceId,
+        modelAllowanceLabel: 'Smart pack',
+      });
+      expect(fallbackLog).toMatchObject({
+        httpStatus: 200,
+        modelAllowanceId: null,
+        modelAllowanceLabel: null,
+      });
+    });
+
+    it('refuses with 402 spend_limit_reached when allowance is exhausted and ApiKey.spendLimit is 0', async () => {
+      const { id, key } = await newKey({ spendLimit: 0, spendLimitMode: 'fallback' });
+      const allowanceId = await insertModelAllowance(app, db, id, {
+        label: 'Smart pack',
+        modelIds: [smart.modelId],
+        spendLimit: 0,
+      });
+      await writeModelAllowanceSpendLimitFlag(app, allowanceId, '1');
+
+      const refused = await chat(key).expect(402);
+      await untilUsageQueueIsDrained(usageQueue);
+
+      expect(refused.body.error).toMatchObject({
+        code: 'spend_limit_reached',
+      });
+      expect(upstream.requests).toEqual([]);
+      expect(await storedSpendLimitFlag(app, id)).toBe('1');
+      const [logged] = await usageLogsOf(id);
+      expect(logged).toMatchObject({
+        httpStatus: 402,
+        errorCode: 'spend_limit_reached',
+        modelAllowanceId: null,
+        modelAllowanceLabel: null,
+      });
+    });
+
+    it('refuses with 402 spend_limit_reached once the fallback key Spend Limit is reached', async () => {
+      const { id, key } = await newKey({ spendLimit: REQUEST_COST, spendLimitMode: 'fallback' });
+      const allowanceId = await insertModelAllowance(app, db, id, {
+        label: 'Smart pack',
+        modelIds: [smart.modelId],
+        spendLimit: REQUEST_COST,
+      });
+
+      await spend(key);
+      await spend(key);
+      expect(await spentOf(id, allowanceId)).toBeCloseTo(REQUEST_COST);
+      expect(await keySpentOf(id)).toBeCloseTo(REQUEST_COST);
+
+      const refused = await chat(key).expect(402);
+      await untilUsageQueueIsDrained(usageQueue);
+
+      expect(refused.body.error).toMatchObject({ code: 'spend_limit_reached' });
+      expect(upstream.requests).toHaveLength(2);
+      expect(await keySpentOf(id)).toBeCloseTo(REQUEST_COST);
+      const refusal = (await usageLogsOf(id)).find((log) => log.httpStatus === 402);
+      expect(refusal).toMatchObject({
+        errorCode: 'spend_limit_reached',
+        modelAllowanceId: null,
+        modelAllowanceLabel: null,
+      });
+    });
+
+    it('allows unlimited fallback when allowance is exhausted and ApiKey.spendLimit is null', async () => {
+      const { id, key } = await newKey({ spendLimit: null, spendLimitMode: 'fallback' });
+      const allowanceId = await insertModelAllowance(app, db, id, {
+        label: 'Smart pack',
+        modelIds: [smart.modelId],
+        spendLimit: REQUEST_COST,
+      });
+      await setModelAllowanceSpent(app, db, allowanceId, REQUEST_COST);
+
+      await spend(key);
+
+      expect(await spentOf(id, allowanceId)).toBeCloseTo(REQUEST_COST);
+      expect(await keySpentOf(id)).toBeCloseTo(REQUEST_COST);
+      const [logged] = await usageLogsOf(id);
+      expect(logged).toMatchObject({
+        httpStatus: 200,
+        modelAllowanceId: null,
+        modelAllowanceLabel: null,
+      });
+    });
+
+    it('refuses with 429 when the selected allowance Request Rate is exceeded', async () => {
+      const { id, key } = await newKey({ spendLimit: 10, spendLimitMode: 'fallback' });
+      const allowanceId = await insertModelAllowance(app, db, id, {
+        label: 'Rate-capped pack',
+        modelIds: [smart.modelId],
+        spendLimit: 5,
+        requestRate: 1,
+      });
+
+      await spend(key);
+      const limited = await chat(key).expect(429);
+      await untilUsageQueueIsDrained(usageQueue);
+
+      expect(limited.body.error).toMatchObject({
+        code: 'model_allowance_request_rate_exceeded',
+        modelAllowanceId: allowanceId,
+      });
+    });
+
+    it("applies the key's Request Rate once it spills over", async () => {
+      const { id, key } = await newKey({ spendLimitMode: 'fallback', requestRate: 1 });
+      const allowanceId = await insertModelAllowance(app, db, id, {
+        label: 'Smart pack',
+        modelIds: [smart.modelId],
+        spendLimit: REQUEST_COST,
+      });
+      await setModelAllowanceSpent(app, db, allowanceId, REQUEST_COST);
+
+      await spend(key);
+      const limited = await chat(key).expect(429);
+      await untilUsageQueueIsDrained(usageQueue);
+
+      expect(limited.body.error).toMatchObject({ code: 'request_rate_exceeded' });
+      const refusal = (await usageLogsOf(id)).find((log) => log.httpStatus === 429);
+      expect(refusal).toMatchObject({
+        errorCode: 'request_rate_exceeded',
+        modelAllowanceId: null,
+        modelAllowanceLabel: null,
+      });
+    });
+
+    it("applies the key's Concurrency Limit once it spills over", async () => {
+      const { id, key } = await newKey({ spendLimitMode: 'fallback', concurrencyLimit: 1 });
+      const allowanceId = await insertModelAllowance(app, db, id, {
+        label: 'Smart pack',
+        modelIds: [smart.modelId],
+        spendLimit: REQUEST_COST,
+      });
+      await setModelAllowanceSpent(app, db, allowanceId, REQUEST_COST);
+      const answer: Record<string, unknown> = JSON.parse(
+        openAiChatFixture('upstream-response-tool-call.json'),
+      );
+      let releaseFirst = (): void => {};
+      const heldFirst = new Promise<void>((resolve) => {
+        releaseFirst = resolve;
+      });
+      upstream.reply({
+        kind: 'json',
+        status: 200,
+        body: { ...answer, usage: REPORTED_USAGE },
+        onReceived: () => heldFirst,
+      });
+      upstream.reply({ kind: 'json', status: 200, body: { ...answer, usage: REPORTED_USAGE } });
+
+      const first = chat(key).then((response) => response);
+      await untilUpstreamReceived(1);
+      const second = chat(key).then((response) => response);
+      await sleep(700);
+      expect(upstream.requests).toHaveLength(1);
+      releaseFirst();
+
+      expect((await first).status).toBe(200);
+      expect((await second).status).toBe(200);
+      await untilUsageQueueIsDrained(usageQueue);
+      expect(upstream.requests).toHaveLength(2);
+      const logs = await usageLogsOf(id);
+      expect(logs).toHaveLength(2);
+      for (const log of logs) {
+        expect(log).toMatchObject({ httpStatus: 200, modelAllowanceId: null });
+      }
+    }, 10_000);
   });
 });

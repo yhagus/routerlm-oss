@@ -50,6 +50,7 @@ export class CreateApiKeyHandler implements ICommandHandler<CreateApiKeyCommand>
           allowedModelGroupIds: newKey.allowedModelGroupIds,
           directUpstreamAccess: newKey.directUpstreamAccess,
           spendLimit: newKey.spendLimit,
+          spendLimitMode: newKey.spendLimitMode,
           requestRate: newKey.requestRate,
           concurrencyLimit: newKey.concurrencyLimit,
           responseCache: newKey.responseCache,

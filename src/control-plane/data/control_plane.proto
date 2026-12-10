@@ -85,6 +85,8 @@ message ApiKey {
   optional int32 concurrency_limit = 13;
   // The key's Model Allowances, oldest first.
   repeated ModelAllowance model_allowances = 14;
+  // How the key's Spend Limit interacts with Model Allowances: `cap` or `fallback`.
+  string spend_limit_mode = 15;
 }
 
 // Limits on a set of the key's Models, under the key's own limits. A Model sits
@@ -124,6 +126,8 @@ message KeySettings {
   optional int32 request_rate = 5;
   bool direct_upstream_access = 6;
   optional int32 concurrency_limit = 7;
+  // `cap` or `fallback`.
+  string spend_limit_mode = 8;
 }
 
 // A key just created or rotated, with the whole key. The only time it is returned.
@@ -153,6 +157,8 @@ message CreateKeyRequest {
   // At most 20, non-overlapping, each naming Models listed in
   // `allowed_model_ids` and within the Integration's allowed Models.
   repeated ModelAllowanceSettings model_allowances = 9;
+  // `cap` or `fallback`; defaults to `cap`.
+  string spend_limit_mode = 10;
 }
 
 message UpdateKeyRequest {
@@ -160,8 +166,8 @@ message UpdateKeyRequest {
   KeySettings key = 2;
   // Which fields of `key` to change; at least one. A listed field left unset is
   // cleared (expiry, Spend Limit, Request Rate, Concurrency Limit), emptied
-  // (allowed Models) or turned off (Direct Upstream Access).
-  // The Customer id is not among them: it never changes.
+  // (allowed Models), turned off (Direct Upstream Access) or reset to `cap`
+  // (Spend Limit mode). The Customer id is not among them: it never changes.
   google.protobuf.FieldMask update_mask = 3;
 }
 

@@ -52,6 +52,7 @@ export class CreateCustomerApiKeyHandler implements ICommandHandler<CreateCustom
           allowedModelIds: newKey.allowedModelIds,
           directUpstreamAccess: newKey.directUpstreamAccess,
           spendLimit: newKey.spendLimit,
+          spendLimitMode: newKey.spendLimitMode,
           requestRate: newKey.requestRate,
           concurrencyLimit: newKey.concurrencyLimit,
         })

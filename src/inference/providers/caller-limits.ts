@@ -17,6 +17,7 @@ import {
 } from '@/inference/models/concurrency-slot';
 import { GatewayError } from '@/inference/models/gateway-error';
 import type { InferenceCaller } from '@/inference/models/inference';
+import type { UsageMeter } from '@/inference/models/usage-meter';
 import { ConcurrencySlots } from './concurrency-slots';
 
 const REQUEST_RATE_THROTTLER = 'request-rate';
@@ -53,6 +54,38 @@ export class CallerLimits {
       }
       throw error;
     }
+  }
+
+  async assertWithinCapSpendLimit(caller: InferenceCaller): Promise<void> {
+    if (caller.kind !== 'api-key' || caller.principal.spendLimitMode !== 'cap') {
+      return;
+    }
+    await this.assertWithinSpendLimit(caller);
+  }
+
+  async admitForResolvedModel(
+    caller: InferenceCaller,
+    modelId: string | null,
+    meter: UsageMeter,
+  ): Promise<ModelAllowanceLimits | null> {
+    if (caller.kind !== 'api-key') {
+      return null;
+    }
+    const allowance = modelId !== null ? this.modelAllowanceFor(caller, modelId) : null;
+    if (caller.principal.spendLimitMode === 'cap') {
+      if (allowance !== null) {
+        meter.modelAllowanceResolved({ id: allowance.id, label: allowance.label });
+        await this.admitModelAllowance(allowance);
+      }
+      return allowance;
+    }
+    if (allowance !== null && (await this.hasAllowanceSpendRoom(allowance))) {
+      meter.modelAllowanceResolved({ id: allowance.id, label: allowance.label });
+      await this.assertWithinModelAllowanceRequestRate(allowance);
+      return allowance;
+    }
+    await this.assertWithinSpendLimit(caller);
+    return null;
   }
 
   async assertWithinSpendLimit(caller: InferenceCaller): Promise<void> {
@@ -120,6 +153,13 @@ export class CallerLimits {
         allowance.id,
       );
     }
+  }
+
+  private async hasAllowanceSpendRoom(allowance: ModelAllowanceLimits): Promise<boolean> {
+    if (allowance.spendLimit === null) {
+      return true;
+    }
+    return !(await this.spendLimitFlags.isAllowanceReached(allowance.id));
   }
 
   private waitForHolder(holder: SlotHolder, wait: SlotWait): Promise<HeldSlot> {

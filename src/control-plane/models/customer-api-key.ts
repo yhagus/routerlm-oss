@@ -1,3 +1,5 @@
+import type { SpendLimitMode } from '@/db/schemas';
+
 export interface ModelAllowance {
   id: string;
   label: string | null;
@@ -19,6 +21,7 @@ export interface CustomerApiKey {
   allowedModelIds: string[];
   directUpstreamAccess: boolean;
   spendLimit: number | null;
+  spendLimitMode: SpendLimitMode;
   spent: number;
   requestRate: number | null;
   concurrencyLimit: number | null;

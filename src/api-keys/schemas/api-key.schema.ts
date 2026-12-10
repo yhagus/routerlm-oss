@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SPEND_LIMIT_MODES } from '@/db/schemas';
 import { hasAnyField, nothingToChange } from '@/libs/schemas/partial-update.schema';
 
 export const MAX_NAME_LENGTH = 100;
@@ -46,6 +47,8 @@ export const requestRateSchema = z.number().int().min(1).max(MAX_REQUEST_RATE).n
 
 export const concurrencyLimitSchema = z.number().int().min(1).max(MAX_CONCURRENCY_LIMIT).nullable();
 
+export const spendLimitModeSchema = z.enum(SPEND_LIMIT_MODES);
+
 const apiKeyFieldsSchema = z.object({
   name: z.string().trim().min(1).max(MAX_NAME_LENGTH),
   expiresAt: expiresAtSchema,
@@ -53,6 +56,7 @@ const apiKeyFieldsSchema = z.object({
   allowedModelGroupIds: allowedModelGroupIdsSchema,
   directUpstreamAccess: z.boolean(),
   spendLimit: spendLimitSchema,
+  spendLimitMode: spendLimitModeSchema,
   requestRate: requestRateSchema,
   concurrencyLimit: concurrencyLimitSchema,
   responseCache: z.boolean(),
@@ -64,6 +68,7 @@ export const newApiKeySchema = apiKeyFieldsSchema.extend({
   allowedModelGroupIds: allowedModelGroupIdsSchema.default([]),
   directUpstreamAccess: z.boolean().default(false),
   spendLimit: spendLimitSchema.default(null),
+  spendLimitMode: spendLimitModeSchema.default('cap'),
   requestRate: requestRateSchema.default(null),
   concurrencyLimit: concurrencyLimitSchema.default(null),
   responseCache: z.boolean().default(false),

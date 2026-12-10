@@ -74,6 +74,9 @@ export const integrationRotations = pgTable(
   ],
 );
 
+export const SPEND_LIMIT_MODES = ['cap', 'fallback'] as const;
+export type SpendLimitMode = (typeof SPEND_LIMIT_MODES)[number];
+
 export const apiKeys = pgTable(
   'api_keys',
   {
@@ -94,6 +97,7 @@ export const apiKeys = pgTable(
     }),
     customerId: text('customer_id'),
     spendLimit: numeric('spend_limit', { precision: 18, scale: 10, mode: 'number' }),
+    spendLimitMode: text('spend_limit_mode', { enum: SPEND_LIMIT_MODES }).notNull().default('cap'),
     spent: numeric('spent', { precision: 18, scale: 10, mode: 'number' }).notNull().default(0),
     requestRate: integer('request_rate'),
     concurrencyLimit: integer('concurrency_limit'),

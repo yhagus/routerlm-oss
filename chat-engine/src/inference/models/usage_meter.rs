@@ -230,11 +230,13 @@ impl UsageMeter {
             UsageCaller::ApiKey {
                 api_key_id,
                 api_key_name,
+                spend_limit_mode,
                 customer,
                 ..
             } => UsageCaller::ApiKey {
                 api_key_id: api_key_id.clone(),
                 api_key_name: api_key_name.clone(),
+                spend_limit_mode: *spend_limit_mode,
                 customer: customer.clone(),
                 model_allowance: self.model_allowance.clone(),
             },

@@ -8,6 +8,7 @@ import type {
   ModelKind,
   ParameterPolicy,
   ServiceTierValues,
+  SpendLimitMode,
   TierPrices,
   UpstreamProtocol,
 } from '@/db/schemas';
@@ -25,6 +26,7 @@ export interface SnapshotApiKey {
   hasDirectUpstreamAccess: boolean;
   customer: KeyCustomer | null;
   spendLimit: number | null;
+  spendLimitMode: SpendLimitMode;
   requestRate: number | null;
   concurrencyLimit: number | null;
   hasResponseCache: boolean;
