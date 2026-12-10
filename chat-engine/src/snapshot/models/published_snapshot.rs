@@ -2,7 +2,7 @@ use serde::Deserialize;
 
 use crate::snapshot::models::snapshot::{SerializedSnapshot, Snapshot};
 
-pub(crate) const PUBLISHED_SNAPSHOT_FORMAT_VERSION: u64 = 2;
+pub(crate) const PUBLISHED_SNAPSHOT_FORMAT_VERSION: u64 = 3;
 
 pub(crate) const PUBLISHED_SNAPSHOT_KEY: &str = "routerlm:chat-engine:snapshot";
 
