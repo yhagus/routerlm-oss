@@ -348,7 +348,6 @@ jobs:
         env:
           ROUTERLM_WEB_TARGET: docs
           NUXT_PUBLIC_GATEWAY_URL: ${{ vars.NUXT_PUBLIC_GATEWAY_URL }}
-          NUXT_PUBLIC_DASHBOARD_URL: ${{ vars.NUXT_PUBLIC_DASHBOARD_URL }}
       - name: Deploy the docs Worker
         if: vars.CLOUDFLARE_DOCS_ROUTE != ''
         run: bunx "wrangler@$WRANGLER_VERSION" deploy -c wrangler.docs.jsonc --route "$ROUTE" --tag "v$VERSION" --message "v$VERSION"

@@ -75,7 +75,6 @@ useHead({
         <div class="datasheet__sheet-settings">
           <DocsLanguageSwitch />
           <DocsThemeToggle />
-          <DocsAccountLink />
         </div>
       </aside>
       <main class="datasheet__main">

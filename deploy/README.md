@@ -61,7 +61,6 @@ By default the dashboard serves the client docs at `/docs` (English) and `/id/do
 cd web
 ROUTERLM_WEB_TARGET=docs \
 NUXT_PUBLIC_GATEWAY_URL=https://api.example.com \
-NUXT_PUBLIC_DASHBOARD_URL=https://dashboard.example.com \
   bun run generate
 bunx wrangler deploy -c wrangler.docs.jsonc --route 'docs.example.com/*'
 ```
@@ -96,7 +95,6 @@ A dashboard served by the `web` container instead of Cloudflare also follows `NU
 | Repository variable | `NUXT_PUBLIC_GATEWAY_URL` | `https://api.example.com` |
 | Repository variable, docs site only | `CLOUDFLARE_DOCS_ROUTE` | `docs.example.com/*` |
 | Repository variable, docs site only | `NUXT_PUBLIC_DOCS_URL` | `https://docs.example.com` |
-| Repository variable, docs site only | `NUXT_PUBLIC_DASHBOARD_URL` | `https://dashboard.example.com` |
 | `production` environment secret | `CLOUDFLARE_API_TOKEN` | A token from the **Edit Cloudflare Workers** template, limited to your zone and account |
 | `production` environment secret | `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account ID |
 

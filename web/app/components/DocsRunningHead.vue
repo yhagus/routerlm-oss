@@ -48,7 +48,6 @@ const searchShortcut = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'C
       <div class="ds-head__settings">
         <DocsLanguageSwitch />
         <DocsThemeToggle />
-        <DocsAccountLink />
       </div>
     </div>
   </header>

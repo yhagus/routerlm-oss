@@ -36,7 +36,6 @@ export default defineNuxtConfig({
       appVersion: packageJson.version,
       isDocsSite,
       docsUrl: '',
-      dashboardUrl: '',
     },
   },
   routeRules: isDocsSite
