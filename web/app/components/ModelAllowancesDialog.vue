@@ -183,7 +183,7 @@ function modelLabel(id: string): string {
 }
 
 function groupLabel(id: string): string {
-  return groupLabels.value.get(id) ?? 'Deleted group';
+  return allowedGroupName({ id, name: groupLabels.value.get(id) ?? null });
 }
 
 function allowanceModelOptionsFor(row: AllowanceRow) {

@@ -42,7 +42,7 @@ export interface AllowedModelGroup {
 }
 
 export function allowedGroupName(group: AllowedModelGroup): string {
-  return group.name ?? 'Deleted group';
+  return group.name ?? 'Deleted Model Group';
 }
 
 export function allowedGroupOptions(

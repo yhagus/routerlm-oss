@@ -60,10 +60,18 @@ export interface AllowedAccess {
   allowedModelGroups: AllowedModelGroup[];
 }
 
+function modelAndGroupNames(
+  models: { name: string | null }[],
+  groups: AllowedModelGroup[],
+): string[] {
+  return [
+    ...models.map((model) => model.name ?? 'Deleted Model'),
+    ...groups.map((group) => `${allowedGroupName(group)} (Group)`),
+  ];
+}
+
 export function allowedAccessLabel(access: AllowedAccess): string {
-  const models = access.allowedModels.map((model) => model.name ?? 'Deleted Model');
-  const groups = access.allowedModelGroups.map((group) => `${allowedGroupName(group)} (Group)`);
-  const names = [...models, ...groups];
+  const names = modelAndGroupNames(access.allowedModels, access.allowedModelGroups);
   return names.length === 0 ? 'All Models' : names.join(', ');
 }
 
@@ -128,14 +136,12 @@ export function modelAllowanceName(allowance: ModelAllowanceSummary): string {
 }
 
 export function modelAllowanceTargetsLabel(allowance: ModelAllowanceSummary): string {
-  const models = allowance.models.map((model) => model.name ?? 'Deleted Model');
-  const groups = allowance.modelGroups.map((group) => `${allowedGroupName(group)} (Group)`);
-  const names = [...models, ...groups];
+  const names = modelAndGroupNames(allowance.models, allowance.modelGroups);
   return names.length === 0 ? 'No Models' : names.join(', ');
 }
 
-export function modelAllowancePriorityLabel(allowance: ModelAllowanceSummary): string {
-  return allowance.priority === null ? '' : `Priority ${formatCount(allowance.priority)}`;
+export function modelAllowancePriorityLabel(priority: number): string {
+  return `Priority ${formatCount(priority)}`;
 }
 
 export function hasDeletedModel(allowance: ModelAllowanceSummary): boolean {

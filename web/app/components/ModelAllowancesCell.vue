@@ -32,7 +32,7 @@ defineProps<{ allowances: ModelAllowanceSummary[] }>();
         >{{ spendLimitLabel(allowance) }} · {{ requestRateLabel(allowance) }} ·
         {{ concurrencyLimitLabel(allowance.concurrencyLimit)
         }}<template v-if="allowance.priority !== null">
-          · {{ modelAllowancePriorityLabel(allowance) }}</template
+          · {{ modelAllowancePriorityLabel(allowance.priority) }}</template
         ></span
       >
     </li>

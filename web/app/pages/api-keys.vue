@@ -106,7 +106,9 @@ function allowanceNoteOf(apiKey: ApiKeyRow): string {
 
 function allowanceNoteEntryOf(allowance: ModelAllowanceSummary): string {
   const name = `${modelAllowanceName(allowance)}: ${modelAllowanceTargetsLabel(allowance)}`;
-  return allowance.priority === null ? name : `${name} (${modelAllowancePriorityLabel(allowance)})`;
+  return allowance.priority === null
+    ? name
+    : `${name} (${modelAllowancePriorityLabel(allowance.priority)})`;
 }
 
 function limitsNoteOf(apiKey: ApiKeyRow): string {
