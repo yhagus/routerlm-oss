@@ -46,6 +46,7 @@ const catalog: CatalogProvider[] = [
     logo: 'example',
     termsRisk: true,
     verified: true,
+    officialLab: true,
     endpoints: [{ kind: 'chat', protocol: 'openai-chat', baseUrl: 'https://api.example.com/v1' }],
     authStyle: 'bearer',
     quirks: { acceptsCacheControl: true },
@@ -192,6 +193,7 @@ describe('Seed Catalog command (e2e)', () => {
       oauthLogin,
       verified: true,
       verifiedAt: new Date('2026-11-15T00:00:00Z'),
+      officialLab: true,
       isEnabled: true,
       isFromCatalog: true,
     });
@@ -261,6 +263,35 @@ describe('Seed Catalog command (e2e)', () => {
 
     const provider = await db.query.providers.findFirst({ where: { slug: 'example' } });
     expect(provider).toMatchObject({ verified: false, verifiedAt: null });
+  });
+
+  it("keeps the Catalog's Official Lab flag in sync when run again", async () => {
+    await db
+      .update(schema.providers)
+      .set({ officialLab: false })
+      .where(eq(schema.providers.slug, 'example'));
+
+    await commandBus.execute(new SeedCatalogCommand(catalog));
+
+    const provider = await db.query.providers.findFirst({ where: { slug: 'example' } });
+    expect(provider).toMatchObject({ officialLab: true });
+  });
+
+  it('leaves an operator Provider under a Catalog slug unflagged', async () => {
+    await db
+      .update(schema.providers)
+      .set({ isFromCatalog: false, officialLab: false })
+      .where(eq(schema.providers.slug, 'example'));
+
+    await commandBus.execute(new SeedCatalogCommand(catalog));
+
+    const provider = await db.query.providers.findFirst({ where: { slug: 'example' } });
+    expect(provider).toMatchObject({ officialLab: false });
+
+    await db
+      .update(schema.providers)
+      .set({ isFromCatalog: true })
+      .where(eq(schema.providers.slug, 'example'));
   });
 
   it("fills a missing Release Date and keeps the operator's other edits", async () => {

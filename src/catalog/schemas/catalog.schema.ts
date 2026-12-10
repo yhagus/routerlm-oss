@@ -329,6 +329,7 @@ export const catalogProviderSchema = z.strictObject({
   logo: providerLogoSchema.optional(),
   termsRisk: z.boolean().optional(),
   verified: z.boolean().optional(),
+  officialLab: z.boolean().optional(),
   endpoints: providerEndpointsSchema,
   authStyle: z.enum(AUTH_STYLES),
   modelsDevProviderId: z.string().optional(),

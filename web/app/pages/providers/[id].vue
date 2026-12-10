@@ -27,6 +27,7 @@ import {
   MODEL_KIND_LABELS,
   OAUTH_LOGIN_FLOW_LABELS,
   PROTOCOL_LABELS,
+  officialLabHint,
   verifiedHint,
 } from '~/lib/upstream';
 
@@ -235,6 +236,14 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
         <div class="provider-hero__title">
           <div class="provider-hero__name">
             <h1>{{ provider.name }}</h1>
+            <span
+              v-if="provider.officialLab"
+              class="official-lab-mark"
+              role="img"
+              aria-label="Official Lab"
+              :title="officialLabHint(provider.name)"
+              ><BadgeCheck :size="18" aria-hidden="true"
+            /></span>
             <span
               v-if="provider.verified"
               class="verified-mark"

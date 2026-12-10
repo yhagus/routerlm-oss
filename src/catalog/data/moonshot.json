@@ -2,6 +2,7 @@
   "slug": "moonshot",
   "name": "Moonshot",
   "logo": "moonshot",
+  "officialLab": true,
   "endpoints": [
     {
       "kind": "chat",

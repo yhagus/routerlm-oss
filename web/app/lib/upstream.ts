@@ -259,6 +259,7 @@ export interface Provider {
   termsRisk: boolean;
   verified: boolean;
   verifiedAt: string | null;
+  officialLab: boolean;
   authStyle: AuthStyle;
   quirks: ProviderQuirks;
   oauthLogin: ProviderOauthLogin | null;
@@ -277,6 +278,10 @@ export interface Provider {
 export function verifiedHint(verifiedAt: string | null): string {
   const ISO_DATE_LENGTH = 'YYYY-MM-DD'.length;
   return verifiedAt ? `Verified on ${verifiedAt.slice(0, ISO_DATE_LENGTH)}` : 'Verified';
+}
+
+export function officialLabHint(name: string): string {
+  return `Official Lab — ${name} builds and sells its own models.`;
 }
 
 export type PricesByTier = Record<string, number>;

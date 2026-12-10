@@ -84,6 +84,25 @@ describe('db:seed script (e2e)', () => {
     SEED_TIMEOUT_MS,
   );
 
+  it('marks exactly the nine first-party lab APIs as Official Labs', async () => {
+    const flagged = await db
+      .select({ slug: providers.slug })
+      .from(providers)
+      .where(eq(providers.officialLab, true));
+
+    expect(flagged.map((provider) => provider.slug).sort()).toEqual([
+      'anthropic',
+      'deepseek',
+      'google-gemini',
+      'meta-ai',
+      'minimax-api',
+      'moonshot',
+      'openai',
+      'xiaomi-mimo',
+      'zai',
+    ]);
+  });
+
   it("seeds TokenRouter.com's models with the Protocols its file lists", async () => {
     const [tokenRouter] = await db
       .select({ id: providers.id })

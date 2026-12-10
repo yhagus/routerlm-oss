@@ -2,6 +2,7 @@
   "slug": "openai",
   "name": "OpenAI",
   "logo": "openai",
+  "officialLab": true,
   "endpoints": [
     {
       "kind": "chat",

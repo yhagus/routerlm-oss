@@ -2,6 +2,7 @@
   "slug": "google-gemini",
   "name": "Google Gemini",
   "logo": "gemini",
+  "officialLab": true,
   "endpoints": [
     {
       "kind": "chat",

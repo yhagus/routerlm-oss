@@ -2,6 +2,7 @@
   "slug": "deepseek",
   "name": "DeepSeek",
   "logo": "deepseek",
+  "officialLab": true,
   "endpoints": [
     {
       "kind": "chat",

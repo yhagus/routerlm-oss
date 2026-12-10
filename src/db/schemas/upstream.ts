@@ -162,6 +162,7 @@ export const providers = pgTable(
     slug: text('slug').notNull().unique(),
     name: text('name').notNull(),
     logo: text('logo'),
+    officialLab: boolean('official_lab').notNull().default(false),
     termsRisk: boolean('terms_risk').notNull().default(false),
     verified: boolean('verified').notNull().default(false),
     verifiedAt: at('verified_at'),

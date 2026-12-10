@@ -62,6 +62,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0112 The whole models.dev snapshot is listed as a paginated Catalog Gaps page](0112-the-whole-models-dev-snapshot-is-listed-as-a-paginated-catalog-gaps-page.md)
 - [0120 A Subscription Provider is named for its plan family, never one of its tiers](0120-a-subscription-provider-is-named-for-its-plan-family-never-one-tier.md)
 - [0122 Google AI Plan speaks the Interactions API, a fifth upstream Protocol, and signs in through the browser](0122-google-ai-plan-speaks-the-interactions-api-and-signs-in-through-the-browser.md)
+- [0123 The Official Lab badge marks pure first-party APIs only](0123-the-official-lab-badge-marks-pure-first-party-apis-only.md)
 
 ## chat-engine
 
@@ -270,6 +271,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0111 WorkBuddy's Plan Coverage ships in the Catalog, and an operator sets its Plan](0111-workbuddys-plan-coverage-ships-in-the-catalog-and-an-operator-sets-its-plan.md)
 - [0115 How the Rust chat engine departs from Nest where Rust forces it](0115-how-the-rust-chat-engine-departs-from-nest-where-rust-forces-it.md)
 - [0122 Google AI Plan speaks the Interactions API, a fifth upstream Protocol, and signs in through the browser](0122-google-ai-plan-speaks-the-interactions-api-and-signs-in-through-the-browser.md)
+- [0123 The Official Lab badge marks pure first-party APIs only](0123-the-official-lab-badge-marks-pure-first-party-apis-only.md)
 
 ## usage
 

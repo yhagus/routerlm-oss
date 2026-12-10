@@ -97,6 +97,7 @@ export class SeedCatalogHandler implements ICommandHandler<SeedCatalogCommand> {
             termsRisk: entry.termsRisk ?? false,
             verified: isVerified,
             verifiedAt: isVerified ? new Date(`${entry.source.retrievedOn}T00:00:00Z`) : null,
+            officialLab: entry.officialLab ?? false,
             endpoints: entry.endpoints,
             authStyle: entry.authStyle,
             quirks: entry.quirks,
@@ -114,7 +115,12 @@ export class SeedCatalogHandler implements ICommandHandler<SeedCatalogCommand> {
         result.createdProviders += created.length;
 
         const [provider] = await tx
-          .select({ id: providers.id, endpoints: providers.endpoints })
+          .select({
+            id: providers.id,
+            endpoints: providers.endpoints,
+            isFromCatalog: providers.isFromCatalog,
+            officialLab: providers.officialLab,
+          })
           .from(providers)
           .where(eq(providers.slug, entry.slug));
         if (provider === undefined) {
@@ -125,6 +131,12 @@ export class SeedCatalogHandler implements ICommandHandler<SeedCatalogCommand> {
             .update(providers)
             .set({ logo: entry.logo })
             .where(and(eq(providers.id, provider.id), isNull(providers.logo)));
+        }
+        if (provider.isFromCatalog && provider.officialLab !== (entry.officialLab ?? false)) {
+          await tx
+            .update(providers)
+            .set({ officialLab: entry.officialLab ?? false })
+            .where(eq(providers.id, provider.id));
         }
         const createdWindowNames = await this.createMissingPricingWindows(
           tx,

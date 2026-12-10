@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "4a8d47c4-7958-4a25-a91c-d4d5d8731bac",
+  "prevIds": [
+    "ad4ccd7e-170f-40dc-b8b4-d6a30c428f99"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "providers",
+        "official_lab"
+      ],
+      "writes": [
+        "s|col|public.providers.official_lab",
+        "n|col|public.providers.official_lab",
+        "e|col|public.providers.official_lab"
+      ],
+      "reads": [
+        "n|tbl|public.providers",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "providers",
+        "name": "official_lab",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

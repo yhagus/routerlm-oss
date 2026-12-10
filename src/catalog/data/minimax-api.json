@@ -2,6 +2,7 @@
   "slug": "minimax-api",
   "name": "MiniMax API",
   "logo": "minimax",
+  "officialLab": true,
   "endpoints": [
     {
       "kind": "chat",

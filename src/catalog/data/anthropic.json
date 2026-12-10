@@ -2,6 +2,7 @@
   "slug": "anthropic",
   "name": "Anthropic",
   "logo": "anthropic",
+  "officialLab": true,
   "endpoints": [
     {
       "kind": "chat",

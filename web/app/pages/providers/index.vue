@@ -25,6 +25,7 @@ import {
   mainBaseUrl,
   PROTOCOL_OPTIONS,
   UPSTREAM_PROTOCOLS,
+  officialLabHint,
   verifiedHint,
 } from '~/lib/upstream';
 import { TERMS_RISK_BLOCKED_HINT } from '~/lib/settings';
@@ -368,6 +369,13 @@ async function toggleVerified(provider: Provider): Promise<void> {
           <span class="provider-table__name">
             <strong :title="provider.name"
               ><span class="provider-table__name-text">{{ provider.name }}</span
+              ><span
+                v-if="provider.officialLab"
+                class="official-lab-mark"
+                role="img"
+                aria-label="Official Lab"
+                :title="officialLabHint(provider.name)"
+                ><BadgeCheck :size="13" aria-hidden="true" /></span
               ><span
                 v-if="provider.verified"
                 class="verified-mark"

@@ -1,0 +1,1 @@
+ALTER TABLE "providers" ADD COLUMN "official_lab" boolean DEFAULT false NOT NULL;

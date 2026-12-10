@@ -63,6 +63,10 @@ A flag on a Provider that the gateway can only use by presenting the identity of
 A flag on a Provider that someone confirmed, with a real Provider Account, that its Provider Endpoints and Upstream Models work as described, with the day it was confirmed. It records a check, not a guarantee, and never changes routing. A Catalog Provider ships Verified, dated on its Catalog file, unless that file marks it Unverified; a Provider an operator adds starts Unverified, and an operator can mark or unmark any Provider; the operator's choice always wins over the Catalog.
 _Avoid_: Tested, live-checked, certified
 
+**Official Lab**:
+The company that created an Upstream Model. A Provider is an Official Lab when the company that operates it created every Upstream Model it serves, rather than reselling, hosting or aggregating another lab's models. A Provider that also carries another lab's models is not one, even if it created some of its own.
+_Avoid_: Official provider, first-party, AI lab, original vendor
+
 **Provider Account**:
 One credential the gateway holds at one Provider, either an API key or an OAuth Login, with its own Quota Meters when it is a Subscription Provider.
 _Avoid_: Account, credential, upstream key

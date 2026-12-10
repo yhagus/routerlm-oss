@@ -2,6 +2,7 @@
   "slug": "meta-ai",
   "name": "Meta AI",
   "logo": "meta",
+  "officialLab": true,
   "termsRisk": false,
   "endpoints": [
     {

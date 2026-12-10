@@ -2,6 +2,7 @@
   "slug": "zai",
   "name": "Z.ai API",
   "logo": "zai",
+  "officialLab": true,
   "endpoints": [
     {
       "kind": "chat",

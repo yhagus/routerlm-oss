@@ -30,6 +30,7 @@
   --danger: #ff3b30;
   --success: #248a3d;
   --success-surface: #f2f2f7;
+  --official: #007aff;
   --warning-surface: #f2f2f7;
   --warning-ink: #b25000;
   --danger-ink: #d70015;
@@ -97,6 +98,7 @@
   --danger: #ff453a;
   --success: #30d158;
   --success-surface: #2c2c2e;
+  --official: #0a84ff;
   --warning-surface: #2c2c2e;
   --warning-ink: #ffb340;
   --danger-ink: #ff6961;
@@ -156,6 +158,7 @@
     --danger: #ff453a;
     --success: #30d158;
     --success-surface: #2c2c2e;
+    --official: #0a84ff;
     --warning-surface: #2c2c2e;
     --warning-ink: #ffb340;
     --danger-ink: #ff6961;
@@ -5106,6 +5109,11 @@ svg.lucide {
   display: inline-flex;
   flex: none;
   color: var(--success);
+}
+.official-lab-mark {
+  display: inline-flex;
+  flex: none;
+  color: var(--official);
 }
 .provider-table__chevron {
   flex: none;
