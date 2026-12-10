@@ -1,13 +1,9 @@
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, eq } from 'drizzle-orm';
-import { apiKeyAllowances } from '@/db/schemas';
 import type { Database } from '@/db/schemas/relations';
 import {
-  appendToAllowedModels,
-  assertHasTargets,
-  assertTargetsAllowedToKey,
   MODEL_ALLOWANCE_REVOKED_MESSAGE,
+  updateModelAllowanceOfKey,
 } from '@/api-keys/models/model-allowances';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { SpendLimitFlags } from '@/spend-limits/providers/spend-limit-flags';
@@ -56,24 +52,13 @@ export class UpdateCustomerModelAllowanceHandler implements ICommandHandler<Upda
     }
     await this.db.transaction(async (tx) => {
       const key = await lockCustomerApiKeyForAllowanceWrite(tx, integrationId, apiKeyId);
-      const [existing] = await tx
-        .select({
-          modelIds: apiKeyAllowances.modelIds,
-          modelGroupIds: apiKeyAllowances.modelGroupIds,
-        })
-        .from(apiKeyAllowances)
-        .where(and(eq(apiKeyAllowances.id, allowanceId), eq(apiKeyAllowances.apiKeyId, apiKeyId)))
-        .for('update');
-      if (!existing) {
-        throw modelAllowanceNotFound();
-      }
-      assertHasTargets({
-        modelIds: changes.modelIds ?? existing.modelIds,
-        modelGroupIds: changes.modelGroupIds ?? existing.modelGroupIds,
-      });
-      const allowed = addToAllowedModels ? await appendToAllowedModels(tx, key, changes) : key;
-      assertTargetsAllowedToKey(allowed, changes);
-      await tx.update(apiKeyAllowances).set(changes).where(eq(apiKeyAllowances.id, allowanceId));
+      await updateModelAllowanceOfKey(
+        tx,
+        key,
+        allowanceId,
+        { changes, addToAllowedModels },
+        modelAllowanceNotFound,
+      );
     });
     if (changes.spendLimit !== undefined) {
       await this.spendLimitFlags.recomputeAllowance(allowanceId);

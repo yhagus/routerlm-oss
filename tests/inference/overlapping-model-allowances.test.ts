@@ -10,7 +10,7 @@ import { models, upstreamModels } from '@/db/schemas';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { createApiKey } from '@tests/support/api-keys';
 import { FakeUpstream, openAiChatFixture } from '@tests/support/fake-upstream';
-import { insertOpenAiChatModel } from '@tests/support/inference';
+import { insertOpenAiChatModel, UPSTREAM_MODEL_ID } from '@tests/support/inference';
 import { insertModelGroup } from '@tests/support/model-groups';
 import { insertModelAllowance, setModelAllowanceSpent } from '@tests/support/model-allowances';
 import { truncateTables } from '@tests/support/truncate';
@@ -31,6 +31,7 @@ const PRICE_PER_MILLION_TOKENS = 1000;
 const REPORTED_USAGE = { prompt_tokens: 120, completion_tokens: 40 };
 const REQUEST_COST = 0.16;
 const PACK_LIMIT = 1;
+const DIRECT_UPSTREAM_NAME = `upstream/acme-smart/${UPSTREAM_MODEL_ID}`;
 
 describe('Overlapping Model Allowances at inference (e2e)', () => {
   let app: NestNodeApplication;
@@ -97,11 +98,11 @@ describe('Overlapping Model Allowances at inference (e2e)', () => {
     });
   }
 
-  function chat(key: string) {
+  function chat(key: string, model = 'smart') {
     return chatClient
       .post('/v1/chat/completions')
       .set('Authorization', `Bearer ${key}`)
-      .send({ model: 'smart', messages: [{ role: 'user', content: 'Hello' }] });
+      .send({ model, messages: [{ role: 'user', content: 'Hello' }] });
   }
 
   async function usageLogsOf(keyId: string): Promise<UsageLogSummary[]> {
@@ -113,12 +114,16 @@ describe('Overlapping Model Allowances at inference (e2e)', () => {
     return listed.body.items;
   }
 
-  async function chargedAllowanceOf(keyId: string, key: string): Promise<string | null> {
+  async function chargedAllowanceOf(
+    keyId: string,
+    key: string,
+    model = 'smart',
+  ): Promise<string | null> {
     const answer: Record<string, unknown> = JSON.parse(
       openAiChatFixture('upstream-response-tool-call.json'),
     );
     upstream.reply({ kind: 'json', status: 200, body: { ...answer, usage: REPORTED_USAGE } });
-    await chat(key).expect(200);
+    await chat(key, model).expect(200);
     await untilUsageQueueIsDrained(usageQueue);
     const [latest] = await usageLogsOf(keyId);
     return latest.modelAllowanceId;
@@ -214,6 +219,40 @@ describe('Overlapping Model Allowances at inference (e2e)', () => {
     expect(await chargedAllowanceOf(id, key)).toBe(newerUnset);
   });
 
+  it('charges the Model Allowance with fewer Model Groups first when only groups match', async () => {
+    const { id, key } = await newKey();
+    const broad = await insertModelAllowance(app, db, id, {
+      modelGroupIds: [frontierGroupId, everythingGroupId],
+      spendLimit: PACK_LIMIT,
+    });
+    const narrow = await insertModelAllowance(app, db, id, {
+      modelGroupIds: [everythingGroupId],
+      spendLimit: PACK_LIMIT,
+    });
+
+    expect(await chargedAllowanceOf(id, key)).toBe(narrow);
+    await exhaust(narrow);
+    expect(await chargedAllowanceOf(id, key)).toBe(broad);
+  });
+
+  it('in cap mode serves Direct Upstream Access past exhausted Model Allowances, under the key limits', async () => {
+    const { id, key } = await newKey({ spendLimit: 10, directUpstreamAccess: true });
+    const bundle = await insertModelAllowance(app, db, id, {
+      modelGroupIds: [frontierGroupId],
+      spendLimit: PACK_LIMIT,
+    });
+    const pack = await insertModelAllowance(app, db, id, {
+      modelIds: [smartId],
+      spendLimit: PACK_LIMIT,
+    });
+    await exhaust(pack);
+    await exhaust(bundle);
+    await chat(key).expect(402);
+
+    expect(await chargedAllowanceOf(id, key, DIRECT_UPSTREAM_NAME)).toBeNull();
+    expect((await spentOf(id)).key).toBeCloseTo(REQUEST_COST);
+  });
+
   it('stops spilling over at a Model Allowance with no Spend Limit', async () => {
     const { id, key } = await newKey();
     await insertModelAllowance(app, db, id, {
@@ -271,6 +310,51 @@ describe('Overlapping Model Allowances at inference (e2e)', () => {
       expect(await chargedAllowanceOf(id, key)).toBeNull();
       expect((await spentOf(id)).key).toBeCloseTo(REQUEST_COST);
       expect((await usageLogsOf(id))[0].modelAllowanceLabel).toBeNull();
+    });
+
+    it('charges Direct Upstream Access to the key while matching Model Allowances have room', async () => {
+      const { id, key } = await newKey({
+        spendLimit: 10,
+        spendLimitMode: 'fallback',
+        directUpstreamAccess: true,
+      });
+      await insertModelAllowance(app, db, id, {
+        modelGroupIds: [frontierGroupId],
+        spendLimit: PACK_LIMIT,
+      });
+      await insertModelAllowance(app, db, id, { modelIds: [smartId], spendLimit: PACK_LIMIT });
+
+      expect(await chargedAllowanceOf(id, key, DIRECT_UPSTREAM_NAME)).toBeNull();
+      expect(await spentOf(id)).toEqual({
+        key: expect.closeTo(REQUEST_COST),
+        allowances: [0, 0],
+      });
+    });
+
+    it('refuses a Response Cache hit once its Model Allowances and the key are spent out', async () => {
+      const { id, key } = await newKey({
+        spendLimit: 0,
+        spendLimitMode: 'fallback',
+        responseCache: true,
+      });
+      const bundle = await insertModelAllowance(app, db, id, {
+        modelGroupIds: [frontierGroupId],
+        spendLimit: PACK_LIMIT,
+      });
+      const pack = await insertModelAllowance(app, db, id, {
+        modelIds: [smartId],
+        spendLimit: PACK_LIMIT,
+      });
+      expect(await chargedAllowanceOf(id, key)).toBe(pack);
+      await chat(key).expect(200);
+      expect(upstream.requests).toHaveLength(1);
+      await exhaust(pack);
+      await exhaust(bundle);
+
+      const refused = await chat(key).expect(402);
+
+      expect(refused.body.error).toMatchObject({ code: 'spend_limit_reached' });
+      expect(upstream.requests).toHaveLength(1);
     });
 
     it('refuses once every matching Model Allowance is exhausted and the key has no budget', async () => {

@@ -2,6 +2,7 @@ import { and, desc, eq, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   allowsEveryModel,
+  type AllowedModels,
   assertModelGroupsExist,
   assertModelsExist,
   findModelIdsInGroups,
@@ -9,6 +10,11 @@ import {
 import type { Database } from '@/db/schemas/relations';
 import { apiKeys } from '@/db/schemas';
 import type { IntegrationPrincipal } from '@/integrations/models/integration';
+import {
+  type AllowanceTargets,
+  EVERY_MODEL_ALLOWED_MESSAGE,
+  UNKNOWN_MODEL_GROUP_MESSAGE,
+} from '@/api-keys/models/model-allowances';
 import { apiKeyNotFound, ControlPlaneError } from './control-plane-error';
 import type { CustomerApiKey } from './customer-api-key';
 import { modelAllowancesByKey } from './model-allowances';
@@ -132,7 +138,21 @@ export async function assertModelGroupsWithinCeiling(
       `Not among the Integration's allowed Model Groups: ${outside.join(', ')}`,
     );
   }
-  await assertModelGroupsExist(db, modelGroupIds, 'Unknown Model Group in modelGroupIds');
+  await assertModelGroupsExist(db, modelGroupIds, UNKNOWN_MODEL_GROUP_MESSAGE);
+}
+
+export function allowedModelsWithAllowanceGroups(
+  allowedModelIds: string[],
+  allowanceTargets: AllowanceTargets,
+): AllowedModels {
+  const allowed: AllowedModels = {
+    allowedModelIds,
+    allowedModelGroupIds: allowanceTargets.modelGroupIds,
+  };
+  if (allowanceTargets.modelGroupIds.length > 0 && allowedModelIds.length === 0) {
+    throw new ControlPlaneError('FAILED_PRECONDITION', EVERY_MODEL_ALLOWED_MESSAGE);
+  }
+  return allowed;
 }
 
 async function modelIdsOutsideCeiling(

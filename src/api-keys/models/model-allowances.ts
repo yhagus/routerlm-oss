@@ -4,6 +4,7 @@ import { apiKeyAllowances, apiKeys } from '@/db/schemas';
 import type { Database, Transaction } from '@/db/schemas/relations';
 import { allowsEveryModel, type AllowedModels } from '@/libs/models/allowed-models';
 import { MAX_MODEL_ALLOWANCES } from '@/api-keys/schemas/api-key.schema';
+import type { ModelAllowanceChanges } from '@/api-keys/schemas/model-allowance.schema';
 import { assertUserOwnsKey } from './find-unrevoked-api-key';
 
 export const MODEL_ALLOWANCE_REVOKED_MESSAGE = "A revoked API Key can't be changed.";
@@ -16,6 +17,7 @@ export const HELD_MODEL_REMOVED_MESSAGE =
   "A Model held by a Model Allowance can't be removed from the API Key's Allowed Models.";
 export const HELD_MODEL_GROUP_REMOVED_MESSAGE =
   "A Model Group held by a Model Allowance can't be removed from the API Key's Allowed Model Groups.";
+export const UNKNOWN_MODEL_GROUP_MESSAGE = 'Unknown Model Group in modelGroupIds';
 export const NO_ALLOWANCE_TARGETS_MESSAGE =
   'A Model Allowance needs at least one Model or Model Group.';
 export const EVERY_MODEL_ALLOWED_MESSAGE =
@@ -37,6 +39,11 @@ export type KeyAllowedModels = Pick<
 export interface AllowanceTargets {
   modelIds: string[];
   modelGroupIds: string[];
+}
+
+export interface ModelAllowanceUpdate {
+  changes: ModelAllowanceChanges;
+  addToAllowedModels: boolean;
 }
 
 export function combinedTargetsOf(allowances: AllowanceTargets[]): AllowanceTargets {
@@ -165,12 +172,50 @@ export async function assertHeldModelsRemainAllowed(
   }
 }
 
-export async function deleteModelAllowanceFromKey(
+async function lockModelAllowanceTargets(
+  tx: Transaction,
+  apiKeyId: string,
+  allowanceId: string,
+  notFound: () => Error,
+): Promise<AllowanceTargets> {
+  const [existing] = await tx
+    .select({
+      modelIds: apiKeyAllowances.modelIds,
+      modelGroupIds: apiKeyAllowances.modelGroupIds,
+    })
+    .from(apiKeyAllowances)
+    .where(and(eq(apiKeyAllowances.id, allowanceId), eq(apiKeyAllowances.apiKeyId, apiKeyId)))
+    .for('update');
+  if (!existing) {
+    throw notFound();
+  }
+  return existing;
+}
+
+export async function updateModelAllowanceOfKey(
   tx: Transaction,
   key: KeyAllowedModels,
   allowanceId: string,
-  deleted: AllowanceTargets,
+  { changes, addToAllowedModels }: ModelAllowanceUpdate,
+  notFound: () => Error,
 ): Promise<void> {
+  const existing = await lockModelAllowanceTargets(tx, key.id, allowanceId, notFound);
+  assertHasTargets({
+    modelIds: changes.modelIds ?? existing.modelIds,
+    modelGroupIds: changes.modelGroupIds ?? existing.modelGroupIds,
+  });
+  const allowed = addToAllowedModels ? await appendToAllowedModels(tx, key, changes) : key;
+  assertTargetsAllowedToKey(allowed, changes);
+  await tx.update(apiKeyAllowances).set(changes).where(eq(apiKeyAllowances.id, allowanceId));
+}
+
+export async function deleteModelAllowanceOfKey(
+  tx: Transaction,
+  key: KeyAllowedModels,
+  allowanceId: string,
+  notFound: () => Error,
+): Promise<void> {
+  const deleted = await lockModelAllowanceTargets(tx, key.id, allowanceId, notFound);
   await tx.delete(apiKeyAllowances).where(eq(apiKeyAllowances.id, allowanceId));
   const stillHeld = combinedTargetsOf(await findHeldTargets(tx, key.id));
   const released: AllowanceTargets = {

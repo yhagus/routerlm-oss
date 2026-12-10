@@ -16,9 +16,11 @@ import {
 } from '@/db/schemas/upstream';
 import {
   MAX_CONCURRENCY_LIMIT,
+  MAX_MODEL_ALLOWANCE_PRIORITY,
   MAX_MODEL_ALLOWANCES,
   MAX_REQUEST_RATE,
   MAX_SPEND_LIMIT_USD,
+  MIN_MODEL_ALLOWANCE_PRIORITY,
 } from '@/api-keys/schemas/api-key.schema';
 import { ERROR_ORIGINS, RECORDED_ATTEMPT_FAILURES } from '@/db/schemas/records';
 import {
@@ -178,6 +180,16 @@ const MIRRORS: Mirror[] = [
     backend: [String(MAX_MODEL_ALLOWANCES)],
   },
   {
+    name: 'MIN_MODEL_ALLOWANCE_PRIORITY',
+    webFile: 'web/app/lib/api-keys.ts',
+    backend: [String(MIN_MODEL_ALLOWANCE_PRIORITY)],
+  },
+  {
+    name: 'MAX_MODEL_ALLOWANCE_PRIORITY',
+    webFile: 'web/app/lib/api-keys.ts',
+    backend: [String(MAX_MODEL_ALLOWANCE_PRIORITY)],
+  },
+  {
     name: 'MAX_CONCURRENCY_LIMIT',
     webFile: 'web/app/lib/concurrencyLimit.ts',
     backend: [String(MAX_CONCURRENCY_LIMIT)],
@@ -297,7 +309,7 @@ function webEntriesOf(source: string, name: string): string[] | undefined {
 }
 
 function numericEntryOf(source: string, name: string): string[] | undefined {
-  const declaration = new RegExp(`export const ${name}\\b[^=]*=\\s*([\\d_\\s*+]+);`).exec(source);
+  const declaration = new RegExp(`export const ${name}\\b[^=]*=\\s*(-?[\\d_\\s*+]+);`).exec(source);
   const expression = declaration?.[1];
   if (expression === undefined) return undefined;
   const sum = expression

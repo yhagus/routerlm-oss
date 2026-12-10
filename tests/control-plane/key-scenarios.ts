@@ -1006,6 +1006,57 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
         );
       });
 
+      it('creates a key with a Model Allowance over a Model Group, allowing the group to the key', async () => {
+        const { model, groupId } = await groupedModel();
+
+        const created = await client.createKey(acme.secret, {
+          customerId: 'cus_1',
+          allowedModelIds: [model.id],
+          modelAllowances: [{ label: 'Bundle', modelGroupIds: [groupId], spendLimit: 10 }],
+        });
+        if (!created.ok) throw new Error(`createKey failed with ${created.code}`);
+
+        expect(created.body.apiKey.modelAllowances).toEqual([
+          {
+            id: expect.any(String),
+            label: 'Bundle',
+            modelIds: [],
+            modelGroupIds: [groupId],
+            spendLimit: 10,
+            spent: 0,
+          },
+        ]);
+        await eventually(() =>
+          expect(authenticateWithApiKey(app, created.body.key)).resolves.toMatchObject({
+            user: { allowedModelIds: [model.id], allowedModelGroupIds: [groupId] },
+          }),
+        );
+      });
+
+      it('refuses a key created with a Model Group allowance outside the ceiling, or allowing every Model', async () => {
+        const { model, groupId } = await groupedModel();
+        const otherGroupId = await insertModelGroup(app, db, 'budget', []);
+
+        await expect(
+          client.createKey(acme.secret, {
+            customerId: 'cus_1',
+            modelAllowances: [{ modelGroupIds: [groupId] }],
+          }),
+        ).resolves.toEqual({ ok: false, code: 'FAILED_PRECONDITION' });
+        await request(app.getHttpServer())
+          .patch(`/api/integrations/${acme.id}`)
+          .set('Cookie', adaCookie)
+          .send({ allowedModelIds: [model.id], allowedModelGroupIds: [otherGroupId] })
+          .expect(200);
+        await expect(
+          client.createKey(acme.secret, {
+            customerId: 'cus_1',
+            allowedModelIds: [model.id],
+            modelAllowances: [{ modelGroupIds: [groupId] }],
+          }),
+        ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
+      });
+
       it("refuses a Model Group the key doesn't list, an unknown one, or one outside the ceiling", async () => {
         const { model, groupId } = await groupedModel();
         const otherGroupId = await insertModelGroup(app, db, 'budget', []);

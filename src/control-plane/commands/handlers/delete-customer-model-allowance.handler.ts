@@ -1,10 +1,8 @@
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, eq } from 'drizzle-orm';
-import { apiKeyAllowances } from '@/db/schemas';
 import type { Database } from '@/db/schemas/relations';
 import {
-  deleteModelAllowanceFromKey,
+  deleteModelAllowanceOfKey,
   MODEL_ALLOWANCE_REVOKED_MESSAGE,
 } from '@/api-keys/models/model-allowances';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
@@ -40,18 +38,7 @@ export class DeleteCustomerModelAllowanceHandler implements ICommandHandler<Dele
     );
     await this.db.transaction(async (tx) => {
       const key = await lockCustomerApiKeyForAllowanceWrite(tx, integrationId, apiKeyId);
-      const [existing] = await tx
-        .select({
-          modelIds: apiKeyAllowances.modelIds,
-          modelGroupIds: apiKeyAllowances.modelGroupIds,
-        })
-        .from(apiKeyAllowances)
-        .where(and(eq(apiKeyAllowances.id, allowanceId), eq(apiKeyAllowances.apiKeyId, apiKeyId)))
-        .for('update');
-      if (!existing) {
-        throw modelAllowanceNotFound();
-      }
-      await deleteModelAllowanceFromKey(tx, key, allowanceId, existing);
+      await deleteModelAllowanceOfKey(tx, key, allowanceId, modelAllowanceNotFound);
     });
     await this.spendLimitFlags.forgetAllowance(allowanceId);
     await this.snapshot.changed();
