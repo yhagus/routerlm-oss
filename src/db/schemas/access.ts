@@ -139,6 +139,7 @@ export const apiKeyAllowances = pgTable(
     spent: numeric('spent', { precision: 18, scale: 10, mode: 'number' }).notNull().default(0),
     requestRate: integer('request_rate'),
     concurrencyLimit: integer('concurrency_limit'),
+    priority: integer('priority'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

@@ -4,7 +4,6 @@ import { apiKeyAllowances } from '@/db/schemas';
 import type { Database } from '@/db/schemas/relations';
 import {
   appendToAllowedModels,
-  assertNoOverlap,
   assertTargetsAllowedToKey,
   assertUnderModelAllowanceLimit,
   MODEL_ALLOWANCE_REVOKED_MESSAGE,
@@ -51,7 +50,6 @@ export class CreateCustomerModelAllowanceHandler implements ICommandHandler<Crea
       const allowed = addToAllowedModels ? await appendToAllowedModels(tx, key, allowance) : key;
       assertTargetsAllowedToKey(allowed, allowance);
       await assertUnderModelAllowanceLimit(tx, apiKeyId);
-      await assertNoOverlap(tx, apiKeyId, allowance);
       const [row] = await tx
         .insert(apiKeyAllowances)
         .values({
@@ -62,6 +60,7 @@ export class CreateCustomerModelAllowanceHandler implements ICommandHandler<Crea
           spendLimit: allowance.spendLimit,
           requestRate: allowance.requestRate,
           concurrencyLimit: allowance.concurrencyLimit,
+          priority: allowance.priority,
         })
         .returning({ id: apiKeyAllowances.id });
       return row;

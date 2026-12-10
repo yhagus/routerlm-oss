@@ -59,6 +59,7 @@ export interface ModelAllowanceSettingsMessage {
   spendLimit?: number;
   requestRate?: number;
   concurrencyLimit?: number;
+  priority?: number;
 }
 
 export interface CreateModelAllowanceRequest {

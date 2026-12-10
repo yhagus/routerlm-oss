@@ -1,10 +1,10 @@
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq } from 'drizzle-orm';
-import { apiKeyAllowances, apiKeys } from '@/db/schemas';
+import { apiKeyAllowances } from '@/db/schemas';
 import type { Database } from '@/db/schemas/relations';
 import {
-  allowedModelsWithout,
+  deleteModelAllowanceFromKey,
   MODEL_ALLOWANCE_REVOKED_MESSAGE,
 } from '@/api-keys/models/model-allowances';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
@@ -51,11 +51,7 @@ export class DeleteCustomerModelAllowanceHandler implements ICommandHandler<Dele
       if (!existing) {
         throw modelAllowanceNotFound();
       }
-      await tx.delete(apiKeyAllowances).where(eq(apiKeyAllowances.id, allowanceId));
-      await tx
-        .update(apiKeys)
-        .set(allowedModelsWithout(key, existing))
-        .where(eq(apiKeys.id, apiKeyId));
+      await deleteModelAllowanceFromKey(tx, key, allowanceId, existing);
     });
     await this.spendLimitFlags.forgetAllowance(allowanceId);
     await this.snapshot.changed();

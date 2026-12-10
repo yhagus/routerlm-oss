@@ -4,6 +4,7 @@ import {
   MAX_MODEL_ALLOWANCES,
   MAX_NAME_LENGTH,
   concurrencyLimitSchema,
+  modelAllowancePrioritySchema,
   newApiKeySchema,
   requestRateSchema,
   spendLimitSchema,
@@ -25,6 +26,7 @@ const newModelAllowanceFieldsSchema = z.object({
   spendLimit: spendLimitSchema.optional().default(null),
   requestRate: requestRateSchema.optional().default(null),
   concurrencyLimit: concurrencyLimitSchema.optional().default(null),
+  priority: modelAllowancePrioritySchema.optional().default(null),
 });
 
 export const newModelAllowanceSchema = newModelAllowanceFieldsSchema.refine(hasTargets, noTargets);
@@ -45,6 +47,7 @@ const modelAllowanceChangesSchema = z.object({
   spendLimit: spendLimitSchema.optional(),
   requestRate: requestRateSchema.optional(),
   concurrencyLimit: concurrencyLimitSchema.optional(),
+  priority: modelAllowancePrioritySchema.optional(),
 });
 export type ModelAllowanceChanges = z.infer<typeof modelAllowanceChangesSchema>;
 

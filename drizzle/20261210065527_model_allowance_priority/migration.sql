@@ -1,0 +1,1 @@
+ALTER TABLE "api_key_allowances" ADD COLUMN "priority" integer;

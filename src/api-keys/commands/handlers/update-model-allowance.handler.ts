@@ -12,7 +12,6 @@ import { assertUserOwnsKey, findUnrevokedApiKey } from '@/api-keys/models/find-u
 import {
   appendToAllowedModels,
   assertHasTargets,
-  assertNoOverlap,
   assertTargetsAllowedToKey,
   lockKeyForAllowanceWrite,
   MODEL_ALLOWANCE_NOT_FOUND_MESSAGE,
@@ -67,7 +66,6 @@ export class UpdateModelAllowanceHandler implements ICommandHandler<UpdateModelA
       });
       const allowed = addToAllowedModels ? await appendToAllowedModels(tx, key, changes) : key;
       assertTargetsAllowedToKey(allowed, changes);
-      await assertNoOverlap(tx, apiKeyId, changes, allowanceId);
       await tx.update(apiKeyAllowances).set(changes).where(eq(apiKeyAllowances.id, allowanceId));
     });
     if (changes.spendLimit !== undefined) {

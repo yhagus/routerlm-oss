@@ -61,7 +61,10 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
     }
 
     async function issueKey(customerId: string, settings: object = {}) {
-      const created = await client.createKey(acme.secret, { customerId, ...settings });
+      const created = await client.createKey(acme.secret, {
+        customerId,
+        ...settings,
+      });
       if (!created.ok) throw new Error(`createKey failed with ${created.code}`);
       return created.body;
     }
@@ -162,7 +165,11 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
       it('names a key after its Customer when no name is given, with no limits', async () => {
         const issued = await issueKey('cus_7');
 
-        expect(issued.apiKey).toMatchObject({ name: 'cus_7', allowedModelIds: [], spent: 0 });
+        expect(issued.apiKey).toMatchObject({
+          name: 'cus_7',
+          allowedModelIds: [],
+          spent: 0,
+        });
         expect(issued.apiKey).not.toHaveProperty('spendLimit');
         expect(issued.apiKey).not.toHaveProperty('requestRate');
         expect(issued.apiKey).not.toHaveProperty('concurrencyLimit');
@@ -188,10 +195,16 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
           .expect(200);
 
         await expect(
-          client.createKey(acme.secret, { customerId: 'cus_1', allowedModelIds: [kept.id] }),
+          client.createKey(acme.secret, {
+            customerId: 'cus_1',
+            allowedModelIds: [kept.id],
+          }),
         ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
         await expect(
-          client.createKey(acme.secret, { customerId: 'cus_1', allowedModelIds: [sold.id] }),
+          client.createKey(acme.secret, {
+            customerId: 'cus_1',
+            allowedModelIds: [sold.id],
+          }),
         ).resolves.toMatchObject({ ok: true });
       });
 
@@ -204,11 +217,17 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
         await request(app.getHttpServer())
           .patch(`/api/integrations/${acme.id}`)
           .set('Cookie', adaCookie)
-          .send({ allowedModelIds: [listed.id], allowedModelGroupIds: [fastGroupId] })
+          .send({
+            allowedModelIds: [listed.id],
+            allowedModelGroupIds: [fastGroupId],
+          })
           .expect(200);
 
         await expect(
-          client.createKey(acme.secret, { customerId: 'cus_1', allowedModelIds: [outside.id] }),
+          client.createKey(acme.secret, {
+            customerId: 'cus_1',
+            allowedModelIds: [outside.id],
+          }),
         ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
         await expect(
           client.createKey(acme.secret, {
@@ -222,11 +241,16 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
     describe('Direct Upstream Access', () => {
       it("refuses it to a key while the Integration doesn't have it", async () => {
         await expect(
-          client.createKey(acme.secret, { customerId: 'cus_1', directUpstreamAccess: true }),
+          client.createKey(acme.secret, {
+            customerId: 'cus_1',
+            directUpstreamAccess: true,
+          }),
         ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
         const issued = await issueKey('cus_1');
         await expect(
-          client.updateKey(acme.secret, issued.apiKey.id, { directUpstreamAccess: true }),
+          client.updateKey(acme.secret, issued.apiKey.id, {
+            directUpstreamAccess: true,
+          }),
         ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
       });
 
@@ -239,7 +263,10 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
         });
 
         expect(issued.apiKey.directUpstreamAccess).toBe(true);
-        expect(withdrawn).toMatchObject({ ok: true, body: { directUpstreamAccess: false } });
+        expect(withdrawn).toMatchObject({
+          ok: true,
+          body: { directUpstreamAccess: false },
+        });
       });
     });
 
@@ -258,7 +285,10 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
         });
 
         expect(created.apiKey.spendLimitMode).toBe('fallback');
-        expect(updated).toMatchObject({ ok: true, body: { spendLimitMode: 'fallback' } });
+        expect(updated).toMatchObject({
+          ok: true,
+          body: { spendLimitMode: 'fallback' },
+        });
         await expect(client.getKey(acme.secret, other.apiKey.id)).resolves.toMatchObject({
           ok: true,
           body: { spendLimitMode: 'fallback' },
@@ -273,10 +303,15 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
         const issued = await issueKey('cus_1');
 
         await expect(
-          client.createKey(acme.secret, { customerId: 'cus_2', spendLimitMode: 'invalid' }),
+          client.createKey(acme.secret, {
+            customerId: 'cus_2',
+            spendLimitMode: 'invalid',
+          }),
         ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
         await expect(
-          client.updateKey(acme.secret, issued.apiKey.id, { spendLimitMode: 'invalid' }),
+          client.updateKey(acme.secret, issued.apiKey.id, {
+            spendLimitMode: 'invalid',
+          }),
         ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
       });
     });
@@ -318,7 +353,10 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
         const issued = await issueKey('cus_1');
 
         await expect(
-          client.updateKey(acme.secret, issued.apiKey.id, { name: 'Moved', customerId: 'cus_2' }),
+          client.updateKey(acme.secret, issued.apiKey.id, {
+            name: 'Moved',
+            customerId: 'cus_2',
+          }),
         ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
         await expect(client.getKey(acme.secret, issued.apiKey.id)).resolves.toMatchObject({
           body: { customerId: 'cus_1' },
@@ -338,7 +376,9 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
         const issued = await issueKey('cus_1');
 
         await expect(
-          client.updateKey(acme.secret, issued.apiKey.id, { allowedModelIds: [kept.id] }),
+          client.updateKey(acme.secret, issued.apiKey.id, {
+            allowedModelIds: [kept.id],
+          }),
         ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
       });
     });
@@ -350,7 +390,10 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
         const rotated = await client.rotateKey(acme.secret, issued.apiKey.id);
         if (!rotated.ok) throw new Error(`rotateKey failed with ${rotated.code}`);
 
-        expect(rotated.body.apiKey).toMatchObject({ id: issued.apiKey.id, customerId: 'cus_1' });
+        expect(rotated.body.apiKey).toMatchObject({
+          id: issued.apiKey.id,
+          customerId: 'cus_1',
+        });
         expect(rotated.body.key).not.toBe(issued.key);
         await eventually(() =>
           expect(authenticateWithApiKey(app, rotated.body.key)).resolves.toMatchObject({
@@ -365,7 +408,10 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
 
         const revoked = await client.revokeKey(acme.secret, issued.apiKey.id);
 
-        expect(revoked).toMatchObject({ ok: true, body: { revokedAt: expect.any(String) } });
+        expect(revoked).toMatchObject({
+          ok: true,
+          body: { revokedAt: expect.any(String) },
+        });
         await eventually(() => expect(authenticateWithApiKey(app, issued.key)).rejects.toThrow());
         await expect(
           client.updateKey(acme.secret, issued.apiKey.id, { name: 'Back' }),
@@ -384,7 +430,10 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
         const second = await issueKey('cus_1', { name: 'second' });
         const third = await issueKey('cus_1', { name: 'third' });
 
-        const firstPage = await client.listKeys(acme.secret, { customerId: 'cus_1', pageSize: 2 });
+        const firstPage = await client.listKeys(acme.secret, {
+          customerId: 'cus_1',
+          pageSize: 2,
+        });
         if (!firstPage.ok) throw new Error(`listKeys failed with ${firstPage.code}`);
         const lastPage = await client.listKeys(acme.secret, {
           customerId: 'cus_1',
@@ -404,7 +453,11 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
       async function modelsOf(count: number) {
         return db
           .insert(models)
-          .values(Array.from({ length: count }, () => ({ name: `model-${crypto.randomUUID()}` })))
+          .values(
+            Array.from({ length: count }, () => ({
+              name: `model-${crypto.randomUUID()}`,
+            })),
+          )
           .returning();
       }
 
@@ -453,20 +506,33 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
         const created = await client.createKey(acme.secret, {
           customerId: 'cus_1',
           allowedModelIds: [first.id, second.id],
-          modelAllowances: [{ label: 'Package', modelIds: [first.id], spendLimit: 10 }],
+          modelAllowances: [
+            { label: 'Package', modelIds: [first.id], spendLimit: 10 },
+            { label: 'Bundle', modelIds: [first.id, second.id], priority: 0 },
+          ],
         });
         if (!created.ok) throw new Error(`createKey failed with ${created.code}`);
 
-        expect(created.body.apiKey.modelAllowances).toEqual([
-          {
-            id: expect.any(String),
-            label: 'Package',
-            modelIds: [first.id],
-            modelGroupIds: [],
-            spendLimit: 10,
-            spent: 0,
-          },
-        ]);
+        expect(created.body.apiKey.modelAllowances).toEqual(
+          expect.arrayContaining([
+            {
+              id: expect.any(String),
+              label: 'Package',
+              modelIds: [first.id],
+              modelGroupIds: [],
+              spendLimit: 10,
+              spent: 0,
+            },
+            {
+              id: expect.any(String),
+              label: 'Bundle',
+              modelIds: [first.id, second.id],
+              modelGroupIds: [],
+              spent: 0,
+              priority: 0,
+            },
+          ]),
+        );
         await expect(client.getKey(acme.secret, created.body.apiKey.id)).resolves.toEqual({
           ok: true,
           body: created.body.apiKey,
@@ -529,7 +595,9 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
           .set('Cookie', adaCookie)
           .send({ allowedModelIds: [sold.id, outside.id] })
           .expect(200);
-        const issued = await issueKey('cus_1', { allowedModelIds: [sold.id, outside.id] });
+        const issued = await issueKey('cus_1', {
+          allowedModelIds: [sold.id, outside.id],
+        });
         await request(app.getHttpServer())
           .patch(`/api/integrations/${acme.id}`)
           .set('Cookie', adaCookie)
@@ -537,10 +605,14 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
           .expect(200);
 
         await expect(
-          client.createModelAllowance(acme.secret, issued.apiKey.id, { modelIds: [outside.id] }),
+          client.createModelAllowance(acme.secret, issued.apiKey.id, {
+            modelIds: [outside.id],
+          }),
         ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
         await expect(
-          client.createModelAllowance(acme.secret, issued.apiKey.id, { modelIds: [sold.id] }),
+          client.createModelAllowance(acme.secret, issued.apiKey.id, {
+            modelIds: [sold.id],
+          }),
         ).resolves.toMatchObject({ ok: true });
       });
 
@@ -557,7 +629,9 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
         const refused = { ok: false, code: 'FAILED_PRECONDITION' };
 
         await expect(
-          client.createModelAllowance(acme.secret, issued.apiKey.id, { modelIds: [model.id] }),
+          client.createModelAllowance(acme.secret, issued.apiKey.id, {
+            modelIds: [model.id],
+          }),
         ).resolves.toEqual(refused);
         await expect(
           client.updateModelAllowance(acme.secret, issued.apiKey.id, created.body.id, {
@@ -570,7 +644,9 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
       });
 
       it("answers NOT_FOUND for another Integration's key or Model Allowance", async () => {
-        const globex = await createIntegration(app, adaCookie, { name: 'Globex' });
+        const globex = await createIntegration(app, adaCookie, {
+          name: 'Globex',
+        });
         const [model] = await modelsOf(1);
         const theirs = await client.createKey(globex.secret, {
           customerId: 'cus_1',
@@ -589,7 +665,9 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
         const notFound = { ok: false, code: 'NOT_FOUND' };
 
         await expect(
-          client.createModelAllowance(acme.secret, theirs.body.apiKey.id, { modelIds: [model.id] }),
+          client.createModelAllowance(acme.secret, theirs.body.apiKey.id, {
+            modelIds: [model.id],
+          }),
         ).resolves.toEqual(notFound);
         await expect(
           client.updateModelAllowance(acme.secret, issued.apiKey.id, theirAllowance.body.id, {
@@ -603,28 +681,77 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
           client.deleteModelAllowance(acme.secret, issued.apiKey.id, UNKNOWN_ID),
         ).resolves.toEqual(notFound);
         await expect(
-          client.createModelAllowance(acme.secret, UNKNOWN_ID, { modelIds: [model.id] }),
+          client.createModelAllowance(acme.secret, UNKNOWN_ID, {
+            modelIds: [model.id],
+          }),
         ).resolves.toEqual(notFound);
       });
 
-      it('refuses a Model already held by another Model Allowance', async () => {
-        const { issued, inserted } = await keyWithModels(2);
-        await expect(
-          client.createModelAllowance(acme.secret, issued.apiKey.id, {
-            modelIds: [inserted[0].id],
-          }),
-        ).resolves.toMatchObject({ ok: true });
+      it('lets Model Allowances hold the same Model, each with its own priority', async () => {
+        const {
+          issued,
+          inserted: [model],
+        } = await keyWithModels(1);
+        const pack = await client.createModelAllowance(acme.secret, issued.apiKey.id, {
+          label: 'Pack',
+          modelIds: [model.id],
+          priority: 2,
+        });
+        if (!pack.ok) throw new Error(`createModelAllowance failed with ${pack.code}`);
+        const topUp = await client.createModelAllowance(acme.secret, issued.apiKey.id, {
+          label: 'Top-up',
+          modelIds: [model.id],
+          priority: 0,
+        });
+        if (!topUp.ok) throw new Error(`createModelAllowance failed with ${topUp.code}`);
 
-        await expect(
-          client.createModelAllowance(acme.secret, issued.apiKey.id, {
-            modelIds: [inserted[0].id],
-          }),
-        ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
-        await expect(
-          client.createModelAllowance(acme.secret, issued.apiKey.id, {
-            modelIds: [inserted[1].id],
-          }),
-        ).resolves.toMatchObject({ ok: true });
+        const cleared = await client.updateModelAllowance(
+          acme.secret,
+          issued.apiKey.id,
+          pack.body.id,
+          {
+            priority: null,
+          },
+        );
+
+        expect(pack.body).toMatchObject({ label: 'Pack', priority: 2 });
+        expect(topUp.body).toMatchObject({ label: 'Top-up', priority: 0 });
+        expect(cleared).toEqual({
+          ok: true,
+          body: {
+            id: pack.body.id,
+            label: 'Pack',
+            modelIds: [model.id],
+            modelGroupIds: [],
+            spent: 0,
+          },
+        });
+        await expect(client.getKey(acme.secret, issued.apiKey.id)).resolves.toMatchObject({
+          ok: true,
+          body: { modelAllowances: [cleared.ok && cleared.body, topUp.body] },
+        });
+      });
+
+      it('keeps a Model allowed to the key while another Model Allowance still holds it', async () => {
+        const { issued, inserted } = await keyWithModels(3);
+        const [smart, fast, cheap] = inserted.map((model) => model.id);
+        const bundle = await client.createModelAllowance(acme.secret, issued.apiKey.id, {
+          modelIds: [smart, fast],
+        });
+        if (!bundle.ok) throw new Error(`createModelAllowance failed with ${bundle.code}`);
+        const pack = await client.createModelAllowance(acme.secret, issued.apiKey.id, {
+          modelIds: [smart],
+        });
+        if (!pack.ok) throw new Error(`createModelAllowance failed with ${pack.code}`);
+
+        await client.deleteModelAllowance(acme.secret, issued.apiKey.id, bundle.body.id);
+        await expect(client.getKey(acme.secret, issued.apiKey.id)).resolves.toMatchObject({
+          body: { allowedModelIds: [smart, cheap] },
+        });
+        await client.deleteModelAllowance(acme.secret, issued.apiKey.id, pack.body.id);
+        await expect(client.getKey(acme.secret, issued.apiKey.id)).resolves.toMatchObject({
+          body: { allowedModelIds: [cheap] },
+        });
       });
 
       it("refuses removing a Model a Model Allowance holds from the key's allowed Models", async () => {
@@ -683,7 +810,9 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
           client.createKey(acme.secret, {
             customerId: 'cus_2',
             allowedModelIds,
-            modelAllowances: allowedModelIds.map((modelId) => ({ modelIds: [modelId] })),
+            modelAllowances: allowedModelIds.map((modelId) => ({
+              modelIds: [modelId],
+            })),
           }),
         ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
       });
@@ -699,10 +828,14 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
           .where(eq(apiKeys.id, groupedKey.apiKey.id));
 
         await expect(
-          client.createModelAllowance(acme.secret, emptyKey.apiKey.id, { modelIds: [model.id] }),
+          client.createModelAllowance(acme.secret, emptyKey.apiKey.id, {
+            modelIds: [model.id],
+          }),
         ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
         await expect(
-          client.createModelAllowance(acme.secret, groupedKey.apiKey.id, { modelIds: [model.id] }),
+          client.createModelAllowance(acme.secret, groupedKey.apiKey.id, {
+            modelIds: [model.id],
+          }),
         ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
       });
 
@@ -719,7 +852,9 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
           }),
         ).resolves.toEqual(invalid);
         await expect(
-          client.createModelAllowance(acme.secret, issued.apiKey.id, { modelIds: [] }),
+          client.createModelAllowance(acme.secret, issued.apiKey.id, {
+            modelIds: [],
+          }),
         ).resolves.toEqual(invalid);
         await expect(
           client.createModelAllowance(acme.secret, issued.apiKey.id, {
@@ -743,7 +878,9 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
 
       it('adds its Models to the Allowed Models when asked, appending only the missing ones', async () => {
         const [listed, first, second] = await modelsOf(3);
-        const issued = await issueKey('cus_1', { allowedModelIds: [listed.id] });
+        const issued = await issueKey('cus_1', {
+          allowedModelIds: [listed.id],
+        });
 
         const created = await client.createModelAllowance(acme.secret, issued.apiKey.id, {
           modelIds: [first.id, listed.id, second.id],
@@ -762,7 +899,9 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
 
       it('swaps the Models of a Model Allowance in one update, keeping the removed ones', async () => {
         const [before, after] = await modelsOf(2);
-        const issued = await issueKey('cus_1', { allowedModelIds: [before.id] });
+        const issued = await issueKey('cus_1', {
+          allowedModelIds: [before.id],
+        });
         const created = await client.createModelAllowance(acme.secret, issued.apiKey.id, {
           modelIds: [before.id],
         });
@@ -775,7 +914,10 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
           { modelIds: [after.id], addToAllowedModels: true },
         );
 
-        expect(updated).toEqual({ ok: true, body: { ...created.body, modelIds: [after.id] } });
+        expect(updated).toEqual({
+          ok: true,
+          body: { ...created.body, modelIds: [after.id] },
+        });
         await expect(client.getKey(acme.secret, issued.apiKey.id)).resolves.toMatchObject({
           ok: true,
           body: { allowedModelIds: [before.id, after.id] },
@@ -856,7 +998,10 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
         });
         await eventually(() =>
           expect(authenticateWithApiKey(app, issued.key)).resolves.toMatchObject({
-            user: { allowedModelIds: [model.id], allowedModelGroupIds: [groupId] },
+            user: {
+              allowedModelIds: [model.id],
+              allowedModelGroupIds: [groupId],
+            },
           }),
         );
       });
@@ -868,7 +1013,9 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
         const invalid = { ok: false, code: 'INVALID_ARGUMENT' };
 
         await expect(
-          client.createModelAllowance(acme.secret, issued.apiKey.id, { modelGroupIds: [groupId] }),
+          client.createModelAllowance(acme.secret, issued.apiKey.id, {
+            modelGroupIds: [groupId],
+          }),
         ).resolves.toEqual(invalid);
         await expect(
           client.createModelAllowance(acme.secret, issued.apiKey.id, {
@@ -879,7 +1026,10 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
         await request(app.getHttpServer())
           .patch(`/api/integrations/${acme.id}`)
           .set('Cookie', adaCookie)
-          .send({ allowedModelIds: [model.id], allowedModelGroupIds: [otherGroupId] })
+          .send({
+            allowedModelIds: [model.id],
+            allowedModelGroupIds: [otherGroupId],
+          })
           .expect(200);
         await expect(
           client.createModelAllowance(acme.secret, issued.apiKey.id, {
@@ -919,7 +1069,10 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
           client.updateModelAllowance(acme.secret, issued.apiKey.id, created.body.id, {
             modelIds: [],
           }),
-        ).resolves.toMatchObject({ ok: true, body: { modelIds: [], modelGroupIds: [groupId] } });
+        ).resolves.toMatchObject({
+          ok: true,
+          body: { modelIds: [], modelGroupIds: [groupId] },
+        });
         await expect(
           client.updateModelAllowance(acme.secret, issued.apiKey.id, created.body.id, {
             modelGroupIds: [],
@@ -927,21 +1080,25 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
         ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
       });
 
-      it('refuses a Model Group held by another Model Allowance, but not its Model named directly', async () => {
+      it('lets two Model Allowances hold one Model Group, keeping it allowed while either remains', async () => {
         const { model, groupId } = await groupedModel();
         const issued = await issueKey('cus_1', { allowedModelIds: [model.id] });
+        const bundle = await client.createModelAllowance(acme.secret, issued.apiKey.id, {
+          modelGroupIds: [groupId],
+          addToAllowedModels: true,
+        });
+        if (!bundle.ok) throw new Error(`createModelAllowance failed with ${bundle.code}`);
+        const topUp = await client.createModelAllowance(acme.secret, issued.apiKey.id, {
+          modelGroupIds: [groupId],
+        });
+        if (!topUp.ok) throw new Error(`createModelAllowance failed with ${topUp.code}`);
+
+        await client.deleteModelAllowance(acme.secret, issued.apiKey.id, bundle.body.id);
+
         await expect(
           client.createModelAllowance(acme.secret, issued.apiKey.id, {
             modelGroupIds: [groupId],
-            addToAllowedModels: true,
           }),
-        ).resolves.toMatchObject({ ok: true });
-
-        await expect(
-          client.createModelAllowance(acme.secret, issued.apiKey.id, { modelGroupIds: [groupId] }),
-        ).resolves.toEqual({ ok: false, code: 'INVALID_ARGUMENT' });
-        await expect(
-          client.createModelAllowance(acme.secret, issued.apiKey.id, { modelIds: [model.id] }),
         ).resolves.toMatchObject({ ok: true });
       });
 
@@ -967,8 +1124,12 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
 
     describe('isolation', () => {
       it("answers NOT_FOUND for another Integration's key on every operation", async () => {
-        const globex = await createIntegration(app, adaCookie, { name: 'Globex' });
-        const theirs = await client.createKey(globex.secret, { customerId: 'cus_1' });
+        const globex = await createIntegration(app, adaCookie, {
+          name: 'Globex',
+        });
+        const theirs = await client.createKey(globex.secret, {
+          customerId: 'cus_1',
+        });
         if (!theirs.ok) throw new Error(`createKey failed with ${theirs.code}`);
         const id = theirs.body.apiKey.id;
         const notFound = { ok: false, code: 'NOT_FOUND' };

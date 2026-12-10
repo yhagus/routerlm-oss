@@ -9,6 +9,7 @@ export interface ModelAllowance {
   spent: number;
   requestRate: number | null;
   concurrencyLimit: number | null;
+  priority: number | null;
 }
 
 export interface CustomerApiKey {

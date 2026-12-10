@@ -11,7 +11,6 @@ import { assertModelGroupsExist, assertModelsExist } from '@/libs/models/allowed
 import {
   assertTargetsAllowedToKey,
   combinedTargetsOf,
-  assertNoOverlapInList,
   assertWithinModelAllowanceCount,
 } from '@/api-keys/models/model-allowances';
 import { selectApiKeySummaries } from '@/api-keys/models/api-key-summaries';
@@ -39,7 +38,6 @@ export class CreateApiKeyHandler implements ICommandHandler<CreateApiKeyCommand>
     const { key, id: keyId, hash } = this.apiKeyAuth.generate();
     const created = await this.db.transaction(async (tx) => {
       assertTargetsAllowedToKey(newKey, allowanceTargets);
-      assertNoOverlapInList(newKey.modelAllowances);
       assertWithinModelAllowanceCount(newKey.modelAllowances.length);
       const [inserted] = await tx
         .insert(apiKeys)
@@ -70,6 +68,7 @@ export class CreateApiKeyHandler implements ICommandHandler<CreateApiKeyCommand>
             spendLimit: allowance.spendLimit,
             requestRate: allowance.requestRate,
             concurrencyLimit: allowance.concurrencyLimit,
+            priority: allowance.priority,
           })),
         );
       }

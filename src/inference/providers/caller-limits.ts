@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectThrottlerStorage, minutes, type ThrottlerStorage } from '@nestjs/throttler';
 import {
-  allowanceForModel,
+  allowancesForModel,
   type ApiKeyPrincipal,
   type ModelAllowanceLimits,
 } from '@/api-keys/models/api-key';
@@ -72,20 +72,27 @@ export class CallerLimits {
     if (caller.kind !== 'api-key') {
       return null;
     }
-    const allowance = model !== null ? this.modelAllowanceFor(caller, model) : null;
-    if (caller.principal.spendLimitMode === 'cap') {
-      if (allowance !== null) {
-        meter.modelAllowanceResolved({ id: allowance.id, label: allowance.label });
-        await this.admitModelAllowance(allowance);
-      }
-      return allowance;
+    const matching = model !== null ? allowancesForModel(caller.principal, model) : [];
+    const selected = await this.firstWithSpendRoom(matching);
+    if (selected !== null) {
+      meter.modelAllowanceResolved({ id: selected.id, label: selected.label });
+      await this.assertWithinModelAllowanceRequestRate(selected);
+      return selected;
     }
-    if (allowance !== null && (await this.hasAllowanceSpendRoom(allowance))) {
-      meter.modelAllowanceResolved({ id: allowance.id, label: allowance.label });
-      await this.assertWithinModelAllowanceRequestRate(allowance);
-      return allowance;
+    if (caller.principal.spendLimitMode === 'fallback') {
+      await this.assertWithinSpendLimit(caller);
+      return null;
     }
-    await this.assertWithinSpendLimit(caller);
+    const lastTried = matching.at(-1);
+    if (lastTried !== undefined) {
+      meter.modelAllowanceResolved({ id: lastTried.id, label: lastTried.label });
+      throw new GatewayError(
+        'model_allowance_spend_limit_reached',
+        'This Model Allowance has reached its Spend Limit',
+        'client',
+        lastTried.id,
+      );
+    }
     return null;
   }
 
@@ -116,32 +123,6 @@ export class CallerLimits {
     }
   }
 
-  modelAllowanceFor(caller: InferenceCaller, model: GroupedModel): ModelAllowanceLimits | null {
-    if (caller.kind !== 'api-key') {
-      return null;
-    }
-    return allowanceForModel(caller.principal, model);
-  }
-
-  async admitModelAllowance(allowance: ModelAllowanceLimits): Promise<void> {
-    await this.assertWithinModelAllowanceSpendLimit(allowance);
-    await this.assertWithinModelAllowanceRequestRate(allowance);
-  }
-
-  async assertWithinModelAllowanceSpendLimit(allowance: ModelAllowanceLimits): Promise<void> {
-    if (allowance.spendLimit === null) {
-      return;
-    }
-    if (await this.spendLimitFlags.isAllowanceReached(allowance.id)) {
-      throw new GatewayError(
-        'model_allowance_spend_limit_reached',
-        'This Model Allowance has reached its Spend Limit',
-        'client',
-        allowance.id,
-      );
-    }
-  }
-
   async assertWithinModelAllowanceRequestRate(allowance: ModelAllowanceLimits): Promise<void> {
     if (allowance.requestRate === null) {
       return;
@@ -154,6 +135,17 @@ export class CallerLimits {
         allowance.id,
       );
     }
+  }
+
+  private async firstWithSpendRoom(
+    allowances: ModelAllowanceLimits[],
+  ): Promise<ModelAllowanceLimits | null> {
+    for (const allowance of allowances) {
+      if (await this.hasAllowanceSpendRoom(allowance)) {
+        return allowance;
+      }
+    }
+    return null;
   }
 
   private async hasAllowanceSpendRoom(allowance: ModelAllowanceLimits): Promise<boolean> {

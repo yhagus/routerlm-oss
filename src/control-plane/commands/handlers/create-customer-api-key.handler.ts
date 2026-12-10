@@ -4,7 +4,6 @@ import { ApiKeyAuth } from '@/api-keys/providers/api-key-auth';
 import {
   assertTargetsAllowedToKey,
   combinedTargetsOf,
-  assertNoOverlapInList,
   assertWithinModelAllowanceCount,
 } from '@/api-keys/models/model-allowances';
 import type { Database } from '@/db/schemas/relations';
@@ -39,7 +38,6 @@ export class CreateCustomerApiKeyHandler implements ICommandHandler<CreateCustom
       { allowedModelIds: newKey.allowedModelIds, allowedModelGroupIds: [] },
       allowanceTargets,
     );
-    assertNoOverlapInList(newKey.modelAllowances);
     assertWithinModelAllowanceCount(newKey.modelAllowances.length);
     assertDirectUpstreamAccessWithinCeiling(integration, newKey.directUpstreamAccess);
     const { key, id: keyId, hash } = this.apiKeyAuth.generate();
@@ -71,6 +69,7 @@ export class CreateCustomerApiKeyHandler implements ICommandHandler<CreateCustom
             spendLimit: allowance.spendLimit,
             requestRate: allowance.requestRate,
             concurrencyLimit: allowance.concurrencyLimit,
+            priority: allowance.priority,
           })),
         );
       }

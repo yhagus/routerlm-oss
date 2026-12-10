@@ -9,7 +9,6 @@ import type { ModelAllowanceSummary } from '@/api-keys/models/api-key';
 import { assertUserOwnsKey, findUnrevokedApiKey } from '@/api-keys/models/find-unrevoked-api-key';
 import {
   appendToAllowedModels,
-  assertNoOverlap,
   assertTargetsAllowedToKey,
   assertUnderModelAllowanceLimit,
   lockKeyForAllowanceWrite,
@@ -45,7 +44,6 @@ export class CreateModelAllowanceHandler implements ICommandHandler<CreateModelA
       const allowed = addToAllowedModels ? await appendToAllowedModels(tx, key, allowance) : key;
       assertTargetsAllowedToKey(allowed, allowance);
       await assertUnderModelAllowanceLimit(tx, apiKeyId);
-      await assertNoOverlap(tx, apiKeyId, allowance);
       const [row] = await tx
         .insert(apiKeyAllowances)
         .values({
@@ -56,6 +54,7 @@ export class CreateModelAllowanceHandler implements ICommandHandler<CreateModelA
           spendLimit: allowance.spendLimit,
           requestRate: allowance.requestRate,
           concurrencyLimit: allowance.concurrencyLimit,
+          priority: allowance.priority,
         })
         .returning({ id: apiKeyAllowances.id });
       return row;

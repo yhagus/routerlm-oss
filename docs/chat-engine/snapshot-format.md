@@ -22,7 +22,7 @@ Until a replica holds a snapshot, its `GET /health` answers 503 and every chat r
 
 ## Format version
 
-`formatVersion` is `3`. Bump it on any change an older reader would misread: a field removed, renamed or retyped, a value's meaning changed, or a new field the engine must honour to behave like Nest. Adding a field the engine may safely ignore does not bump it. A reader refuses a version it does not know and keeps its previous snapshot. Version `2` adds `modelAllowances` to each API Key; the engine enforces them, so it must not read version `1`. Version `3` adds `modelGroupIds` to each Model Allowance; a Model Allowance then also holds the Models in those groups, so a version `2` reader would leave them unlimited.
+`formatVersion` is `3`. Bump it on any change an older reader would misread: a field removed, renamed or retyped, a value's meaning changed, or a new field the engine must honour to behave like Nest. Adding a field the engine may safely ignore does not bump it. A reader refuses a version it does not know and keeps its previous snapshot. Version `2` adds `modelAllowances` to each API Key; the engine enforces them, so it must not read version `1`. Version `3` adds `modelGroupIds` and `priority` to each Model Allowance and lets Model Allowances overlap; a Model Allowance then also holds the Models in those groups, and a request spills over between the ones holding its Model, so a version `2` reader would leave Models unlimited or charge the wrong Model Allowance.
 
 ## Conventions
 
@@ -86,7 +86,7 @@ One per API Key that is not revoked and whose Integration (if any) is not disabl
 | `requestRate` | integer or null | |
 | `concurrencyLimit` | integer or null | |
 | `hasResponseCache` | boolean | |
-| `modelAllowances` | ModelAllowance[] | the key's Model Allowances, ordered by creation; each has `id` (uuid), `label` (string or null), `modelIds` (uuid[]), `modelGroupIds` (uuid[]), `spendLimit` (number or null), `requestRate` (integer or null), `concurrencyLimit` (integer or null). A Model Allowance holds the Models in `modelIds` directly and the Models whose `groupIds` meet its `modelGroupIds`. The engine enforces the one that holds the resolved Model directly, else the first, by creation order, that holds it through a Model Group (ADRs 0116, 0121). |
+| `modelAllowances` | ModelAllowance[] | the key's Model Allowances, ordered by creation (`createdAt`, then `id`); each has `id` (uuid), `label` (string or null), `modelIds` (uuid[]), `modelGroupIds` (uuid[]), `spendLimit` (number or null), `requestRate` (integer or null), `concurrencyLimit` (integer or null), `priority` (integer or null). A Model Allowance holds the Models in `modelIds` directly and the Models whose `groupIds` meet its `modelGroupIds`; several may hold one Model. The engine sorts those holding the resolved Model: holding it directly before through a Model Group; then fewer entries (`modelIds` for a direct hold, `modelGroupIds` for a group hold); then `priority` ascending, null last; then position in this list. It selects the first whose Spend Limit is not reached (null never is) and enforces that one's Request Rate and Concurrency Limit (ADRs 0116, 0121). |
 
 ### Provider
 

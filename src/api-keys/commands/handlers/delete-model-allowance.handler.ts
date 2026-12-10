@@ -2,13 +2,13 @@ import { NotFoundException } from '@nestjs/common';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq } from 'drizzle-orm';
-import { apiKeyAllowances, apiKeys } from '@/db/schemas';
+import { apiKeyAllowances } from '@/db/schemas';
 import type { Database } from '@/db/schemas/relations';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { SpendLimitFlags } from '@/spend-limits/providers/spend-limit-flags';
 import { assertUserOwnsKey, findUnrevokedApiKey } from '@/api-keys/models/find-unrevoked-api-key';
 import {
-  allowedModelsWithout,
+  deleteModelAllowanceFromKey,
   lockKeyForAllowanceWrite,
   MODEL_ALLOWANCE_NOT_FOUND_MESSAGE,
   MODEL_ALLOWANCE_REVOKED_MESSAGE,
@@ -40,11 +40,7 @@ export class DeleteModelAllowanceHandler implements ICommandHandler<DeleteModelA
       if (!existing) {
         throw new NotFoundException(MODEL_ALLOWANCE_NOT_FOUND_MESSAGE);
       }
-      await tx.delete(apiKeyAllowances).where(eq(apiKeyAllowances.id, allowanceId));
-      await tx
-        .update(apiKeys)
-        .set(allowedModelsWithout(key, existing))
-        .where(eq(apiKeys.id, apiKeyId));
+      await deleteModelAllowanceFromKey(tx, key, allowanceId, existing);
     });
     await this.spendLimitFlags.forgetAllowance(allowanceId);
     await this.snapshot.changed();

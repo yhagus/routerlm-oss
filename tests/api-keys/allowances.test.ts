@@ -70,6 +70,7 @@ describe('Model Allowances on a dashboard API Key (e2e)', () => {
       spendLimit: 5,
       requestRate: 10,
       concurrencyLimit: 2,
+      priority: 3,
     }).expect(201);
 
     expect(created.body).toEqual({
@@ -81,6 +82,7 @@ describe('Model Allowances on a dashboard API Key (e2e)', () => {
       spent: 0,
       requestRate: 10,
       concurrencyLimit: 2,
+      priority: 3,
     });
     const list = await listKeys();
     expect(list.body).toHaveLength(1);
@@ -110,6 +112,7 @@ describe('Model Allowances on a dashboard API Key (e2e)', () => {
       spendLimit: 9,
       requestRate: 4,
       concurrencyLimit: null,
+      priority: -1,
     }).expect(200);
 
     expect(updated.body).toEqual({
@@ -121,6 +124,7 @@ describe('Model Allowances on a dashboard API Key (e2e)', () => {
       spent: 3.5,
       requestRate: 4,
       concurrencyLimit: null,
+      priority: -1,
     });
   });
 
@@ -317,27 +321,47 @@ describe('Model Allowances on a dashboard API Key (e2e)', () => {
     await createAllowance(key.id, { modelIds: [model.id], concurrencyLimit: 0 }).expect(400);
   });
 
-  it('refuses a Model already held by another Model Allowance of the key', async () => {
+  it('lets several Model Allowances of the key hold the same Model', async () => {
     const smart = await insertModel('smart');
     const fast = await insertModel('fast');
     const key = await createApiKey(app, adaCookie, {
       name: 'CI',
       allowedModelIds: [smart.id, fast.id],
     });
-    const first = await createAllowance(key.id, { modelIds: [smart.id] }).expect(201);
-    const second = await createAllowance(key.id, { modelIds: [fast.id] }).expect(201);
+    const pack = await createAllowance(key.id, { modelIds: [smart.id] }).expect(201);
+    const bundle = await createAllowance(key.id, { modelIds: [fast.id] }).expect(201);
 
-    const created = await createAllowance(key.id, { modelIds: [smart.id] }).expect(400);
-    expect(created.body.message).toBe(
-      'That Model is already in another Model Allowance of this API Key.',
-    );
-    const updated = await updateAllowance(key.id, second.body.id, {
-      modelIds: [smart.id],
-    }).expect(400);
-    expect(updated.body.message).toBe(
-      'That Model is already in another Model Allowance of this API Key.',
-    );
-    expect(first.body.models).toEqual([{ id: smart.id, name: 'smart' }]);
+    const topUp = await createAllowance(key.id, { modelIds: [smart.id], priority: 1 }).expect(201);
+    const widened = await updateAllowance(key.id, bundle.body.id, {
+      modelIds: [smart.id, fast.id],
+    }).expect(200);
+
+    const list = await listKeys();
+    expect(list.body[0].modelAllowances).toEqual([pack.body, widened.body, topUp.body]);
+    expect(widened.body.models).toEqual([
+      { id: smart.id, name: 'smart' },
+      { id: fast.id, name: 'fast' },
+    ]);
+  });
+
+  it('keeps a Model allowed to the key while another Model Allowance still holds it', async () => {
+    const smart = await insertModel('smart');
+    const fast = await insertModel('fast');
+    const cheap = await insertModel('cheap');
+    const key = await createApiKey(app, adaCookie, {
+      name: 'CI',
+      allowedModelIds: [smart.id, fast.id, cheap.id],
+    });
+    const bundle = await createAllowance(key.id, { modelIds: [smart.id, fast.id] }).expect(201);
+    const pack = await createAllowance(key.id, { modelIds: [smart.id] }).expect(201);
+
+    await deleteAllowance(key.id, bundle.body.id).expect(204);
+    expect((await listKeys()).body[0].allowedModels).toEqual([
+      { id: smart.id, name: 'smart' },
+      { id: cheap.id, name: 'cheap' },
+    ]);
+    await deleteAllowance(key.id, pack.body.id).expect(204);
+    expect((await listKeys()).body[0].allowedModels).toEqual([{ id: cheap.id, name: 'cheap' }]);
   });
 
   describe('targeting Model Groups', () => {
@@ -383,6 +407,7 @@ describe('Model Allowances on a dashboard API Key (e2e)', () => {
         spent: 0,
         requestRate: null,
         concurrencyLimit: null,
+        priority: null,
       });
       expect(both.body).toMatchObject({
         models: [{ id: fast.id, name: 'fast' }],
@@ -462,20 +487,24 @@ describe('Model Allowances on a dashboard API Key (e2e)', () => {
       );
     });
 
-    it('refuses a Model Group already held by another Model Allowance of the key', async () => {
+    it('lets two Model Allowances hold one Model Group, keeping it allowed until both are deleted', async () => {
       const { model, groupId, key } = await keyAllowingGroup();
-      await createAllowance(key.id, { modelGroupIds: [groupId] }).expect(201);
+      await request(app.getHttpServer())
+        .patch(`/api/api-keys/${key.id}`)
+        .set('Cookie', adaCookie)
+        .send({ allowedModelIds: [model.id] })
+        .expect(200);
+      const bundle = await createAllowance(key.id, { modelGroupIds: [groupId] }).expect(201);
+      const topUp = await createAllowance(key.id, { modelGroupIds: [groupId] }).expect(201);
 
-      const created = await createAllowance(key.id, { modelGroupIds: [groupId] }).expect(400);
-      const direct = await createAllowance(key.id, {
-        modelIds: [model.id],
-        addToAllowedModels: true,
-      }).expect(201);
-
-      expect(created.body.message).toBe(
-        'That Model Group is already in another Model Allowance of this API Key.',
-      );
-      expect(direct.body.models).toEqual([{ id: model.id, name: 'smart' }]);
+      await deleteAllowance(key.id, bundle.body.id).expect(204);
+      await expect(authenticateWithApiKey(app, key.key)).resolves.toMatchObject({
+        user: { allowedModelGroupIds: [groupId] },
+      });
+      await deleteAllowance(key.id, topUp.body.id).expect(204);
+      await expect(authenticateWithApiKey(app, key.key)).resolves.toMatchObject({
+        user: { allowedModelIds: [model.id], allowedModelGroupIds: [] },
+      });
     });
 
     it('deletes a Model Allowance and removes its Model Groups from the key', async () => {

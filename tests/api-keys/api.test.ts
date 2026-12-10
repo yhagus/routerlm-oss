@@ -83,7 +83,7 @@ describe('API Keys (e2e)', () => {
         allowedModelIds: [smart.id, fast.id],
         modelAllowances: [
           { label: 'Package A', modelIds: [smart.id], spendLimit: 5 },
-          { modelIds: [fast.id], requestRate: 3 },
+          { modelIds: [smart.id, fast.id], requestRate: 3, priority: 1 },
         ],
       })
       .expect(201);
@@ -100,16 +100,21 @@ describe('API Keys (e2e)', () => {
           spent: 0,
           requestRate: null,
           concurrencyLimit: null,
+          priority: null,
         },
         {
           id: expect.any(String),
           label: null,
-          models: [{ id: fast.id, name: 'fast' }],
+          models: [
+            { id: smart.id, name: 'smart' },
+            { id: fast.id, name: 'fast' },
+          ],
           modelGroups: [],
           spendLimit: null,
           spent: 0,
           requestRate: 3,
           concurrencyLimit: null,
+          priority: 1,
         },
       ]),
     );
@@ -133,20 +138,6 @@ describe('API Keys (e2e)', () => {
         name: 'CI',
         allowedModelIds: [smart.id],
         modelAllowances: [{ modelIds: [fast.id] }],
-      })
-      .expect(400);
-  });
-
-  it('refuses initial Model Allowances that hold the same Model', async () => {
-    const [smart] = await db.insert(models).values({ name: 'smart' }).returning();
-
-    await request(app.getHttpServer())
-      .post('/api/api-keys')
-      .set('Cookie', adaCookie)
-      .send({
-        name: 'CI',
-        allowedModelIds: [smart.id],
-        modelAllowances: [{ modelIds: [smart.id] }, { modelIds: [smart.id] }],
       })
       .expect(400);
   });

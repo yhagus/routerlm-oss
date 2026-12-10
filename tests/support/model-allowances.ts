@@ -7,10 +7,13 @@ import { SpendLimitFlags } from '@/spend-limits/providers/spend-limit-flags';
 
 export interface NewModelAllowance {
   label?: string | null;
-  modelIds: string[];
+  modelIds?: string[];
+  modelGroupIds?: string[];
   spendLimit?: number | null;
   requestRate?: number | null;
   concurrencyLimit?: number | null;
+  priority?: number | null;
+  createdAt?: Date;
 }
 
 export async function insertModelAllowance(

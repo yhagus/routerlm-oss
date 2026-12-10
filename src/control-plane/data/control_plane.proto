@@ -89,10 +89,12 @@ message ApiKey {
   string spend_limit_mode = 15;
 }
 
-// Limits on a set of the key's Models, under the key's own limits. A Model sits
-// in at most one Model Allowance of its key, and so does a Model Group. A Model
-// named directly and a Model Group holding it may sit in different Model
-// Allowances; the one naming the Model directly applies to it.
+// Limits on a set of the key's Models, under the key's own limits. Model
+// Allowances of one key may overlap. A request tries the ones covering its
+// Model from the most specific: those naming the Model directly before those
+// reaching it through a Model Group, then the fewest Models (or Model Groups),
+// then the lowest priority, then the oldest. One whose Spend Limit is reached
+// passes the request on to the next.
 message ModelAllowance {
   // The Model Allowance's id, as every other operation names it.
   string id = 1;
@@ -112,6 +114,9 @@ message ModelAllowance {
   // Model Group ids, all among the key's allowed Model Groups. The Model
   // Allowance covers every Model in them, as membership stands at request time.
   repeated string model_group_ids = 8;
+  // Orders Model Allowances that are otherwise equally specific, lowest first.
+  // Unset sorts after every set priority.
+  optional int32 priority = 9;
 }
 
 // What a Model Allowance is set up with: on create, and as the body of an update.
@@ -122,6 +127,7 @@ message ModelAllowanceSettings {
   optional int32 request_rate = 4;
   optional int32 concurrency_limit = 5;
   repeated string model_group_ids = 6;
+  optional int32 priority = 7;
 }
 
 // What a key is set up with: on create, and as the body of an update.
@@ -210,9 +216,10 @@ message UpdateModelAllowanceRequest {
   string id = 2;
   ModelAllowanceSettings allowance = 3;
   // Which fields of `allowance` to change; at least one. A listed field left
-  // unset is cleared (label, Spend Limit, Request Rate, Concurrency Limit) or
-  // emptied (Models, Model Groups). The Model Allowance keeps at least one
-  // Model or Model Group, so an update that would empty both is refused.
+  // unset is cleared (label, Spend Limit, Request Rate, Concurrency Limit,
+  // priority) or emptied (Models, Model Groups). The Model Allowance keeps at
+  // least one Model or Model Group, so an update that would empty both is
+  // refused.
   google.protobuf.FieldMask update_mask = 4;
   // As on create, for the Models and Model Groups the update sets. Those the
   // update removes stay allowed to the key. Not a field of `allowance`, so the update

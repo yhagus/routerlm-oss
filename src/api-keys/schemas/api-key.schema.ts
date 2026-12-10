@@ -11,6 +11,8 @@ const SPEND_LIMIT_DECIMALS = 10;
 export const MAX_REQUEST_RATE = 2_147_483_647;
 export const MAX_CONCURRENCY_LIMIT = 2_147_483_647;
 export const MAX_MODEL_ALLOWANCES = 20;
+const MIN_MODEL_ALLOWANCE_PRIORITY = -2_147_483_648;
+const MAX_MODEL_ALLOWANCE_PRIORITY = 2_147_483_647;
 
 function hasAtMostSpendLimitDecimals(amount: number): boolean {
   return Number(amount.toFixed(SPEND_LIMIT_DECIMALS)) === amount;
@@ -46,6 +48,13 @@ export const spendLimitSchema = z
 export const requestRateSchema = z.number().int().min(1).max(MAX_REQUEST_RATE).nullable();
 
 export const concurrencyLimitSchema = z.number().int().min(1).max(MAX_CONCURRENCY_LIMIT).nullable();
+
+export const modelAllowancePrioritySchema = z
+  .number()
+  .int()
+  .min(MIN_MODEL_ALLOWANCE_PRIORITY)
+  .max(MAX_MODEL_ALLOWANCE_PRIORITY)
+  .nullable();
 
 export const spendLimitModeSchema = z.enum(SPEND_LIMIT_MODES);
 
