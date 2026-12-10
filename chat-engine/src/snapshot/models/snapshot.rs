@@ -69,9 +69,11 @@ pub(crate) struct SnapshotModelAllowance {
     pub(crate) id: String,
     pub(crate) label: Option<String>,
     pub(crate) model_ids: Vec<String>,
+    pub(crate) model_group_ids: Vec<String>,
     pub(crate) spend_limit: Option<f64>,
     pub(crate) request_rate: Option<u64>,
     pub(crate) concurrency_limit: Option<u64>,
+    pub(crate) priority: Option<i64>,
 }
 
 #[derive(Clone, Debug, Deserialize)]

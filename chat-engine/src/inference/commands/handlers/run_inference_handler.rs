@@ -148,11 +148,7 @@ pub(crate) async fn execute<'s>(
         .map_err(AnswerError::Gateway)?;
     let allowance = providers
         .caller_limits
-        .admit_for_resolved_model(
-            command.principal,
-            destination.model.map(|model| model.id.as_str()),
-            meter,
-        )
+        .admit_for_resolved_model(command.principal, destination.model, meter)
         .await?;
     providers
         .caller_limits
