@@ -310,6 +310,42 @@ describe('Model Allowance Request Rate and Concurrency (e2e)', () => {
     expect((await secondResponse).status).toBe(200);
   });
 
+  it('refuses past the selected Model Allowance Request Rate without spilling over to a broader one', async () => {
+    const { id, key } = await newKey();
+    await insertModelAllowance(app, db, id, { modelIds: [smart.modelId, fast.modelId] });
+    const packId = await insertModelAllowance(app, db, id, {
+      modelIds: [smart.modelId],
+      requestRate: 1,
+    });
+
+    upstream.reply(SUCCESS);
+    await served(key);
+    const refused = await limited(key);
+
+    expect(await refused.json()).toMatchObject({
+      error: { code: 'model_allowance_request_rate_exceeded', modelAllowanceId: packId },
+    });
+  });
+
+  it('makes a request wait on the selected Model Allowance Concurrency Limit without spilling over', async () => {
+    const { id, key } = await newKey();
+    await insertModelAllowance(app, db, id, { modelIds: [smart.modelId, fast.modelId] });
+    await insertModelAllowance(app, db, id, { modelIds: [smart.modelId], concurrencyLimit: 1 });
+    const first = heldReply();
+    upstream.reply(first.reply);
+    upstream.reply(SUCCESS);
+
+    const firstResponse = chat(key);
+    await untilUpstreamReceived(1);
+    const secondResponse = chat(key);
+    await sleep(LONGER_THAN_A_WAKE_UP_MS);
+    expect(upstream.requests).toHaveLength(1);
+    first.answer();
+
+    expect((await firstResponse).status).toBe(200);
+    expect((await secondResponse).status).toBe(200);
+  });
+
   it('refuses a request still waiting on a Model Allowance when the shared budget runs out', async () => {
     await setWaitBudget(1);
     const { id, key } = await newKey();

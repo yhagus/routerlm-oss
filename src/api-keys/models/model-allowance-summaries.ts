@@ -15,6 +15,7 @@ const allowanceColumns = {
   spent: apiKeyAllowances.spent,
   requestRate: apiKeyAllowances.requestRate,
   concurrencyLimit: apiKeyAllowances.concurrencyLimit,
+  priority: apiKeyAllowances.priority,
 };
 
 type AllowanceRow = Omit<ModelAllowanceSummary, 'models' | 'modelGroups'> & {

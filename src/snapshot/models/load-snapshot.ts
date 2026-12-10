@@ -106,6 +106,7 @@ export async function loadSnapshot(
         spendLimit: apiKeyAllowances.spendLimit,
         requestRate: apiKeyAllowances.requestRate,
         concurrencyLimit: apiKeyAllowances.concurrencyLimit,
+        priority: apiKeyAllowances.priority,
       })
       .from(apiKeyAllowances)
       .orderBy(asc(apiKeyAllowances.createdAt), asc(apiKeyAllowances.id)),

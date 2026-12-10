@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
-import { and, count, eq, isNull, ne } from 'drizzle-orm';
+import { and, count, eq, isNull } from 'drizzle-orm';
 import { apiKeyAllowances, apiKeys } from '@/db/schemas';
 import type { Database, Transaction } from '@/db/schemas/relations';
 import { allowsEveryModel, type AllowedModels } from '@/libs/models/allowed-models';
@@ -12,10 +12,6 @@ export const MODEL_NOT_ALLOWED_MESSAGE =
   "A Model Allowance can only hold Models listed in the API Key's Allowed Models.";
 export const MODEL_GROUP_NOT_ALLOWED_MESSAGE =
   "A Model Allowance can only hold Model Groups listed in the API Key's Allowed Model Groups.";
-export const MODEL_ALREADY_HELD_MESSAGE =
-  'That Model is already in another Model Allowance of this API Key.';
-export const MODEL_GROUP_ALREADY_HELD_MESSAGE =
-  'That Model Group is already in another Model Allowance of this API Key.';
 export const HELD_MODEL_REMOVED_MESSAGE =
   "A Model held by a Model Allowance can't be removed from the API Key's Allowed Models.";
 export const HELD_MODEL_GROUP_REMOVED_MESSAGE =
@@ -93,27 +89,6 @@ function withMissingAppended(listed: string[], wanted: string[]): string[] {
   return [...listed, ...wanted.filter((id) => !listed.includes(id))];
 }
 
-export function assertNoOverlapInList(allowances: AllowanceTargets[]): void {
-  assertNoneRepeated(
-    allowances.map((allowance) => allowance.modelIds),
-    MODEL_ALREADY_HELD_MESSAGE,
-  );
-  assertNoneRepeated(
-    allowances.map((allowance) => allowance.modelGroupIds),
-    MODEL_GROUP_ALREADY_HELD_MESSAGE,
-  );
-}
-
-function assertNoneRepeated(lists: string[][], message: string): void {
-  const seen = new Set<string>();
-  for (const id of lists.flat()) {
-    if (seen.has(id)) {
-      throw new BadRequestException(message);
-    }
-    seen.add(id);
-  }
-}
-
 export function assertWithinModelAllowanceCount(total: number): void {
   if (total > MAX_MODEL_ALLOWANCES) {
     throw new BadRequestException(TOO_MANY_MODEL_ALLOWANCES_MESSAGE);
@@ -154,32 +129,17 @@ export async function assertUnderModelAllowanceLimit(
   }
 }
 
-export async function assertNoOverlap(
+function findHeldTargets(
   db: Database | Transaction,
   apiKeyId: string,
-  targets: Partial<AllowanceTargets>,
-  exceptAllowanceId?: string,
-): Promise<void> {
-  const others = await db
+): Promise<AllowanceTargets[]> {
+  return db
     .select({
       modelIds: apiKeyAllowances.modelIds,
       modelGroupIds: apiKeyAllowances.modelGroupIds,
     })
     .from(apiKeyAllowances)
-    .where(
-      and(
-        eq(apiKeyAllowances.apiKeyId, apiKeyId),
-        exceptAllowanceId === undefined ? undefined : ne(apiKeyAllowances.id, exceptAllowanceId),
-      ),
-    );
-  const heldModelIds = new Set(others.flatMap((other) => other.modelIds));
-  if ((targets.modelIds ?? []).some((id) => heldModelIds.has(id))) {
-    throw new BadRequestException(MODEL_ALREADY_HELD_MESSAGE);
-  }
-  const heldModelGroupIds = new Set(others.flatMap((other) => other.modelGroupIds));
-  if ((targets.modelGroupIds ?? []).some((id) => heldModelGroupIds.has(id))) {
-    throw new BadRequestException(MODEL_GROUP_ALREADY_HELD_MESSAGE);
-  }
+    .where(eq(apiKeyAllowances.apiKeyId, apiKeyId));
 }
 
 export async function assertHeldModelsRemainAllowed(
@@ -187,13 +147,7 @@ export async function assertHeldModelsRemainAllowed(
   apiKeyId: string,
   allowed: Partial<AllowedModels>,
 ): Promise<void> {
-  const held = await db
-    .select({
-      modelIds: apiKeyAllowances.modelIds,
-      modelGroupIds: apiKeyAllowances.modelGroupIds,
-    })
-    .from(apiKeyAllowances)
-    .where(eq(apiKeyAllowances.apiKeyId, apiKeyId));
+  const held = await findHeldTargets(db, apiKeyId);
   const { allowedModelIds, allowedModelGroupIds } = allowed;
   if (
     allowedModelIds &&
@@ -211,14 +165,25 @@ export async function assertHeldModelsRemainAllowed(
   }
 }
 
-export function allowedModelsWithout(
-  allowed: AllowedModels,
+export async function deleteModelAllowanceFromKey(
+  tx: Transaction,
+  key: KeyAllowedModels,
+  allowanceId: string,
   deleted: AllowanceTargets,
-): AllowedModels {
-  return {
-    allowedModelIds: allowed.allowedModelIds.filter((id) => !deleted.modelIds.includes(id)),
-    allowedModelGroupIds: allowed.allowedModelGroupIds.filter(
-      (id) => !deleted.modelGroupIds.includes(id),
-    ),
+): Promise<void> {
+  await tx.delete(apiKeyAllowances).where(eq(apiKeyAllowances.id, allowanceId));
+  const stillHeld = combinedTargetsOf(await findHeldTargets(tx, key.id));
+  const released: AllowanceTargets = {
+    modelIds: deleted.modelIds.filter((id) => !stillHeld.modelIds.includes(id)),
+    modelGroupIds: deleted.modelGroupIds.filter((id) => !stillHeld.modelGroupIds.includes(id)),
   };
+  await tx
+    .update(apiKeys)
+    .set({
+      allowedModelIds: key.allowedModelIds.filter((id) => !released.modelIds.includes(id)),
+      allowedModelGroupIds: key.allowedModelGroupIds.filter(
+        (id) => !released.modelGroupIds.includes(id),
+      ),
+    })
+    .where(eq(apiKeys.id, key.id));
 }

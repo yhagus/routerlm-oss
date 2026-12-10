@@ -16,6 +16,7 @@ export interface ModelAllowanceJson {
   spent: number;
   requestRate?: number;
   concurrencyLimit?: number;
+  priority?: number;
 }
 
 export interface ApiKeyJson {
@@ -157,6 +158,7 @@ export function modelAllowanceJsonOf(allowance: ModelAllowance): ModelAllowanceJ
     spent: allowance.spent,
     requestRate: allowance.requestRate ?? undefined,
     concurrencyLimit: allowance.concurrencyLimit ?? undefined,
+    priority: allowance.priority ?? undefined,
   };
 }
 

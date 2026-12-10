@@ -6,7 +6,6 @@ import type { Database } from '@/db/schemas/relations';
 import {
   appendToAllowedModels,
   assertHasTargets,
-  assertNoOverlap,
   assertTargetsAllowedToKey,
   MODEL_ALLOWANCE_REVOKED_MESSAGE,
 } from '@/api-keys/models/model-allowances';
@@ -74,7 +73,6 @@ export class UpdateCustomerModelAllowanceHandler implements ICommandHandler<Upda
       });
       const allowed = addToAllowedModels ? await appendToAllowedModels(tx, key, changes) : key;
       assertTargetsAllowedToKey(allowed, changes);
-      await assertNoOverlap(tx, apiKeyId, changes, allowanceId);
       await tx.update(apiKeyAllowances).set(changes).where(eq(apiKeyAllowances.id, allowanceId));
     });
     if (changes.spendLimit !== undefined) {

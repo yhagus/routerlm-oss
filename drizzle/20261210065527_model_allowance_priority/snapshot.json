@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "ad4ccd7e-170f-40dc-b8b4-d6a30c428f99",
+  "prevIds": [
+    "b4f8c9d2-6f1e-4a7c-9d3b-2e5a8c1f7b60"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "api_key_allowances",
+        "priority"
+      ],
+      "writes": [
+        "s|col|public.api_key_allowances.priority",
+        "n|col|public.api_key_allowances.priority",
+        "e|col|public.api_key_allowances.priority"
+      ],
+      "reads": [
+        "n|tbl|public.api_key_allowances",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_key_allowances",
+        "name": "priority",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

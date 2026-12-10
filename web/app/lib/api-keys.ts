@@ -48,6 +48,7 @@ export interface ModelAllowanceSummary {
   spent: number;
   requestRate: number | null;
   concurrencyLimit: number | null;
+  priority: number | null;
 }
 
 export interface AllowedAccess {
