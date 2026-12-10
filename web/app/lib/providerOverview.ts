@@ -45,10 +45,14 @@ export function baseUrlHost(baseUrl: string): string {
   }
 }
 
-export function unroutableReason(stats: ProviderStats): string {
-  if (stats.accounts.total === 0) return 'No Provider Account: add a key before routing here.';
+export function unroutableReason(provider: Provider, stats: ProviderStats): string {
+  if (stats.accounts.total === 0) {
+    return provider.credentialKinds.includes('oauth-login')
+      ? 'No Provider Account: sign in to one before routing here.'
+      : 'No Provider Account: add a key before routing here.';
+  }
   if (stats.accounts.ready === 0) {
-    return 'No ready Provider Account: every key is disabled or cooling down.';
+    return 'No ready Provider Account: every account is disabled or cooling down.';
   }
   return 'No enabled Upstream Model: enable one before routing here.';
 }

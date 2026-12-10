@@ -1,0 +1,1 @@
+ALTER TABLE "provider_accounts" ADD COLUMN "oauth_encrypted_dpop_key" text;

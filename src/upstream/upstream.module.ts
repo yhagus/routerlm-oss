@@ -10,11 +10,13 @@ import { OauthSignInPolling } from './jobs/oauth-sign-in-polling';
 import { ProviderAccountSignInsController } from './provider-account-sign-ins.controller';
 import { CooldownStore } from './providers/cooldown-store';
 import { FreePiLoginClient } from './providers/freepi-login-client';
+import { GoogleAiPlanLoginClient } from './providers/google-ai-plan-login-client';
 import { KimiCodeLoginClient } from './providers/kimi-code-login-client';
 import { OauthLoginClient } from './providers/oauth-login-client';
 import { OAUTH_LOGIN_HTTP_CLIENT, OAUTH_LOGIN_TIMEOUT_MS } from './providers/oauth-login-http';
 import { OpenAiCodexLoginClient } from './providers/openai-codex-login-client';
 import { OauthRefreshLock } from './providers/oauth-refresh-lock';
+import { OauthSignInKeeper } from './providers/oauth-sign-in-keeper';
 import { OauthSignInStore } from './providers/oauth-sign-in-store';
 import { ProviderAccountCredentials } from './providers/provider-account-credentials';
 import { ProviderAccountHealth } from './providers/provider-account-health';
@@ -51,8 +53,10 @@ import { UpstreamModelsController } from './upstream-models.controller';
     KimiCodeLoginClient,
     OpenAiCodexLoginClient,
     FreePiLoginClient,
+    GoogleAiPlanLoginClient,
     OauthLoginClient,
     OauthRefreshLock,
+    OauthSignInKeeper,
     OauthSignInStore,
     OauthSignInPolling,
     ProviderAccountCredentials,

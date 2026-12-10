@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "1cb69861-40c9-4862-ae61-e24b58cd82f1",
+  "prevIds": [
+    "7e47af60-8c87-4254-804c-6291b6b86e43"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "provider_accounts",
+        "oauth_encrypted_dpop_key"
+      ],
+      "writes": [
+        "s|col|public.provider_accounts.oauth_encrypted_dpop_key",
+        "n|col|public.provider_accounts.oauth_encrypted_dpop_key",
+        "e|col|public.provider_accounts.oauth_encrypted_dpop_key"
+      ],
+      "reads": [
+        "n|tbl|public.provider_accounts",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_accounts",
+        "name": "oauth_encrypted_dpop_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

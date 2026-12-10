@@ -15,10 +15,11 @@ import {
   type PendingDeviceCode,
   type TokenPoll,
   type TokenRefresh,
+  type TokenRefreshInput,
 } from '@/upstream/models/oauth-device-grant';
 import { codexAccountOf, secondsUntilExpiryOf } from '@/upstream/models/openai-codex-tokens';
 import type { OauthTokens } from '@/upstream/models/provider-account';
-import type { OauthFlowLoginClient } from './oauth-flow-login-client';
+import type { DeviceCodeOauthFlowClient } from './oauth-flow-login-client';
 import { OAUTH_LOGIN_HTTP_CLIENT, REFRESH_RETRY } from './oauth-login-http';
 
 type OpenAiCodexEndpoint = Extract<OauthLoginEndpoint, { flow: 'openai-codex' }>;
@@ -65,7 +66,8 @@ const tokenErrorSchema = z.object({
 });
 
 @Injectable()
-export class OpenAiCodexLoginClient implements OauthFlowLoginClient<OpenAiCodexEndpoint> {
+export class OpenAiCodexLoginClient implements DeviceCodeOauthFlowClient<OpenAiCodexEndpoint> {
+  readonly kind = 'device-code';
   private readonly logger = new Logger(OpenAiCodexLoginClient.name);
 
   constructor(@InjectHttpClient(OAUTH_LOGIN_HTTP_CLIENT) private readonly http: HttpClient) {}
@@ -131,7 +133,10 @@ export class OpenAiCodexLoginClient implements OauthFlowLoginClient<OpenAiCodexE
     return this.exchangeAuthorizationCode(endpoint, approved.data);
   }
 
-  async refreshTokens(endpoint: OpenAiCodexEndpoint, refreshToken: string): Promise<TokenRefresh> {
+  async refreshTokens(
+    endpoint: OpenAiCodexEndpoint,
+    { refreshToken }: TokenRefreshInput,
+  ): Promise<TokenRefresh> {
     let answer: HttpResponse;
     try {
       answer = await this.http.post(`${withoutTrailingSlash(endpoint.issuer)}${TOKEN_PATH}`, {

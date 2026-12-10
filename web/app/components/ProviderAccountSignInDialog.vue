@@ -4,6 +4,8 @@ import { useTimeoutPoll } from '@vueuse/core';
 import { apiErrorMessage } from '~/lib/api';
 import { isNotFound } from '~/lib/errors';
 import {
+  needsNewSignIn,
+  needsOauthClient,
   OAUTH_REGION_LABELS,
   OAUTH_REGIONS,
   type OauthRegion,
@@ -47,6 +49,8 @@ const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
 
 const state = shallowRef<SignInState>({ step: 'start' });
 const isStarting = ref(false);
+const isFinishing = ref(false);
+const callbackUrl = ref('');
 const error = ref('');
 
 let isAbandoned = false;
@@ -66,6 +70,10 @@ const regionAuthHosts = computed(() => {
   return oauthLogin?.flow === 'kimi-code' ? oauthLogin.authHosts : null;
 });
 
+const needsSetup = computed(
+  () => props.provider.oauthLogin === null || needsOauthClient(props.provider),
+);
+
 const canRetryStart = computed(
   () =>
     state.value.step === 'start' &&
@@ -75,24 +83,45 @@ const canRetryStart = computed(
 );
 
 const description = computed(() => {
+  if (needsSetup.value) {
+    return "Signing in needs this Provider's OAuth Login, which is set in its settings.";
+  }
   const { step } = state.value;
-  if (step !== 'start') return DESCRIPTIONS[step];
+  if (step !== 'start') {
+    return isCallbackSignIn.value
+      ? 'Open the sign-in page, approve it, then paste the address the browser stopped on.'
+      : DESCRIPTIONS[step];
+  }
   return regionAuthHosts.value ? REGION_DESCRIPTION : START_DESCRIPTION;
 });
 
 const verificationUrl = computed(() => {
   const current = state.value;
   if (current.step !== 'pending') return null;
-  const { verificationUri, verificationUriComplete } = current.signIn;
-  const url = verificationUriComplete ?? verificationUri;
+  const { verificationUri } = current.signIn;
+  const url =
+    current.signIn.flow === 'device-code'
+      ? (current.signIn.verificationUriComplete ?? verificationUri)
+      : verificationUri;
   return WEB_ADDRESS.test(url) ? url : null;
 });
 
 const waitingNote = computed(() => {
   const current = state.value;
-  if (current.step !== 'pending') return '';
+  if (current.step !== 'pending' || current.signIn.flow !== 'device-code') return '';
   const expiresAt = timeFormat.format(new Date(current.signIn.expiresAt));
   return `Waiting for approval. The code expires at ${expiresAt}.`;
+});
+
+const isCallbackSignIn = computed(
+  () => state.value.step === 'pending' && state.value.signIn.flow === 'callback',
+);
+
+const callbackNote = computed(() => {
+  const current = state.value;
+  if (current.step !== 'pending' || current.signIn.flow !== 'callback') return '';
+  const expiresAt = timeFormat.format(new Date(current.signIn.expiresAt));
+  return `Approve the sign-in, then paste the address the browser stopped on. It expires at ${expiresAt}.`;
 });
 
 async function startSignIn(region?: OauthRegion): Promise<void> {
@@ -109,7 +138,8 @@ async function startSignIn(region?: OauthRegion): Promise<void> {
     });
     if (isAbandoned) return;
     state.value = { step: 'pending', signIn };
-    poll.resume();
+    callbackUrl.value = '';
+    if (signIn.flow === 'device-code') poll.resume();
   } catch (caught) {
     error.value = apiErrorMessage(caught, "Couldn't start the sign-in.");
   } finally {
@@ -145,11 +175,35 @@ async function readSignIn(): Promise<void> {
 function startAgain(): void {
   error.value = '';
   state.value = { step: 'start' };
-  if (!regionAuthHosts.value) void startSignIn();
+  if (!regionAuthHosts.value && !needsSetup.value) void startSignIn();
+}
+
+async function finishSignIn(): Promise<void> {
+  const pending = state.value;
+  if (pending.step !== 'pending' || pending.signIn.flow !== 'callback') return;
+  isFinishing.value = true;
+  error.value = '';
+  try {
+    const signIn = await $dashboardApi<OauthSignIn>(
+      `${SIGN_INS_PATH}/${pending.signIn.id}/callback`,
+      { method: 'POST', body: { callbackUrl: callbackUrl.value } },
+    );
+    if (isAbandoned) return;
+    if (signIn.status === 'pending') return;
+    if (signIn.status === 'completed') {
+      emit('completed', signIn.providerAccount);
+      return;
+    }
+    state.value = { step: 'ended', outcome: signIn.status };
+  } catch (caught) {
+    error.value = apiErrorMessage(caught, "Couldn't finish the sign-in.");
+  } finally {
+    isFinishing.value = false;
+  }
 }
 
 onMounted(() => {
-  if (!regionAuthHosts.value) void startSignIn();
+  if (!regionAuthHosts.value && !needsSetup.value) void startSignIn();
 });
 
 async function copyCode(code: string): Promise<void> {
@@ -168,7 +222,14 @@ function selectAll(event: FocusEvent): void {
 
 <template>
   <AppDialog v-model:open="isOpen" :title="title" :description="description">
-    <template v-if="state.step === 'start' && regionAuthHosts">
+    <template v-if="needsSetup">
+      <p class="form__hint">
+        Signing in needs this Provider's OAuth Login. Choose its sign-in flow in the Provider's
+        settings; for <strong>Google AI Plan browser sign-in</strong>, also fill in the client id
+        and secret Google approved for your app.
+      </p>
+    </template>
+    <template v-else-if="state.step === 'start' && regionAuthHosts">
       <div class="sign-in__regions" role="group" aria-label="Account region">
         <button
           v-for="region in OAUTH_REGIONS"
@@ -184,7 +245,7 @@ function selectAll(event: FocusEvent): void {
       <AppSpinner v-if="isStarting" label="Starting the sign-in…" />
     </template>
     <AppSpinner v-else-if="state.step === 'start' && isStarting" label="Starting the sign-in…" />
-    <template v-else-if="state.step === 'pending'">
+    <template v-else-if="state.step === 'pending' && state.signIn.flow === 'device-code'">
       <div class="key-reveal">
         <input
           class="text-input key-reveal__value tabular"
@@ -211,6 +272,36 @@ function selectAll(event: FocusEvent): void {
         Enter the code at {{ state.signIn.verificationUri }}
       </p>
       <AppSpinner :label="waitingNote" />
+    </template>
+    <template v-else-if="state.step === 'pending'">
+      <a
+        v-if="verificationUrl"
+        class="button button--primary sign-in__link"
+        :href="verificationUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <ExternalLink :size="14" /> Open sign-in page
+      </a>
+      <label class="field"
+        ><span class="field__label">Address the browser stopped on</span
+        ><input
+          v-model="callbackUrl"
+          class="text-input"
+          type="url"
+          placeholder="http://127.0.0.1:1456/oauth2callback?state=…&code=…"
+          spellcheck="false"
+          autocapitalize="off"
+      /></label>
+      <button
+        class="button button--primary"
+        type="button"
+        :disabled="isFinishing"
+        @click="finishSignIn"
+      >
+        {{ isFinishing ? 'Finishing…' : 'Finish sign-in' }}
+      </button>
+      <p class="form__hint">{{ callbackNote }}</p>
     </template>
     <p v-else-if="state.step === 'ended'" class="form__error" role="alert">
       {{ OUTCOME_MESSAGES[state.outcome] }}

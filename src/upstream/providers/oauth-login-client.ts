@@ -6,38 +6,81 @@ import type {
   PendingDeviceCode,
   TokenPoll,
   TokenRefresh,
+  TokenRefreshInput,
 } from '@/upstream/models/oauth-device-grant';
+import { OauthLoginError } from '@/upstream/models/oauth-device-grant';
+import type { BrowserAuthorization, PendingBrowserSignIn } from '@/upstream/models/google-ai-plan';
+import { FreePiLoginClient } from './freepi-login-client';
+import { GoogleAiPlanLoginClient } from './google-ai-plan-login-client';
 import { KimiCodeLoginClient } from './kimi-code-login-client';
 import type { OauthFlowLoginClient } from './oauth-flow-login-client';
-import { FreePiLoginClient } from './freepi-login-client';
 import { OpenAiCodexLoginClient } from './openai-codex-login-client';
 
 type OauthLoginFlow = OauthLoginEndpoint['flow'];
 type EndpointOf<Flow extends OauthLoginFlow> = Extract<OauthLoginEndpoint, { flow: Flow }>;
 type FlowLoginClients = { [Flow in OauthLoginFlow]: OauthFlowLoginClient<EndpointOf<Flow>> };
 
+export interface BrowserSignIn {
+  authorization: BrowserAuthorization;
+  pending: PendingBrowserSignIn;
+}
+
 @Injectable()
-export class OauthLoginClient implements OauthFlowLoginClient<OauthLoginEndpoint> {
+export class OauthLoginClient {
   private readonly flowClients: FlowLoginClients;
 
   constructor(
     private readonly kimiCode: KimiCodeLoginClient,
     openAiCodex: OpenAiCodexLoginClient,
     private readonly freePi: FreePiLoginClient,
+    private readonly googleAiPlan: GoogleAiPlanLoginClient,
   ) {
-    this.flowClients = { 'kimi-code': kimiCode, 'openai-codex': openAiCodex, freepi: freePi };
+    this.flowClients = {
+      'kimi-code': kimiCode,
+      'openai-codex': openAiCodex,
+      freepi: freePi,
+      'google-ai-plan': googleAiPlan,
+    };
   }
 
   authorizeDevice(endpoint: OauthLoginEndpoint): Promise<DeviceAuthorization> {
-    return this.clientOf(endpoint).authorizeDevice(endpoint);
+    const client = this.clientOf(endpoint);
+    if (client.kind !== 'device-code') {
+      return Promise.reject(new OauthLoginError('This Provider signs in through the browser'));
+    }
+    return client.authorizeDevice(endpoint);
   }
 
   pollToken(endpoint: OauthLoginEndpoint, pending: PendingDeviceCode): Promise<TokenPoll> {
-    return this.clientOf(endpoint).pollToken(endpoint, pending);
+    const client = this.clientOf(endpoint);
+    if (client.kind !== 'device-code') {
+      return Promise.reject(new OauthLoginError('This Provider signs in through the browser'));
+    }
+    return client.pollToken(endpoint, pending);
   }
 
-  refreshTokens(endpoint: OauthLoginEndpoint, refreshToken: string): Promise<TokenRefresh> {
-    return this.clientOf(endpoint).refreshTokens(endpoint, refreshToken);
+  authorizeBrowser(endpoint: OauthLoginEndpoint): Promise<BrowserSignIn> {
+    const client = this.clientOf(endpoint);
+    if (client.kind !== 'callback') {
+      return Promise.reject(new OauthLoginError('This Provider signs in with a device code'));
+    }
+    return client.authorizeBrowser(endpoint);
+  }
+
+  finishSignIn(
+    endpoint: OauthLoginEndpoint,
+    pending: PendingBrowserSignIn,
+    callbackUrl: string,
+  ): Promise<TokenPoll> {
+    const client = this.clientOf(endpoint);
+    if (client.kind !== 'callback') {
+      return Promise.reject(new OauthLoginError('This Provider signs in with a device code'));
+    }
+    return client.finishSignIn(endpoint, pending, callbackUrl);
+  }
+
+  refreshTokens(endpoint: OauthLoginEndpoint, input: TokenRefreshInput): Promise<TokenRefresh> {
+    return this.clientOf(endpoint).refreshTokens(endpoint, input);
   }
 
   readKimiCodeProfile(baseUrl: string, accessToken: string): Promise<OauthProfile | null> {

@@ -402,7 +402,7 @@ async function toggleVerified(provider: Provider): Promise<void> {
         <span
           v-if="hasStats && stats.isUnroutable"
           class="provider-table__alert"
-          :title="unroutableReason(stats)"
+          :title="unroutableReason(provider, stats)"
           ><CircleAlert :size="12" />{{ unroutableShort(stats) }}</span
         >
       </template>

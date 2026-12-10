@@ -41,6 +41,7 @@ const QUIRKS_OF_ONE_PROTOCOL = {
     'systemAsDeveloperMessage',
     'droppedParameters',
   ],
+  'google-interactions': ['droppedParameters'],
   'dashscope-image': [],
   'dashscope-video': [],
   'dashscope-speech': [],

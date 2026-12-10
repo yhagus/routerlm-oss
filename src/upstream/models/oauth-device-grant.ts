@@ -1,11 +1,13 @@
 import type { OauthRegion, ProviderOauthLogin } from '@/db/schemas';
+import { type DpopCredential, type EcPrivateJwk } from './google-ai-plan';
 import type { CliIdentity } from './cli-identity';
 import type { OauthTokens } from './provider-account';
 
 export type OauthLoginEndpoint =
   | { flow: 'kimi-code'; authHost: string; clientId: string; identity: CliIdentity }
   | { flow: 'openai-codex'; issuer: string; clientId: string; cliVersion: string }
-  | { flow: 'freepi'; authHost: string; consentVersion: string };
+  | { flow: 'freepi'; authHost: string; consentVersion: string }
+  | { flow: 'google-ai-plan'; clientId: string; clientSecret: string };
 
 export function oauthLoginEndpointOf(
   oauthLogin: ProviderOauthLogin,
@@ -36,6 +38,12 @@ export function oauthLoginEndpointOf(
         authHost: oauthLogin.authHost,
         consentVersion: oauthLogin.consentVersion,
       };
+    case 'google-ai-plan':
+      return {
+        flow: 'google-ai-plan',
+        clientId: oauthLogin.clientId,
+        clientSecret: oauthLogin.clientSecret,
+      };
   }
 }
 
@@ -45,6 +53,10 @@ export function signInNeedsRegion(oauthLogin: ProviderOauthLogin): boolean {
 
 export function oauthLoginRefreshes(endpoint: OauthLoginEndpoint): boolean {
   return endpoint.flow !== 'freepi';
+}
+
+export function signInUsesCallback(endpoint: OauthLoginEndpoint): boolean {
+  return endpoint.flow === 'google-ai-plan';
 }
 
 export class OauthLoginError extends Error {}
@@ -71,6 +83,11 @@ export type TokenPoll =
   | { kind: 'expired' }
   | { kind: 'unanswered'; reason: string };
 
+export interface TokenRefreshInput {
+  refreshToken: string;
+  dpop?: DpopCredential;
+}
+
 export type TokenRefresh =
   | { kind: 'refreshed'; tokens: OauthTokens }
   | { kind: 'refused'; reason: string }
@@ -81,3 +98,5 @@ export interface OauthProfile {
   email: string | null;
   levelName: string | null;
 }
+
+export type DpopKey = EcPrivateJwk;

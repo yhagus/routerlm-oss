@@ -1,6 +1,7 @@
 import { providerAccounts } from '@/db/schemas';
 import { SECOND_MS } from '@/libs/models/duration';
 import type { CodexAccount } from './openai-codex-tokens';
+import type { DpopCredential } from './google-ai-plan';
 import type { ProviderKeyCipher } from '@/upstream/providers/provider-key-cipher';
 
 const KEY_HINT_LENGTH = 4;
@@ -39,6 +40,7 @@ export type ProviderAccount = Omit<
   | 'oauthExpiresAt'
   | 'oauthDeviceId'
   | 'oauthEncryptedIdToken'
+  | 'oauthEncryptedDpopKey'
   | 'oauthAccountId'
 >;
 
@@ -53,6 +55,7 @@ export interface OauthTokens {
   refreshToken: string;
   expiresInSeconds: number;
   codexAccount?: CodexAccount;
+  dpop?: DpopCredential;
 }
 
 type StoredOauthTokens = {
@@ -61,6 +64,7 @@ type StoredOauthTokens = {
   oauthGrantedAt: Date;
   oauthExpiresAt: Date;
   oauthEncryptedIdToken?: string;
+  oauthEncryptedDpopKey?: string;
   oauthAccountId?: string;
   oauthEmail?: string;
   plan?: string;
@@ -77,6 +81,9 @@ export function storedOauthTokens(
     oauthEncryptedRefreshToken: keyCipher.encrypt(tokens.refreshToken),
     oauthGrantedAt: grantedAt,
     oauthExpiresAt: new Date(grantedAt.getTime() + tokens.expiresInSeconds * SECOND_MS),
+    ...(tokens.dpop === undefined
+      ? {}
+      : { oauthEncryptedDpopKey: keyCipher.encrypt(JSON.stringify(tokens.dpop)) }),
   };
   const { codexAccount } = tokens;
   if (codexAccount === undefined) {

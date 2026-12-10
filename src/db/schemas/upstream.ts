@@ -21,6 +21,7 @@ export const UPSTREAM_PROTOCOLS = [
   'openai-chat',
   'anthropic-messages',
   'openai-responses',
+  'google-interactions',
   'dashscope-image',
   'dashscope-video',
   'dashscope-speech',
@@ -35,6 +36,7 @@ export const PROTOCOL_KINDS = {
   'openai-chat': 'chat',
   'anthropic-messages': 'chat',
   'openai-responses': 'chat',
+  'google-interactions': 'chat',
   'dashscope-image': 'image',
   'dashscope-video': 'video',
   'dashscope-speech': 'speech',
@@ -79,7 +81,7 @@ export type CredentialKind = (typeof CREDENTIAL_KINDS)[number];
 export const OAUTH_REGIONS = ['global', 'china'] as const;
 export type OauthRegion = (typeof OAUTH_REGIONS)[number];
 
-export const OAUTH_LOGIN_FLOWS = ['kimi-code', 'openai-codex', 'freepi'] as const;
+export const OAUTH_LOGIN_FLOWS = ['kimi-code', 'openai-codex', 'freepi', 'google-ai-plan'] as const;
 export type OauthLoginFlow = (typeof OAUTH_LOGIN_FLOWS)[number];
 
 export interface KimiCodeOauthLogin {
@@ -102,7 +104,17 @@ export interface FreePiOauthLogin {
   consentVersion: string;
 }
 
-export type ProviderOauthLogin = KimiCodeOauthLogin | OpenAiCodexOauthLogin | FreePiOauthLogin;
+export interface GoogleAiPlanOauthLogin {
+  flow: 'google-ai-plan';
+  clientId: string;
+  clientSecret: string;
+}
+
+export type ProviderOauthLogin =
+  | KimiCodeOauthLogin
+  | OpenAiCodexOauthLogin
+  | FreePiOauthLogin
+  | GoogleAiPlanOauthLogin;
 
 export interface ProviderPlan {
   value: string;
@@ -209,6 +221,7 @@ export const providerAccounts = pgTable(
     oauthRegion: text('oauth_region', { enum: OAUTH_REGIONS }),
     oauthDeviceId: text('oauth_device_id'),
     oauthEncryptedIdToken: text('oauth_encrypted_id_token'),
+    oauthEncryptedDpopKey: text('oauth_encrypted_dpop_key'),
     oauthAccountId: text('oauth_account_id'),
     oauthEmail: text('oauth_email'),
     plan: text('plan'),

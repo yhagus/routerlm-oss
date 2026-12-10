@@ -159,6 +159,7 @@ describe('Signing in to OpenAI Codex as the Codex CLI (e2e)', () => {
     expect(started.body).toEqual({
       id: expect.any(String),
       status: 'pending',
+      flow: 'device-code',
       userCode: USER_CODE,
       verificationUri: `${openAi.origin}${ISSUER_PATH}/codex/device`,
       verificationUriComplete: null,

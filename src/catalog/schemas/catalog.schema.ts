@@ -5,6 +5,7 @@ import {
   CAPABILITIES,
   CREDENTIAL_KINDS,
   type FreePiOauthLogin,
+  type GoogleAiPlanOauthLogin,
   type KimiCodeOauthLogin,
   MODEL_KINDS,
   type ModelKind,
@@ -160,10 +161,17 @@ const freePiOauthLoginSchema = z.strictObject({
   consentVersion: z.string().min(1).max(32),
 }) satisfies z.ZodType<FreePiOauthLogin>;
 
+const googleAiPlanOauthLoginSchema = z.strictObject({
+  flow: z.literal('google-ai-plan'),
+  clientId: z.string().trim().max(256),
+  clientSecret: z.string().trim().max(256),
+}) satisfies z.ZodType<GoogleAiPlanOauthLogin>;
+
 export const providerOauthLoginSchema = z.discriminatedUnion('flow', [
   kimiCodeOauthLoginSchema,
   openAiCodexOauthLoginSchema,
   freePiOauthLoginSchema,
+  googleAiPlanOauthLoginSchema,
 ]);
 
 const sourceSchema = z.strictObject({

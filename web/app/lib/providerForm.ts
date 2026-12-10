@@ -9,6 +9,7 @@ import {
   type CredentialKind,
   type DroppableParameter,
   type FreePiOauthLogin,
+  type GoogleAiPlanOauthLogin,
   type KimiCodeOauthLogin,
   OAUTH_LOGIN_FLOWS,
   type OpenAiCodexOauthLogin,
@@ -92,6 +93,7 @@ export interface ProviderForm {
   kimiCodeOauthLogin: FlowFields<KimiCodeOauthLogin>;
   openAiCodexOauthLogin: FlowFields<OpenAiCodexOauthLogin>;
   freePiOauthLogin: FlowFields<FreePiOauthLogin>;
+  googleAiPlanOauthLogin: FlowFields<GoogleAiPlanOauthLogin>;
   credentialKinds: CredentialKind[];
   serviceTierValues: Record<ServiceTier, string>;
 }
@@ -132,6 +134,13 @@ function freePiFields(login: ProviderOauthLogin | null): FlowFields<FreePiOauthL
     return { authHost: login.authHost, consentVersion: login.consentVersion };
   }
   return { authHost: '', consentVersion: '' };
+}
+
+function googleAiPlanFields(login: ProviderOauthLogin | null): FlowFields<GoogleAiPlanOauthLogin> {
+  if (login?.flow === 'google-ai-plan') {
+    return { clientId: login.clientId, clientSecret: login.clientSecret };
+  }
+  return { clientId: '', clientSecret: '' };
 }
 
 const ALL_DIGITS = /^\d+$/;
@@ -186,6 +195,7 @@ export function providerFormFor(provider: Provider | undefined): ProviderForm {
     kimiCodeOauthLogin: kimiCodeFields(oauthLogin),
     openAiCodexOauthLogin: openAiCodexFields(oauthLogin),
     freePiOauthLogin: freePiFields(oauthLogin),
+    googleAiPlanOauthLogin: googleAiPlanFields(oauthLogin),
     credentialKinds: [...(provider?.credentialKinds ?? CREDENTIAL_KINDS)],
     serviceTierValues: {
       fast: provider?.serviceTierValues.fast ?? '',
@@ -223,6 +233,7 @@ function oauthLoginFromForm(form: ProviderForm): ProviderOauthLogin | null {
   if (flow === 'kimi-code') return { flow, ...structuredClone(form.kimiCodeOauthLogin) };
   if (flow === 'openai-codex') return { flow, ...form.openAiCodexOauthLogin };
   if (flow === 'freepi') return { flow, ...structuredClone(form.freePiOauthLogin) };
+  if (flow === 'google-ai-plan') return { flow, ...form.googleAiPlanOauthLogin };
   return null;
 }
 

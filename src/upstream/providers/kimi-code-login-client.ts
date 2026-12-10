@@ -17,9 +17,10 @@ import {
   type PendingDeviceCode,
   type TokenPoll,
   type TokenRefresh,
+  type TokenRefreshInput,
 } from '@/upstream/models/oauth-device-grant';
 import type { OauthTokens } from '@/upstream/models/provider-account';
-import type { OauthFlowLoginClient } from './oauth-flow-login-client';
+import type { DeviceCodeOauthFlowClient } from './oauth-flow-login-client';
 import { OAUTH_LOGIN_HTTP_CLIENT, REFRESH_RETRY } from './oauth-login-http';
 
 type KimiCodeEndpoint = Extract<OauthLoginEndpoint, { flow: 'kimi-code' }>;
@@ -63,7 +64,8 @@ const profileSchema = z.object({
 });
 
 @Injectable()
-export class KimiCodeLoginClient implements OauthFlowLoginClient<KimiCodeEndpoint> {
+export class KimiCodeLoginClient implements DeviceCodeOauthFlowClient<KimiCodeEndpoint> {
+  readonly kind = 'device-code';
   constructor(@InjectHttpClient(OAUTH_LOGIN_HTTP_CLIENT) private readonly http: HttpClient) {}
 
   async authorizeDevice(endpoint: KimiCodeEndpoint): Promise<DeviceAuthorization> {
@@ -126,7 +128,10 @@ export class KimiCodeLoginClient implements OauthFlowLoginClient<KimiCodeEndpoin
     }
   }
 
-  async refreshTokens(endpoint: KimiCodeEndpoint, refreshToken: string): Promise<TokenRefresh> {
+  async refreshTokens(
+    endpoint: KimiCodeEndpoint,
+    { refreshToken }: TokenRefreshInput,
+  ): Promise<TokenRefresh> {
     let answer: HttpResponse;
     try {
       answer = await this.postForm(

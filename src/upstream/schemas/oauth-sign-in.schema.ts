@@ -8,15 +8,22 @@ export const newOauthSignInSchema = z.strictObject({
 });
 export type NewOauthSignIn = z.infer<typeof newOauthSignInSchema>;
 
+export const finishOauthSignInSchema = z.strictObject({
+  callbackUrl: z.string().trim().min(1).max(4096),
+});
+export type FinishOauthSignIn = z.infer<typeof finishOauthSignInSchema>;
+
 export const storedOauthSignInSchema = z.object({
   providerId: z.uuid(),
   region: z.enum(OAUTH_REGIONS).nullable(),
   providerAccountId: z.uuid().optional(),
   deviceId: z.string().min(1),
-  encryptedDeviceCode: z.string().min(1),
-  userCode: z.string().min(1),
+  flow: z.enum(['device-code', 'callback']),
   verificationUri: z.string().min(1),
   verificationUriComplete: z.string().min(1).nullable(),
+  userCode: z.string().min(1).optional(),
+  encryptedDeviceCode: z.string().min(1).optional(),
+  encryptedCallback: z.string().min(1).optional(),
   expiresAt: z.number(),
   pollIntervalSeconds: z.number().positive(),
   outcome: z.discriminatedUnion('status', [

@@ -1,0 +1,114 @@
+{
+  "slug": "google-ai-plan",
+  "name": "Google AI Plan",
+  "logo": "google",
+  "endpoints": [
+    {
+      "kind": "chat",
+      "protocol": "google-interactions",
+      "baseUrl": "https://generativelanguage.googleapis.com/v1beta"
+    }
+  ],
+  "authStyle": "bearer",
+  "credentialKinds": ["oauth-login"],
+  "oauthLogin": {
+    "flow": "google-ai-plan",
+    "clientId": "",
+    "clientSecret": ""
+  },
+  "quirks": {
+    "droppedParameters": ["temperature", "top_p"]
+  },
+  "source": {
+    "urls": [
+      "https://aistudio.google.com/docs/google-ai-plan-in-other-apps",
+      "https://aistudio.google.com/docs/openai",
+      "https://aistudio.google.com/api-reference/interactions-api/create-interaction",
+      "https://aistudio.google.com/docs/thinking"
+    ],
+    "retrievedOn": "2026-12-10"
+  },
+  "notes": "A personal Google AI Ultra plan used inside a listed coding agent, during Google's pilot through 2027-01-09. It is the subscription counterpart of the google-gemini Provider: same models, separate quota, and an OAuth Login instead of an API key. Ultra is the only eligible tier; Pro and Plus are refused with an upgrade prompt, so the Provider lists no Plans, since a Plan Choice needs at least two. The Provider ships with the sign-in flow chosen and both client fields empty: Google approves each app's OAuth client separately and does not let apps share one, so an operator registers a Desktop app client in their own Cloud project, has Google approve it, and fills the id and secret in the Provider's settings, and a sign-in before that is refused with a message saying so. Requests go to the Interactions API at /interactions:createPerUserQuota, not to generateContent or to the OpenAI-compatible surface, with store false and the whole conversation as typed steps. The access token is a plain bearer; the refresh token is bound to a P-256 key the gateway keeps with it, and only token-endpoint calls carry a DPoP proof (RFC 9449), so a Provider Account cannot be copied to another machine. The sign-in finishes by pasting the loopback address the browser stopped on, which Google documents as the remote path. Temperature and top_p are dropped: the endpoint's generation_config documents no decoding parameters. Google's own model list is fixed, because the plan has no model-list endpoint; Google also lists a gemini-flash-lite-latest alias of Gemini 3.5 Flash-Lite, left out as an alias. Thinking cannot be turned off and takes thinking levels minimal..xhigh; xhigh is documented for Neon and Hydrogen only, so a request asking xhigh for Carbon or Flash-Lite is refused upstream and falls back. Requests on this surface do not support Google Search grounding, Deep Research, File Search, image generation or text-to-speech, and the endpoint takes images as base64 only, so a request carrying an image URL is refused before it is sent. The plan's traffic follows the Gemini API Unpaid Services terms: Google may log prompts, code and tool calls and may review them, and Google warns against sending confidential or regulated code; there is no paid tier of this surface, so use the google-gemini Provider for that. Not Terms Risk (ADR 0099): Google documents the connection as an official integration for listed apps, and the OAuth client belongs to the operator. Google has not shipped a usage meter, so there is no quotaReader and no exhaustedErrorCodes: a 429 pauses the account through a Cooldown, and the operator retries later. Cost is the list price of the same request on the Gemini API, as the glossary asks of a subscription Provider. Not shipped: gemini-flash-lite-latest, image, video, speech and transcription models, and the Interactions API's server-side tools.",
+  "upstreamModels": [
+    {
+      "upstreamModelId": "gemini-4-neon",
+      "name": "Gemini 4 Neon",
+      "releaseDate": "2026-11-18",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 3,
+      "outputPrice": 15,
+      "cacheReadPrice": 0.15,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://aistudio.google.com/docs/models/gemini-4-neon",
+          "https://aistudio.google.com/docs/pricing#gemini-4-neon"
+        ],
+        "retrievedOn": "2026-12-10"
+      },
+      "notes": "The same list prices as the google-gemini Provider charges for the model, so Cost stays comparable with a pay-as-you-go request. Thinking levels low through xhigh."
+    },
+    {
+      "upstreamModelId": "gemini-4-carbon",
+      "name": "Gemini 4 Carbon",
+      "releaseDate": "2026-11-10",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 32768,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://aistudio.google.com/docs/models/gemini-4-carbon",
+          "https://aistudio.google.com/docs/pricing#gemini-4-carbon"
+        ],
+        "retrievedOn": "2026-12-10"
+      },
+      "notes": "The most capable reasoning model of the plan. Thinking levels low through high; xhigh is not offered here."
+    },
+    {
+      "upstreamModelId": "gemini-4-hydrogen",
+      "name": "Gemini 4 Hydrogen",
+      "releaseDate": "2026-11-12",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 1.5,
+      "outputPrice": 7.5,
+      "cacheReadPrice": 0.075,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://aistudio.google.com/docs/models/gemini-4-hydrogen",
+          "https://aistudio.google.com/docs/pricing#gemini-4-hydrogen"
+        ],
+        "retrievedOn": "2026-12-10"
+      },
+      "notes": "The model Google points everyday coding at. Thinking levels low through xhigh."
+    },
+    {
+      "upstreamModelId": "gemini-3.5-flash-lite",
+      "name": "Gemini 3.5 Flash Lite",
+      "releaseDate": "2026-07-21",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.3,
+      "outputPrice": 2.5,
+      "cacheReadPrice": 0.03,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://aistudio.google.com/docs/models/gemini-3.5-flash-lite",
+          "https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite"
+        ],
+        "retrievedOn": "2026-12-10"
+      },
+      "notes": "The cheap model for routine work. Thinking levels minimal through high."
+    }
+  ]
+}

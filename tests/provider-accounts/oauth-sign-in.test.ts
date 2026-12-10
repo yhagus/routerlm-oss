@@ -183,6 +183,7 @@ describe('Signing in to a Provider for an OAuth Login (e2e)', () => {
     expect(started.body).toEqual({
       id: expect.any(String),
       status: 'pending',
+      flow: 'device-code',
       userCode: USER_CODE,
       verificationUri: 'https://www.kimi.com/code/authorize',
       verificationUriComplete: `https://www.kimi.com/code/authorize?user_code=${USER_CODE}`,

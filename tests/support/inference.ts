@@ -167,6 +167,14 @@ export function insertOpenAiResponsesModel(
   return insertModel(app, db, { protocol: 'openai-responses', authStyle: 'bearer' }, options);
 }
 
+export function insertGoogleInteractionsModel(
+  app: NestNodeApplication,
+  db: Database,
+  options: ModelOptions,
+): Promise<InsertedModel> {
+  return insertModel(app, db, { protocol: 'google-interactions', authStyle: 'bearer' }, options);
+}
+
 async function insertModel(
   app: NestNodeApplication,
   db: Database,

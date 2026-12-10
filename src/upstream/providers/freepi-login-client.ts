@@ -15,9 +15,10 @@ import {
   type PendingDeviceCode,
   type TokenPoll,
   type TokenRefresh,
+  type TokenRefreshInput,
 } from '@/upstream/models/oauth-device-grant';
 import type { OauthTokens } from '@/upstream/models/provider-account';
-import type { OauthFlowLoginClient } from './oauth-flow-login-client';
+import type { DeviceCodeOauthFlowClient } from './oauth-flow-login-client';
 import { OAUTH_LOGIN_HTTP_CLIENT } from './oauth-login-http';
 
 type FreePiEndpoint = Extract<OauthLoginEndpoint, { flow: 'freepi' }>;
@@ -84,7 +85,8 @@ function tokenLifetimeSeconds(token: string): number {
 }
 
 @Injectable()
-export class FreePiLoginClient implements OauthFlowLoginClient<FreePiEndpoint> {
+export class FreePiLoginClient implements DeviceCodeOauthFlowClient<FreePiEndpoint> {
+  readonly kind = 'device-code';
   constructor(@InjectHttpClient(OAUTH_LOGIN_HTTP_CLIENT) private readonly http: HttpClient) {}
 
   async authorizeDevice(endpoint: FreePiEndpoint): Promise<DeviceAuthorization> {
@@ -159,7 +161,7 @@ export class FreePiLoginClient implements OauthFlowLoginClient<FreePiEndpoint> {
     return { kind: 'unanswered', reason: `HTTP ${answer.status}` };
   }
 
-  async refreshTokens(_endpoint: FreePiEndpoint, _refreshToken: string): Promise<TokenRefresh> {
+  async refreshTokens(_endpoint: FreePiEndpoint, _input: TokenRefreshInput): Promise<TokenRefresh> {
     return { kind: 'refused', reason: 'FreePi issues no refresh token' };
   }
 

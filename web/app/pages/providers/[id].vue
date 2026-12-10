@@ -25,6 +25,7 @@ import {
   servesProtocol,
   mainBaseUrl,
   MODEL_KIND_LABELS,
+  OAUTH_LOGIN_FLOW_LABELS,
   PROTOCOL_LABELS,
   verifiedHint,
 } from '~/lib/upstream';
@@ -171,6 +172,16 @@ const REASONING_LABELS: Record<string, string> = {
   'tool-call-turns': 'Turns with tool calls',
 };
 
+const oauthLoginSummary = computed(() => {
+  const login = provider.value?.oauthLogin;
+  if (!login) return null;
+  const label = OAUTH_LOGIN_FLOW_LABELS[login.flow];
+  if (login.flow !== 'google-ai-plan') return { label, note: null };
+  return login.clientId === '' || login.clientSecret === ''
+    ? { label, note: 'Client id and secret not set — edit the Provider to add them' }
+    : { label, note: login.clientId };
+});
+
 function requestFields(target: Provider): string {
   const fields = [
     target.quirks.acceptsCacheControl ? 'cache_control markers' : null,
@@ -279,7 +290,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
       </section>
 
       <p v-if="showsUnroutableAlert && stats" class="provider-hero__alert">
-        <CircleAlert :size="13" /> {{ unroutableReason(stats) }}
+        <CircleAlert :size="13" /> {{ unroutableReason(provider, stats) }}
       </p>
 
       <TabsRoot v-model="activeTab" class="tabs">
@@ -365,6 +376,15 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
                   {{
                     provider.authStyle === 'bearer' ? 'Authorization: Bearer' : 'x-api-key header'
                   }}
+                </dd>
+              </div>
+              <div v-if="oauthLoginSummary">
+                <dt>OAuth Login</dt>
+                <dd>
+                  {{ oauthLoginSummary.label }}
+                  <span v-if="oauthLoginSummary.note" class="cell-note">{{
+                    oauthLoginSummary.note
+                  }}</span>
                 </dd>
               </div>
               <div>

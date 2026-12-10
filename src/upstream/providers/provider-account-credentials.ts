@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { eq } from 'drizzle-orm';
+import { z } from 'zod';
 import type { Database } from '@/db/schemas/relations';
 import { providerAccounts, providers } from '@/db/schemas';
 import { cliIdentityHeaders } from '@/upstream/models/cli-identity';
@@ -27,6 +28,7 @@ import {
   type ProviderAccountCredential,
 } from '@/upstream/models/provider-account-credential';
 import { storedOauthTokens } from '@/upstream/models/provider-account';
+import type { DpopCredential } from '@/upstream/models/google-ai-plan';
 import { OauthLoginClient } from './oauth-login-client';
 import { OauthRefreshLock } from './oauth-refresh-lock';
 import { ProviderAccountHealth } from './provider-account-health';
@@ -35,6 +37,7 @@ import { ProviderKeyCipher } from './provider-key-cipher';
 interface StoredLogin extends OauthLoginLifetime {
   accessToken: string;
   refreshToken: string;
+  dpop?: DpopCredential;
   endpoint: OauthLoginEndpoint;
   accountId: string | null;
 }
@@ -44,6 +47,17 @@ export interface CredentialReadOptions {
 }
 
 const DISABLES_REFUSED_LOGIN: CredentialReadOptions = { disablesRefusedLogin: true };
+
+const dpopCredentialSchema = z.object({
+  key: z.object({
+    kty: z.string().min(1),
+    crv: z.string().min(1),
+    x: z.string().min(1),
+    y: z.string().min(1),
+    d: z.string().min(1),
+  }),
+  nonce: z.string().min(1).optional(),
+});
 
 type StoredCredential =
   | { kind: 'api-key'; key: string }
@@ -126,7 +140,10 @@ export class ProviderAccountCredentials {
     { disablesRefusedLogin }: CredentialReadOptions,
   ): Promise<StoredLogin> {
     const grantedAt = new Date();
-    const refresh = await this.oauthLoginClient.refreshTokens(login.endpoint, login.refreshToken);
+    const refresh = await this.oauthLoginClient.refreshTokens(login.endpoint, {
+      refreshToken: login.refreshToken,
+      ...(login.dpop === undefined ? {} : { dpop: login.dpop }),
+    });
     switch (refresh.kind) {
       case 'refreshed': {
         const columns = storedOauthTokens(this.keyCipher, refresh.tokens, grantedAt);
@@ -137,6 +154,7 @@ export class ProviderAccountCredentials {
         return {
           accessToken: refresh.tokens.accessToken,
           refreshToken: refresh.tokens.refreshToken,
+          ...(refresh.tokens.dpop === undefined ? {} : { dpop: refresh.tokens.dpop }),
           grantedAt,
           expiresAt: columns.oauthExpiresAt,
           endpoint: login.endpoint,
@@ -168,6 +186,7 @@ export class ProviderAccountCredentials {
         encryptedKey: providerAccounts.encryptedKey,
         encryptedAccessToken: providerAccounts.oauthEncryptedAccessToken,
         encryptedRefreshToken: providerAccounts.oauthEncryptedRefreshToken,
+        encryptedDpopKey: providerAccounts.oauthEncryptedDpopKey,
         grantedAt: providerAccounts.oauthGrantedAt,
         expiresAt: providerAccounts.oauthExpiresAt,
         region: providerAccounts.oauthRegion,
@@ -208,6 +227,7 @@ export class ProviderAccountCredentials {
       login: {
         accessToken: this.keyCipher.decrypt(encryptedAccessToken),
         refreshToken: this.keyCipher.decrypt(encryptedRefreshToken),
+        ...dpopOf(this.keyCipher, account.encryptedDpopKey),
         grantedAt: account.grantedAt,
         expiresAt,
         endpoint,
@@ -215,6 +235,18 @@ export class ProviderAccountCredentials {
       },
     };
   }
+}
+
+function dpopOf(
+  keyCipher: ProviderKeyCipher,
+  encrypted: string | null,
+): { dpop: DpopCredential } | Record<string, never> {
+  if (encrypted === null) {
+    return {};
+  }
+  const decrypted: unknown = JSON.parse(keyCipher.decrypt(encrypted));
+  const parsed = dpopCredentialSchema.safeParse(decrypted);
+  return parsed.success ? { dpop: parsed.data } : {};
 }
 
 function loginCredential({
@@ -240,6 +272,8 @@ function promptCacheKeyHeaderNamesOf(endpoint: OauthLoginEndpoint): readonly str
       return CODEX_SESSION_HEADER_NAMES;
     case 'freepi':
       return [];
+    case 'google-ai-plan':
+      return [];
   }
 }
 
@@ -253,6 +287,8 @@ function identityHeadersOf(
     case 'openai-codex':
       return codexInferenceHeaders({ cliVersion: endpoint.cliVersion, accountId });
     case 'freepi':
+      return {};
+    case 'google-ai-plan':
       return {};
   }
 }

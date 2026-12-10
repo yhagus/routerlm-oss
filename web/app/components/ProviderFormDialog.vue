@@ -348,6 +348,30 @@ async function save(): Promise<void> {
                 spellcheck="false"
             /></label>
           </div>
+          <div v-if="form.oauthLoginFlow === 'google-ai-plan'" class="form__grid">
+            <label class="field"
+              ><span class="field__label">Client ID</span
+              ><input
+                v-model="form.googleAiPlanOauthLogin.clientId"
+                class="text-input"
+                spellcheck="false"
+            /></label>
+            <label class="field"
+              ><span class="field__label">Client secret</span
+              ><input
+                v-model="form.googleAiPlanOauthLogin.clientSecret"
+                class="text-input text-input--masked"
+                type="text"
+                name="google-ai-plan-client-secret"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+            /></label>
+          </div>
+          <p v-if="form.oauthLoginFlow === 'google-ai-plan'" class="form__hint">
+            Register a <strong>Desktop app</strong> OAuth client in your own Google Cloud project
+            and have Google approve it. Until both fields are filled, signing in is refused.
+          </p>
 
           <fieldset v-if="isOpenAiProtocol" class="check-group">
             <legend class="field__label">Request fields</legend>

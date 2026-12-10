@@ -181,6 +181,7 @@ describe('Signing in to FreePi for an OAuth Login (e2e)', () => {
     expect(started.body).toEqual({
       id: expect.any(String),
       status: 'pending',
+      flow: 'device-code',
       userCode: CONFIRM_CODE,
       verificationUri: CONNECT_URL,
       verificationUriComplete: null,

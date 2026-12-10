@@ -5,6 +5,7 @@ export const UPSTREAM_PROTOCOLS = [
   'openai-chat',
   'anthropic-messages',
   'openai-responses',
+  'google-interactions',
   'dashscope-image',
   'dashscope-video',
   'dashscope-speech',
@@ -16,6 +17,7 @@ export const PROTOCOL_LABELS: Record<UpstreamProtocol, string> = {
   'openai-chat': 'Chat Completions',
   'anthropic-messages': 'Messages',
   'openai-responses': 'Responses',
+  'google-interactions': 'Gemini Interactions',
   'dashscope-image': 'DashScope Image',
   'dashscope-video': 'DashScope Video',
   'dashscope-speech': 'DashScope Speech',
@@ -47,6 +49,7 @@ export const PROTOCOL_KINDS = {
   'openai-chat': 'chat',
   'anthropic-messages': 'chat',
   'openai-responses': 'chat',
+  'google-interactions': 'chat',
   'dashscope-image': 'image',
   'dashscope-video': 'video',
   'dashscope-speech': 'speech',
@@ -185,13 +188,14 @@ export const OAUTH_REGION_LABELS: Record<OauthRegion, string> = {
   china: 'Chinese account',
 };
 
-export const OAUTH_LOGIN_FLOWS = ['kimi-code', 'openai-codex', 'freepi'] as const;
+export const OAUTH_LOGIN_FLOWS = ['kimi-code', 'openai-codex', 'freepi', 'google-ai-plan'] as const;
 export type OauthLoginFlow = (typeof OAUTH_LOGIN_FLOWS)[number];
 
 export const OAUTH_LOGIN_FLOW_LABELS: Record<OauthLoginFlow, string> = {
   'kimi-code': 'Kimi Code device code',
   'openai-codex': 'OpenAI Codex CLI device code',
   freepi: 'FreePi web connect',
+  'google-ai-plan': 'Google AI Plan browser sign-in',
 };
 
 export interface KimiCodeOauthLogin {
@@ -214,7 +218,17 @@ export interface FreePiOauthLogin {
   consentVersion: string;
 }
 
-export type ProviderOauthLogin = KimiCodeOauthLogin | OpenAiCodexOauthLogin | FreePiOauthLogin;
+export interface GoogleAiPlanOauthLogin {
+  flow: 'google-ai-plan';
+  clientId: string;
+  clientSecret: string;
+}
+
+export type ProviderOauthLogin =
+  | KimiCodeOauthLogin
+  | OpenAiCodexOauthLogin
+  | FreePiOauthLogin
+  | GoogleAiPlanOauthLogin;
 
 export const CREDENTIAL_KINDS = ['api-key', 'oauth-login'] as const;
 export type CredentialKind = (typeof CREDENTIAL_KINDS)[number];
@@ -375,14 +389,23 @@ export interface ProviderAccount {
   updatedAt: string;
 }
 
-export interface PendingOauthSignIn {
-  id: string;
-  status: 'pending';
-  userCode: string;
-  verificationUri: string;
-  verificationUriComplete: string | null;
-  expiresAt: string;
-}
+export type PendingOauthSignIn =
+  | {
+      id: string;
+      status: 'pending';
+      flow: 'device-code';
+      userCode: string;
+      verificationUri: string;
+      verificationUriComplete: string | null;
+      expiresAt: string;
+    }
+  | {
+      id: string;
+      status: 'pending';
+      flow: 'callback';
+      verificationUri: string;
+      expiresAt: string;
+    };
 
 export type OauthSignIn =
   | PendingOauthSignIn
@@ -422,7 +445,19 @@ export function acceptsApiKey(provider: Provider): boolean {
 }
 
 export function offersSignIn(provider: Provider): boolean {
-  return provider.oauthLogin !== null && provider.credentialKinds.includes('oauth-login');
+  if (provider.oauthLogin !== null) {
+    return provider.credentialKinds.includes('oauth-login');
+  }
+  return provider.credentialKinds.length === 1 && provider.credentialKinds[0] === 'oauth-login';
+}
+
+export function needsOauthClient(provider: Provider): boolean {
+  const login = provider.oauthLogin;
+  return (
+    login !== null &&
+    login.flow === 'google-ai-plan' &&
+    (login.clientId === '' || login.clientSecret === '')
+  );
 }
 
 export const MIN_PROVIDER_ACCOUNT_KEY_LENGTH = 12;

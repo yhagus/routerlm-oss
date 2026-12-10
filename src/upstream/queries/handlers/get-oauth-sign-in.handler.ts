@@ -27,14 +27,23 @@ export class GetOauthSignInHandler implements IQueryHandler<GetOauthSignInQuery>
         if (Date.now() >= signIn.expiresAt) {
           return { id: signInId, status: 'expired' };
         }
-        return {
-          id: signInId,
-          status: 'pending',
-          userCode: signIn.userCode,
-          verificationUri: signIn.verificationUri,
-          verificationUriComplete: signIn.verificationUriComplete,
-          expiresAt: new Date(signIn.expiresAt),
-        };
+        return signIn.flow === 'callback'
+          ? {
+              id: signInId,
+              status: 'pending',
+              flow: 'callback',
+              verificationUri: signIn.verificationUri,
+              expiresAt: new Date(signIn.expiresAt),
+            }
+          : {
+              id: signInId,
+              status: 'pending',
+              flow: 'device-code',
+              userCode: signIn.userCode ?? '',
+              verificationUri: signIn.verificationUri,
+              verificationUriComplete: signIn.verificationUriComplete,
+              expiresAt: new Date(signIn.expiresAt),
+            };
       case 'completed':
         return {
           id: signInId,

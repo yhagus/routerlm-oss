@@ -5,6 +5,7 @@ import { DeleteProviderAccountHandler } from './delete-provider-account.handler'
 import { DeleteProviderHandler } from './delete-provider.handler';
 import { DeleteUpstreamModelHandler } from './delete-upstream-model.handler';
 import { EndProviderAccountExhaustedHandler } from './end-provider-account-exhausted.handler';
+import { FinishOauthSignInHandler } from './finish-oauth-sign-in.handler';
 import { MarkProviderAccountExhaustedHandler } from './mark-provider-account-exhausted.handler';
 import { PollOauthSignInHandler } from './poll-oauth-sign-in.handler';
 import { StartOauthSignInHandler } from './start-oauth-sign-in.handler';
@@ -26,4 +27,5 @@ export const CommandHandlers = [
   EndProviderAccountExhaustedHandler,
   StartOauthSignInHandler,
   PollOauthSignInHandler,
+  FinishOauthSignInHandler,
 ];

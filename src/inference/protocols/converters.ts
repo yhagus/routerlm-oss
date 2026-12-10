@@ -2,6 +2,7 @@ import type { AuthStyle, ClientProtocol, UpstreamProtocol } from '@/db/schemas';
 import { anthropicMessagesClientConverter } from './anthropic-messages/anthropic-messages-client-converter';
 import { anthropicMessagesUpstreamConverter } from './anthropic-messages/anthropic-messages-upstream-converter';
 import type { ClientProtocolConverter } from './client-protocol-converter';
+import { googleInteractionsUpstreamConverter } from './google-interactions/google-interactions-upstream-converter';
 import { openAiChatClientConverter } from './openai-chat/openai-chat-client-converter';
 import { openAiChatUpstreamConverter } from './openai-chat/openai-chat-upstream-converter';
 import { openAiResponsesClientConverter } from './openai-responses/openai-responses-client-converter';
@@ -21,6 +22,7 @@ export const UPSTREAM_PROTOCOL_CONVERTERS: Partial<
   'openai-chat': openAiChatUpstreamConverter,
   'anthropic-messages': anthropicMessagesUpstreamConverter,
   'openai-responses': openAiResponsesUpstreamConverter,
+  'google-interactions': googleInteractionsUpstreamConverter,
 };
 
 export function upstreamAuthHeaders(
