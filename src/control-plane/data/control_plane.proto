@@ -167,8 +167,11 @@ message CreateKeyRequest {
   bool direct_upstream_access = 7;
   // Requests in flight at once, at least 1. Unset means no limit.
   optional int32 concurrency_limit = 8;
-  // At most 20, non-overlapping, each naming Models listed in
-  // `allowed_model_ids` and within the Integration's allowed Models.
+  // At most 20. Their Models must be listed in `allowed_model_ids` and fall
+  // within the Integration's allowed Models. Their Model Groups become the
+  // key's allowed Model Groups; each must be one the Integration lists, unless
+  // it allows every Model. Model Groups are refused with FAILED_PRECONDITION
+  // when `allowed_model_ids` is empty (every Model).
   repeated ModelAllowanceSettings model_allowances = 9;
   // `cap` or `fallback`; defaults to `cap`.
   string spend_limit_mode = 10;
@@ -204,7 +207,8 @@ message CreateModelAllowanceRequest {
   // Allowed Models and allowed Model Groups, in the same step. They must still
   // fall within the Integration's allowed Models; a Model Group must be one the
   // Integration lists, unless it allows every Model. The control plane lists
-  // no Model Groups on a key, so this flag is how a key gets them. Refused with
+  // no Model Groups on a key, so this flag, or a Model Allowance created with
+  // the key, is how a key gets them. Refused with
   // FAILED_PRECONDITION when the key's Allowed Models are empty (every Model):
   // list them first.
   bool add_to_allowed_models = 3;

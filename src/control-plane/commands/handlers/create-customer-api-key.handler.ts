@@ -13,6 +13,7 @@ import type { IssuedCustomerApiKey } from '@/control-plane/models/customer-api-k
 import {
   assertDirectUpstreamAccessWithinCeiling,
   assertModelGroupsWithinCeiling,
+  allowedModelsWithAllowanceGroups,
   assertWithinCeiling,
   findCustomerApiKey,
 } from '@/control-plane/models/customer-api-keys';
@@ -34,10 +35,8 @@ export class CreateCustomerApiKeyHandler implements ICommandHandler<CreateCustom
     await assertWithinCeiling(this.db, integration, newKey.allowedModelIds);
     await assertWithinCeiling(this.db, integration, allowanceTargets.modelIds);
     await assertModelGroupsWithinCeiling(this.db, integration, allowanceTargets.modelGroupIds);
-    assertTargetsAllowedToKey(
-      { allowedModelIds: newKey.allowedModelIds, allowedModelGroupIds: [] },
-      allowanceTargets,
-    );
+    const allowed = allowedModelsWithAllowanceGroups(newKey.allowedModelIds, allowanceTargets);
+    assertTargetsAllowedToKey(allowed, allowanceTargets);
     assertWithinModelAllowanceCount(newKey.modelAllowances.length);
     assertDirectUpstreamAccessWithinCeiling(integration, newKey.directUpstreamAccess);
     const { key, id: keyId, hash } = this.apiKeyAuth.generate();
@@ -51,7 +50,7 @@ export class CreateCustomerApiKeyHandler implements ICommandHandler<CreateCustom
           integrationId: integration.integrationId,
           customerId: newKey.customerId,
           expiresAt: newKey.expiresAt,
-          allowedModelIds: newKey.allowedModelIds,
+          ...allowed,
           directUpstreamAccess: newKey.directUpstreamAccess,
           spendLimit: newKey.spendLimit,
           spendLimitMode: newKey.spendLimitMode,
