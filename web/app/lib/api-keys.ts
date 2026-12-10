@@ -7,6 +7,10 @@ export const MAX_REQUEST_RATE = 2_147_483_647;
 
 export const MAX_MODEL_ALLOWANCES = 20;
 
+export const MIN_MODEL_ALLOWANCE_PRIORITY = -2_147_483_648;
+
+export const MAX_MODEL_ALLOWANCE_PRIORITY = 2_147_483_647;
+
 export interface ModelChoice {
   id: string;
   name: string;
@@ -123,8 +127,15 @@ export function modelAllowanceName(allowance: ModelAllowanceSummary): string {
   return allowance.label ?? 'Unnamed Model Allowance';
 }
 
-export function modelAllowanceModelsLabel(allowance: ModelAllowanceSummary): string {
-  return allowance.models.map((model) => model.name ?? 'Deleted Model').join(', ') || 'No Models';
+export function modelAllowanceTargetsLabel(allowance: ModelAllowanceSummary): string {
+  const models = allowance.models.map((model) => model.name ?? 'Deleted Model');
+  const groups = allowance.modelGroups.map((group) => `${allowedGroupName(group)} (Group)`);
+  const names = [...models, ...groups];
+  return names.length === 0 ? 'No Models' : names.join(', ');
+}
+
+export function modelAllowancePriorityLabel(allowance: ModelAllowanceSummary): string {
+  return allowance.priority === null ? '' : `Priority ${formatCount(allowance.priority)}`;
 }
 
 export function hasDeletedModel(allowance: ModelAllowanceSummary): boolean {

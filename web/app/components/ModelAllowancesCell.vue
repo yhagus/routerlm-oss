@@ -2,8 +2,9 @@
 import {
   hasDeletedModel,
   type ModelAllowanceSummary,
-  modelAllowanceModelsLabel,
   modelAllowanceName,
+  modelAllowancePriorityLabel,
+  modelAllowanceTargetsLabel,
   requestRateLabel,
   spendLimitLabel,
 } from '~/lib/api-keys';
@@ -24,12 +25,15 @@ defineProps<{ allowances: ModelAllowanceSummary[] }>();
           >Deleted Model</span
         >
       </span>
-      <span class="allowance-summary__models" :title="modelAllowanceModelsLabel(allowance)">{{
-        modelAllowanceModelsLabel(allowance)
+      <span class="allowance-summary__models" :title="modelAllowanceTargetsLabel(allowance)">{{
+        modelAllowanceTargetsLabel(allowance)
       }}</span>
       <span class="allowance-summary__limits tabular"
         >{{ spendLimitLabel(allowance) }} · {{ requestRateLabel(allowance) }} ·
-        {{ concurrencyLimitLabel(allowance.concurrencyLimit) }}</span
+        {{ concurrencyLimitLabel(allowance.concurrencyLimit)
+        }}<template v-if="allowance.priority !== null">
+          · {{ modelAllowancePriorityLabel(allowance) }}</template
+        ></span
       >
     </li>
   </ul>

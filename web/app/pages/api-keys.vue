@@ -14,8 +14,11 @@ import {
   apiKeyStatus,
   type CreatedApiKey,
   isIntegrationOwned,
+  type ModelAllowanceSummary,
   type ModelChoice,
   modelAllowanceName,
+  modelAllowancePriorityLabel,
+  modelAllowanceTargetsLabel,
   requestRateLabel,
   spendLimitLabel,
 } from '~/lib/api-keys';
@@ -97,8 +100,13 @@ function customerOf(apiKey: ApiKeyRow): { label: string; note?: string } {
 }
 
 function allowanceNoteOf(apiKey: ApiKeyRow): string {
-  const names = apiKey.modelAllowances.map(modelAllowanceName);
+  const names = apiKey.modelAllowances.map(allowanceNoteEntryOf);
   return names.length === 0 ? '' : `Allowances · ${names.join(' · ')}`;
+}
+
+function allowanceNoteEntryOf(allowance: ModelAllowanceSummary): string {
+  const name = `${modelAllowanceName(allowance)}: ${modelAllowanceTargetsLabel(allowance)}`;
+  return allowance.priority === null ? name : `${name} (${modelAllowancePriorityLabel(allowance)})`;
 }
 
 function limitsNoteOf(apiKey: ApiKeyRow): string {
