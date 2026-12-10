@@ -3,13 +3,16 @@ import { Plus, Trash2 } from '@lucide/vue';
 import { apiErrorMessage } from '~/lib/api';
 import {
   type ApiKeySummary,
+  MAX_MODEL_ALLOWANCE_PRIORITY,
   MAX_MODEL_ALLOWANCES,
   MAX_REQUEST_RATE,
   MAX_SPEND_LIMIT_USD,
+  MIN_MODEL_ALLOWANCE_PRIORITY,
   type ModelAllowanceSummary,
   type ModelChoice,
 } from '~/lib/api-keys';
 import { MAX_CONCURRENCY_LIMIT } from '~/lib/concurrencyLimit';
+import { allowedGroupName, type ModelGroup } from '~/lib/modelGroups';
 import { modelOptionOf } from '~/lib/routing';
 
 const props = defineProps<{ apiKey: ApiKeySummary; modelChoices: ModelChoice[] | undefined }>();
@@ -21,12 +24,17 @@ const emit = defineEmits<{
 }>();
 
 const { $dashboardApi } = useNuxtApp();
+const { data: groups } = useDashboardApi<ModelGroup[]>('/model-groups', {
+  key: 'model-groups',
+});
 
 interface AllowanceRow {
   key: number;
   id: string | null;
   label: string;
   modelIds: string[];
+  modelGroupIds: string[];
+  priority: string;
   spendLimit: string;
   requestRate: string;
   concurrencyLimit: string;
@@ -49,6 +57,8 @@ watch(
       id: allowance.id,
       label: allowance.label ?? '',
       modelIds: allowance.models.map((model) => model.id),
+      modelGroupIds: allowance.modelGroups.map((group) => group.id),
+      priority: limitText(allowance.priority),
       spendLimit: limitText(allowance.spendLimit),
       requestRate: limitText(allowance.requestRate),
       concurrencyLimit: limitText(allowance.concurrencyLimit),
@@ -67,7 +77,8 @@ const isEveryModel = computed(
 const canAddToAllowedModels = computed(
   () =>
     !isEveryModel.value &&
-    (props.modelChoices ?? []).some((model) => !allowedModelIds.value.has(model.id)),
+    ((props.modelChoices ?? []).some((model) => !allowedModelIds.value.has(model.id)) ||
+      (groups.value ?? []).some((group) => !allowedGroupIds.value.has(group.id))),
 );
 
 const canListEveryModel = computed(
@@ -94,13 +105,21 @@ const allowedModelIds = computed(
   () => new Set(props.apiKey.allowedModels.map((model) => model.id)),
 );
 
+const allowedGroupIds = computed(
+  () => new Set(props.apiKey.allowedModelGroups.map((group) => group.id)),
+);
+
 watch(addToAllowedModels, (adding) => {
   if (adding) return;
   for (const row of allowances.value) {
     const original = props.apiKey.modelAllowances.find((entry) => entry.id === row.id);
-    const originalIds = new Set(original?.models.map((model) => model.id) ?? []);
+    const originalModelIds = new Set(original?.models.map((model) => model.id) ?? []);
+    const originalGroupIds = new Set(original?.modelGroups.map((group) => group.id) ?? []);
     row.modelIds = row.modelIds.filter(
-      (id) => allowedModelIds.value.has(id) || originalIds.has(id),
+      (id) => allowedModelIds.value.has(id) || originalModelIds.has(id),
+    );
+    row.modelGroupIds = row.modelGroupIds.filter(
+      (id) => allowedGroupIds.value.has(id) || originalGroupIds.has(id),
     );
   }
 });
@@ -108,6 +127,16 @@ watch(addToAllowedModels, (adding) => {
 const modelLabels = computed(
   () =>
     new Map(props.apiKey.allowedModels.map((model) => [model.id, model.name ?? 'Deleted Model'])),
+);
+
+const groupLabels = computed(
+  () =>
+    new Map(
+      [
+        ...props.apiKey.allowedModelGroups,
+        ...props.apiKey.modelAllowances.flatMap((allowance) => allowance.modelGroups),
+      ].map((group) => [group.id, allowedGroupName(group)]),
+    ),
 );
 
 const allowanceModelChoices = computed(() => {
@@ -121,34 +150,56 @@ const allowanceModelChoices = computed(() => {
   return [...allowed, ...others];
 });
 
-const availableModelCount = computed(() => {
-  const held = new Set(allowances.value.flatMap((row) => row.modelIds));
-  return allowanceModelChoices.value.filter((option) => !held.has(option.value)).length;
+const allowanceGroupChoices = computed(() => {
+  const allowed = props.apiKey.allowedModelGroups.flatMap((group) =>
+    group.name === null ? [] : [{ value: group.id, label: group.name }],
+  );
+  if (!addToAllowedModels.value) return allowed;
+  const others = (groups.value ?? [])
+    .filter((group) => !allowedGroupIds.value.has(group.id))
+    .map((group) => ({ value: group.id, label: group.name }));
+  return [...allowed, ...others];
 });
 
-const hasEmptyAllowance = computed(() => allowances.value.some((row) => row.modelIds.length === 0));
+const hasAllowanceChoices = computed(
+  () => allowanceModelChoices.value.length > 0 || allowanceGroupChoices.value.length > 0,
+);
+
+function isEmptyAllowance(row: AllowanceRow): boolean {
+  return row.modelIds.length === 0 && row.modelGroupIds.length === 0;
+}
+
+const hasEmptyAllowance = computed(() => allowances.value.some(isEmptyAllowance));
 
 const canAddAllowance = computed(
   () =>
     allowances.value.length < MAX_MODEL_ALLOWANCES &&
     !hasEmptyAllowance.value &&
-    availableModelCount.value > 0,
+    hasAllowanceChoices.value,
 );
 
 function modelLabel(id: string): string {
   return modelLabels.value.get(id) ?? 'Deleted Model';
 }
 
+function groupLabel(id: string): string {
+  return groupLabels.value.get(id) ?? 'Deleted group';
+}
+
 function allowanceModelOptionsFor(row: AllowanceRow) {
-  const heldElsewhere = new Set(
-    allowances.value.filter((other) => other.key !== row.key).flatMap((other) => other.modelIds),
-  );
-  const options = allowanceModelChoices.value.filter((option) => !heldElsewhere.has(option.value));
-  const offered = new Set(options.map((option) => option.value));
+  const offered = new Set(allowanceModelChoices.value.map((option) => option.value));
   const held = row.modelIds
     .filter((id) => !offered.has(id))
     .map((id) => ({ value: id, label: modelLabel(id) }));
-  return [...options, ...held];
+  return [...allowanceModelChoices.value, ...held];
+}
+
+function allowanceGroupOptionsFor(row: AllowanceRow) {
+  const offered = new Set(allowanceGroupChoices.value.map((option) => option.value));
+  const held = row.modelGroupIds
+    .filter((id) => !offered.has(id))
+    .map((id) => ({ value: id, label: groupLabel(id) }));
+  return [...allowanceGroupChoices.value, ...held];
 }
 
 function addAllowance(): void {
@@ -158,6 +209,8 @@ function addAllowance(): void {
     id: null,
     label: '',
     modelIds: [],
+    modelGroupIds: [],
+    priority: '',
     spendLimit: '',
     requestRate: '',
     concurrencyLimit: '',
@@ -181,6 +234,8 @@ function allowanceBodyOf(row: AllowanceRow) {
   return {
     label: row.label.trim() === '' ? null : row.label.trim(),
     modelIds: row.modelIds,
+    modelGroupIds: row.modelGroupIds,
+    priority: limitValue(row.priority),
     spendLimit: limitValue(row.spendLimit),
     requestRate: limitValue(row.requestRate),
     concurrencyLimit: limitValue(row.concurrencyLimit),
@@ -192,6 +247,8 @@ function allowancePatchOf(row: AllowanceRow, original: ModelAllowanceSummary) {
   const patch: {
     label?: string | null;
     modelIds?: string[];
+    modelGroupIds?: string[];
+    priority?: number | null;
     spendLimit?: number | null;
     requestRate?: number | null;
     concurrencyLimit?: number | null;
@@ -205,6 +262,17 @@ function allowancePatchOf(row: AllowanceRow, original: ModelAllowanceSummary) {
     )
   ) {
     patch.modelIds = row.modelIds;
+  }
+  if (
+    !sameIds(
+      row.modelGroupIds,
+      original.modelGroups.map((group) => group.id),
+    )
+  ) {
+    patch.modelGroupIds = row.modelGroupIds;
+  }
+  if (row.priority !== limitText(original.priority)) {
+    patch.priority = limitValue(row.priority);
   }
   if (row.spendLimit !== limitText(original.spendLimit)) {
     patch.spendLimit = limitValue(row.spendLimit);
@@ -262,7 +330,9 @@ async function saveRemainingAllowances(): Promise<void> {
     if (!entry) continue;
     const patch = allowancePatchOf(row, entry);
     if (Object.keys(patch).length === 0) continue;
-    const isAdding = addToAllowedModels.value && patch.modelIds !== undefined;
+    const isAdding =
+      addToAllowedModels.value &&
+      (patch.modelIds !== undefined || patch.modelGroupIds !== undefined);
     await $dashboardApi(`/api-keys/${props.apiKey.id}/allowances/${row.id}`, {
       method: 'PATCH',
       body: isAdding ? { ...patch, addToAllowedModels: true } : patch,
@@ -295,24 +365,23 @@ async function submit(): Promise<void> {
   >
     <form class="form" @submit.prevent="submit">
       <p class="form__hint">
-        Each Model can sit in only one Model Allowance. Removing one takes its Models off the key.
+        Model Allowances may overlap. A request uses the most specific one that still has Spend
+        Limit left; Priority breaks ties, lowest first. Removing one takes its Models and Groups off
+        the key unless another Model Allowance still holds them.
       </p>
       <label v-if="canAddToAllowedModels" class="check-field justify-self-start"
-        ><input v-model="addToAllowedModels" type="checkbox" /> Also allow Models the key doesn't
-        list yet</label
+        ><input v-model="addToAllowedModels" type="checkbox" /> Also allow Models and Groups the key
+        doesn't list yet</label
       >
       <p v-if="addToAllowedModels" class="form__hint" role="status">
-        Saving adds the picked Models to the key's Allowed Models.
+        Saving adds the picked Models and Groups to the key's Allowed Models and Allowed Groups.
       </p>
       <p v-if="canListEveryModel" class="form__hint">
         This key is allowed every Model, so a Model Allowance has nothing to take back when it is
         removed. List every current Model on the key first; the key then stops getting new Models on
         its own.
       </p>
-      <p
-        v-else-if="allowances.length === 0 && allowanceModelChoices.length === 0"
-        class="form__hint"
-      >
+      <p v-else-if="allowances.length === 0 && !hasAllowanceChoices" class="form__hint">
         Model Allowances only apply to explicitly Allowed Models. Choose the key's Allowed Models
         first.
       </p>
@@ -337,8 +406,9 @@ async function submit(): Promise<void> {
           </div>
           <div v-if="removing?.key === row.key" class="allowance-list__confirm" role="alert">
             <p>
-              Deleting this Model Allowance removes its Models from the key, so the key can no
-              longer call them. To keep them, add them back to Allowed Models.
+              Deleting this Model Allowance removes its Models and Groups from the key unless
+              another Model Allowance still holds them, so the key can no longer call them. To keep
+              them, add them back to Allowed Models or Allowed Groups.
             </p>
             <div class="dialog__actions">
               <button class="button" type="button" @click="removing = null">Cancel</button>
@@ -358,6 +428,18 @@ async function submit(): Promise<void> {
                   maxlength="100"
                   placeholder="e.g. Package B - DeepSeek"
               /></label>
+              <label class="field"
+                ><span class="field__label">Priority</span
+                ><NumberInput
+                  v-model="row.priority"
+                  class="text-input"
+                  whole
+                  :min="MIN_MODEL_ALLOWANCE_PRIORITY"
+                  :max="MAX_MODEL_ALLOWANCE_PRIORITY"
+                  placeholder="None"
+              /></label>
+            </div>
+            <div class="form__grid">
               <div class="field">
                 <span class="field__label">Models</span>
                 <AppMultiSelect
@@ -367,7 +449,19 @@ async function submit(): Promise<void> {
                   placeholder="No Models"
                   noun="Models"
                   match="all"
-                  empty-text="No Allowed Models left"
+                  empty-text="No Allowed Models"
+                />
+              </div>
+              <div class="field">
+                <span class="field__label">Groups</span>
+                <AppMultiSelect
+                  v-model="row.modelGroupIds"
+                  :options="allowanceGroupOptionsFor(row)"
+                  :label="`Groups of Model Allowance ${index + 1}`"
+                  placeholder="No Groups"
+                  noun="Groups"
+                  match="all"
+                  empty-text="No Allowed Groups"
                 />
               </div>
             </div>
@@ -408,8 +502,8 @@ async function submit(): Promise<void> {
                   placeholder="No limit"
               /></label>
             </div>
-            <p v-if="row.modelIds.length === 0" class="form__hint" role="status">
-              Pick at least one Model.
+            <p v-if="isEmptyAllowance(row)" class="form__hint" role="status">
+              Pick at least one Model or Group.
             </p>
           </template>
         </div>
@@ -427,7 +521,7 @@ async function submit(): Promise<void> {
           </button>
         </div>
         <button
-          v-else-if="allowanceModelChoices.length === 0"
+          v-else-if="!hasAllowanceChoices"
           class="button button--primary justify-self-start"
           type="button"
           @click="emit('chooseModels')"
@@ -445,9 +539,6 @@ async function submit(): Promise<void> {
         </button>
         <p v-if="allowances.length >= MAX_MODEL_ALLOWANCES" class="form__hint">
           A key can have at most {{ MAX_MODEL_ALLOWANCES }} Model Allowances.
-        </p>
-        <p v-else-if="allowances.length > 0 && availableModelCount === 0" class="form__hint">
-          Every explicitly Allowed Model already sits in a Model Allowance.
         </p>
       </div>
       <p v-if="error" class="form__error" role="alert">{{ error }}</p>
