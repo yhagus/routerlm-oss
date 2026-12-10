@@ -11,8 +11,8 @@ const SPEND_LIMIT_DECIMALS = 10;
 export const MAX_REQUEST_RATE = 2_147_483_647;
 export const MAX_CONCURRENCY_LIMIT = 2_147_483_647;
 export const MAX_MODEL_ALLOWANCES = 20;
-const MIN_MODEL_ALLOWANCE_PRIORITY = -2_147_483_648;
-const MAX_MODEL_ALLOWANCE_PRIORITY = 2_147_483_647;
+export const MIN_MODEL_ALLOWANCE_PRIORITY = -2_147_483_648;
+export const MAX_MODEL_ALLOWANCE_PRIORITY = 2_147_483_647;
 
 function hasAtMostSpendLimitDecimals(amount: number): boolean {
   return Number(amount.toFixed(SPEND_LIMIT_DECIMALS)) === amount;
