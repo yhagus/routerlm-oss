@@ -17,6 +17,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0107 An opt-in Response Cache keeps answers that only the same request can read](0107-an-opt-in-response-cache-keeps-answers-only-the-same-request-can-read.md)
 - [0116 Model Allowances layer limits per set of Models on an API Key](0116-model-allowances-layer-limits-per-set-of-models-on-an-api-key.md)
 - [0117 A Model Allowance may add its Models to the key's Allowed Models, by opt-in](0117-a-model-allowance-may-add-its-models-to-allowed-models-by-opt-in.md)
+- [0121 Overlapping Model Allowances and Spend Limit spillover](0121-overlapping-model-allowances-and-spend-limit-spillover.md)
 
 ## app
 
@@ -59,10 +60,13 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0110 A Provider's own usage numbers live in one flagged Usage Metadata column](0110-a-providers-own-usage-numbers-live-in-one-flagged-usage-metadata-column.md)
 - [0111 WorkBuddy's Plan Coverage ships in the Catalog, and an operator sets its Plan](0111-workbuddys-plan-coverage-ships-in-the-catalog-and-an-operator-sets-its-plan.md)
 - [0112 The whole models.dev snapshot is listed as a paginated Catalog Gaps page](0112-the-whole-models-dev-snapshot-is-listed-as-a-paginated-catalog-gaps-page.md)
+- [0120 A Subscription Provider is named for its plan family, never one of its tiers](0120-a-subscription-provider-is-named-for-its-plan-family-never-one-tier.md)
+- [0122 Google AI Plan speaks the Interactions API, a fifth upstream Protocol, and signs in through the browser](0122-google-ai-plan-speaks-the-interactions-api-and-signs-in-through-the-browser.md)
 
 ## chat-engine
 
 - [0116 Model Allowances layer limits per set of Models on an API Key](0116-model-allowances-layer-limits-per-set-of-models-on-an-api-key.md)
+- [0121 Overlapping Model Allowances and Spend Limit spillover](0121-overlapping-model-allowances-and-spend-limit-spillover.md)
 
 ## control-plane
 
@@ -75,6 +79,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0102 API Keys may be granted Direct Upstream Access as `upstream/<provider>/<name>`](0102-api-keys-may-be-granted-direct-upstream-access-as-upstream-provider-name.md)
 - [0116 Model Allowances layer limits per set of Models on an API Key](0116-model-allowances-layer-limits-per-set-of-models-on-an-api-key.md)
 - [0117 A Model Allowance may add its Models to the key's Allowed Models, by opt-in](0117-a-model-allowance-may-add-its-models-to-allowed-models-by-opt-in.md)
+- [0121 Overlapping Model Allowances and Spend Limit spillover](0121-overlapping-model-allowances-and-spend-limit-spillover.md)
 
 ## db
 
@@ -135,6 +140,8 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0114 An experimental Rust chat engine serves the chat endpoints behind a setting](0114-an-experimental-rust-chat-engine-serves-the-chat-endpoints-behind-a-setting.md)
 - [0115 How the Rust chat engine departs from Nest where Rust forces it](0115-how-the-rust-chat-engine-departs-from-nest-where-rust-forces-it.md)
 - [0116 Model Allowances layer limits per set of Models on an API Key](0116-model-allowances-layer-limits-per-set-of-models-on-an-api-key.md)
+- [0121 Overlapping Model Allowances and Spend Limit spillover](0121-overlapping-model-allowances-and-spend-limit-spillover.md)
+- [0122 Google AI Plan speaks the Interactions API, a fifth upstream Protocol, and signs in through the browser](0122-google-ai-plan-speaks-the-interactions-api-and-signs-in-through-the-browser.md)
 
 ## integrations
 
@@ -158,6 +165,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 ## plans
 
 - [0100 Operators choose a Plan from the Plans the Catalog lists for each Provider](0100-operators-choose-a-plan-from-the-plans-the-catalog-lists-for-each.md)
+- [0120 A Subscription Provider is named for its plan family, never one of its tiers](0120-a-subscription-provider-is-named-for-its-plan-family-never-one-tier.md)
 
 ## playground
 
@@ -216,6 +224,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0034 The gateway keeps no Customer records, only Spend Limits and Request Rates on API Keys](0034-the-gateway-keeps-no-customer-records-only-limits-on-api-keys.md)
 - [0035 What an API Key has spent is counted with its Usage Log, and Redis only holds a flag](0035-spend-is-counted-with-the-usage-log-and-flagged-in-redis.md)
 - [0116 Model Allowances layer limits per set of Models on an API Key](0116-model-allowances-layer-limits-per-set-of-models-on-an-api-key.md)
+- [0121 Overlapping Model Allowances and Spend Limit spillover](0121-overlapping-model-allowances-and-spend-limit-spillover.md)
 
 ## tests
 
@@ -260,6 +269,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0106 A Conversation waits briefly for its Affinity account before spilling](0106-a-conversation-waits-briefly-for-its-affinity-account-before-spilling.md)
 - [0111 WorkBuddy's Plan Coverage ships in the Catalog, and an operator sets its Plan](0111-workbuddys-plan-coverage-ships-in-the-catalog-and-an-operator-sets-its-plan.md)
 - [0115 How the Rust chat engine departs from Nest where Rust forces it](0115-how-the-rust-chat-engine-departs-from-nest-where-rust-forces-it.md)
+- [0122 Google AI Plan speaks the Interactions API, a fifth upstream Protocol, and signs in through the browser](0122-google-ai-plan-speaks-the-interactions-api-and-signs-in-through-the-browser.md)
 
 ## usage
 
@@ -273,6 +283,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0107 An opt-in Response Cache keeps answers that only the same request can read](0107-an-opt-in-response-cache-keeps-answers-only-the-same-request-can-read.md)
 - [0110 A Provider's own usage numbers live in one flagged Usage Metadata column](0110-a-providers-own-usage-numbers-live-in-one-flagged-usage-metadata-column.md)
 - [0116 Model Allowances layer limits per set of Models on an API Key](0116-model-allowances-layer-limits-per-set-of-models-on-an-api-key.md)
+- [0121 Overlapping Model Allowances and Spend Limit spillover](0121-overlapping-model-allowances-and-spend-limit-spillover.md)
 
 ## users
 
