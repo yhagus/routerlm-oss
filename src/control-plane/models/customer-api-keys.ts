@@ -9,6 +9,7 @@ import {
 import type { Database } from '@/db/schemas/relations';
 import { apiKeys } from '@/db/schemas';
 import type { IntegrationPrincipal } from '@/integrations/models/integration';
+import { UNKNOWN_MODEL_GROUP_MESSAGE } from '@/api-keys/models/model-allowances';
 import { apiKeyNotFound, ControlPlaneError } from './control-plane-error';
 import type { CustomerApiKey } from './customer-api-key';
 import { modelAllowancesByKey } from './model-allowances';
@@ -132,7 +133,7 @@ export async function assertModelGroupsWithinCeiling(
       `Not among the Integration's allowed Model Groups: ${outside.join(', ')}`,
     );
   }
-  await assertModelGroupsExist(db, modelGroupIds, 'Unknown Model Group in modelGroupIds');
+  await assertModelGroupsExist(db, modelGroupIds, UNKNOWN_MODEL_GROUP_MESSAGE);
 }
 
 async function modelIdsOutsideCeiling(

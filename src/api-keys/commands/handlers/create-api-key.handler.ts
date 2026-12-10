@@ -12,6 +12,7 @@ import {
   assertTargetsAllowedToKey,
   combinedTargetsOf,
   assertWithinModelAllowanceCount,
+  UNKNOWN_MODEL_GROUP_MESSAGE,
 } from '@/api-keys/models/model-allowances';
 import { selectApiKeySummaries } from '@/api-keys/models/api-key-summaries';
 import { CreateApiKeyCommand } from '@/api-keys/commands/impl/create-api-key.command';
@@ -33,7 +34,7 @@ export class CreateApiKeyHandler implements ICommandHandler<CreateApiKeyCommand>
     await assertModelGroupsExist(
       this.db,
       allowanceTargets.modelGroupIds,
-      'Unknown Model Group in modelGroupIds',
+      UNKNOWN_MODEL_GROUP_MESSAGE,
     );
     const { key, id: keyId, hash } = this.apiKeyAuth.generate();
     const created = await this.db.transaction(async (tx) => {

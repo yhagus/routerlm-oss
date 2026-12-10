@@ -16,6 +16,7 @@ export const HELD_MODEL_REMOVED_MESSAGE =
   "A Model held by a Model Allowance can't be removed from the API Key's Allowed Models.";
 export const HELD_MODEL_GROUP_REMOVED_MESSAGE =
   "A Model Group held by a Model Allowance can't be removed from the API Key's Allowed Model Groups.";
+export const UNKNOWN_MODEL_GROUP_MESSAGE = 'Unknown Model Group in modelGroupIds';
 export const NO_ALLOWANCE_TARGETS_MESSAGE =
   'A Model Allowance needs at least one Model or Model Group.';
 export const EVERY_MODEL_ALLOWED_MESSAGE =

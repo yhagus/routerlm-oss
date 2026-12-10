@@ -16,6 +16,7 @@ import {
   lockKeyForAllowanceWrite,
   MODEL_ALLOWANCE_NOT_FOUND_MESSAGE,
   MODEL_ALLOWANCE_REVOKED_MESSAGE,
+  UNKNOWN_MODEL_GROUP_MESSAGE,
 } from '@/api-keys/models/model-allowances';
 import { selectModelAllowanceSummary } from '@/api-keys/models/model-allowance-summaries';
 import { UpdateModelAllowanceCommand } from '@/api-keys/commands/impl/update-model-allowance.command';
@@ -41,11 +42,7 @@ export class UpdateModelAllowanceHandler implements ICommandHandler<UpdateModelA
       await assertModelsExist(this.db, changes.modelIds, 'Unknown Model in modelIds');
     }
     if (changes.modelGroupIds) {
-      await assertModelGroupsExist(
-        this.db,
-        changes.modelGroupIds,
-        'Unknown Model Group in modelGroupIds',
-      );
+      await assertModelGroupsExist(this.db, changes.modelGroupIds, UNKNOWN_MODEL_GROUP_MESSAGE);
     }
     await this.db.transaction(async (tx) => {
       const key = await lockKeyForAllowanceWrite(tx, apiKeyId);

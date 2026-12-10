@@ -13,6 +13,7 @@ import {
   assertUnderModelAllowanceLimit,
   lockKeyForAllowanceWrite,
   MODEL_ALLOWANCE_REVOKED_MESSAGE,
+  UNKNOWN_MODEL_GROUP_MESSAGE,
 } from '@/api-keys/models/model-allowances';
 import { selectModelAllowanceSummary } from '@/api-keys/models/model-allowance-summaries';
 import { CreateModelAllowanceCommand } from '@/api-keys/commands/impl/create-model-allowance.command';
@@ -34,11 +35,7 @@ export class CreateModelAllowanceHandler implements ICommandHandler<CreateModelA
       await findUnrevokedApiKey(this.db, apiKeyId, MODEL_ALLOWANCE_REVOKED_MESSAGE),
     );
     await assertModelsExist(this.db, allowance.modelIds, 'Unknown Model in modelIds');
-    await assertModelGroupsExist(
-      this.db,
-      allowance.modelGroupIds,
-      'Unknown Model Group in modelGroupIds',
-    );
+    await assertModelGroupsExist(this.db, allowance.modelGroupIds, UNKNOWN_MODEL_GROUP_MESSAGE);
     const created = await this.db.transaction(async (tx) => {
       const key = await lockKeyForAllowanceWrite(tx, apiKeyId);
       const allowed = addToAllowedModels ? await appendToAllowedModels(tx, key, allowance) : key;
