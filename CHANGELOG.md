@@ -1,3 +1,81 @@
+# v7.3.0 (2026-12-11)
+
+#### Notable changes
+
+**Upgrade**
+* Five new migrations, all additive and safe for v7.2.0 code during a rolling deploy (ADR 0108): `api_keys.spend_limit_mode` defaults to `cap`, `provider_accounts.oauth_encrypted_dpop_key` is nullable, `api_key_allowances.priority` is nullable, `providers.official_lab` defaults to false, and one data migration fills the `google-ai-plan` Provider's sign-in flow on installs that seeded it without one, keeping any flow an operator already chose.
+* Google AI Plan is a new Subscription Provider whose sign-in needs an OAuth client Google approves for your app. Register a `Desktop app` client in your Cloud project, then fill its id and secret in the Provider's settings; until then the dashboard shows Sign in and refuses with a message saying what is missing. The sign-in ends by pasting back the address the browser stopped on, and the refresh token is bound to a key kept with it, so the Provider Account does not work from another machine (ADR 0122). No `.env` change is needed.
+* Model Allowances may now overlap, and a key can choose a `spend_limit_mode`: `cap` (the default) keeps the whole-key Spend Limit as an outer cap exactly as before, while `fallback` isolates every allowance and makes the key's own Spend Limit the fallback (ADR 0121). A key whose allowances do not overlap and that leaves the mode alone behaves as it did.
+* `deploy/README.md` gains an OpenCode setup guide, and the client docs drop the dashboard/sign-in link.
+
+**Model Allowances**
+* A Model Allowance may target Model Groups as well as Models, allowances on one key may overlap, and an optional `priority` breaks ties after specificity: direct Model matches first, then Model Group matches, then fewer covered entries (ADR 0121) – [d741779](https://github.com/yhagus/routerlm-oss/commit/d7417794f0982f24e3a1d9d1a85a807ff68771f2), [2ca78fc](https://github.com/yhagus/routerlm-oss/commit/2ca78fc3b0ca9c314554f72241d658b296480187), [965b979](https://github.com/yhagus/routerlm-oss/commit/965b9798d551f3f205144deb659e1bead79dfd6f)
+* A request that reaches a matching allowance's Spend Limit spills over to the next matching allowance that still has room. Request Rate and Concurrency Limit are held by the selected allowance and never spill – [965b979](https://github.com/yhagus/routerlm-oss/commit/965b9798d551f3f205144deb659e1bead79dfd6f)
+* `spend_limit_mode` on the API Key is `cap` or `fallback`. In `fallback` mode a request charged to an allowance counts only against that allowance, and the key's Spend Limit serves as the isolated fallback once every matching allowance is exhausted – [2ca78fc](https://github.com/yhagus/routerlm-oss/commit/2ca78fc3b0ca9c314554f72241d658b296480187)
+* The Rust chat engine resolves the same order and spillover in this release, so its exclusion list does not grow – [ba33967](https://github.com/yhagus/routerlm-oss/commit/ba33967a50e151a54c04ecdcf7664385fb08aef2)
+* The Model Allowance dialog on the API Keys page targets Model Groups, sets a priority and a Spend Limit mode, and shows the same labels as the control plane. Creating an Integration key accepts allowances that target Model Groups – [bb4fa71](https://github.com/yhagus/routerlm-oss/commit/bb4fa71086ae23a0731eb83063b04b841f595cbb), [91808c4](https://github.com/yhagus/routerlm-oss/commit/91808c41daf346d89eab4c604ba539ee3faf8082)
+* Hardening after review: update and delete logic is shared by the dashboard and control-plane APIs, the unknown Model Group message is written once, the mirror check compares priority bounds, and target labels and the deleted-group name are shared – [debb32c](https://github.com/yhagus/routerlm-oss/commit/debb32c5d60ef34cb8330628118c7b29bce8b471), [eebe827](https://github.com/yhagus/routerlm-oss/commit/eebe8277b65c58d87c65de66e72db342a5065d38), [dfe8dff](https://github.com/yhagus/routerlm-oss/commit/dfe8dff35be1415b9a07efc5c825680b27b4964e), [76329a6](https://github.com/yhagus/routerlm-oss/commit/76329a63bab5fbaf754006e6215ac505b523dd2f)
+
+**Google AI Plan**
+* New Subscription Provider that speaks Google's Interactions API, a fifth upstream Protocol: requests always stream even when the client asks for one answer, thinking travels as `generation_config.thinking_level`, tool calls replay Google's thought signatures, and `temperature` and `top_p` are dropped (ADR 0122) – [72ebdb2](https://github.com/yhagus/routerlm-oss/commit/72ebdb29ce1ae19137765cfde4156b567d542f3c)
+* A browser sign-in beside the device-code flow: the dashboard shows the authorization URL and takes back the address the browser stopped on, and the refresh token is bound to an encrypted P-256 DPoP key that every token call signs with – [72ebdb2](https://github.com/yhagus/routerlm-oss/commit/72ebdb29ce1ae19137765cfde4156b567d542f3c)
+
+**Official Lab**
+* Providers now carry an Official Lab badge, shipped by the Catalog and read-only in the dashboard, marking the Providers whose operator created at least one Upstream Model it serves (ADR 0123). xAI, Mistral AI, Sakana AI, StepFun and NVIDIA join the twelve already marked, for seventeen in all – [e21102c](https://github.com/yhagus/routerlm-oss/commit/e21102ce6419166abe58d7f47f5dc58ab75a6340), [38405fe](https://github.com/yhagus/routerlm-oss/commit/38405fe4133a85bb74ca14f477a31fd16888d64c), [6383cda](https://github.com/yhagus/routerlm-oss/commit/6383cda4b46ff6af49e5a9d8b37fe19afb834474)
+
+**Catalog**
+* Nine new Providers and 403 Upstream Models. xAI, Mistral AI, Sakana AI, StepFun and NVIDIA ship as Official Labs; CoralBricks, Refuseless, ZenMux and Nous Research ship as hosts and marketplaces without the badge. Every file is unverified until an operator tests it with a real Provider Account, and each records its deliberate omissions: Cloudflare, whose account id cannot be expressed in a fixed base URL; Mistral's reasoning models, whose thinking chunk list the OpenAI-chat parser cannot read; Nous Research's Hermes ids, which its API retires; and the image, video and audio models, which have no Protocol here – [6383cda](https://github.com/yhagus/routerlm-oss/commit/6383cda4b46ff6af49e5a9d8b37fe19afb834474)
+* Upstream Models that models.dev listed but the Catalog was missing are added across eleven existing Provider files – [9935df1](https://github.com/yhagus/routerlm-oss/commit/9935df10076af75d2eedfecedcee8d0fb726ecd4)
+
+**Dashboard**
+* Provider marks for Sakana AI, Nous Research, ZenMux, CoralBricks and Refuseless – [6383cda](https://github.com/yhagus/routerlm-oss/commit/6383cda4b46ff6af49e5a9d8b37fe19afb834474)
+* The first-call code panel stays inside the setup card – [34ae4c1](https://github.com/yhagus/routerlm-oss/commit/34ae4c1f81e90d73dfa43e743513a63633ed9390)
+
+#### Features
+* `api-keys`
+  * [965b979](https://github.com/yhagus/routerlm-oss/commit/965b9798d551f3f205144deb659e1bead79dfd6f) feat(api-keys): let Model Allowances overlap and spill over by Spend Limit
+  * [d741779](https://github.com/yhagus/routerlm-oss/commit/d7417794f0982f24e3a1d9d1a85a807ff68771f2) feat(api-keys): let a Model Allowance target Model Groups
+  * [2ca78fc](https://github.com/yhagus/routerlm-oss/commit/2ca78fc3b0ca9c314554f72241d658b296480187) feat(api-keys): support a Spend Limit mode of cap or fallback
+* `catalog`
+  * [6383cda](https://github.com/yhagus/routerlm-oss/commit/6383cda4b46ff6af49e5a9d8b37fe19afb834474) feat(catalog): add nine Providers and 403 Upstream Models
+  * [9935df1](https://github.com/yhagus/routerlm-oss/commit/9935df10076af75d2eedfecedcee8d0fb726ecd4) feat(catalog): add the models models.dev lists that the Catalog was missing
+* `chat-engine`
+  * [ba33967](https://github.com/yhagus/routerlm-oss/commit/ba33967a50e151a54c04ecdcf7664385fb08aef2) feat(chat-engine): resolve overlapping Model Allowances with spillover
+* `providers`
+  * [38405fe](https://github.com/yhagus/routerlm-oss/commit/38405fe4133a85bb74ca14f477a31fd16888d64c) feat(providers): include the hybrid AI labs in the Official Lab badge
+  * [e21102c](https://github.com/yhagus/routerlm-oss/commit/e21102ce6419166abe58d7f47f5dc58ab75a6340) feat(providers): mark pure first-party labs with an Official Lab badge
+* `upstream`
+  * [72ebdb2](https://github.com/yhagus/routerlm-oss/commit/72ebdb29ce1ae19137765cfde4156b567d542f3c) feat(upstream): add the Google AI Plan Provider and browser OAuth sign-in
+* `web`
+  * [8ff71f4](https://github.com/yhagus/routerlm-oss/commit/8ff71f4649e7d29b52918a0eda83440e9b61f717) feat(web): add an OpenCode setup guide to the docs
+  * [7024761](https://github.com/yhagus/routerlm-oss/commit/7024761faebd805d46bbb8338c0eaad1ff1d6299) feat(web): remove the dashboard/sign-in link from the docs
+  * [bb4fa71](https://github.com/yhagus/routerlm-oss/commit/bb4fa71086ae23a0731eb83063b04b841f595cbb) feat(web): let Model Allowances target Model Groups, overlap and set priority
+
+#### Bug fixes
+* `api-keys`
+  * [dfe8dff](https://github.com/yhagus/routerlm-oss/commit/dfe8dff35be1415b9a07efc5c825680b27b4964e) fix(api-keys): compare Model Allowance priority bounds in the mirror check
+* `control-plane`
+  * [91808c4](https://github.com/yhagus/routerlm-oss/commit/91808c41daf346d89eab4c604ba539ee3faf8082) fix(control-plane): allow Model Groups of allowances on Integration key create
+* `web`
+  * [34ae4c1](https://github.com/yhagus/routerlm-oss/commit/34ae4c1f81e90d73dfa43e743513a63633ed9390) fix(web): keep the first-call code panel inside the setup card
+
+#### Refactors
+* `api-keys`
+  * [debb32c](https://github.com/yhagus/routerlm-oss/commit/debb32c5d60ef34cb8330628118c7b29bce8b471) refactor(api-keys): share Model Allowance update and delete across both APIs
+  * [eebe827](https://github.com/yhagus/routerlm-oss/commit/eebe8277b65c58d87c65de66e72db342a5065d38) refactor(api-keys): name the unknown Model Group message once
+* `web`
+  * [76329a6](https://github.com/yhagus/routerlm-oss/commit/76329a63bab5fbaf754006e6215ac505b523dd2f) refactor(web): share Model Allowance target labels and the deleted group name
+
+#### Docs
+* `adr`
+  * [4dfc1e5](https://github.com/yhagus/routerlm-oss/commit/4dfc1e56bdfd1659d35807863c785406d76b4c72) docs(adr): record Model Allowance overlap, plan naming and Google AI Plan
+
+#### Tests
+* `inference`
+  * [5828d85](https://github.com/yhagus/routerlm-oss/commit/5828d854cfbb44c03da96129a5998d6dee907ada) test(inference): cover group order, upstream access and cache hits
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v7.2.0...v7.3.0
+
 # v7.2.0 (2026-12-07)
 
 #### Notable changes
