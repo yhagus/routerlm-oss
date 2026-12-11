@@ -93,7 +93,8 @@ describe('The Amazon Bedrock Catalog file', () => {
 
     expect(ids).not.toContain('deepseek.v3-v1:0');
     expect(ids).not.toContain('google.gemma-3-12b-it');
-    expect(ids).not.toContain('global.openai.gpt-6.2-sol');
+    expect(ids).not.toContain('us.openai.gpt-6.2-sol');
+    expect(ids).not.toContain('global.openai.gpt-daybreak-blue-latest');
     expect(ids).not.toContain('amazon.nova-pro-v1:0');
     expect(ids).not.toContain('meta.llama4-maverick-17b-instruct-v1:0');
   });

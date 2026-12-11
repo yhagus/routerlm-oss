@@ -43,10 +43,11 @@ describe('The Z.ai Catalog files', () => {
     ]);
   });
 
-  it('ships only the two models the Coding Plan docs name', async () => {
+  it('ships only the three models the Coding Plan docs name', async () => {
     const { upstreamModels } = await shipped('zai-coding-plan');
 
     expect(upstreamModels.map((model) => model.upstreamModelId)).toEqual([
+      'glm-5.4',
       'glm-5.3',
       'glm-5.3-flash',
     ]);

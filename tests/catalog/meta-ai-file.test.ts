@@ -27,6 +27,7 @@ describe('The Meta AI Catalog file', () => {
     expect(
       upstreamModels.map((model) => [model.upstreamModelId, model.inputPrice, model.outputPrice]),
     ).toEqual([
+      ['muse-ember-1.1', 0.07, 0.35],
       ['muse-ember-1.0', 0.1, 0.5],
       ['muse-wonder-1.0', 4, 20],
       ['muse-spark-1.3', 1.25, 4.25],

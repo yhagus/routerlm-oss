@@ -11,6 +11,7 @@
     }
   ],
   "authStyle": "bearer",
+  "modelsDevProviderId": "minimax-coding-plan",
   "quirks": {
     "cacheMarkerLimit": 0,
     "exhaustedErrorCodes": [2056, 2067],
@@ -28,10 +29,31 @@
       "https://platform.minimax.io/docs/m-plan/quickstart.md",
       "https://platform.minimax.io/docs/m-plan/faq.md"
     ],
-    "retrievedOn": "2026-11-15"
+    "retrievedOn": "2026-12-11"
   },
-  "notes": "Subscription with 5-hour and weekly usage limits and no per-token prices; each model carries the list prices of its MiniMax API pay-as-you-go equivalent, so Cost is what a request would cost there. Takes an M Plan API key (sk-cp-...), which is not interchangeable with a MiniMax API key although the base URL is the same. Global region only. The M Plan docs name only M3.1 Flash as the text model; the model list comes from MiniMax Code's packages/config/src/minimax-model-catalog.ts, which offers M3.1 Flash and M3 at 512K context on the plan and M2.7 and M2.7 highspeed at 200K. Caching is automatic prefix matching, so cacheMarkerLimit 0 keeps the gateway from adding markers, as for MiniMax API. Release dates come from models.dev (https://models.dev/). M3.1-Flash and M3 take the 1,000,000 context of the MiniMax API docs (models.dev lists the same for the coding plan); no doc caps the plan lower. Not flagged for Terms Risk (ADR 0099): the FAQ allows any AI tool that speaks the OpenAI- or Anthropic-compatible protocol. M Plan is documented as for individual, interactive developer use, with pay-as-you-go recommended for production, and the key must not be shared, so sharing the gateway with other people breaches the terms.",
+  "notes": "Subscription with 5-hour and weekly usage limits and no per-token prices; each model carries the list prices of its MiniMax API pay-as-you-go equivalent, so Cost is what a request would cost there. Takes an M Plan API key (sk-cp-...), which is not interchangeable with a MiniMax API key although the base URL is the same. Global region only. The M Plan docs name M4 and M3.1 Flash as the text models; the rest of the shipped list comes from MiniMax Code's packages/config/src/minimax-model-catalog.ts, which offers M3 at 512K context on the plan and M2.7 and M2.7 highspeed at 200K. M4 came from models.dev and the M Plan overview on 2026-12-11. Caching is automatic prefix matching, so cacheMarkerLimit 0 keeps the gateway from adding markers, as for MiniMax API. Release dates come from models.dev (https://models.dev/). M3.1-Flash and M3 take the 1,000,000 context of the MiniMax API docs (models.dev lists the same for the coding plan); no doc caps the plan lower. Not flagged for Terms Risk (ADR 0099): the FAQ allows any AI tool that speaks the OpenAI- or Anthropic-compatible protocol. M Plan is documented as for individual, interactive developer use, with pay-as-you-go recommended for production, and the key must not be shared, so sharing the gateway with other people breaches the terms.",
   "upstreamModels": [
+    {
+      "upstreamModelId": "MiniMax-M4",
+      "name": "MiniMax-M4",
+      "releaseDate": "2026-12-03",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 262144,
+      "inputPrice": 0.8,
+      "outputPrice": 3.1,
+      "cacheReadPrice": 0.05,
+      "cacheWritePrice": 0.8,
+      "source": {
+        "urls": [
+          "https://platform.minimax.io/docs/m-plan/intro.md",
+          "https://platform.minimax.io/docs/guides/pricing",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "On every M Plan tier, and counts only toward the weekly limit on Go, Explore and Build. Prices are MiniMax API list prices for MiniMax-M4; cache write is not published and is set to the input price, since caching is automatic. maxOutputTokens comes from models.dev."
+    },
     {
       "upstreamModelId": "MiniMax-M3.1-Flash",
       "name": "MiniMax-M3.1-Flash",

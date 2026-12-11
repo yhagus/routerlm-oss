@@ -35,9 +35,9 @@
       "https://aws.amazon.com/bedrock/pricing/",
       "https://models.dev/"
     ],
-    "retrievedOn": "2026-12-04"
+    "retrievedOn": "2026-12-11"
   },
-  "notes": "Amazon Bedrock is Amazon's model service: one AWS account and one Bedrock API key reach models from Amazon, Anthropic, OpenAI, Meta, Mistral, Google, DeepSeek, Qwen, Moonshot, MiniMax, NVIDIA, Writer, xAI and Z.ai, billed through that account. This file serves it on the OpenAI-compatible Chat Completions and Responses endpoints that bedrock-runtime exposes under /openai/v1, with the key sent as a bearer token. Bedrock also serves an Anthropic Messages route under /anthropic, which reads the key from x-api-key, but a Provider carries one auth style, so that route is not named and the Claude models, which speak only Messages there, are not shipped; Claude is in the Anthropic file. Nova, AI21, Cohere, Meta Llama, Pixtral, Kimi K2 Thinking, Palmyra X4 and X5 and the rest of the models Bedrock serves only through Converse or Invoke are left out for the same reason: they have no OpenAI-compatible endpoint. The host is region-scoped and a Provider names one address per Protocol, so every model points at bedrock-runtime.us-east-1. An operator in another region edits the base URL on the Providers page; the model IDs do not change, because the Global Cross-Region profile IDs route anywhere. Each model appears once, under the ID this endpoint serves: the global.<model> profile where AWS offers one, otherwise the US geo profile (us.openai.gpt-5.4 and us.openai.gpt-5.5 have no global entry in models.dev), otherwise the in-Region ID. Global profiles bill at first-party rates, while the geo and in-Region tables on the pricing page are about 10% higher; the file names the cheaper one because that is the ID it ships. Models AWS marks Legacy (the Gemma 3 family, MiniMax M2 and M2.1, Devstral 2, the Voxtral pair, Nemotron Nano 9B and 12B v2, Qwen3 Coder 480B, Qwen3-Coder-30B, GLM 4.7 and 4.7 Flash, DeepSeek-V3.1) and the Daybreak Blue and Red aliases are left out. Prices are on-demand, USD per 1M tokens, for the ID shipped, from models.dev, whose numbers match the US tables on the Bedrock pricing page. Priority and Flex tier prices are the Standard ones at AWS's published +75% premium and −50% discount, because the pricing page gives that rule rather than a per-model number; a model whose card lists Standard only carries no tier. Batch pricing (50% off), Reserved capacity and the Ultrafast tier that GPT-6.1 Sol alone lists are not modelled. Context sizes, max output, API support, model IDs and service tiers come from the model cards; release dates and capabilities from models.dev, which is why a capability is stated once per model even where the two endpoints differ. Not verified live: no AWS account was available on 2026-12-04, so no model was called. Bedrock API keys come in two forms and neither fits the gateway well: long-term keys, which AWS calls exploration only, and short-term keys, which expire within 12 hours and work only in the region that minted them. The gateway holds one static secret, so this Provider expects a long-term key. IAM credentials (SigV4) are not supported, since the gateway has no credential kind that signs requests. No cache quirk: the OpenAI-compatible route documents prompt caching for the OpenAI GPT models (prompt_cache_breakpoint, 30-minute TTL, 1.25× write) and the cards list explicit caching for Kimi K3, K3.1, GLM 5.3 and Mistral Large 3, but nothing documents prompt_cache_key on this route, so accepting it would be a guess. No exhaustedErrorCodes: Bedrock throttling is a 429 that clears when the quota frees. The Responses route runs synchronously here and stores responses for 30 days by default, which is a data-residency decision for the operator. Not Terms Risk: Bedrock publishes its inference URL and how to call it. The Anthropic-on-Bedrock terms allow powering a service for its own customers and end users and require Anthropic's approval to resell the models; that is a commercial question for whoever runs the gateway.",
+  "notes": "Amazon Bedrock is Amazon's model service: one AWS account and one Bedrock API key reach models from Amazon, Anthropic, OpenAI, Meta, Mistral, Google, DeepSeek, Qwen, Moonshot, MiniMax, NVIDIA, Writer, xAI and Z.ai, billed through that account. This file serves it on the OpenAI-compatible Chat Completions and Responses endpoints that bedrock-runtime exposes under /openai/v1, with the key sent as a bearer token. Bedrock also serves an Anthropic Messages route under /anthropic, which reads the key from x-api-key, but a Provider carries one auth style, so that route is not named and the Claude models, which speak only Messages there, are not shipped; Claude is in the Anthropic file. Nova, AI21, Cohere, Meta Llama, Pixtral, Kimi K2 Thinking, Palmyra X4 and X5 and the rest of the models Bedrock serves only through Converse or Invoke are left out for the same reason: they have no OpenAI-compatible endpoint. The host is region-scoped and a Provider names one address per Protocol, so every model points at bedrock-runtime.us-east-1. An operator in another region edits the base URL on the Providers page; the model IDs do not change, because the Global Cross-Region profile IDs route anywhere. Each model appears once, under the ID this endpoint serves: the global.<model> profile where AWS offers one, otherwise the US geo profile (us.openai.gpt-5.4 and us.openai.gpt-5.5 have no global entry in models.dev), otherwise the in-Region ID. Global profiles bill at first-party rates, while the geo and in-Region tables on the pricing page are about 10% higher; the file names the cheaper one because that is the ID it ships. Models AWS marks Legacy (the Gemma 3 family, MiniMax M2 and M2.1, Devstral 2, the Voxtral pair, Nemotron Nano 9B and 12B v2, Qwen3 Coder 480B, Qwen3-Coder-30B, GLM 4.7 and 4.7 Flash, DeepSeek-V3.1) and the Daybreak Blue and Red aliases are left out. Prices are on-demand, USD per 1M tokens, for the ID shipped, from models.dev, whose numbers match the US tables on the Bedrock pricing page. Priority and Flex tier prices are the Standard ones at AWS's published +75% premium and −50% discount, because the pricing page gives that rule rather than a per-model number; a model whose card lists Standard only carries no tier. Batch pricing (50% off), Reserved capacity and the Ultrafast tier that GPT-6.1 Sol alone lists are not modelled. Context sizes, max output, API support, model IDs and service tiers come from the model cards; release dates and capabilities from models.dev, which is why a capability is stated once per model even where the two endpoints differ. Not verified live: no AWS account was available on 2026-12-04, so no model was called. Bedrock API keys come in two forms and neither fits the gateway well: long-term keys, which AWS calls exploration only, and short-term keys, which expire within 12 hours and work only in the region that minted them. The gateway holds one static secret, so this Provider expects a long-term key. IAM credentials (SigV4) are not supported, since the gateway has no credential kind that signs requests. No cache quirk: the OpenAI-compatible route documents prompt caching for the OpenAI GPT models (prompt_cache_breakpoint, 30-minute TTL, 1.25× write) and the cards list explicit caching for Kimi K3, K3.1, GLM 5.3 and Mistral Large 3, but nothing documents prompt_cache_key on this route, so accepting it would be a guess. No exhaustedErrorCodes: Bedrock throttling is a 429 that clears when the quota frees. The Responses route runs synchronously here and stores responses for 30 days by default, which is a data-residency decision for the operator. Not Terms Risk: Bedrock publishes its inference URL and how to call it. The Anthropic-on-Bedrock terms allow powering a service for its own customers and end users and require Anthropic's approval to resell the models; that is a commercial question for whoever runs the gateway. Models added on 2026-12-11 came from models.dev and their model cards.",
   "upstreamModels": [
     {
       "upstreamModelId": "deepseek.v3.2",
@@ -279,6 +279,69 @@
       }
     },
     {
+      "upstreamModelId": "global.openai.gpt-6.2-astra",
+      "name": "GPT-6.2 Astra",
+      "releaseDate": "2026-11-17",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 8,
+      "outputPrice": 40,
+      "cacheReadPrice": 0.4,
+      "cacheWritePrice": 10,
+      "protocols": ["openai-chat", "openai-responses"],
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-2-astra.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Long-context rates apply to the whole request once input exceeds 272K tokens: input 16, output 60, cache read 0.8, cache write 20."
+    },
+    {
+      "upstreamModelId": "global.openai.gpt-6.2-sol",
+      "name": "GPT-6.2 Sol",
+      "releaseDate": "2026-11-17",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": 2.5,
+      "protocols": ["openai-chat", "openai-responses"],
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-2-sol.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Long-context rates apply to the whole request once input exceeds 272K tokens: input 4, output 15, cache read 0.2, cache write 5."
+    },
+    {
+      "upstreamModelId": "global.openai.gpt-6.1-terra",
+      "name": "GPT-6.1 Terra",
+      "releaseDate": "2026-10-26",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1,
+      "outputPrice": 5,
+      "cacheReadPrice": 0.05,
+      "cacheWritePrice": 1.25,
+      "protocols": ["openai-chat", "openai-responses"],
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-1-terra.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Long-context rates apply to the whole request once input exceeds 272K tokens: input 2, output 7.5, cache read 0.1, cache write 2.5."
+    },
+    {
       "upstreamModelId": "global.openai.gpt-6.1-sol",
       "name": "GPT-6.1 Sol",
       "releaseDate": "2026-09-29",
@@ -361,6 +424,40 @@
           "https://models.dev/"
         ],
         "retrievedOn": "2026-12-04"
+      }
+    },
+    {
+      "upstreamModelId": "global.zai.glm-5.4",
+      "name": "GLM 5.4",
+      "releaseDate": "2026-11-23",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.4,
+      "outputPrice": 4.4,
+      "cacheReadPrice": 0.26,
+      "cacheWritePrice": 1.75,
+      "serviceTiers": ["fast", "flex"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 2.45,
+          "outputPrice": 7.7,
+          "cacheReadPrice": 0.455,
+          "cacheWritePrice": 3.0625
+        },
+        "flex": {
+          "inputPrice": 0.7,
+          "outputPrice": 2.2,
+          "cacheReadPrice": 0.13,
+          "cacheWritePrice": 0.875
+        }
+      },
+      "source": {
+        "urls": [
+          "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5-4.html",
+          "https://models.dev/"
+        ],
+        "retrievedOn": "2026-12-11"
       }
     },
     {
