@@ -1,4 +1,5 @@
 use crate::inference::protocols::anthropic_messages::anthropic_messages_upstream_converter::ANTHROPIC_MESSAGES_UPSTREAM_CONVERTER;
+use crate::inference::protocols::google_interactions::google_interactions_upstream_converter::GOOGLE_INTERACTIONS_UPSTREAM_CONVERTER;
 use crate::inference::protocols::openai_chat::openai_chat_upstream_converter::OPENAI_CHAT_UPSTREAM_CONVERTER;
 use crate::inference::protocols::openai_responses::openai_responses_upstream_converter::OPENAI_RESPONSES_UPSTREAM_CONVERTER;
 use crate::inference::protocols::upstream_protocol_converter::UpstreamProtocolConverter;
@@ -11,6 +12,7 @@ pub(crate) fn upstream_protocol_converter(
         "openai-chat" => Some(&OPENAI_CHAT_UPSTREAM_CONVERTER),
         "anthropic-messages" => Some(&ANTHROPIC_MESSAGES_UPSTREAM_CONVERTER),
         "openai-responses" => Some(&OPENAI_RESPONSES_UPSTREAM_CONVERTER),
+        "google-interactions" => Some(&GOOGLE_INTERACTIONS_UPSTREAM_CONVERTER),
         _ => None,
     }
 }
@@ -61,6 +63,10 @@ pub(crate) fn quirks_sent_through(
             always_streams: quirks.always_streams,
             includes_encrypted_reasoning: quirks.includes_encrypted_reasoning,
             system_as_developer_message: quirks.system_as_developer_message,
+            dropped_parameters: quirks.dropped_parameters.clone(),
+            ..of_every_protocol
+        },
+        "google-interactions" => StoredProviderQuirks {
             dropped_parameters: quirks.dropped_parameters.clone(),
             ..of_every_protocol
         },
