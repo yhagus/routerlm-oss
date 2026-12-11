@@ -38,8 +38,6 @@ const nextPage = computed(() =>
       </NuxtLink>
       <span v-else class="ds-pager__link ds-pager__link--empty" />
     </nav>
-    <p class="ds-pager__imprint">
-      RouterLM · {{ t('clientApi') }} · {{ t('revision') }} {{ appVersion }}
-    </p>
+    <p class="ds-pager__imprint">RouterLM · {{ t('revision') }} {{ appVersion }}</p>
   </footer>
 </template>

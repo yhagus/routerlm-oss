@@ -2,7 +2,6 @@ export type DocsLocale = 'en' | 'id';
 
 const ENGLISH_MESSAGES = {
   docs: 'Docs',
-  clientApi: 'Client API',
   contents: 'Contents',
   openContents: 'Open contents',
   closeContents: 'Close contents',
@@ -51,7 +50,6 @@ export const DOCS_MESSAGES: Record<DocsLocale, Record<DocsMessageKey, string>> =
   en: ENGLISH_MESSAGES,
   id: {
     docs: 'Dokumentasi',
-    clientApi: 'API Client',
     contents: 'Daftar isi',
     openContents: 'Buka daftar isi',
     closeContents: 'Tutup daftar isi',

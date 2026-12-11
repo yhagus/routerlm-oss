@@ -4,6 +4,12 @@ export interface DocsContentsEntry {
   path: string;
   title: string;
   number: number;
+  group?: string;
+}
+
+export interface DocsContentsGroup {
+  label: string | null;
+  entries: DocsContentsEntry[];
 }
 
 export function formatPageNumber(pageNumber: number): string {
@@ -21,6 +27,7 @@ function byReadingOrder(first: { stem: string }, second: { stem: string }): numb
 
 export function useDocsContents(): {
   pages: ComputedRef<DocsContentsEntry[]>;
+  groups: ComputedRef<DocsContentsGroup[]>;
   isLoading: ComputedRef<boolean>;
   currentPage: ComputedRef<DocsContentsEntry | null>;
   pageCount: ComputedRef<number>;
@@ -31,7 +38,7 @@ export function useDocsContents(): {
 
   const { data, status } = useAsyncData(
     () => `docs-contents-${locale.value}`,
-    () => queryCollection(collection.value).select('title', 'path', 'stem').all(),
+    () => queryCollection(collection.value).select('title', 'path', 'stem', 'group').all(),
     { lazy: true },
   );
 
@@ -40,8 +47,19 @@ export function useDocsContents(): {
       path: routePathOf(page.path),
       title: page.title,
       number: index + 1,
+      group: page.group,
     })),
   );
+  const groups = computed(() => {
+    const grouped: DocsContentsGroup[] = [];
+    for (const page of pages.value) {
+      const label = page.group ?? null;
+      const last = grouped.at(-1);
+      if (last && last.label === label) last.entries.push(page);
+      else grouped.push({ label, entries: [page] });
+    }
+    return grouped;
+  });
   const currentRoutePath = computed(() => routePathOf(contentPathOf(route.path)));
   const currentPage = computed(
     () => pages.value.find((page) => page.path === currentRoutePath.value) ?? null,
@@ -56,6 +74,7 @@ export function useDocsContents(): {
 
   return {
     pages,
+    groups,
     isLoading: computed(() => status.value === 'pending' && !data.value),
     currentPage,
     pageCount,

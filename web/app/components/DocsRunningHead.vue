@@ -23,7 +23,6 @@ const searchShortcut = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'C
         <span class="brand__mark">R</span><span>router<span>lm</span></span>
       </NuxtLink>
       <span class="ds-head__tag">{{ t('docs') }}</span>
-      <span class="ds-head__wide">{{ t('clientApi') }}</span>
       <span v-if="pageCounter && currentPage" class="ds-head__counter ds-head__wide">
         <span aria-hidden="true">{{ pageCounter }}</span>
         <span class="sr-only">{{

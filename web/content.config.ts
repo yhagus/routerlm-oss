@@ -2,6 +2,7 @@ import { defineCollection, defineContentConfig, z } from '@nuxt/content';
 
 const docsPageSchema = z.object({
   endpoint: z.string().optional(),
+  group: z.string().optional(),
   rawbody: z.string(),
 });
 
