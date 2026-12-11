@@ -1,3 +1,26 @@
+# v7.3.1 (2026-12-12)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: no migrations and no configuration changes. The v7.3.0 release workflow failed on two CI checks, so its images and release page were not published and this is the first release that ships the v7.3.0 content (see the v7.3.0 section below for its upgrade notes) – [5bc6c8e](https://github.com/yhagus/routerlm-oss/commit/5bc6c8e11e6f75894e2c8d20fdc0cb84f92d5909), [d2feffe](https://github.com/yhagus/routerlm-oss/commit/d2feffeb2b0645470686441c1047b51382320292)
+
+**Chat engine**
+* The Rust chat engine now speaks Google's Interactions API as an upstream Protocol and lists it among the chat Protocols it can route to, so Google AI Plan works on the Rust chat engine as it does on the control plane – [d2feffe](https://github.com/yhagus/routerlm-oss/commit/d2feffeb2b0645470686441c1047b51382320292)
+
+**Docs**
+* The OpenCode client guide says "Chat Completions format" instead of "OpenAI Chat Completions" and marks its shell example as `sh`, in both the English and Indonesian pages, so the docs example and Provider-name checks pass – [5bc6c8e](https://github.com/yhagus/routerlm-oss/commit/5bc6c8e11e6f75894e2c8d20fdc0cb84f92d5909)
+
+#### Features
+* `chat-engine`
+  * [d2feffe](https://github.com/yhagus/routerlm-oss/commit/d2feffeb2b0645470686441c1047b51382320292) feat(chat-engine): add the Google Interactions upstream Protocol
+
+#### Bug fixes
+* `web`
+  * [5bc6c8e](https://github.com/yhagus/routerlm-oss/commit/5bc6c8e11e6f75894e2c8d20fdc0cb84f92d5909) fix(web): keep the OpenCode guide out of the docs example and Provider checks
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v7.3.0...v7.3.1
+
 # v7.3.0 (2026-12-11)
 
 #### Notable changes
