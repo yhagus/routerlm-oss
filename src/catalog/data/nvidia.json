@@ -1,0 +1,319 @@
+{
+  "slug": "nvidia",
+  "name": "NVIDIA",
+  "logo": "nvidia",
+  "officialLab": true,
+  "verified": false,
+  "endpoints": [
+    {
+      "kind": "chat",
+      "protocol": "openai-chat",
+      "baseUrl": "https://integrate.api.nvidia.com/v1"
+    }
+  ],
+  "authStyle": "bearer",
+  "modelsDevProviderId": "nvidia",
+  "quirks": {},
+  "source": {
+    "urls": [
+      "https://integrate.api.nvidia.com/v1/models",
+      "https://docs.api.nvidia.com/nim/docs/overview",
+      "https://build.nvidia.com/explore/discover"
+    ],
+    "retrievedOn": "2026-12-11"
+  },
+  "notes": "NVIDIA serves Nemotron and other labs' models through the hosted NIM API behind one bearer key. The hosted API is a free developer and trial tier metered in trial credits under the NVIDIA API Trial Terms, so it publishes no token price: every price is null and Cost is 0, which also means Spend Limits cannot bind on these models. The paid product is a NIM licence per GPU (NVIDIA AI Enterprise, $4,500 per GPU per year or $1 per GPU per hour in the cloud), which is not a token price. About half the chat models the endpoint serves come from other labs (Mistral, MiniMax, Moonshot, Poolside, StepFun, Thinking Machines, Z.ai), so the Official Lab badge says the operator is a lab, not that every model is its own. Reasoning is turned on with a non-standard chat_template_kwargs body field (enable_thinking, and medium_effort for medium), which the gateway does not send, so a reasoning_effort from a client is ignored and each model's own default applies; with tools, NVIDIA documents that enable_thinking and force_nonempty_content must both be sent or reasoning and tool calls are not parsed, which the gateway cannot do. Reasoning text comes back in reasoning_content. Only models with a published release date are shipped: seven endpoints on the live list (nemoguard topic control, cosmos-reason2-8b, gemma-3-12b-it, gemma-3-4b-it, starcoder2-15b, pplx-decider-v1.3) have no date to record, and google/google-paligemma is in models.dev but no longer served. Non-chat endpoints (embedding, rerank, vision classification) are left out.",
+  "upstreamModels": [
+    {
+      "upstreamModelId": "nvidia/nemotron-3.5-bolt-e4b",
+      "name": "Nemotron 3.5 Bolt E4B",
+      "releaseDate": "2026-10-23",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 65536,
+      "maxOutputTokens": 65536,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://docs.api.nvidia.com/nim/reference/nvidia-nemotron-3.5-bolt-e4b"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Post-trained from Gemma 4 E4B."
+    },
+    {
+      "upstreamModelId": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "name": "Nemotron 3.5 Super VL 120B A12B",
+      "releaseDate": "2026-10-15",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 8192,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.api.nvidia.com/nim/reference/nvidia-nemotron-3_5-super-vl-120b-a12b"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Accepts text, image and video input."
+    },
+    {
+      "upstreamModelId": "nvidia/nemotron-3.5-content-safety",
+      "name": "Nemotron 3.5 Content Safety",
+      "releaseDate": "2026-06-02",
+      "capabilities": ["vision", "reasoning"],
+      "contextSize": 128000,
+      "maxOutputTokens": 8192,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://docs.api.nvidia.com/nim/reference"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "A safety classifier behind a chat endpoint: it takes text and images and answers a judgement."
+    },
+    {
+      "upstreamModelId": "nvidia/nemotron-3.5-lightning-30b-a3b",
+      "name": "Nemotron 3.5 Lightning 30B A3B",
+      "releaseDate": "2026-08-11",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 262144,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://docs.api.nvidia.com/nim/reference/nvidia-nemotron-3-5-lightning-30b-a3b"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "The model card says up to 1M tokens of context; models.dev records 262,144, which is what the hosted endpoint serves."
+    },
+    {
+      "upstreamModelId": "nvidia/nemotron-3-ultra-550b-a55b",
+      "name": "Nemotron 3 Ultra 550B A55B",
+      "releaseDate": "2026-06-04",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 65536,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://docs.api.nvidia.com/nim/reference/nvidia-nemotron-3-ultra-550b-a55b"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "The flagship Nemotron and the reference model of the NIM platform."
+    },
+    {
+      "upstreamModelId": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+      "name": "Nemotron 3 Nano Omni 30B A3B Reasoning",
+      "releaseDate": "2026-04-28",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 256000,
+      "maxOutputTokens": 65536,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://docs.api.nvidia.com/nim/reference"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Takes text, image, video and audio input and answers in text."
+    },
+    {
+      "upstreamModelId": "nvidia/ising-calibration-1.5-31b",
+      "name": "Ising Calibration 1.5 31B",
+      "releaseDate": "2026-07-20",
+      "capabilities": ["vision"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://docs.api.nvidia.com/nim/reference"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "A science model for quantum-calibration plots: image in, text out."
+    },
+    {
+      "upstreamModelId": "nvidia/riva-translate-4b-instruct-v2",
+      "name": "Riva Translate 4B Instruct v2",
+      "releaseDate": "2026-07-27",
+      "capabilities": [],
+      "contextSize": 8192,
+      "maxOutputTokens": 4096,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://docs.api.nvidia.com/nim/reference"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "A translation model; no tools, reasoning or structured output."
+    },
+    {
+      "upstreamModelId": "nvidia/llama-3.1-nemotron-safety-guard-8b-v3",
+      "name": "Llama 3.1 Nemotron Safety Guard 8B v3",
+      "releaseDate": "2025-10-28",
+      "capabilities": [],
+      "contextSize": 128000,
+      "maxOutputTokens": 4096,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://docs.api.nvidia.com/nim/reference"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "A guard model behind a chat endpoint."
+    },
+    {
+      "upstreamModelId": "mistralai/mistral-large-4-1t-a52b",
+      "name": "Mistral Large 4",
+      "releaseDate": "2026-10-05",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 262144,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://integrate.api.nvidia.com/v1/models"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Mistral's own model, hosted by NVIDIA."
+    },
+    {
+      "upstreamModelId": "minimaxai/minimax-m3.1-flash",
+      "name": "MiniMax M3.1 Flash",
+      "releaseDate": "2026-10-19",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 262144,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://integrate.api.nvidia.com/v1/models"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "MiniMax's own model, hosted by NVIDIA."
+    },
+    {
+      "upstreamModelId": "moonshotai/kimi-k3.1-pro",
+      "name": "Kimi K3.1 Pro",
+      "releaseDate": "2026-10-23",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://integrate.api.nvidia.com/v1/models"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Moonshot's own model, hosted by NVIDIA. models.dev records that temperature is not accepted for it."
+    },
+    {
+      "upstreamModelId": "poolside/laguna-xs-2.1",
+      "name": "Laguna XS 2.1",
+      "releaseDate": "2026-07-02",
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 262144,
+      "maxOutputTokens": 16384,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://integrate.api.nvidia.com/v1/models"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Poolside's code model, hosted by NVIDIA."
+    },
+    {
+      "upstreamModelId": "stepfun-ai/step-5-preview",
+      "name": "Step 5 Preview",
+      "releaseDate": "2026-09-16",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 1048576,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://integrate.api.nvidia.com/v1/models"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "StepFun's own model, hosted by NVIDIA."
+    },
+    {
+      "upstreamModelId": "thinkingmachines/inkling-2-mini",
+      "name": "Inkling 2 Mini",
+      "releaseDate": "2026-11-20",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://integrate.api.nvidia.com/v1/models"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Thinking Machines' own model, hosted by NVIDIA."
+    },
+    {
+      "upstreamModelId": "thinkingmachines/inkling-2-small",
+      "name": "Inkling 2 Small",
+      "releaseDate": "2026-11-05",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://integrate.api.nvidia.com/v1/models"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Thinking Machines' own model, hosted by NVIDIA."
+    },
+    {
+      "upstreamModelId": "z-ai/glm-5.3-flash",
+      "name": "GLM 5.3 Flash",
+      "releaseDate": "2026-08-26",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://integrate.api.nvidia.com/v1/models"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Z.ai's own model, hosted by NVIDIA."
+    }
+  ]
+}

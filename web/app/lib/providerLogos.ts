@@ -6,10 +6,13 @@ export interface ProviderLogoMark {
 const LABEL_OVERRIDES: Record<string, string> = {
   alibabacloud: 'Alibaba Cloud',
   bedrock: 'Amazon Bedrock',
+  coralbricks: 'CoralBricks',
   huggingface: 'Hugging Face',
   minimax: 'MiniMax',
   moonshot: 'Moonshot AI',
+  nousresearch: 'Nous Research',
   nvidia: 'NVIDIA',
+  sakana: 'Sakana AI',
   together: 'Together AI',
   xai: 'xAI',
   xiaomimimo: 'Xiaomi MiMo',

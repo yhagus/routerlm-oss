@@ -1,0 +1,228 @@
+{
+  "slug": "mistral",
+  "name": "Mistral AI",
+  "logo": "mistral",
+  "officialLab": true,
+  "verified": false,
+  "endpoints": [
+    {
+      "kind": "chat",
+      "protocol": "openai-chat",
+      "baseUrl": "https://api.mistral.ai/openai/v1"
+    }
+  ],
+  "authStyle": "bearer",
+  "modelsDevProviderId": "mistral",
+  "quirks": {},
+  "source": {
+    "urls": [
+      "https://docs.mistral.ai/getting-started/models/",
+      "https://docs.mistral.ai/inference/pricing",
+      "https://docs.mistral.ai/inference/conversations/reasoning"
+    ],
+    "retrievedOn": "2026-12-11"
+  },
+  "notes": "Mistral sells its own models per token and also serves four open-weight models from other labs, so the Official Lab badge says the operator is a lab, not that every model here is its own. This file uses Mistral's OpenAI-format endpoint, https://api.mistral.ai/openai/v1, which Mistral marks public preview: behavior, supported parameters and error responses can change. The native endpoint at /v1 speaks Mistral's own format, whose reasoning answers put content in a list of thinking and text chunks; the gateway's OpenAI-chat parser reads content as a string, so those answers would fail the Attempt. Every model here therefore ships without the reasoning capability: a request that asks for reasoning is refused at routing instead of reaching Mistral and failing. Magistral Medium and Small, whose whole point is reasoning, are left out until the parser can read that shape. Mistral publishes no output limit, so maxOutputTokens comes from models.dev. It also publishes no cached-input price for Small 4, the Ministral 3 family or Mistral 7B, so cacheReadPrice is null there and Cost treats cached input as ordinary input. Codestral 25.08, Mistral Large 3 and Mistral Medium 3.5 are deprecated with retirement dates and are left out, as is Voxtral, whose input is audio and which no Catalog capability describes. Mistral's /openai/v1 error bodies for 401 and some 500s are native {detail} objects rather than OpenAI errors. Mistral also sells Vibe subscriptions beside the API, but they do not appear here because they carry no model coverage this file can express.",
+  "upstreamModels": [
+    {
+      "upstreamModelId": "mistral-large-4",
+      "name": "Mistral Large 4",
+      "releaseDate": "2026-10-05",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 262144,
+      "inputPrice": 0.7,
+      "outputPrice": 2.1,
+      "cacheReadPrice": 0.07,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.mistral.ai/getting-started/models/",
+          "https://docs.mistral.ai/inference/pricing"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Accepts reasoning_effort low, medium and high, but the capability is off because the gateway cannot read Mistral's thinking chunks. Temperature is documented within 0 to 0.7."
+    },
+    {
+      "upstreamModelId": "mistral-small-2603",
+      "name": "Mistral Small 4",
+      "releaseDate": "2026-03-16",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 256000,
+      "inputPrice": 0.15,
+      "outputPrice": 0.6,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.mistral.ai/getting-started/models/",
+          "https://docs.mistral.ai/inference/pricing"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Accepts reasoning_effort none, so it can be asked not to think; the capability stays off for the same parser reason as the rest of the file. Mistral publishes no cached-input price for this model, so Cost treats cached input as ordinary input."
+    },
+    {
+      "upstreamModelId": "ministral-14b-latest",
+      "name": "Ministral 3 14B",
+      "releaseDate": "2025-12-02",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 262144,
+      "inputPrice": 0.2,
+      "outputPrice": 0.2,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.mistral.ai/getting-started/models/",
+          "https://docs.mistral.ai/inference/pricing"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "The -latest alias is what both Mistral and models.dev confirm; the pinned checkpoint ids differ between the two sources. Input and output cost the same."
+    },
+    {
+      "upstreamModelId": "ministral-8b-latest",
+      "name": "Ministral 3 8B",
+      "releaseDate": "2025-12-02",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 262144,
+      "inputPrice": 0.15,
+      "outputPrice": 0.15,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.mistral.ai/getting-started/models/",
+          "https://docs.mistral.ai/inference/pricing"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Input and output cost the same. Mistral publishes no cached-input price."
+    },
+    {
+      "upstreamModelId": "ministral-3b-2512",
+      "name": "Ministral 3 3B",
+      "releaseDate": "2025-12-02",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.1,
+      "outputPrice": 0.1,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.mistral.ai/getting-started/models/",
+          "https://docs.mistral.ai/inference/pricing"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Mistral's model page gives a 256K context; models.dev says 131,072. The vendor's number is used. Input and output cost the same."
+    },
+    {
+      "upstreamModelId": "mistral-7b",
+      "name": "Mistral 7B",
+      "releaseDate": "2023-09-27",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 32768,
+      "maxOutputTokens": null,
+      "inputPrice": 0.25,
+      "outputPrice": 0.25,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.mistral.ai/getting-started/models/",
+          "https://docs.mistral.ai/inference/pricing"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "models.dev omits this model though Mistral sells it. The release date is the day Mistral published the 7B weights, since the API does not date it, and no output limit is published."
+    },
+    {
+      "upstreamModelId": "zai-glm-5-3",
+      "name": "GLM 5.3",
+      "releaseDate": "2026-08-14",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.4,
+      "outputPrice": 4.4,
+      "cacheReadPrice": 0.14,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.mistral.ai/getting-started/models/",
+          "https://docs.mistral.ai/inference/pricing"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Z.ai's GLM 5.3 served unmodified by Mistral. It always answers with the thinking chunk list, which is why this file keeps reasoning capability off everywhere."
+    },
+    {
+      "upstreamModelId": "zai-glm-5-3-flash",
+      "name": "GLM 5.3 Flash",
+      "releaseDate": "2026-08-26",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.15,
+      "outputPrice": 0.5,
+      "cacheReadPrice": 0.03,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.mistral.ai/getting-started/models/",
+          "https://docs.mistral.ai/inference/pricing"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Z.ai's GLM 5.3 Flash served unmodified by Mistral."
+    },
+    {
+      "upstreamModelId": "zai-glm-5-4",
+      "name": "GLM 5.4",
+      "releaseDate": "2026-11-23",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1.4,
+      "outputPrice": 4.4,
+      "cacheReadPrice": 0.14,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.mistral.ai/getting-started/models/",
+          "https://docs.mistral.ai/inference/pricing"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Z.ai's GLM 5.4 served unmodified by Mistral."
+    },
+    {
+      "upstreamModelId": "deepseek-v4-1-flash-1017",
+      "name": "DeepSeek V4.1 Flash 1017",
+      "releaseDate": "2026-10-17",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.3,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.007,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.mistral.ai/getting-started/models/",
+          "https://docs.mistral.ai/inference/pricing"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "DeepSeek's V4.1 Flash 1017 served by Mistral at DeepSeek's own list prices."
+    }
+  ]
+}

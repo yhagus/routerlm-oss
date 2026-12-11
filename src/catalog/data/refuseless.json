@@ -1,0 +1,197 @@
+{
+  "slug": "refuseless",
+  "name": "Refuseless",
+  "logo": "refuseless",
+  "verified": false,
+  "endpoints": [
+    {
+      "kind": "chat",
+      "protocol": "openai-chat",
+      "baseUrl": "https://api.refuseless.com/v1"
+    }
+  ],
+  "authStyle": "bearer",
+  "modelsDevProviderId": "refuseless",
+  "quirks": {},
+  "source": {
+    "urls": [
+      "https://api.refuseless.com/v1/models",
+      "https://docs.refuseless.com/models.md",
+      "https://docs.refuseless.com/guides/reasoning.md"
+    ],
+    "retrievedOn": "2026-12-11"
+  },
+  "notes": "Refuseless hosts a named lineup of open-weight models behind a bearer key and bills credits topped up with crypto, so it is a host, not a lab: no source says whether it abliterates the checkpoints it sells or resells someone else's. Prices are Refuseless's own, far below the upstream list: deepseek-v4.1-flash-fast costs $0.01/$0.08 against DeepSeek's $0.15/$0.60, and kimi-k3.1-pro $0.25/$2.50 against Moonshot's $2/$10. Reasoning is on by default (reasoning_effort low) on every model, so a request that leaves it alone pays for thinking it did not ask for; the gateway sends no effort unless the client sets one, so the default stands. reasoning_effort accepts off, low, high and max; the catalog advertises medium and xhigh too, and the docs say those answer 400, so a client that sends them fails the Attempt. Reasoning comes back in reasoning_content and never has to be echoed. max_tokens and max_completion_tokens are both accepted and clamped down to the model's limit rather than refused. No cache-write price is published. Release dates for models Refuseless does not date are the day the model first appeared from any provider, as the glossary defines it for a reseller, and a note names each inherited date. GET /v1/models serves ten models while the docs table lists nine: the docs show gemma-4-26b-storyteller, which the API does not serve, and omit both qwen4-35b ids, which it does. The API list wins. Whether a model calls tools is not published for five of them, so those ship without the tools capability and a tool request never routes to them.",
+  "upstreamModels": [
+    {
+      "upstreamModelId": "glm-5.3-abliterated",
+      "name": "GLM 5.3 Abliterated",
+      "releaseDate": "2026-08-14",
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1,
+      "outputPrice": 2,
+      "cacheReadPrice": 0.15,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://api.refuseless.com/v1/models", "https://docs.refuseless.com/models.md"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Reasoning efforts low, medium, high, xhigh and max, default low. Vision is not published for this model, so it ships without it."
+    },
+    {
+      "upstreamModelId": "glm-5.3-flash-abliterated",
+      "name": "GLM 5.3 Flash Abliterated",
+      "releaseDate": "2026-08-26",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.12,
+      "outputPrice": 0.5,
+      "cacheReadPrice": 0.025,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://api.refuseless.com/v1/models", "https://docs.refuseless.com/models.md"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Reasoning default low."
+    },
+    {
+      "upstreamModelId": "deepseek-v4.1-flash-abliterated",
+      "name": "DeepSeek V4.1 Flash Abliterated",
+      "releaseDate": "2026-10-17",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.12,
+      "outputPrice": 0.45,
+      "cacheReadPrice": 0.019,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://api.refuseless.com/v1/models", "https://docs.refuseless.com/models.md"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Reasoning can be turned off; default low. models.dev gives a cache-read price of 0.025 and says the model takes no images; the API's own numbers are used."
+    },
+    {
+      "upstreamModelId": "deepseek-v4.1-flash-abliterated-fast",
+      "name": "DeepSeek V4.1 Flash Abliterated Fast",
+      "releaseDate": "2026-10-17",
+      "capabilities": ["vision", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.12,
+      "outputPrice": 0.45,
+      "cacheReadPrice": 0.025,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://api.refuseless.com/v1/models", "https://docs.refuseless.com/models.md"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Refuseless publishes no release date, so it is the base checkpoint's. Tools are not published, so the model ships without them. Reasoning can be turned off; default low."
+    },
+    {
+      "upstreamModelId": "deepseek-v4.1-flash-fast",
+      "name": "DeepSeek V4.1 Flash Fast",
+      "releaseDate": "2026-10-17",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 262144,
+      "inputPrice": 0.01,
+      "outputPrice": 0.08,
+      "cacheReadPrice": 0.002,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://api.refuseless.com/v1/models", "https://docs.refuseless.com/models.md"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "The standard weights, not abliterated. Reasoning can be turned off; default low."
+    },
+    {
+      "upstreamModelId": "kimi-k3.1-pro",
+      "name": "Kimi K3.1 Pro",
+      "releaseDate": "2026-10-23",
+      "capabilities": ["vision", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.25,
+      "outputPrice": 2.5,
+      "cacheReadPrice": 0.15,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://api.refuseless.com/v1/models", "https://docs.refuseless.com/models.md"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Refuseless publishes no release date, so it is Moonshot's. Tools are not published. The standard weights."
+    },
+    {
+      "upstreamModelId": "kimi-k3.1-pro-abliterated",
+      "name": "Kimi K3.1 Pro Abliterated",
+      "releaseDate": "2026-10-23",
+      "capabilities": ["vision", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.4,
+      "outputPrice": 2.8,
+      "cacheReadPrice": 0.14,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://api.refuseless.com/v1/models", "https://docs.refuseless.com/models.md"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Refuseless publishes no release date, so it is the base model's. Tools are not published."
+    },
+    {
+      "upstreamModelId": "minimax-m3.1-flash",
+      "name": "MiniMax M3.1 Flash",
+      "releaseDate": "2026-10-19",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 512000,
+      "inputPrice": 0.02,
+      "outputPrice": 0.08,
+      "cacheReadPrice": 0.002,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://api.refuseless.com/v1/models", "https://docs.refuseless.com/models.md"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "The standard weights. models.dev gives 524,288 output tokens; the vendor gives 512,000."
+    },
+    {
+      "upstreamModelId": "qwen4-35b",
+      "name": "Qwen4 35B",
+      "releaseDate": "2026-12-04",
+      "capabilities": ["vision", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 66560,
+      "inputPrice": 0.04,
+      "outputPrice": 0.14,
+      "cacheReadPrice": 0.007,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://api.refuseless.com/v1/models", "https://docs.refuseless.com/models.md"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Refuseless publishes no release date, so it is the Qwen4 35B release ZenMux dates 2026-12-04. Tools are not published. The standard weights."
+    },
+    {
+      "upstreamModelId": "qwen4-35b-abliterated",
+      "name": "Qwen4 35B Abliterated",
+      "releaseDate": "2026-12-04",
+      "capabilities": ["vision", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.05,
+      "outputPrice": 0.16,
+      "cacheReadPrice": 0.0075,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://api.refuseless.com/v1/models", "https://docs.refuseless.com/models.md"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Refuseless publishes no release date, so it is the base model's. Tools are not published. Reasoning can be turned off."
+    }
+  ]
+}

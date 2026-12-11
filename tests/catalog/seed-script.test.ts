@@ -48,6 +48,7 @@ describe('db:seed script (e2e)', () => {
         'cent-ai',
         'clinepass',
         'commandcode',
+        'coralbricks',
         'deepseek',
         'experiential-labs',
         'fireworks-ai',
@@ -60,14 +61,20 @@ describe('db:seed script (e2e)', () => {
         'meta-ai',
         'minimax-api',
         'minimax-m-plan',
+        'mistral',
         'moonshot',
+        'nous-research',
+        'nvidia',
         'openai',
         'openai-codex',
         'opencode-go',
         'opendesign',
         'openrouter',
         'orcarouter',
+        'refuseless',
         'river',
+        'sakana',
+        'stepfun',
         'tencent-tokenhub-intl',
         'tencent-tokenhub-token-plan',
         'tokenharbor',
@@ -75,16 +82,18 @@ describe('db:seed script (e2e)', () => {
         'tokenrouter-io',
         'vibe-ways',
         'workbuddy',
+        'xai',
         'xiaomi-mimo',
         'xiaomi-mimo-token-plan',
         'zai',
         'zai-coding-plan',
+        'zenmux',
       ]);
     },
     SEED_TIMEOUT_MS,
   );
 
-  it('marks exactly the twelve AI lab APIs as Official Labs', async () => {
+  it('marks exactly the seventeen AI lab APIs as Official Labs', async () => {
     const flagged = await db
       .select({ slug: providers.slug })
       .from(providers)
@@ -98,9 +107,14 @@ describe('db:seed script (e2e)', () => {
       'google-gemini',
       'meta-ai',
       'minimax-api',
+      'mistral',
       'moonshot',
+      'nvidia',
       'openai',
+      'sakana',
+      'stepfun',
       'tencent-tokenhub-intl',
+      'xai',
       'xiaomi-mimo',
       'zai',
     ]);

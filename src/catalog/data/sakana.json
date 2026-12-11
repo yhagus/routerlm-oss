@@ -1,0 +1,96 @@
+{
+  "slug": "sakana",
+  "name": "Sakana AI",
+  "logo": "sakana",
+  "officialLab": true,
+  "verified": false,
+  "endpoints": [
+    {
+      "kind": "chat",
+      "protocol": "openai-chat",
+      "baseUrl": "https://api.sakana.ai/v1"
+    }
+  ],
+  "authStyle": "bearer",
+  "modelsDevProviderId": "sakana",
+  "quirks": {},
+  "source": {
+    "urls": [
+      "https://console.sakana.ai/models",
+      "https://console.sakana.ai/pricing",
+      "https://console.sakana.ai/get-started"
+    ],
+    "retrievedOn": "2026-12-11"
+  },
+  "notes": "Sakana sells the Fugu family per token behind a bearer key, and also accepts the key in x-api-key. The Fugu models are orchestrators: they bill orchestration tokens at the same input and output rates, reported in the usage details, which the gateway does not count, so Cost understates a Fugu request. Fugu rates change on 2027-01-05: fugu keeps $5 input and drops to $25 output until then, and afterwards it charges $5 with $7 input and $35 output once a prompt passes 272k tokens; no Catalog field holds a prompt-size tier, so Cost uses the base rates. Web search and fetch cost $0.007 a call on Fugu and $7 per 1,000 on Namazu, code execution $0.12 an hour; none of it is in Cost. Fugu Ultra and Cyber also bill orchestration tokens. fugu-cyber is left out because it is contact-sales only with no published price, and the pinned fugu-ultra-v1.0 and v1.1 are left out as superseded. No cache write price is published. Sakana also sells subscriptions beside the API (Standard $20, Pro $100, Max $200 a month) covering Fugu only, which the Catalog does not list because they carry no per-model coverage.",
+  "upstreamModels": [
+    {
+      "upstreamModelId": "fugu",
+      "name": "Fugu",
+      "releaseDate": "2026-06-15",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": null,
+      "inputPrice": 5,
+      "outputPrice": 25,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://console.sakana.ai/models", "https://console.sakana.ai/pricing"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "The alias that follows the latest Fugu, pinned to v1.0 on 2026-12-01. No output limit is published. Temperature, top_p, stop, seed and the penalty parameters are accepted and ignored."
+    },
+    {
+      "upstreamModelId": "fugu-ultra",
+      "name": "Fugu Ultra v2.0",
+      "releaseDate": "2026-09-11",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": null,
+      "inputPrice": 5,
+      "outputPrice": 30,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://console.sakana.ai/models", "https://console.sakana.ai/pricing"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "An output limit applies only to the final answer; the orchestrator keeps its own, so maxOutputTokens is null. Orchestration tokens are billed at the normal rates and are not counted in Cost."
+    },
+    {
+      "upstreamModelId": "fugu-max",
+      "name": "Fugu Max",
+      "releaseDate": "2026-09-11",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": null,
+      "inputPrice": 2,
+      "outputPrice": 6,
+      "cacheReadPrice": 0.25,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://console.sakana.ai/models", "https://console.sakana.ai/pricing"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "No output limit is published."
+    },
+    {
+      "upstreamModelId": "sakana-namazu",
+      "name": "Sakana Namazu",
+      "releaseDate": "2026-08-03",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 65536,
+      "inputPrice": 1.9,
+      "outputPrice": 6,
+      "cacheReadPrice": 0.3,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://console.sakana.ai/models", "https://console.sakana.ai/pricing"],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Not a Fugu orchestrator and never part of a subscription. Thinking is on by default and turned off with a non-standard chat_template_kwargs field the gateway does not send. The 65,536 output limit includes thinking tokens."
+    }
+  ]
+}

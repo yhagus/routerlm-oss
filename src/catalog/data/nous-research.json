@@ -1,0 +1,5061 @@
+{
+  "slug": "nous-research",
+  "name": "Nous Research",
+  "logo": "nousresearch",
+  "verified": false,
+  "endpoints": [
+    {
+      "kind": "chat",
+      "protocol": "openai-chat",
+      "baseUrl": "https://inference-api.nousresearch.com/v1"
+    }
+  ],
+  "authStyle": "bearer",
+  "quirks": {},
+  "source": {
+    "urls": [
+      "https://inference-api.nousresearch.com/v1/models",
+      "https://portal.nousresearch.com/api-docs",
+      "https://nousresearch.com/hermes.md"
+    ],
+    "retrievedOn": "2026-12-11"
+  },
+  "notes": "Nous Research trains the Hermes family, but the public Nous Portal inference API does not serve any of them: every Hermes id answers 404 \"This model has been retired\", and all 413 models the API lists belong to other labs, so this Provider is an aggregator and is not an Official Lab. Its own Hermes models are reachable as open weights only. The catalogue is generated from GET /v1/models, which publishes per-token prices, a real created date per model, input modalities, supported parameters and top_provider.max_completion_tokens; models that answer with anything but text and models past their expiration date are left out, leaving the text chat rows below. Prices are Nous's own reseller rates, near or slightly below the upstream list. Plans are not listed: Free serves zero-priced models only, and Plus ($20), Super ($100) and Ultra ($200) are credit bundles rather than model coverage, so an operator connecting a Free account should expect upstream refusals on paid models. No cache write price is published. Requests are charged by consumed tokens, and without max_tokens the API defaults to a high limit and charges for it up front, so a client should always send one. x402 per-request USDC payment exists as an alternative to a key and is not shipped.",
+  "upstreamModels": [
+    {
+      "upstreamModelId": "qwen/qwen4-35b-a3b",
+      "name": "Qwen4 35B A3B",
+      "releaseDate": "2026-12-04",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.024,
+      "outputPrice": 0.144,
+      "cacheReadPrice": 0.0012,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "z-ai/glm-5.4",
+      "name": "GLM 5.4",
+      "releaseDate": "2026-12-02",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 943718,
+      "inputPrice": 1.4,
+      "outputPrice": 4.4,
+      "cacheReadPrice": 0.26,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "amazon/ergo-1.0",
+      "name": "Amazon Ergo",
+      "releaseDate": "2026-12-01",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1,
+      "outputPrice": 3,
+      "cacheReadPrice": 0.03,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "amazon/ergo-1.0:US",
+      "name": "Amazon Ergo (US)",
+      "releaseDate": "2026-12-01",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.1,
+      "outputPrice": 3.3,
+      "cacheReadPrice": 0.033,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "stepfun/step-5",
+      "name": "Step 5",
+      "releaseDate": "2026-11-30",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 943718,
+      "inputPrice": 1,
+      "outputPrice": 2.7,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "inclusionai/lingsante-3.1-air-vl",
+      "name": "LingSante 3.1 Air VL",
+      "releaseDate": "2026-11-26",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 131072,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.12,
+      "outputPrice": 0.36,
+      "cacheReadPrice": 0.024,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "inclusionai/ling-3.2-air",
+      "name": "Ling 3.2 Air",
+      "releaseDate": "2026-11-25",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.5,
+      "outputPrice": 1,
+      "cacheReadPrice": 0.05,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "upstage/solar-mini-4-5",
+      "name": "Solar Mini 4.5",
+      "releaseDate": "2026-11-24",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 524288,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.01,
+      "outputPrice": 0.04,
+      "cacheReadPrice": 0.001,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "upstage/solar-mini-4-5:free",
+      "name": "Solar Mini 4.5 (free)",
+      "releaseDate": "2026-11-24",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 524288,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0,
+      "outputPrice": 0,
+      "cacheReadPrice": 0,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "upstage/solar-pro-4-contributor",
+      "name": "Solar Pro 4 Contributor",
+      "releaseDate": "2026-11-24",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 524288,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.09,
+      "outputPrice": 0.36,
+      "cacheReadPrice": 0.018,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "xiaomi/mimo-v2.6-flash-mopd",
+      "name": "MiMo-V2.6-Flash-MOPD",
+      "releaseDate": "2026-11-23",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.5,
+      "outputPrice": 1,
+      "cacheReadPrice": 0.05,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "radixark/daisyrose-27b",
+      "name": "DaisyRose 27B",
+      "releaseDate": "2026-11-21",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 235929,
+      "inputPrice": 0.15,
+      "outputPrice": 1.875,
+      "cacheReadPrice": 0.0375,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "thinkingmachines/inkling-2-mini",
+      "name": "Inkling 2 Mini",
+      "releaseDate": "2026-11-21",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.06,
+      "outputPrice": 0.24,
+      "cacheReadPrice": 0.012,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "google/gemini-4-neon",
+      "name": "Gemini 4 Neon",
+      "releaseDate": "2026-11-18",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 3,
+      "outputPrice": 15,
+      "cacheReadPrice": 0.15,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-6.2-astra",
+      "name": "GPT-6.2 Astra",
+      "releaseDate": "2026-11-17",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 8,
+      "outputPrice": 40,
+      "cacheReadPrice": 0.4,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-6.2-astra-pro",
+      "name": "GPT-6.2 Astra Pro",
+      "releaseDate": "2026-11-17",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 8,
+      "outputPrice": 40,
+      "cacheReadPrice": 0.4,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-6.2-sol",
+      "name": "GPT-6.2 Sol",
+      "releaseDate": "2026-11-17",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-6.2-sol-pro",
+      "name": "GPT-6.2 Sol Pro",
+      "releaseDate": "2026-11-17",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen4-max",
+      "name": "Qwen4 Max",
+      "releaseDate": "2026-11-16",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.425,
+      "outputPrice": 4.275,
+      "cacheReadPrice": 0.0713,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "tencent/hy4-flash",
+      "name": "Hy4 flash",
+      "releaseDate": "2026-11-16",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 524288,
+      "maxOutputTokens": 471859,
+      "inputPrice": 0.07,
+      "outputPrice": 0.281,
+      "cacheReadPrice": 0.003,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "inclusionai/ling-3.2-flash",
+      "name": "Ling 3.2 Flash",
+      "releaseDate": "2026-11-13",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 262144,
+      "inputPrice": 0.3,
+      "outputPrice": 0.9,
+      "cacheReadPrice": 0.06,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "google/gemini-4-hydrogen",
+      "name": "Gemini 4 Hydrogen",
+      "releaseDate": "2026-11-12",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 943718,
+      "inputPrice": 1.5,
+      "outputPrice": 7.5,
+      "cacheReadPrice": 0.075,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "baidu/ernie-5.5-flash-preview",
+      "name": "ERNIE-5.5-Flash-Preview",
+      "releaseDate": "2026-11-10",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1024000,
+      "maxOutputTokens": 921600,
+      "inputPrice": 0.28,
+      "outputPrice": 1.13,
+      "cacheReadPrice": 0.028,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "baidu/ernie-light-dt-1.0-intl",
+      "name": "ERNIE-Light-DT-1.0",
+      "releaseDate": "2026-11-10",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1024000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.13,
+      "outputPrice": 3.94,
+      "cacheReadPrice": 0.113,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "google/gemini-4-carbon",
+      "name": "Gemini 4 Carbon",
+      "releaseDate": "2026-11-10",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 943718,
+      "inputPrice": 4,
+      "outputPrice": 20,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "anthropic/claude-fable-5.2",
+      "name": "Claude Fable 5.2",
+      "releaseDate": "2026-11-09",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 8,
+      "outputPrice": 40,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "meta/muse-ember",
+      "name": "Muse Ember",
+      "releaseDate": "2026-11-09",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 524288,
+      "inputPrice": 0.1,
+      "outputPrice": 0.5,
+      "cacheReadPrice": 0.004,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "thinkingmachines/inkling-2-small",
+      "name": "Inkling 2 Small",
+      "releaseDate": "2026-11-09",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 943718,
+      "inputPrice": 0.15,
+      "outputPrice": 0.5,
+      "cacheReadPrice": 0.03,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "liquid/lfm-3-1.7b",
+      "name": "LFM3-1.7B",
+      "releaseDate": "2026-11-06",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 8192,
+      "inputPrice": 0.08,
+      "outputPrice": 0.2,
+      "cacheReadPrice": 0.02,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "kt/midm-k-3.0-pro",
+      "name": "Mi:dm K 3.0 Pro",
+      "releaseDate": "2026-11-05",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 261795,
+      "maxOutputTokens": 235615,
+      "inputPrice": 0.2,
+      "outputPrice": 0.8,
+      "cacheReadPrice": 0.04,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "tencent/hy4",
+      "name": "Hy4",
+      "releaseDate": "2026-11-04",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.1668,
+      "outputPrice": 0.5002,
+      "cacheReadPrice": 0.0084,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "motif-technologies/motif-3",
+      "name": "Motif 3",
+      "releaseDate": "2026-11-02",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 235929,
+      "inputPrice": 0.3,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.06,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "z-ai/glm-5.3-flashx-legal",
+      "name": "GLM 5.3 FlashX Legal",
+      "releaseDate": "2026-11-02",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.37,
+      "outputPrice": 1.25,
+      "cacheReadPrice": 0.075,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "particle-ai/particle-1",
+      "name": "Particle-1",
+      "releaseDate": "2026-10-28",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 943718,
+      "inputPrice": 0.07,
+      "outputPrice": 0.5,
+      "cacheReadPrice": 0.03,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-6.1-terra",
+      "name": "GPT-6.1 Terra",
+      "releaseDate": "2026-10-26",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1,
+      "outputPrice": 5,
+      "cacheReadPrice": 0.05,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-6.1-terra-pro",
+      "name": "GPT-6.1 Terra Pro",
+      "releaseDate": "2026-10-26",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1,
+      "outputPrice": 5,
+      "cacheReadPrice": 0.05,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "moonshotai/kimi-k3.1-pro",
+      "name": "Kimi K3.1 Pro",
+      "releaseDate": "2026-10-23",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": null,
+      "inputPrice": 1.6,
+      "outputPrice": 8,
+      "cacheReadPrice": 0.16,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "ornith/ornith-1.5-122b",
+      "name": "Ornith 1.5 122B",
+      "releaseDate": "2026-10-20",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 262144,
+      "maxOutputTokens": 262144,
+      "inputPrice": 0.16,
+      "outputPrice": 0.64,
+      "cacheReadPrice": 0.02,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "minimax/minimax-m3.1-flash",
+      "name": "MiniMax M3.1 Flash",
+      "releaseDate": "2026-10-19",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.15,
+      "outputPrice": 0.6,
+      "cacheReadPrice": 0.015,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "deepseek/deepseek-v4.1-flash-1017",
+      "name": "DeepSeek V4.1 Flash 1017",
+      "releaseDate": "2026-10-17",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0.135,
+      "outputPrice": 0.54,
+      "cacheReadPrice": 0.0027,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "elorian/glimpse",
+      "name": "Glimpse",
+      "releaseDate": "2026-10-17",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 256000,
+      "inputPrice": 0.6,
+      "outputPrice": 3,
+      "cacheReadPrice": 0.06,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "prism-ml/ternary-bonsai-2-9b",
+      "name": "Ternary Bonsai 2 9B",
+      "releaseDate": "2026-10-16",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.08,
+      "outputPrice": 0.13,
+      "cacheReadPrice": 0.04,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "reflection/beam-1.0-501b-a23b",
+      "name": "Beam 1.0 501B A23B",
+      "releaseDate": "2026-10-16",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.3,
+      "outputPrice": 1,
+      "cacheReadPrice": 0.04,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "meta/muse-spark-open",
+      "name": "Muse Spark Open",
+      "releaseDate": "2026-10-15",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 262144,
+      "inputPrice": 1.25,
+      "outputPrice": 4.25,
+      "cacheReadPrice": 0.15,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "nvidia/nemotron-3.5-super-vl",
+      "name": "Nemotron 3.5 Super VL",
+      "releaseDate": "2026-10-15",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.15,
+      "outputPrice": 0.47,
+      "cacheReadPrice": 0.02,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "google/gemini-4-argon",
+      "name": "Gemini 4 Argon",
+      "releaseDate": "2026-10-13",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 943718,
+      "inputPrice": 4,
+      "outputPrice": 20,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "liquid/lfm-2.5-24b-a2b",
+      "name": "LFM2.5-24B-A2B",
+      "releaseDate": "2026-10-13",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 128000,
+      "maxOutputTokens": 8192,
+      "inputPrice": 0.05,
+      "outputPrice": 0.7,
+      "cacheReadPrice": 0.025,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "meta/muse-wonder",
+      "name": "Muse Wonder",
+      "releaseDate": "2026-10-12",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 943718,
+      "inputPrice": 4,
+      "outputPrice": 20,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "anthropic/claude-haiku-5.5",
+      "name": "Claude Haiku 5.5",
+      "releaseDate": "2026-10-07",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.1,
+      "outputPrice": 0.5,
+      "cacheReadPrice": 0.01,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "mistralai/mistral-large-4-0",
+      "name": "Mistral Large 4",
+      "releaseDate": "2026-10-06",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 262144,
+      "inputPrice": 0.7,
+      "outputPrice": 2.1,
+      "cacheReadPrice": 0.07,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "inclusionai/ling-3.1-flash",
+      "name": "Ling 3.1 Flash",
+      "releaseDate": "2026-10-02",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 262144,
+      "inputPrice": 0.3,
+      "outputPrice": 0.9,
+      "cacheReadPrice": 0.06,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-6.1-sol",
+      "name": "GPT-6.1 Sol",
+      "releaseDate": "2026-09-29",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-6.1-sol-pro",
+      "name": "GPT-6.1 Sol Pro",
+      "releaseDate": "2026-09-29",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "anthropic/claude-sonnet-5.5",
+      "name": "Claude Sonnet 5.5",
+      "releaseDate": "2026-09-28",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "perceptron/perceptron-mk1.5",
+      "name": "Perceptron Mk1.5",
+      "releaseDate": "2026-09-25",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 36864,
+      "maxOutputTokens": 8192,
+      "inputPrice": 0.15,
+      "outputPrice": 1.5,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "fireworks/ember-1",
+      "name": "Ember-1",
+      "releaseDate": "2026-09-24",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 943718,
+      "inputPrice": 3,
+      "outputPrice": 15,
+      "cacheReadPrice": 0.3,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "aion-labs/aion-3.5",
+      "name": "Aion 3.5",
+      "releaseDate": "2026-09-23",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": 3,
+      "outputPrice": 6,
+      "cacheReadPrice": 0.75,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "aion-labs/aion-3.5-mini",
+      "name": "Aion 3.5 Mini",
+      "releaseDate": "2026-09-23",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.7,
+      "outputPrice": 1.4,
+      "cacheReadPrice": 0.18,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3.8-max-prime",
+      "name": "Qwen3.8 Max Prime",
+      "releaseDate": "2026-09-23",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 4,
+      "outputPrice": 12,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "z-ai/glm-5.3-prime",
+      "name": "GLM 5.3 Prime",
+      "releaseDate": "2026-09-23",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.68,
+      "outputPrice": 5.28,
+      "cacheReadPrice": 0.336,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "anthropic/claude-opus-5.5",
+      "name": "Claude Opus 5.5",
+      "releaseDate": "2026-09-22",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 4,
+      "outputPrice": 20,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "cohere/command-a-plus",
+      "name": "Command A+",
+      "releaseDate": "2026-09-22",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 192000,
+      "maxOutputTokens": 64000,
+      "inputPrice": 0.3,
+      "outputPrice": 1.5,
+      "cacheReadPrice": 0.15,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-6-luna",
+      "name": "GPT-6 Luna",
+      "releaseDate": "2026-09-22",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.1,
+      "outputPrice": 0.5,
+      "cacheReadPrice": 0.01,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-6-luna-pro",
+      "name": "GPT-6 Luna Pro",
+      "releaseDate": "2026-09-22",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.1,
+      "outputPrice": 0.5,
+      "cacheReadPrice": 0.01,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-6-sol",
+      "name": "GPT-6 Sol",
+      "releaseDate": "2026-09-22",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-6-sol-pro",
+      "name": "GPT-6 Sol Pro",
+      "releaseDate": "2026-09-22",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3.8-omni-flash",
+      "name": "Qwen3.8 Omni Flash",
+      "releaseDate": "2026-09-21",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.15,
+      "outputPrice": 0.47,
+      "cacheReadPrice": 0.016,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "xiaomi/mimo-v2.6-flash",
+      "name": "MiMo-V2.6-Flash",
+      "releaseDate": "2026-09-21",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.14,
+      "outputPrice": 0.28,
+      "cacheReadPrice": 0.0028,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "xiaomi/mimo-v2.6-pro",
+      "name": "MiMo-V2.6-Pro",
+      "releaseDate": "2026-09-21",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 943718,
+      "inputPrice": 0.435,
+      "outputPrice": 0.87,
+      "cacheReadPrice": 0.0036,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "xiaomi/mimo-v2.6-pro-ultraspeed",
+      "name": "MiMo-V2.6-Pro-UltraSpeed",
+      "releaseDate": "2026-09-21",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 4.35,
+      "outputPrice": 8.7,
+      "cacheReadPrice": 0.036,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "prism-ml/ternary-bonsai-2-27b",
+      "name": "Ternary Bonsai 2 27B",
+      "releaseDate": "2026-09-18",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.075,
+      "outputPrice": 0.5,
+      "cacheReadPrice": 0.0375,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "z-ai/glm-5.3-flashx",
+      "name": "GLM 5.3 FlashX",
+      "releaseDate": "2026-09-18",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.37,
+      "outputPrice": 1.25,
+      "cacheReadPrice": 0.075,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "sakana/fugu-max",
+      "name": "Fugu Max",
+      "releaseDate": "2026-09-11",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 2,
+      "outputPrice": 6,
+      "cacheReadPrice": 0.25,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "sakana/fugu-ultra-v2",
+      "name": "Fugu Ultra v2",
+      "releaseDate": "2026-09-11",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 5,
+      "outputPrice": 30,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "deepseek/deepseek-v4.1-flash",
+      "name": "DeepSeek V4.1 Flash",
+      "releaseDate": "2026-09-10",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0.106,
+      "outputPrice": 0.513,
+      "cacheReadPrice": 0.004,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "deepseek/deepseek-v4.1-flash:US",
+      "name": "DeepSeek V4.1 Flash (US)",
+      "releaseDate": "2026-09-10",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": null,
+      "inputPrice": 0.363,
+      "outputPrice": 1.089,
+      "cacheReadPrice": 0.0115,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "inclusionai/ling-3.0-flash-vl",
+      "name": "Ling 3.0 Flash VL",
+      "releaseDate": "2026-09-10",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 131072,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.06,
+      "outputPrice": 0.18,
+      "cacheReadPrice": 0.012,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-6-astra",
+      "name": "GPT-6 Astra",
+      "releaseDate": "2026-09-04",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 10,
+      "outputPrice": 50,
+      "cacheReadPrice": 1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-6-astra-fast",
+      "name": "GPT-6 Astra Fast",
+      "releaseDate": "2026-09-04",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 20,
+      "outputPrice": 100,
+      "cacheReadPrice": 2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-6-astra-flex",
+      "name": "GPT-6 Astra Flex",
+      "releaseDate": "2026-09-04",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 5,
+      "outputPrice": 25,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-6-astra-pro",
+      "name": "GPT-6 Astra Pro",
+      "releaseDate": "2026-09-04",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 10,
+      "outputPrice": 50,
+      "cacheReadPrice": 1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-6-astra-pro-fast",
+      "name": "GPT-6 Astra Pro Fast",
+      "releaseDate": "2026-09-04",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 20,
+      "outputPrice": 100,
+      "cacheReadPrice": 2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-6-astra-pro-flex",
+      "name": "GPT-6 Astra Pro Flex",
+      "releaseDate": "2026-09-04",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 5,
+      "outputPrice": 25,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3.8-max-0902",
+      "name": "Qwen3.8 Max (0902)",
+      "releaseDate": "2026-09-03",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 2,
+      "outputPrice": 6,
+      "cacheReadPrice": 0.25,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "google/gemini-3.8-flash",
+      "name": "Gemini 3.8 Flash",
+      "releaseDate": "2026-09-02",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.825,
+      "outputPrice": 4.125,
+      "cacheReadPrice": 0.0825,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "meta/muse-spark-1.3",
+      "name": "Muse Spark 1.3",
+      "releaseDate": "2026-09-02",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 943718,
+      "inputPrice": 1.25,
+      "outputPrice": 4.25,
+      "cacheReadPrice": 0.15,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "x-ai/grok-4.7",
+      "name": "Grok 4.7",
+      "releaseDate": "2026-09-02",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 500000,
+      "maxOutputTokens": null,
+      "inputPrice": 2,
+      "outputPrice": 6,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "anthropic/claude-fable-5.1",
+      "name": "Claude Fable 5.1",
+      "releaseDate": "2026-09-01",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 10,
+      "outputPrice": 50,
+      "cacheReadPrice": 0.25,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "ibm-granite/granite-4.2-8b",
+      "name": "Granite 4.2 8B",
+      "releaseDate": "2026-08-31",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 131072,
+      "maxOutputTokens": 117964,
+      "inputPrice": 0.06,
+      "outputPrice": 0.15,
+      "cacheReadPrice": 0.015,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "z-ai/glm-5.3:US",
+      "name": "GLM 5.3 (US)",
+      "releaseDate": "2026-08-28",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 2.31,
+      "outputPrice": 7.26,
+      "cacheReadPrice": 0.429,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3.8-flash",
+      "name": "Qwen3.8 Flash",
+      "releaseDate": "2026-08-26",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.113,
+      "outputPrice": 0.382,
+      "cacheReadPrice": 0.014,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "z-ai/glm-5.3-flash",
+      "name": "GLM 5.3 Flash",
+      "releaseDate": "2026-08-26",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.12,
+      "outputPrice": 0.4,
+      "cacheReadPrice": 0.024,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "z-ai/glm-5.3-flash:US",
+      "name": "GLM 5.3 Flash (US)",
+      "releaseDate": "2026-08-26",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.2475,
+      "outputPrice": 0.825,
+      "cacheReadPrice": 0.0495,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "deepseek/deepseek-v4-flash-vision-exp",
+      "name": "DeepSeek V4 Flash Vision Exp",
+      "releaseDate": "2026-08-21",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 262144,
+      "inputPrice": 0.2156,
+      "outputPrice": 0.6468,
+      "cacheReadPrice": 0.0069,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "z-ai/glm-5.3",
+      "name": "GLM 5.3",
+      "releaseDate": "2026-08-18",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.91,
+      "outputPrice": 2.86,
+      "cacheReadPrice": 0.169,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3.8-27b",
+      "name": "Qwen3.8 27B",
+      "releaseDate": "2026-08-14",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.06,
+      "outputPrice": 1.96,
+      "cacheReadPrice": 0.059,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "google/gemini-3.7-flash",
+      "name": "Gemini 3.7 Flash",
+      "releaseDate": "2026-08-13",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.75,
+      "outputPrice": 3.75,
+      "cacheReadPrice": 0.075,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "bytedance-seed/seed-2-1-turbo",
+      "name": "Seed 2.1 Turbo",
+      "releaseDate": "2026-08-12",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 235929,
+      "inputPrice": 0.5,
+      "outputPrice": 2.5,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "deepseek/deepseek-v4-pro-0813",
+      "name": "DeepSeek V4 Pro 0813",
+      "releaseDate": "2026-08-12",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0.55,
+      "outputPrice": 2,
+      "cacheReadPrice": 0.3,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3.8-2.4t-a95b",
+      "name": "Qwen3.8 2.4T A95B",
+      "releaseDate": "2026-08-12",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 900000,
+      "inputPrice": 2,
+      "outputPrice": 6,
+      "cacheReadPrice": 0.25,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "nvidia/nemotron-3.5-lightning",
+      "name": "Nemotron 3.5 Lightning",
+      "releaseDate": "2026-08-11",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.025,
+      "outputPrice": 0.1,
+      "cacheReadPrice": 0.005,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "upstage/solar-pro4",
+      "name": "Solar Pro 4",
+      "releaseDate": "2026-08-10",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 524288,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.15,
+      "outputPrice": 0.6,
+      "cacheReadPrice": 0.03,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "meta/muse-glimmer-30b",
+      "name": "Muse Glimmer 30B",
+      "releaseDate": "2026-08-09",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 131072,
+      "maxOutputTokens": 117964,
+      "inputPrice": 0.3,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.04,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "x-ai/grok-4.6",
+      "name": "Grok 4.6",
+      "releaseDate": "2026-08-06",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 500000,
+      "maxOutputTokens": null,
+      "inputPrice": 2,
+      "outputPrice": 6,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "meta/muse-spark-1.2",
+      "name": "Muse Spark 1.2",
+      "releaseDate": "2026-08-05",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 943718,
+      "inputPrice": 1.25,
+      "outputPrice": 4.25,
+      "cacheReadPrice": 0.15,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "thinkingmachines/inkling-small",
+      "name": "Inkling Small",
+      "releaseDate": "2026-07-30",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 524288,
+      "maxOutputTokens": 262144,
+      "inputPrice": 0.45,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3.7-flash",
+      "name": "Qwen3.7 Flash",
+      "releaseDate": "2026-07-27",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.03,
+      "outputPrice": 0.13,
+      "cacheReadPrice": 0.006,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "deepseek/deepseek-v4-flash-0731",
+      "name": "DeepSeek V4 Flash",
+      "releaseDate": "2026-07-25",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.054,
+      "outputPrice": 0.162,
+      "cacheReadPrice": 0.0135,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "deepseek/deepseek-v4-flash-0731:US",
+      "name": "DeepSeek V4 Flash (US)",
+      "releaseDate": "2026-07-25",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": null,
+      "inputPrice": 0.363,
+      "outputPrice": 1.089,
+      "cacheReadPrice": 0.0115,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "anthropic/claude-opus-5",
+      "name": "Claude Opus 5",
+      "releaseDate": "2026-07-24",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 5,
+      "outputPrice": 25,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "inclusionai/ling-3.0-flash",
+      "name": "Ling 3.0 Flash",
+      "releaseDate": "2026-07-23",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.021,
+      "outputPrice": 0.063,
+      "cacheReadPrice": 0.0042,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "google/gemini-3.5-flash-lite",
+      "name": "Gemini 3.5 Flash Lite",
+      "releaseDate": "2026-07-21",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.3,
+      "outputPrice": 2.5,
+      "cacheReadPrice": 0.03,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "google/gemini-3.6-flash",
+      "name": "Gemini 3.6 Flash",
+      "releaseDate": "2026-07-21",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.75,
+      "outputPrice": 3.75,
+      "cacheReadPrice": 0.075,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "moonshotai/kimi-k3:US",
+      "name": "Kimi K3 (US)",
+      "releaseDate": "2026-07-19",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": null,
+      "inputPrice": 3.63,
+      "outputPrice": 18.15,
+      "cacheReadPrice": 0.363,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "thinkingmachines/inkling",
+      "name": "Inkling",
+      "releaseDate": "2026-07-17",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 262144,
+      "inputPrice": 1.25,
+      "outputPrice": 5.0625,
+      "cacheReadPrice": 0.2125,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "moonshotai/kimi-k3",
+      "name": "Kimi K3",
+      "releaseDate": "2026-07-16",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": null,
+      "inputPrice": 0.99,
+      "outputPrice": 8.99,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5.6-luna",
+      "name": "GPT-5.6 Luna",
+      "releaseDate": "2026-07-09",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.2,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.02,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5.6-luna-pro",
+      "name": "GPT-5.6 Luna Pro",
+      "releaseDate": "2026-07-09",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.2,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.02,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5.6-sol",
+      "name": "GPT-5.6 Sol",
+      "releaseDate": "2026-07-09",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 5,
+      "outputPrice": 30,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5.6-sol-pro",
+      "name": "GPT-5.6 Sol Pro",
+      "releaseDate": "2026-07-09",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 5,
+      "outputPrice": 30,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5.6-terra",
+      "name": "GPT-5.6 Terra",
+      "releaseDate": "2026-07-09",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 2,
+      "outputPrice": 12,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5.6-terra-pro",
+      "name": "GPT-5.6 Terra Pro",
+      "releaseDate": "2026-07-09",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 2,
+      "outputPrice": 12,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "aion-labs/aion-3.0",
+      "name": "Aion-3.0",
+      "releaseDate": "2026-07-07",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 131072,
+      "maxOutputTokens": 32768,
+      "inputPrice": 3,
+      "outputPrice": 6,
+      "cacheReadPrice": 0.75,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "aion-labs/aion-3.0-mini",
+      "name": "Aion-3.0-Mini",
+      "releaseDate": "2026-07-07",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 131072,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.7,
+      "outputPrice": 1.4,
+      "cacheReadPrice": 0.18,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "anthropic/claude-sonnet-5",
+      "name": "Claude Sonnet 5",
+      "releaseDate": "2026-06-30",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "x-ai/grok-4.5",
+      "name": "Grok 4.5",
+      "releaseDate": "2026-06-29",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 500000,
+      "maxOutputTokens": null,
+      "inputPrice": 2,
+      "outputPrice": 6,
+      "cacheReadPrice": 0.3,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "sakana/fugu-ultra",
+      "name": "Fugu Ultra",
+      "releaseDate": "2026-06-24",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 5,
+      "outputPrice": 30,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "z-ai/glm-5.2",
+      "name": "GLM 5.2",
+      "releaseDate": "2026-06-16",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 262144,
+      "inputPrice": 0.9,
+      "outputPrice": 2.83,
+      "cacheReadPrice": 0.16,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "moonshotai/kimi-k2.7-code",
+      "name": "Kimi K2.7 Code",
+      "releaseDate": "2026-06-12",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 235929,
+      "inputPrice": 0.63,
+      "outputPrice": 3.5,
+      "cacheReadPrice": 0.15,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "anthropic/claude-fable-5",
+      "name": "Claude Fable 5",
+      "releaseDate": "2026-06-09",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 10,
+      "outputPrice": 50,
+      "cacheReadPrice": 1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "nvidia/nemotron-3-ultra-550b-a55b",
+      "name": "Nemotron 3 Ultra",
+      "releaseDate": "2026-06-04",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 235929,
+      "inputPrice": 0.3,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.06,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3.7-plus",
+      "name": "Qwen3.7 Plus",
+      "releaseDate": "2026-06-03",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.2208,
+      "outputPrice": 0.8808,
+      "cacheReadPrice": 0.0448,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "minimax/minimax-m3",
+      "name": "MiniMax M3",
+      "releaseDate": "2026-05-31",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 235929,
+      "inputPrice": 0.3,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.06,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "stepfun/step-3.7-flash",
+      "name": "Step 3.7 Flash",
+      "releaseDate": "2026-05-28",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 256000,
+      "maxOutputTokens": 230400,
+      "inputPrice": 0.2,
+      "outputPrice": 1.15,
+      "cacheReadPrice": 0.04,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "anthropic/claude-opus-4.8",
+      "name": "Claude Opus 4.8",
+      "releaseDate": "2026-05-27",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 5,
+      "outputPrice": 25,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3.7-max",
+      "name": "Qwen3.7 Max",
+      "releaseDate": "2026-05-21",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.475,
+      "outputPrice": 4.425,
+      "cacheReadPrice": 0.295,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "google/gemini-3.5-flash",
+      "name": "Gemini 3.5 Flash",
+      "releaseDate": "2026-05-19",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 1.5,
+      "outputPrice": 9,
+      "cacheReadPrice": 0.15,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "google/gemini-3.1-flash-lite",
+      "name": "Gemini 3.1 Flash Lite",
+      "releaseDate": "2026-05-07",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.25,
+      "outputPrice": 1.5,
+      "cacheReadPrice": 0.025,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-chat-latest",
+      "name": "GPT Chat Latest",
+      "releaseDate": "2026-05-05",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 400000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 5,
+      "outputPrice": 30,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "mistralai/mistral-medium-3-5",
+      "name": "Mistral Medium 3.5",
+      "releaseDate": "2026-04-30",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 209715,
+      "inputPrice": 1.5,
+      "outputPrice": 7.5,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "x-ai/grok-4.3",
+      "name": "Grok 4.3",
+      "releaseDate": "2026-04-30",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 900000,
+      "inputPrice": 1.25,
+      "outputPrice": 2.5,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3.5-plus-20260420",
+      "name": "Qwen3.5 Plus 2026-04-20",
+      "releaseDate": "2026-04-27",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.3,
+      "outputPrice": 1.8,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3.6-27b",
+      "name": "Qwen3.6 27B",
+      "releaseDate": "2026-04-27",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.249,
+      "outputPrice": 2.43,
+      "cacheReadPrice": 0.0946,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3.6-35b-a3b",
+      "name": "Qwen3.6 35B A3B",
+      "releaseDate": "2026-04-27",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 235929,
+      "inputPrice": 0.12,
+      "outputPrice": 0.9,
+      "cacheReadPrice": 0.108,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3.6-flash",
+      "name": "Qwen3.6 Flash",
+      "releaseDate": "2026-04-27",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.1875,
+      "outputPrice": 1.125,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "deepseek/deepseek-v4-flash",
+      "name": "DeepSeek V4 Flash 0423",
+      "releaseDate": "2026-04-24",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.09,
+      "outputPrice": 0.18,
+      "cacheReadPrice": 0.018,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "deepseek/deepseek-v4-pro",
+      "name": "DeepSeek V4 Pro",
+      "releaseDate": "2026-04-24",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 1.32,
+      "outputPrice": 3.96,
+      "cacheReadPrice": 0.044,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5.5",
+      "name": "GPT-5.5",
+      "releaseDate": "2026-04-24",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 5,
+      "outputPrice": 30,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5.5-pro",
+      "name": "GPT-5.5 Pro",
+      "releaseDate": "2026-04-24",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 30,
+      "outputPrice": 180,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "moonshotai/kimi-k2.6",
+      "name": "Kimi K2.6",
+      "releaseDate": "2026-04-20",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 235929,
+      "inputPrice": 0.95,
+      "outputPrice": 4,
+      "cacheReadPrice": 0.16,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "anthropic/claude-opus-4.7",
+      "name": "Claude Opus 4.7",
+      "releaseDate": "2026-04-16",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 5,
+      "outputPrice": 25,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "z-ai/glm-5.1",
+      "name": "GLM 5.1",
+      "releaseDate": "2026-04-07",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 202752,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.9394,
+      "outputPrice": 2.9524,
+      "cacheReadPrice": 0.1745,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "google/gemma-4-26b-a4b-it",
+      "name": "Gemma 4 26B A4B ",
+      "releaseDate": "2026-04-03",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 235929,
+      "inputPrice": 0.0329,
+      "outputPrice": 0.1206,
+      "cacheReadPrice": 0.0092,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "google/gemma-4-31b-it",
+      "name": "Gemma 4 31B",
+      "releaseDate": "2026-04-02",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 131072,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.2,
+      "outputPrice": 0.4,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3.6-plus",
+      "name": "Qwen3.6 Plus",
+      "releaseDate": "2026-04-02",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.325,
+      "outputPrice": 1.95,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "z-ai/glm-5v-turbo",
+      "name": "GLM 5V Turbo",
+      "releaseDate": "2026-04-01",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 202752,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.2,
+      "outputPrice": 4,
+      "cacheReadPrice": 0.24,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "x-ai/grok-4.20",
+      "name": "Grok 4.20",
+      "releaseDate": "2026-03-31",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 2000000,
+      "maxOutputTokens": 1800000,
+      "inputPrice": 1.25,
+      "outputPrice": 2.5,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "rekaai/reka-edge",
+      "name": "Reka Edge",
+      "releaseDate": "2026-03-20",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 16384,
+      "maxOutputTokens": 14745,
+      "inputPrice": 0.1,
+      "outputPrice": 0.1,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "minimax/minimax-m2.7",
+      "name": "MiniMax M2.7",
+      "releaseDate": "2026-03-18",
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 196608,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.6,
+      "outputPrice": 1.8,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5.4-mini",
+      "name": "GPT-5.4 Mini",
+      "releaseDate": "2026-03-17",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 400000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.75,
+      "outputPrice": 4.5,
+      "cacheReadPrice": 0.075,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5.4-nano",
+      "name": "GPT-5.4 Nano",
+      "releaseDate": "2026-03-17",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 400000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.2,
+      "outputPrice": 1.25,
+      "cacheReadPrice": 0.02,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "mistralai/mistral-small-2603",
+      "name": "Mistral Small 4",
+      "releaseDate": "2026-03-16",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 209715,
+      "inputPrice": 0.15,
+      "outputPrice": 0.6,
+      "cacheReadPrice": 0.015,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "z-ai/glm-5-turbo",
+      "name": "GLM 5 Turbo",
+      "releaseDate": "2026-03-15",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 202752,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1.2,
+      "outputPrice": 4,
+      "cacheReadPrice": 0.24,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "nvidia/nemotron-3-super-120b-a12b",
+      "name": "Nemotron 3 Super",
+      "releaseDate": "2026-03-11",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 16384,
+      "inputPrice": 0.075,
+      "outputPrice": 0.4,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "bytedance-seed/seed-2.0-lite",
+      "name": "Seed-2.0-Lite",
+      "releaseDate": "2026-03-10",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.25,
+      "outputPrice": 2,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3.5-9b",
+      "name": "Qwen3.5-9B",
+      "releaseDate": "2026-03-10",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.085,
+      "outputPrice": 0.125,
+      "cacheReadPrice": 0.0765,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5.4",
+      "name": "GPT-5.4",
+      "releaseDate": "2026-03-05",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 2.5,
+      "outputPrice": 15,
+      "cacheReadPrice": 0.25,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5.4-pro",
+      "name": "GPT-5.4 Pro",
+      "releaseDate": "2026-03-05",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 30,
+      "outputPrice": 180,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "google/gemini-3.1-flash-lite-preview",
+      "name": "Gemini 3.1 Flash Lite Preview",
+      "releaseDate": "2026-03-03",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.25,
+      "outputPrice": 1.5,
+      "cacheReadPrice": 0.025,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "bytedance-seed/seed-2.0-mini",
+      "name": "Seed-2.0-Mini",
+      "releaseDate": "2026-02-26",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.1,
+      "outputPrice": 0.4,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "google/gemini-3.1-pro-preview-customtools",
+      "name": "Gemini 3.1 Pro Preview Custom Tools",
+      "releaseDate": "2026-02-25",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 2,
+      "outputPrice": 12,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3.5-122b-a10b",
+      "name": "Qwen3.5-122B-A10B",
+      "releaseDate": "2026-02-25",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.26,
+      "outputPrice": 2.08,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3.5-27b",
+      "name": "Qwen3.5-27B",
+      "releaseDate": "2026-02-25",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 235929,
+      "inputPrice": 0.26,
+      "outputPrice": 2.6,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3.5-35b-a3b",
+      "name": "Qwen3.5-35B-A3B",
+      "releaseDate": "2026-02-25",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.14,
+      "outputPrice": 1,
+      "cacheReadPrice": 0.05,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3.5-flash-02-23",
+      "name": "Qwen3.5-Flash",
+      "releaseDate": "2026-02-25",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.065,
+      "outputPrice": 0.26,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5.3-codex",
+      "name": "GPT-5.3-Codex",
+      "releaseDate": "2026-02-24",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 400000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1.75,
+      "outputPrice": 14,
+      "cacheReadPrice": 0.175,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "aion-labs/aion-2.0",
+      "name": "Aion-2.0",
+      "releaseDate": "2026-02-23",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 131072,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.8,
+      "outputPrice": 1.6,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "google/gemini-3.1-pro-preview",
+      "name": "Gemini 3.1 Pro Preview",
+      "releaseDate": "2026-02-19",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 2,
+      "outputPrice": 12,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "anthropic/claude-sonnet-4.6",
+      "name": "Claude Sonnet 4.6",
+      "releaseDate": "2026-02-17",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 3,
+      "outputPrice": 15,
+      "cacheReadPrice": 0.3,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3.5-397b-a17b",
+      "name": "Qwen3.5 397B A17B",
+      "releaseDate": "2026-02-16",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.45,
+      "outputPrice": 3,
+      "cacheReadPrice": 0.22,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3.5-plus-02-15",
+      "name": "Qwen3.5 Plus 2026-02-15",
+      "releaseDate": "2026-02-16",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.26,
+      "outputPrice": 1.56,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "minimax/minimax-m2.5",
+      "name": "MiniMax M2.5",
+      "releaseDate": "2026-02-12",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 65536,
+      "maxOutputTokens": 58982,
+      "inputPrice": 0.3,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.06,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "z-ai/glm-5",
+      "name": "GLM 5",
+      "releaseDate": "2026-02-11",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 202752,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1,
+      "outputPrice": 3.2,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "anthropic/claude-opus-4.6",
+      "name": "Claude Opus 4.6",
+      "releaseDate": "2026-02-04",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 5,
+      "outputPrice": 25,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3-coder-next",
+      "name": "Qwen3 Coder Next",
+      "releaseDate": "2026-02-04",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 235929,
+      "inputPrice": 0.12,
+      "outputPrice": 0.8,
+      "cacheReadPrice": 0.07,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "moonshotai/kimi-k2.5",
+      "name": "Kimi K2.5",
+      "releaseDate": "2026-01-27",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 262144,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.5,
+      "outputPrice": 2.5,
+      "cacheReadPrice": 0.15,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "z-ai/glm-4.7-flash",
+      "name": "GLM 4.7 Flash",
+      "releaseDate": "2026-01-19",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 131072,
+      "maxOutputTokens": 117964,
+      "inputPrice": 0.0605,
+      "outputPrice": 0.4,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5.2-codex",
+      "name": "GPT-5.2-Codex",
+      "releaseDate": "2026-01-14",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 400000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1.75,
+      "outputPrice": 14,
+      "cacheReadPrice": 0.175,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "z-ai/glm-4.7",
+      "name": "GLM 4.7",
+      "releaseDate": "2025-12-22",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 202752,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.4,
+      "outputPrice": 1.75,
+      "cacheReadPrice": 0.08,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "google/gemini-3-flash-preview",
+      "name": "Gemini 3 Flash Preview",
+      "releaseDate": "2025-12-17",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.5,
+      "outputPrice": 3,
+      "cacheReadPrice": 0.05,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "nvidia/nemotron-3-nano-30b-a3b",
+      "name": "Nemotron 3 Nano 30B A3B",
+      "releaseDate": "2025-12-14",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 235929,
+      "inputPrice": 0.06,
+      "outputPrice": 0.24,
+      "cacheReadPrice": 0.012,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5.2",
+      "name": "GPT-5.2",
+      "releaseDate": "2025-12-10",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 400000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1.75,
+      "outputPrice": 14,
+      "cacheReadPrice": 0.175,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5.2-pro",
+      "name": "GPT-5.2 Pro",
+      "releaseDate": "2025-12-10",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 400000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 21,
+      "outputPrice": 168,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "relace/relace-search",
+      "name": "Relace Search",
+      "releaseDate": "2025-12-08",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 256000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1,
+      "outputPrice": 3,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "z-ai/glm-4.6v",
+      "name": "GLM 4.6V",
+      "releaseDate": "2025-12-08",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 131072,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.3,
+      "outputPrice": 0.9,
+      "cacheReadPrice": 0.05,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5.1-codex-max",
+      "name": "GPT-5.1-Codex-Max",
+      "releaseDate": "2025-12-04",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 400000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1.25,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.125,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "amazon/nova-2-lite-v1",
+      "name": "Nova 2 Lite",
+      "releaseDate": "2025-12-02",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 65535,
+      "inputPrice": 0.33,
+      "outputPrice": 2.75,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "mistralai/ministral-14b-2512",
+      "name": "Ministral 3 14B 2512",
+      "releaseDate": "2025-12-02",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 209715,
+      "inputPrice": 0.2,
+      "outputPrice": 0.2,
+      "cacheReadPrice": 0.02,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "mistralai/ministral-3b-2512",
+      "name": "Ministral 3 3B 2512",
+      "releaseDate": "2025-12-02",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 131072,
+      "maxOutputTokens": 104857,
+      "inputPrice": 0.1,
+      "outputPrice": 0.1,
+      "cacheReadPrice": 0.01,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "mistralai/ministral-8b-2512",
+      "name": "Ministral 3 8B 2512",
+      "releaseDate": "2025-12-02",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 209715,
+      "inputPrice": 0.15,
+      "outputPrice": 0.15,
+      "cacheReadPrice": 0.015,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "deepseek/deepseek-v3.2",
+      "name": "DeepSeek V3.2",
+      "releaseDate": "2025-12-01",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 163840,
+      "maxOutputTokens": 147456,
+      "inputPrice": 0.28,
+      "outputPrice": 0.42,
+      "cacheReadPrice": 0.028,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "mistralai/mistral-large-2512",
+      "name": "Mistral Large 3 2512",
+      "releaseDate": "2025-12-01",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 209715,
+      "inputPrice": 0.5,
+      "outputPrice": 1.5,
+      "cacheReadPrice": 0.05,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "anthropic/claude-opus-4.5",
+      "name": "Claude Opus 4.5",
+      "releaseDate": "2025-11-24",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 200000,
+      "maxOutputTokens": 64000,
+      "inputPrice": 5,
+      "outputPrice": 25,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5.1",
+      "name": "GPT-5.1",
+      "releaseDate": "2025-11-13",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 400000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1.25,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.125,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5.1-codex",
+      "name": "GPT-5.1-Codex",
+      "releaseDate": "2025-11-13",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 400000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1.25,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.13,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5.1-codex-mini",
+      "name": "GPT-5.1-Codex-Mini",
+      "releaseDate": "2025-11-13",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 400000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.25,
+      "outputPrice": 2,
+      "cacheReadPrice": 0.03,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "mistralai/voxtral-small-24b-2507",
+      "name": "Voxtral Small 24B 2507",
+      "releaseDate": "2025-10-30",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 32768,
+      "maxOutputTokens": 26214,
+      "inputPrice": 0.1,
+      "outputPrice": 0.3,
+      "cacheReadPrice": 0.01,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-oss-safeguard-20b",
+      "name": "gpt-oss-safeguard-20b",
+      "releaseDate": "2025-10-29",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 131072,
+      "maxOutputTokens": 117964,
+      "inputPrice": 0.17,
+      "outputPrice": 0.36,
+      "cacheReadPrice": 0.09,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "anthropic/claude-haiku-4.5",
+      "name": "Claude Haiku 4.5",
+      "releaseDate": "2025-10-15",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 200000,
+      "maxOutputTokens": 64000,
+      "inputPrice": 1,
+      "outputPrice": 5,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3-vl-8b-instruct",
+      "name": "Qwen3 VL 8B Instruct",
+      "releaseDate": "2025-10-14",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 235929,
+      "inputPrice": 0.25,
+      "outputPrice": 0.75,
+      "cacheReadPrice": 0.12,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3-vl-30b-a3b-instruct",
+      "name": "Qwen3 VL 30B A3B Instruct",
+      "releaseDate": "2025-10-06",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 16384,
+      "inputPrice": 0.15,
+      "outputPrice": 0.6,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "z-ai/glm-4.6",
+      "name": "GLM 4.6",
+      "releaseDate": "2025-09-30",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 202752,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.5,
+      "outputPrice": 2,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "anthropic/claude-sonnet-4.5",
+      "name": "Claude Sonnet 4.5",
+      "releaseDate": "2025-09-29",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 64000,
+      "inputPrice": 3,
+      "outputPrice": 15,
+      "cacheReadPrice": 0.3,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3-vl-235b-a22b-instruct",
+      "name": "Qwen3 VL 235B A22B Instruct",
+      "releaseDate": "2025-09-23",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 16384,
+      "inputPrice": 0.21,
+      "outputPrice": 1.9,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3-coder-flash",
+      "name": "Qwen3 Coder Flash",
+      "releaseDate": "2025-09-17",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.195,
+      "outputPrice": 0.975,
+      "cacheReadPrice": 0.039,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3-next-80b-a3b-instruct",
+      "name": "Qwen3 Next 80B A3B Instruct",
+      "releaseDate": "2025-09-11",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 16384,
+      "inputPrice": 0.09,
+      "outputPrice": 1.1,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "deepseek/deepseek-chat-v3.1",
+      "name": "DeepSeek V3.1",
+      "releaseDate": "2025-08-21",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 163840,
+      "maxOutputTokens": 147456,
+      "inputPrice": 0.25,
+      "outputPrice": 0.95,
+      "cacheReadPrice": 0.13,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "z-ai/glm-4.5v",
+      "name": "GLM 4.5V",
+      "releaseDate": "2025-08-11",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 65536,
+      "maxOutputTokens": 16384,
+      "inputPrice": 0.6,
+      "outputPrice": 1.8,
+      "cacheReadPrice": 0.11,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5",
+      "name": "GPT-5",
+      "releaseDate": "2025-08-07",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 400000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1.25,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.125,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5-mini",
+      "name": "GPT-5 Mini",
+      "releaseDate": "2025-08-07",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 400000,
+      "maxOutputTokens": 360000,
+      "inputPrice": 0.25,
+      "outputPrice": 2,
+      "cacheReadPrice": 0.025,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-5-nano",
+      "name": "GPT-5 Nano",
+      "releaseDate": "2025-08-07",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 400000,
+      "maxOutputTokens": 360000,
+      "inputPrice": 0.05,
+      "outputPrice": 0.4,
+      "cacheReadPrice": 0.005,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "anthropic/claude-opus-4.1",
+      "name": "Claude Opus 4.1",
+      "releaseDate": "2025-08-05",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": 32000,
+      "inputPrice": 15,
+      "outputPrice": 75,
+      "cacheReadPrice": 1.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-oss-120b",
+      "name": "gpt-oss-120b",
+      "releaseDate": "2025-08-05",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 131072,
+      "maxOutputTokens": 117964,
+      "inputPrice": 0.09,
+      "outputPrice": 0.36,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-oss-20b",
+      "name": "gpt-oss-20b",
+      "releaseDate": "2025-08-05",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 131072,
+      "maxOutputTokens": 117964,
+      "inputPrice": 0.03,
+      "outputPrice": 0.13,
+      "cacheReadPrice": 0.03,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "mistralai/codestral-2508",
+      "name": "Codestral 2508",
+      "releaseDate": "2025-08-01",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 256000,
+      "maxOutputTokens": 204800,
+      "inputPrice": 0.3,
+      "outputPrice": 0.9,
+      "cacheReadPrice": 0.03,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3-coder-30b-a3b-instruct",
+      "name": "Qwen3 Coder 30B A3B Instruct",
+      "releaseDate": "2025-07-31",
+      "capabilities": ["tools"],
+      "contextSize": 262144,
+      "maxOutputTokens": 235929,
+      "inputPrice": 0.15,
+      "outputPrice": 0.6,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3-30b-a3b-instruct-2507",
+      "name": "Qwen3 30B A3B Instruct 2507",
+      "releaseDate": "2025-07-29",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 235929,
+      "inputPrice": 0.1,
+      "outputPrice": 0.3,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "z-ai/glm-4.5",
+      "name": "GLM 4.5",
+      "releaseDate": "2025-07-25",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 131072,
+      "maxOutputTokens": 98304,
+      "inputPrice": 0.6,
+      "outputPrice": 2.2,
+      "cacheReadPrice": 0.11,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "z-ai/glm-4.5-air",
+      "name": "GLM 4.5 Air",
+      "releaseDate": "2025-07-25",
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 131072,
+      "maxOutputTokens": 98304,
+      "inputPrice": 0.2,
+      "outputPrice": 1.1,
+      "cacheReadPrice": 0.03,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3-coder",
+      "name": "Qwen3 Coder 480B A35B",
+      "releaseDate": "2025-07-23",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 65536,
+      "inputPrice": 0.3,
+      "outputPrice": 1,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "google/gemini-2.5-flash-lite",
+      "name": "Gemini 2.5 Flash Lite",
+      "releaseDate": "2025-07-22",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65535,
+      "inputPrice": 0.1,
+      "outputPrice": 0.4,
+      "cacheReadPrice": 0.01,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3-235b-a22b-2507",
+      "name": "Qwen3 235B A22B Instruct 2507",
+      "releaseDate": "2025-07-21",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 262144,
+      "maxOutputTokens": 16384,
+      "inputPrice": 0.09,
+      "outputPrice": 0.55,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "mistralai/mistral-small-3.2-24b-instruct",
+      "name": "Mistral Small 3.2 24B",
+      "releaseDate": "2025-06-20",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 128000,
+      "maxOutputTokens": 16384,
+      "inputPrice": 0.075,
+      "outputPrice": 0.2,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "google/gemini-2.5-pro-preview",
+      "name": "Gemini 2.5 Pro Preview 06-05",
+      "releaseDate": "2025-06-05",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 65536,
+      "inputPrice": 1.25,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.125,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3-14b",
+      "name": "Qwen3 14B",
+      "releaseDate": "2025-04-28",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 40960,
+      "maxOutputTokens": 16384,
+      "inputPrice": 0.12,
+      "outputPrice": 0.24,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3-30b-a3b",
+      "name": "Qwen3 30B A3B",
+      "releaseDate": "2025-04-28",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 40960,
+      "maxOutputTokens": 16384,
+      "inputPrice": 0.12,
+      "outputPrice": 0.5,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen3-32b",
+      "name": "Qwen3 32B",
+      "releaseDate": "2025-04-28",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 40960,
+      "maxOutputTokens": 16384,
+      "inputPrice": 0.08,
+      "outputPrice": 0.28,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-4.1",
+      "name": "GPT-4.1",
+      "releaseDate": "2025-04-14",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 1047576,
+      "maxOutputTokens": 942818,
+      "inputPrice": 2,
+      "outputPrice": 8,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-4.1-mini",
+      "name": "GPT-4.1 Mini",
+      "releaseDate": "2025-04-14",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 1047576,
+      "maxOutputTokens": 942818,
+      "inputPrice": 0.4,
+      "outputPrice": 1.6,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-4.1-nano",
+      "name": "GPT-4.1 Nano",
+      "releaseDate": "2025-04-14",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 1047576,
+      "maxOutputTokens": 942818,
+      "inputPrice": 0.1,
+      "outputPrice": 0.4,
+      "cacheReadPrice": 0.03,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "meta-llama/llama-4-maverick",
+      "name": "Llama 4 Maverick",
+      "releaseDate": "2025-04-05",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 524288,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.35,
+      "outputPrice": 1,
+      "cacheReadPrice": 0.17,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "meta-llama/llama-4-scout",
+      "name": "Llama 4 Scout",
+      "releaseDate": "2025-04-05",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 327680,
+      "maxOutputTokens": 16384,
+      "inputPrice": 0.1,
+      "outputPrice": 0.3,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "mistralai/mistral-small-3.1-24b-instruct",
+      "name": "Mistral Small 3.1 24B",
+      "releaseDate": "2025-03-17",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 128000,
+      "maxOutputTokens": 102400,
+      "inputPrice": 0.351,
+      "outputPrice": 0.555,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "cohere/command-a",
+      "name": "Command A",
+      "releaseDate": "2025-03-13",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 256000,
+      "maxOutputTokens": 8192,
+      "inputPrice": 2.5,
+      "outputPrice": 10,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "google/gemma-3-12b-it",
+      "name": "Gemma 3 12B",
+      "releaseDate": "2025-03-13",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 131072,
+      "maxOutputTokens": 16384,
+      "inputPrice": 0.05,
+      "outputPrice": 0.15,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "google/gemma-3-27b-it",
+      "name": "Gemma 3 27B",
+      "releaseDate": "2025-03-12",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 131072,
+      "maxOutputTokens": 16384,
+      "inputPrice": 0.08,
+      "outputPrice": 0.16,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen-plus",
+      "name": "Qwen-Plus",
+      "releaseDate": "2025-02-01",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.26,
+      "outputPrice": 0.78,
+      "cacheReadPrice": 0.052,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "deepseek/deepseek-chat",
+      "name": "DeepSeek V3",
+      "releaseDate": "2024-12-26",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 163840,
+      "maxOutputTokens": 16384,
+      "inputPrice": 0.32,
+      "outputPrice": 0.89,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "cohere/command-r7b-12-2024",
+      "name": "Command R7B (12-2024)",
+      "releaseDate": "2024-12-14",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 128000,
+      "maxOutputTokens": 4000,
+      "inputPrice": 0.0375,
+      "outputPrice": 0.15,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "meta-llama/llama-3.3-70b-instruct",
+      "name": "Llama 3.3 70B Instruct",
+      "releaseDate": "2024-12-06",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 131072,
+      "maxOutputTokens": 16384,
+      "inputPrice": 0.59,
+      "outputPrice": 0.79,
+      "cacheReadPrice": 0.295,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "amazon/nova-lite-v1",
+      "name": "Nova Lite 1.0",
+      "releaseDate": "2024-12-05",
+      "capabilities": ["vision", "tools"],
+      "contextSize": 300000,
+      "maxOutputTokens": 5120,
+      "inputPrice": 0.06,
+      "outputPrice": 0.24,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "amazon/nova-micro-v1",
+      "name": "Nova Micro 1.0",
+      "releaseDate": "2024-12-05",
+      "capabilities": ["tools"],
+      "contextSize": 128000,
+      "maxOutputTokens": 5120,
+      "inputPrice": 0.035,
+      "outputPrice": 0.14,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "amazon/nova-pro-v1",
+      "name": "Nova Pro 1.0",
+      "releaseDate": "2024-12-05",
+      "capabilities": ["vision", "tools"],
+      "contextSize": 300000,
+      "maxOutputTokens": 5120,
+      "inputPrice": 0.8,
+      "outputPrice": 3.2,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-4o-2024-11-20",
+      "name": "GPT-4o (2024-11-20)",
+      "releaseDate": "2024-11-20",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 128000,
+      "maxOutputTokens": 16384,
+      "inputPrice": 2.5,
+      "outputPrice": 10,
+      "cacheReadPrice": 1.25,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "qwen/qwen-2.5-72b-instruct",
+      "name": "Qwen2.5 72B Instruct",
+      "releaseDate": "2024-09-19",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 32768,
+      "maxOutputTokens": 16384,
+      "inputPrice": 0.36,
+      "outputPrice": 0.4,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "cohere/command-r-08-2024",
+      "name": "Command R (08-2024)",
+      "releaseDate": "2024-08-30",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 128000,
+      "maxOutputTokens": 4000,
+      "inputPrice": 0.15,
+      "outputPrice": 0.6,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "cohere/command-r-plus-08-2024",
+      "name": "Command R+ (08-2024)",
+      "releaseDate": "2024-08-30",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 128000,
+      "maxOutputTokens": 4000,
+      "inputPrice": 2.5,
+      "outputPrice": 10,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-4o-2024-08-06",
+      "name": "GPT-4o (2024-08-06)",
+      "releaseDate": "2024-08-06",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 128000,
+      "maxOutputTokens": 16384,
+      "inputPrice": 2.5,
+      "outputPrice": 10,
+      "cacheReadPrice": 1.25,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "meta-llama/llama-3.1-70b-instruct",
+      "name": "Llama 3.1 70B Instruct",
+      "releaseDate": "2024-07-23",
+      "capabilities": ["tools"],
+      "contextSize": 131072,
+      "maxOutputTokens": 8192,
+      "inputPrice": 0.72,
+      "outputPrice": 0.72,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "meta-llama/llama-3.1-8b-instruct",
+      "name": "Llama 3.1 8B Instruct",
+      "releaseDate": "2024-07-23",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 131072,
+      "maxOutputTokens": 16384,
+      "inputPrice": 0.05,
+      "outputPrice": 0.08,
+      "cacheReadPrice": 0.025,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "mistralai/mistral-nemo",
+      "name": "Mistral Nemo",
+      "releaseDate": "2024-07-19",
+      "capabilities": ["tools", "structured-output"],
+      "contextSize": 131072,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.029,
+      "outputPrice": 0.03,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-4o-mini",
+      "name": "GPT-4o-mini",
+      "releaseDate": "2024-07-18",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 128000,
+      "maxOutputTokens": 16384,
+      "inputPrice": 0.15,
+      "outputPrice": 0.6,
+      "cacheReadPrice": 0.075,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-4o-mini-2024-07-18",
+      "name": "GPT-4o-mini (2024-07-18)",
+      "releaseDate": "2024-07-18",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 128000,
+      "maxOutputTokens": 16384,
+      "inputPrice": 0.15,
+      "outputPrice": 0.6,
+      "cacheReadPrice": 0.075,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-4o",
+      "name": "GPT-4o",
+      "releaseDate": "2024-05-13",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 128000,
+      "maxOutputTokens": 16384,
+      "inputPrice": 2.5,
+      "outputPrice": 10,
+      "cacheReadPrice": 1.25,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    },
+    {
+      "upstreamModelId": "openai/gpt-4o-2024-05-13",
+      "name": "GPT-4o (2024-05-13)",
+      "releaseDate": "2024-05-13",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 128000,
+      "maxOutputTokens": 4096,
+      "inputPrice": 5,
+      "outputPrice": 15,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://inference-api.nousresearch.com/v1/models",
+          "https://portal.nousresearch.com/api-docs"
+        ],
+        "retrievedOn": "2026-12-11"
+      }
+    }
+  ]
+}

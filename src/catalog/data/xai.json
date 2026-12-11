@@ -1,0 +1,171 @@
+{
+  "slug": "xai",
+  "name": "xAI",
+  "logo": "xai",
+  "officialLab": true,
+  "verified": false,
+  "endpoints": [
+    {
+      "kind": "chat",
+      "protocol": "openai-chat",
+      "baseUrl": "https://api.x.ai/v1"
+    }
+  ],
+  "authStyle": "bearer",
+  "modelsDevProviderId": "xai",
+  "quirks": {
+    "usesMaxCompletionTokens": true
+  },
+  "source": {
+    "urls": [
+      "https://docs.x.ai/docs/models",
+      "https://docs.grok.com/developers/pricing.md",
+      "https://docs.grok.com/developers/model-capabilities/text/reasoning.md",
+      "https://docs.grok.com/developers/rest-api-reference/inference/chat-completions.md"
+    ],
+    "retrievedOn": "2026-12-11"
+  },
+  "notes": "xAI sells Grok per token behind one bearer key at api.x.ai; the company and its docs now also appear as SpaceXSI and docs.grok.com. Prices are the under-200k-prompt tier: a prompt of 200k tokens or more is billed on all tokens at $4/$12 with $1 cache reads for Grok 4.7 and 4.6, $4/$12 with $0.60 cache reads for 4.5, and $2.50/$5 with $0.40 cache reads for 4.3 and 4.20. No Catalog field holds a context-size price tier, so Cost uses the base prices for long prompts. Batch calls cost 20% less and priority processing twice as much; neither is a Service Tier here because the gateway sends no such value. Grok Imagine image and video models are left out: the gateway has no image or video protocol for xAI. Chat Completions returns reasoning in reasoning_content and has no field to send it back, so a client that keeps its own reasoning history cannot replay it; xAI documents that this does not error but can lower answer quality. max_completion_tokens is the live output parameter and max_tokens is deprecated, so the usesMaxCompletionTokens quirk sends the former; when unset xAI defaults it to 128,000. presence_penalty, frequency_penalty and stop return 400 on reasoning models, and no quirk can drop them, so a client that sends them to a reasoning model fails that Attempt. The regional endpoint us.api.x.ai costs 1.1x and is not shipped.",
+  "upstreamModels": [
+    {
+      "upstreamModelId": "grok-4.7",
+      "name": "Grok 4.7",
+      "releaseDate": "2026-09-21",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 500000,
+      "maxOutputTokens": null,
+      "inputPrice": 2,
+      "outputPrice": 6,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.grok.com/developers/models/grok-4.7.md",
+          "https://docs.grok.com/developers/pricing.md"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "xAI publishes no text output limit; max_completion_tokens defaults to 128,000 when the request omits it, so maxOutputTokens is null. Cache write is not priced separately and caching is automatic. Reasoning efforts are low, medium, high and xhigh."
+    },
+    {
+      "upstreamModelId": "grok-4.6",
+      "name": "Grok 4.6",
+      "releaseDate": "2026-08-12",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 500000,
+      "maxOutputTokens": null,
+      "inputPrice": 2,
+      "outputPrice": 6,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.grok.com/developers/models/grok-4.6.md",
+          "https://docs.grok.com/developers/pricing.md"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "No published text output limit; the request default is 128,000. Cache write is not priced separately."
+    },
+    {
+      "upstreamModelId": "grok-4.5",
+      "name": "Grok 4.5",
+      "releaseDate": "2026-07-08",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 500000,
+      "maxOutputTokens": null,
+      "inputPrice": 2,
+      "outputPrice": 6,
+      "cacheReadPrice": 0.3,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.grok.com/developers/models/grok-4.5.md",
+          "https://docs.grok.com/developers/pricing.md"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "No published text output limit; the request default is 128,000. xhigh is treated as high on this model. Cache write is not priced separately."
+    },
+    {
+      "upstreamModelId": "grok-4.3",
+      "name": "Grok 4.3",
+      "releaseDate": "2026-04-17",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 30000,
+      "inputPrice": 1.25,
+      "outputPrice": 2.5,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.grok.com/developers/models/grok-4.3.md",
+          "https://docs.grok.com/developers/pricing.md"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "The 30,000 output limit comes from models.dev; xAI's own model page states no limit. It is the only model that accepts reasoning_effort none."
+    },
+    {
+      "upstreamModelId": "grok-4.20-0309-reasoning",
+      "name": "Grok 4.20 Reasoning",
+      "releaseDate": "2026-03-09",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 30000,
+      "inputPrice": 1.25,
+      "outputPrice": 2.5,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.grok.com/developers/models/grok-4.20.md",
+          "https://docs.grok.com/developers/pricing.md"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "The 30,000 output limit comes from models.dev. logprobs and top_logprobs are silently ignored on this model and newer. Cache write is not priced separately."
+    },
+    {
+      "upstreamModelId": "grok-4.20-0309-non-reasoning",
+      "name": "Grok 4.20 Non-Reasoning",
+      "releaseDate": "2026-03-09",
+      "capabilities": ["vision", "tools", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 30000,
+      "inputPrice": 1.25,
+      "outputPrice": 2.5,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.grok.com/developers/models/grok-4.20.md",
+          "https://docs.grok.com/developers/pricing.md"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "The same weights without the reasoning pass, so a request that asks for reasoning never routes here. The 30,000 output limit comes from models.dev."
+    },
+    {
+      "upstreamModelId": "grok-4.20-multi-agent-0309",
+      "name": "Grok 4.20 Multi-Agent",
+      "releaseDate": "2026-03-09",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 30000,
+      "inputPrice": 1.25,
+      "outputPrice": 2.5,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://docs.grok.com/developers/models/grok-4.20-multi-agent.md",
+          "https://docs.grok.com/developers/pricing.md"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Its reasoning effort picks how many agents run (4 or 16) rather than how long one thinks. xAI documents function calling; models.dev says it has none, and the vendor wins. The 30,000 output limit comes from models.dev."
+    }
+  ]
+}

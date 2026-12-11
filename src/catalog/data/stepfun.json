@@ -1,0 +1,148 @@
+{
+  "slug": "stepfun",
+  "name": "StepFun",
+  "logo": "stepfun",
+  "officialLab": true,
+  "verified": false,
+  "endpoints": [
+    {
+      "kind": "chat",
+      "protocol": "openai-chat",
+      "baseUrl": "https://api.stepfun.ai/v1"
+    }
+  ],
+  "authStyle": "bearer",
+  "modelsDevProviderId": "stepfun-ai",
+  "quirks": {},
+  "source": {
+    "urls": [
+      "https://platform.stepfun.ai/docs/en/guides/pricing/details",
+      "https://platform.stepfun.ai/docs/en/guides/reasoning",
+      "https://platform.stepfun.ai/docs/en/guides/models/overview"
+    ],
+    "retrievedOn": "2026-12-11"
+  },
+  "notes": "This is StepFun's global API at api.stepfun.ai, priced in USD; the Chinese platform at api.stepfun.com is a separate provider that is not shipped. StepFun returns reasoning in a field called reasoning, and only puts it in reasoning_content when the request carries a non-standard reasoning_format of deepseek-style, which no quirk can add. The gateway reads reasoning_content, so a StepFun reasoning trace is produced and billed but dropped before the client sees it; the models keep the reasoning capability so requests that ask for reasoning still route here. Step 5 and Step 5 Preview include writing to the cache in the cache-miss input price, so cacheWritePrice is 0; the older models publish only a cache-hit rate. No output limit is published, so maxOutputTokens comes from models.dev. StepFun also sells Step Plan, a Credit-based subscription beside the API, which the Catalog does not list. Content-review refusals answer 451, and image URLs must be reachable from mainland China even on this global endpoint.",
+  "upstreamModels": [
+    {
+      "upstreamModelId": "step-5",
+      "name": "Step 5",
+      "releaseDate": "2026-12-01",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 64000,
+      "inputPrice": 1,
+      "outputPrice": 2.7,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": 0,
+      "source": {
+        "urls": [
+          "https://platform.stepfun.ai/docs/en/guides/pricing/details",
+          "https://platform.stepfun.ai/docs/en/guides/models/step-5"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Accepts reasoning_effort low, medium, high, xhigh and max. Accepts text, image and video input."
+    },
+    {
+      "upstreamModelId": "step-5-preview",
+      "name": "Step 5 Preview",
+      "releaseDate": "2026-09-16",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 64000,
+      "inputPrice": 1,
+      "outputPrice": 2.7,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": 0,
+      "source": {
+        "urls": [
+          "https://platform.stepfun.ai/docs/en/guides/pricing/details",
+          "https://platform.stepfun.ai/docs/en/guides/models/step-5-preview"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Accepts reasoning_effort low, medium and high."
+    },
+    {
+      "upstreamModelId": "step-3.7-flash",
+      "name": "Step 3.7 Flash",
+      "releaseDate": "2026-05-29",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 256000,
+      "maxOutputTokens": 256000,
+      "inputPrice": 0.2,
+      "outputPrice": 1.15,
+      "cacheReadPrice": 0.04,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://platform.stepfun.ai/docs/en/guides/pricing/details",
+          "https://platform.stepfun.ai/docs/en/guides/models/step-3.7-flash"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Accepts reasoning_effort low, medium and high. No output limit is published; the 256,000 is models.dev's."
+    },
+    {
+      "upstreamModelId": "step-3.5-flash",
+      "name": "Step 3.5 Flash",
+      "releaseDate": "2026-01-29",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 256000,
+      "maxOutputTokens": 256000,
+      "inputPrice": 0.1,
+      "outputPrice": 0.3,
+      "cacheReadPrice": 0.02,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://platform.stepfun.ai/docs/en/guides/pricing/details",
+          "https://platform.stepfun.ai/docs/en/guides/models/step-3.5-flash"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Text only. Accepts reasoning_effort low and high. No output limit is published; the 256,000 is models.dev's."
+    },
+    {
+      "upstreamModelId": "step-3.5-flash-2603",
+      "name": "Step 3.5 Flash 2603",
+      "releaseDate": "2026-04-02",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 256000,
+      "maxOutputTokens": 256000,
+      "inputPrice": 0.1,
+      "outputPrice": 0.3,
+      "cacheReadPrice": 0.02,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://platform.stepfun.ai/docs/en/guides/pricing/details",
+          "https://platform.stepfun.ai/docs/en/guides/models/step-3.5-flash"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "The March 2026 checkpoint of Step 3.5 Flash, text only. No output limit is published; the 256,000 is models.dev's."
+    },
+    {
+      "upstreamModelId": "step-1o-turbo-vision",
+      "name": "Step-1o Turbo Vision",
+      "releaseDate": "2025-01-21",
+      "capabilities": ["vision", "tools"],
+      "contextSize": 32768,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.36,
+      "outputPrice": 1.15,
+      "cacheReadPrice": 0.07,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://platform.stepfun.ai/docs/en/guides/pricing/details",
+          "https://platform.stepfun.ai/docs/en/guides/vision"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Vision and tools, no reasoning pass and no structured output."
+    }
+  ]
+}

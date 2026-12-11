@@ -43,3 +43,7 @@ same shape (one `currentColor` fill, no styles or comments):
 - `freepi.svg` is freepi.ai's `/icon.svg` with the white tile, the white
   arrow and the dark pill dropped, its two-colour strokes kept in one
   `currentColor`, and the viewBox squared around the mark.
+- `coralbricks.svg` is www.coralbricks.ai's `/favicon.svg` with its one
+  fill turned into `currentColor`.
+- `refuseless.svg` is docs.refuseless.com's `/favicon.svg` with its stroke
+  turned into `currentColor`.

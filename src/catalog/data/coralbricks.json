@@ -1,0 +1,127 @@
+{
+  "slug": "coralbricks",
+  "name": "CoralBricks",
+  "logo": "coralbricks",
+  "verified": false,
+  "endpoints": [
+    {
+      "kind": "chat",
+      "protocol": "openai-chat",
+      "baseUrl": "https://inference.coralbricks.ai/v1"
+    }
+  ],
+  "authStyle": "bearer",
+  "modelsDevProviderId": "coralbricks",
+  "quirks": {},
+  "source": {
+    "urls": [
+      "https://inference.coralbricks.ai/v1/models",
+      "https://www.coralbricks.ai/content/pricing.md",
+      "https://www.coralbricks.ai/llms-full.txt"
+    ],
+    "retrievedOn": "2026-12-11"
+  },
+  "notes": "CoralBricks runs open-weight models on its own GPUs and resells them per token behind a bearer key, so it is a host, not a lab. Its docs call the models by bare slugs while GET /v1/models returns them prefixed coralbricks/, and neither source says which the request path accepts: the bare ids are shipped here because the docs are the contract. If a probe shows the prefix is required, each row needs it added. The vendor states there is no cache-write charge, and its API reports cache_write 0.00 on every model, so cacheWritePrice is 0 rather than null; models.dev wrongly carries a non-zero cache-write price. Release dates for the three DeepSeek tiers are the day DeepSeek released the V4.1 Flash 1017 checkpoint they serve, not the day CoralBricks started serving it, and models.dev's 2026-09-10 disagrees with the checkpoint's own name. The three DeepSeek ids are serving tiers of the same weights, not different models: Value is the subscription tier. Reasoning is controlled with reasoning_effort on Chat Completions (low, high, max, none), but the field that carries reasoning back is not documented. CoralBricks also serves Responses and Anthropic Messages on the same host; only Chat Completions is shipped. Amazon Ergo takes no temperature.",
+  "upstreamModels": [
+    {
+      "upstreamModelId": "deepseek-v4.1-flash-fast",
+      "name": "DeepSeek V4.1 Flash Fast",
+      "releaseDate": "2026-10-17",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0.45,
+      "outputPrice": 1.8,
+      "cacheReadPrice": 0.009,
+      "cacheWritePrice": 0,
+      "source": {
+        "urls": [
+          "https://inference.coralbricks.ai/v1/models",
+          "https://www.coralbricks.ai/content/pricing.md"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "The fast serving tier of DeepSeek V4.1 Flash 1017. Reasoning defaults to none."
+    },
+    {
+      "upstreamModelId": "deepseek-v4.1-flash",
+      "name": "DeepSeek V4.1 Flash Standard",
+      "releaseDate": "2026-10-17",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0.19,
+      "outputPrice": 0.6,
+      "cacheReadPrice": 0.008,
+      "cacheWritePrice": 0,
+      "source": {
+        "urls": [
+          "https://inference.coralbricks.ai/v1/models",
+          "https://www.coralbricks.ai/content/pricing.md"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "The standard serving tier of the same DeepSeek weights. Reasoning defaults to none."
+    },
+    {
+      "upstreamModelId": "deepseek-v4.1-flash-value",
+      "name": "DeepSeek V4.1 Flash Value",
+      "releaseDate": "2026-10-17",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0.005,
+      "outputPrice": 0.57,
+      "cacheReadPrice": 0.003,
+      "cacheWritePrice": 0,
+      "source": {
+        "urls": [
+          "https://inference.coralbricks.ai/v1/models",
+          "https://www.coralbricks.ai/content/pricing.md"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "The subscription serving tier; it is also sold alone per token. Same weights as the other two tiers."
+    },
+    {
+      "upstreamModelId": "amazon-ergo-1.0-value",
+      "name": "Amazon Ergo 1.0 Value",
+      "releaseDate": "2026-12-01",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.6,
+      "outputPrice": 1.8,
+      "cacheReadPrice": 0.018,
+      "cacheWritePrice": 0,
+      "source": {
+        "urls": [
+          "https://inference.coralbricks.ai/v1/models",
+          "https://www.coralbricks.ai/content/pricing.md"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "Amazon's Ergo served by CoralBricks. Text input only, and it takes no temperature."
+    },
+    {
+      "upstreamModelId": "deepseek-v4.1-flash-abliterated",
+      "name": "DeepSeek V4.1 Flash Abliterated",
+      "releaseDate": "2026-10-17",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 0.29,
+      "outputPrice": 0.99,
+      "cacheReadPrice": 0.029,
+      "cacheWritePrice": 0,
+      "source": {
+        "urls": [
+          "https://www.coralbricks.ai/models/deepseek-v4.1-flash-abliterated",
+          "https://inference.coralbricks.ai/v1/models"
+        ],
+        "retrievedOn": "2026-12-11"
+      },
+      "notes": "The refusal-removed variant of the same checkpoint. No source credits who produced it or dates it, so the release date is the base checkpoint's. Reasoning is on by default and turned off with reasoning_effort none; max output is 131,072 rather than the base model's 393,216."
+    }
+  ]
+}
