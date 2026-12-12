@@ -88,7 +88,8 @@ export class ReadProviderAccountQuotaHandler implements ICommandHandler<ReadProv
     const checkedAt = new Date();
     await this.store(providerAccountId, outcome, checkedAt);
     if (outcome.kind === 'read') {
-      await this.applyExhausted(providerAccountId, outcome.reading.meters, {
+      const { meters, hasOverflowCredits } = outcome.reading;
+      await this.applyExhausted(providerAccountId, hasOverflowCredits ? [] : meters, {
         checkedAt,
         continueWhenExhausted: account.continueWhenExhausted,
       });

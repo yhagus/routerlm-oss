@@ -30,7 +30,14 @@ const limitSchema = z.looseObject({
 });
 type UsagesLimit = z.infer<typeof limitSchema>;
 
+const boosterWalletSchema = z.looseObject({
+  balance: z.union([z.number(), z.string().refine(isNumeric)]).nullish(),
+  unlimited: z.boolean().nullish(),
+});
+type BoosterWallet = z.infer<typeof boosterWalletSchema>;
+
 const usagesResponseSchema = z.object({
+  boosterWallet: boosterWalletSchema.nullish(),
   usages: z.object({
     limit_5h: limitSchema.nullish(),
     limit_7d: limitSchema.nullish(),
@@ -79,7 +86,11 @@ export class KimiCodeQuotaReader implements QuotaReader {
       const limit = usages[planLimit.field];
       return limit ? [meterOf(planLimit, limit)] : [];
     });
-    return { meters, usageResetCount: null };
+    return {
+      meters,
+      usageResetCount: null,
+      hasOverflowCredits: hasBonusCredits(parsed.data.boosterWallet),
+    };
   }
 
   private async fetchUsages(bearerCredential: string, baseUrl: string): Promise<unknown> {
@@ -93,6 +104,11 @@ export class KimiCodeQuotaReader implements QuotaReader {
       throw asQuotaReadError(error, 'Kimi quota');
     }
   }
+}
+
+function hasBonusCredits(wallet: BoosterWallet | null | undefined): boolean {
+  if (!wallet) return false;
+  return wallet.unlimited === true || Number(wallet.balance ?? 0) > 0;
 }
 
 function meterOf(planLimit: PlanLimit, limit: UsagesLimit): QuotaMeterReading {

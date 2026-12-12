@@ -21,7 +21,17 @@ export const ALL_LIMITS = {
   limit_month_code: { used_ratio: 0.75, reset_time: '2026-12-01T00:00:00+08:00' },
 } satisfies Usages;
 
-export function usagesReply(usages: Usages = ALL_LIMITS): FakeReply {
+export interface BoosterWallet {
+  balance: string;
+  unlimited?: boolean;
+}
+
+export const EMPTY_BOOSTER_WALLET = { balance: '0', unlimited: false } satisfies BoosterWallet;
+
+export function usagesReply(
+  usages: Usages = ALL_LIMITS,
+  boosterWallet: BoosterWallet = EMPTY_BOOSTER_WALLET,
+): FakeReply {
   return {
     kind: 'json',
     status: 200,
@@ -30,17 +40,24 @@ export function usagesReply(usages: Usages = ALL_LIMITS): FakeReply {
       limits: [
         { window: { duration: 300, timeUnit: 'TIME_UNIT_MINUTE' }, detail: { used_ratio: 1 } },
       ],
-      boosterWallet: { balance: '12.5', unlimited: true },
+      boosterWallet,
     },
   };
 }
 
-export function usagesAtRatioReply(usedRatio: number, resetsAt: Date): FakeReply {
+export function usagesAtRatioReply(
+  usedRatio: number,
+  resetsAt: Date,
+  boosterWallet: BoosterWallet = EMPTY_BOOSTER_WALLET,
+): FakeReply {
   const limit = { used_ratio: usedRatio, reset_time: resetsAt.toISOString() };
-  return usagesReply({
-    limit_5h: limit,
-    limit_7d: limit,
-    limit_month_total: limit,
-    limit_month_code: limit,
-  });
+  return usagesReply(
+    {
+      limit_5h: limit,
+      limit_7d: limit,
+      limit_month_total: limit,
+      limit_month_code: limit,
+    },
+    boosterWallet,
+  );
 }

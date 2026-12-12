@@ -21,6 +21,7 @@ export interface QuotaReaderAccount {
 export interface QuotaReading {
   meters: QuotaMeterReading[];
   usageResetCount: number | null;
+  hasOverflowCredits?: boolean;
 }
 
 export interface QuotaReaderProvider {
