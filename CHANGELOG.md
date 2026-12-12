@@ -1,3 +1,19 @@
+# v7.3.4 (2026-12-12)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: web-only change, with no migrations, API changes or configuration changes – [2be8ee4](https://github.com/yhagus/routerlm-oss/commit/2be8ee480dfca319fe8bebd26598bed14bbdee39)
+
+**Clients**
+* In the Client Guide dialog (opened from the Upstream Models list), hovering inside any `{…}` or `[…]` block of the `opencode.json` snippet highlights that block and shows a copy icon on its opening line. Clicking it copies just that block, dedented and without its trailing comma, so it pastes straight into an existing config. The icons are keyboard-focusable and stay visible on touch devices. The whole-file copy button is unchanged – [2be8ee4](https://github.com/yhagus/routerlm-oss/commit/2be8ee480dfca319fe8bebd26598bed14bbdee39)
+
+#### Features
+* `web`
+  * [2be8ee4](https://github.com/yhagus/routerlm-oss/commit/2be8ee480dfca319fe8bebd26598bed14bbdee39) feat(web): copy a JSON block from the client guide on hover
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v7.3.3...v7.3.4
+
 # v7.3.3 (2026-12-12)
 
 #### Notable changes
