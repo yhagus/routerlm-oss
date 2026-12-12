@@ -6,6 +6,7 @@ import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { storedOauthTokens } from '@/upstream/models/provider-account';
 import { ProviderKeyCipher } from '@/upstream/providers/provider-key-cipher';
 import type { FakeReply } from './fake-upstream';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 export const DEVICE_AUTHORIZATION_PATH = '/api/oauth/device_authorization';
 export const TOKEN_PATH = '/api/oauth/token';
@@ -121,6 +122,7 @@ export async function addOauthLoginAccount(
   const [providerAccount] = await db
     .insert(providerAccounts)
     .values({
+      userId: await workspaceOwnerId(app),
       providerId,
       name: 'signed in',
       credentialKind: 'oauth-login',

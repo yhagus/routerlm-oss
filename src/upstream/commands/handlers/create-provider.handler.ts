@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
+import { and, eq, isNull } from 'drizzle-orm';
 import { hasPostgresErrorCode, UNIQUE_VIOLATION } from '@/libs/models/postgres-errors';
 import type { Database } from '@/db/schemas/relations';
 import { providers } from '@/db/schemas';
@@ -10,6 +11,7 @@ import {
   assertServiceTierValuesFitEndpoints,
   type Provider,
 } from '@/upstream/models/provider';
+import { ownerOfNewEntry } from '@/upstream/models/workspace-scope';
 import { CreateProviderCommand } from '@/upstream/commands/impl/create-provider.command';
 
 @CommandHandler(CreateProviderCommand)
@@ -19,11 +21,18 @@ export class CreateProviderHandler implements ICommandHandler<CreateProviderComm
     private readonly snapshot: SnapshotService,
   ) {}
 
-  async execute({ newProvider }: CreateProviderCommand): Promise<Provider> {
+  async execute({ newProvider, user }: CreateProviderCommand): Promise<Provider> {
     assertQuirksFitEndpoints(newProvider.endpoints, newProvider.quirks);
     assertServiceTierValuesFitEndpoints(newProvider.endpoints, newProvider.serviceTierValues);
+    const userId = ownerOfNewEntry(user);
+    if (userId !== null) {
+      await this.refuseGlobalSlug(newProvider.slug);
+    }
     try {
-      const [created] = await this.db.insert(providers).values(newProvider).returning();
+      const [created] = await this.db
+        .insert(providers)
+        .values({ ...newProvider, userId })
+        .returning();
       await this.snapshot.changed();
       return created;
     } catch (error) {
@@ -33,6 +42,16 @@ export class CreateProviderHandler implements ICommandHandler<CreateProviderComm
         );
       }
       throw error;
+    }
+  }
+
+  private async refuseGlobalSlug(slug: string): Promise<void> {
+    const [global] = await this.db
+      .select({ id: providers.id })
+      .from(providers)
+      .where(and(eq(providers.slug, slug), isNull(providers.userId)));
+    if (global) {
+      throw new ConflictException(`A global Provider with the slug "${slug}" already exists`);
     }
   }
 }

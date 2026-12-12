@@ -8,6 +8,7 @@ const KEY_HINT_LENGTH = 4;
 
 export const providerAccountColumns = {
   id: providerAccounts.id,
+  userId: providerAccounts.userId,
   providerId: providerAccounts.providerId,
   name: providerAccounts.name,
   credentialKind: providerAccounts.credentialKind,

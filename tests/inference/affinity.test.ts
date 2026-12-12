@@ -22,7 +22,7 @@ import {
   startCooldownElsewhere,
   storedAffinities,
 } from '@tests/support/redis-state';
-import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
+import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
 import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
@@ -102,12 +102,11 @@ describe('Affinity (e2e)', () => {
     await forgetAffinities(app);
     await forgetConcurrencySlots(app);
     await deleteAllUpstreamData(app);
+    adaCookie = await setUpFirstUser(app, ADA);
     ({ providerId, providerAccountId: primaryAccountId } = await insertOpenAiChatModel(app, db, {
       modelName: 'smart',
       baseUrl: upstream.baseUrl,
     }));
-    await deleteAllUsers(app);
-    adaCookie = await setUpFirstUser(app, ADA);
     await request(app.getHttpServer())
       .delete('/api/settings/affinity-grace')
       .set('Cookie', adaCookie)

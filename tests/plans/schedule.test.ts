@@ -16,6 +16,7 @@ import {
   modelsReply,
 } from '@tests/support/tokenharbor-plans';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
 redisUrl.pathname = `/${(process.pid % 15) + 1}`;
@@ -58,6 +59,7 @@ describe('Scheduled Plan and Plan Coverage readings (e2e)', () => {
     const [account] = await db
       .insert(providerAccounts)
       .values({
+        userId: await workspaceOwnerId(worker),
         providerId,
         name: `Account ${String(isEnabled)}`,
         encryptedKey: keyCipher.encrypt('th-account-key-0123456789'),

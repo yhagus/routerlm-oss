@@ -28,9 +28,9 @@ export class FinishOauthSignInHandler implements ICommandHandler<FinishOauthSign
     private readonly keeper: OauthSignInKeeper,
   ) {}
 
-  async execute({ signInId, callbackUrl }: FinishOauthSignInCommand): Promise<void> {
+  async execute({ signInId, userId, callbackUrl }: FinishOauthSignInCommand): Promise<void> {
     const signIn = await this.signIns.find(signInId);
-    if (signIn === null) {
+    if (signIn?.userId !== userId) {
       throw new NotFoundException('Sign-in not found');
     }
     if (signIn.outcome.status !== 'pending') {

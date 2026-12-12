@@ -13,6 +13,7 @@ import {
   toUpstreamModelWriteError,
   type UpstreamModel,
 } from '@/upstream/models/upstream-model';
+import { assertMayChange } from '@/upstream/models/workspace-scope';
 import { UpdateUpstreamModelCommand } from '@/upstream/commands/impl/update-upstream-model.command';
 
 @CommandHandler(UpdateUpstreamModelCommand)
@@ -22,12 +23,17 @@ export class UpdateUpstreamModelHandler implements ICommandHandler<UpdateUpstrea
     private readonly snapshot: SnapshotService,
   ) {}
 
-  async execute({ upstreamModelId, changes }: UpdateUpstreamModelCommand): Promise<UpstreamModel> {
+  async execute({
+    upstreamModelId,
+    user,
+    changes,
+  }: UpdateUpstreamModelCommand): Promise<UpstreamModel> {
     let updated: UpstreamModel | undefined;
     try {
       updated = await this.db.transaction(async (tx) => {
         const [stored] = await tx
           .select({
+            userId: upstreamModels.userId,
             kind: upstreamModels.kind,
             protocols: upstreamModels.protocols,
             serviceTiers: upstreamModels.serviceTiers,
@@ -42,6 +48,7 @@ export class UpdateUpstreamModelHandler implements ICommandHandler<UpdateUpstrea
         if (!stored) {
           return undefined;
         }
+        assertMayChange(stored.userId, user, 'Upstream Model');
 
         if (changes.kind !== undefined && changes.kind !== stored.kind) {
           assertProviderServesKind(changes.kind, stored.endpoints);

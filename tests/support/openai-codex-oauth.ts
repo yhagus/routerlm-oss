@@ -7,6 +7,7 @@ import { codexAccountOf, secondsUntilExpiryOf } from '@/upstream/models/openai-c
 import { storedOauthTokens } from '@/upstream/models/provider-account';
 import { ProviderKeyCipher } from '@/upstream/providers/provider-key-cipher';
 import type { FakeReply } from './fake-upstream';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 export const ISSUER_PATH = '/auth';
 export const USER_CODE_PATH = `${ISSUER_PATH}/api/accounts/deviceauth/usercode`;
@@ -122,6 +123,7 @@ export async function addCodexLoginAccount(
   const [providerAccount] = await db
     .insert(providerAccounts)
     .values({
+      userId: await workspaceOwnerId(app),
       providerId,
       name: 'signed in',
       credentialKind: 'oauth-login',

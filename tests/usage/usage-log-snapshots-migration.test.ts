@@ -4,7 +4,11 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 import { relations } from '@/db/schemas/relations';
 import { createEmptyDatabase, dropDatabase } from '@tests/support/isolated-database';
-import { copyMigrationsBefore, MIGRATIONS_FOLDER } from '@tests/support/migrations';
+import {
+  copyMigrationsBefore,
+  insertFixtureOwner,
+  MIGRATIONS_FOLDER,
+} from '@tests/support/migrations';
 
 const SNAPSHOTS_MIGRATION_SUFFIX = '_usage_log_snapshots';
 
@@ -71,6 +75,7 @@ describe('Usage Log snapshots migration (e2e)', () => {
       `insert into providers (slug, name, protocol, base_url, auth_style)
        values ('acme', 'Acme AI', 'openai-chat', 'https://api.acme.example/v1', 'bearer')`,
     );
+    await insertFixtureOwner(pool);
     const insertProviderAccount = (name: string) =>
       insertReturningId(
         `insert into provider_accounts (provider_id, name, encrypted_key, key_last_four)

@@ -17,6 +17,7 @@ import {
 import type { CatalogProviderQuirks } from '@/catalog/schemas/catalog.schema';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { ProviderKeyCipher } from '@/upstream/providers/provider-key-cipher';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 export const UPSTREAM_KEY = 'sk-upstream-secret-0123456789';
 export const UPSTREAM_MODEL_ID = 'acme-large-2026';
@@ -93,8 +94,8 @@ export async function addDashScopeImageRoute(
   options: RouteOptions,
 ): Promise<Omit<InsertedModel, 'modelId'>> {
   const route = await insertRoute(
+    app,
     db,
-    app.get(ProviderKeyCipher),
     modelId,
     { protocol: 'dashscope-image', authStyle: 'bearer' },
     { ...options, kind: 'image', capabilities: [] },
@@ -123,8 +124,8 @@ export async function addDashScopeVideoRoute(
   options: RouteOptions,
 ): Promise<Omit<InsertedModel, 'modelId'>> {
   const route = await insertRoute(
+    app,
     db,
-    app.get(ProviderKeyCipher),
     modelId,
     { protocol: 'dashscope-video', authStyle: 'bearer' },
     { capabilities: ['text-to-video'], ...options, kind: 'video' },
@@ -185,7 +186,7 @@ async function insertModel(
     .insert(models)
     .values({ name: options.modelName, kind: options.kind })
     .returning({ id: models.id });
-  const route = await insertRoute(db, app.get(ProviderKeyCipher), model.id, speaks, {
+  const route = await insertRoute(app, db, model.id, speaks, {
     ...options,
     providerSlug: `acme-${options.modelName}`,
     priority: 0,
@@ -207,8 +208,8 @@ export async function addOpenAiChatRoute(
   options: RouteOptions,
 ): Promise<Omit<InsertedModel, 'modelId'>> {
   const route = await insertRoute(
+    app,
     db,
-    app.get(ProviderKeyCipher),
     modelId,
     { protocol: 'openai-chat', authStyle: 'bearer' },
     options,
@@ -218,8 +219,8 @@ export async function addOpenAiChatRoute(
 }
 
 async function insertRoute(
+  app: NestNodeApplication,
   db: Database,
-  cipher: ProviderKeyCipher,
   modelId: string,
   speaks: { protocol: UpstreamProtocol; authStyle: AuthStyle },
   options: RouteOptions,
@@ -238,9 +239,10 @@ async function insertRoute(
   const [providerAccount] = await db
     .insert(providerAccounts)
     .values({
+      userId: await workspaceOwnerId(app),
       providerId: provider.id,
       name: 'main',
-      encryptedKey: cipher.encrypt(UPSTREAM_KEY),
+      encryptedKey: app.get(ProviderKeyCipher).encrypt(UPSTREAM_KEY),
       keyLastFour: UPSTREAM_KEY.slice(-4),
     })
     .returning({ id: providerAccounts.id });
@@ -291,6 +293,7 @@ export async function addProviderAccount(
   const [providerAccount] = await db
     .insert(providerAccounts)
     .values({
+      userId: await workspaceOwnerId(app),
       providerId,
       name: `account ${options.priority}`,
       encryptedKey: app.get(ProviderKeyCipher).encrypt(options.key),

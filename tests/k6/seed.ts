@@ -11,6 +11,7 @@ import {
   settings,
   type UpstreamProtocol,
   upstreamModels,
+  users,
 } from '@/db/schemas';
 import { ProviderKeyCipher } from '@/upstream/providers/provider-key-cipher';
 
@@ -54,6 +55,12 @@ const pool = new Pool({ connectionString: required('DATABASE_URL') });
 try {
   const db = drizzle({ client: pool });
   await db.transaction(async (tx) => {
+    const [accountOwner] = await tx
+      .insert(users)
+      .values({ email: 'perf-owner@example.com', passwordHash: 'not-a-hash', role: 'maintainer' })
+      .onConflictDoUpdate({ target: users.email, set: { role: 'maintainer' } })
+      .returning({ id: users.id });
+
     async function addProvider(
       slug: string,
       speaks: Speaks,
@@ -75,6 +82,7 @@ try {
       for (let priority = 0; priority < accounts; priority++) {
         const upstreamKey = `sk-perf-${slug}-${priority}-0123456789`;
         await tx.insert(providerAccounts).values({
+          userId: accountOwner.id,
           providerId: provider.id,
           name: `account ${priority}`,
           encryptedKey: cipher.encrypt(upstreamKey),

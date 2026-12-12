@@ -1,6 +1,6 @@
 import { type IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { providers, upstreamModels } from '@/db/schemas';
 import type { Database } from '@/db/schemas/relations';
 import type { CatalogGapPage, NewestUpstreamModel } from '@/catalog/models/catalog-gap';
@@ -37,11 +37,17 @@ export class ListCatalogGapsHandler implements IQueryHandler<ListCatalogGapsQuer
         upstreamModelId: upstreamModels.upstreamModelId,
       })
       .from(providers)
-      .leftJoin(upstreamModels, eq(upstreamModels.providerId, providers.id))
+      .leftJoin(
+        upstreamModels,
+        and(eq(upstreamModels.providerId, providers.id), isNull(upstreamModels.userId)),
+      )
       .where(
-        inArray(
-          providers.slug,
-          shippedProviders.map((provider) => provider.slug),
+        and(
+          isNull(providers.userId),
+          inArray(
+            providers.slug,
+            shippedProviders.map((provider) => provider.slug),
+          ),
         ),
       );
 

@@ -6,6 +6,7 @@ import type { Database } from '@/db/schemas/relations';
 import { upstreamModels } from '@/db/schemas';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { deleteUnlessRouted } from '@/upstream/models/routed-models';
+import { assertMayChange } from '@/upstream/models/workspace-scope';
 import { DeleteUpstreamModelCommand } from '@/upstream/commands/impl/delete-upstream-model.command';
 
 @CommandHandler(DeleteUpstreamModelCommand)
@@ -15,14 +16,15 @@ export class DeleteUpstreamModelHandler implements ICommandHandler<DeleteUpstrea
     private readonly snapshot: SnapshotService,
   ) {}
 
-  async execute({ upstreamModelId }: DeleteUpstreamModelCommand): Promise<void> {
+  async execute({ upstreamModelId, user }: DeleteUpstreamModelCommand): Promise<void> {
     const [upstreamModel] = await this.db
-      .select({ name: upstreamModels.upstreamModelId })
+      .select({ name: upstreamModels.upstreamModelId, userId: upstreamModels.userId })
       .from(upstreamModels)
       .where(eq(upstreamModels.id, upstreamModelId));
     if (!upstreamModel) {
       throw new NotFoundException('Upstream Model not found');
     }
+    assertMayChange(upstreamModel.userId, user, 'Upstream Model');
     await deleteUnlessRouted(
       this.db,
       `The Upstream Model ${upstreamModel.name}`,

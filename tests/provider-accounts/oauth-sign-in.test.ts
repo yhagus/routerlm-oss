@@ -30,11 +30,12 @@ import { deleteAllUpstreamData } from '@tests/support/upstream';
 const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
 redisUrl.pathname = `/${(process.pid % 15) + 1}`;
 process.env.REDIS_URL = redisUrl.toString();
-const { createTestApp, setUpFirstUser } = await import('@tests/support/test-app');
+const { createTestApp, setUpFirstUser, signInNewTenant } = await import('@tests/support/test-app');
 const { WorkerModule } = await import('@/worker.module');
 const { OAUTH_SIGN_INS_QUEUE } = await import('@/queue/models/queue-names');
 
 const OPERATOR = { email: 'ops@example.com', password: 'ops password' };
+const TENANT = { email: 'tenant@example.com', password: 'tenant password' };
 const CLIENT_ID = 'client-id-of-the-cli';
 const CLI_VERSION = '9.8.7';
 const POLL_INTERVAL_SECONDS = 0.1;
@@ -575,6 +576,44 @@ describe('Signing in to a Provider for an OAuth Login (e2e)', () => {
     await request(app.getHttpServer())
       .get(`/api/provider-accounts/sign-ins/${UNKNOWN_ID}`)
       .set('Cookie', cookie)
+      .expect(404);
+  });
+
+  it('files the signed-in Provider Account under the User who started the sign-in, out of sight of others', async () => {
+    const server = app.getHttpServer();
+    const tenant = await signInNewTenant(app, cookie, TENANT);
+    authHostAnswers(
+      { expiresIn: LONG_ENOUGH_SECONDS, interval: POLL_INTERVAL_SECONDS },
+      grantedTokensReply(),
+    );
+
+    const started = await request(server)
+      .post('/api/provider-accounts/sign-ins')
+      .set('Cookie', tenant.cookie)
+      .send({ providerId, region: 'global' })
+      .expect(201);
+    await request(server)
+      .get(`/api/provider-accounts/sign-ins/${started.body.id}`)
+      .set('Cookie', cookie)
+      .expect(404);
+    const completed = await until(async () => {
+      const signIn = await request(server)
+        .get(`/api/provider-accounts/sign-ins/${started.body.id}`)
+        .set('Cookie', tenant.cookie)
+        .expect(200);
+      return signIn.body.status === 'pending' ? undefined : signIn.body;
+    }, 'the sign-in to end');
+
+    expect(completed.providerAccount.userId).toBe(tenant.id);
+    const operatorAccounts = await request(server)
+      .get('/api/provider-accounts')
+      .set('Cookie', cookie)
+      .expect(200);
+    expect(operatorAccounts.body).toEqual([]);
+    await request(server)
+      .post('/api/provider-accounts/sign-ins')
+      .set('Cookie', cookie)
+      .send({ providerId, region: 'global', providerAccountId: completed.providerAccount.id })
       .expect(404);
   });
 

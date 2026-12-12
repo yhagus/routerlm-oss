@@ -11,4 +11,8 @@ export type ListedProviderAccount = ProviderAccount & {
   usageResets: UsageReset[] | null;
 };
 
-export class ListProviderAccountsQuery extends Query<ListedProviderAccount[]> {}
+export class ListProviderAccountsQuery extends Query<ListedProviderAccount[]> {
+  constructor(readonly userId: string) {
+    super();
+  }
+}
