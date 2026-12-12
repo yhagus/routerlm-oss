@@ -36,6 +36,12 @@ const WORKSPACE_ENDPOINTS: [Method, string][] = [
   ['get', '/api/integrations'],
 ];
 
+const NON_WORKSPACE_ENDPOINTS: [Method, string][] = [
+  ['get', '/api/auth/me'],
+  ['get', '/api/time-zone'],
+  ['get', `/api/upstream-models/${ANY_ID}/pricing-windows`],
+];
+
 describe('Workspace scope of a dashboard request (e2e)', () => {
   let app: NestNodeApplication;
   let maintainerCookie: string;
@@ -60,6 +66,17 @@ describe('Workspace scope of a dashboard request (e2e)', () => {
         .set('Cookie', tenant.cookie)
         .set(WORKSPACE_USER_ID, tenant.id)
         .send({})
+        .expect(403);
+    },
+  );
+
+  it.each(NON_WORKSPACE_ENDPOINTS)(
+    'refuses a Tenant naming a workspace on %s %s, which has none',
+    async (method, path) => {
+      await request(app.getHttpServer())
+        [method](path)
+        .set('Cookie', tenant.cookie)
+        .set(WORKSPACE_USER_ID, tenant.id)
         .expect(403);
     },
   );

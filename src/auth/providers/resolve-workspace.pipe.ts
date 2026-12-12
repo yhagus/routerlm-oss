@@ -1,9 +1,4 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-  type PipeTransform,
-} from '@nestjs/common';
+import { Injectable, NotFoundException, type PipeTransform } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -21,9 +16,6 @@ export class ResolveWorkspacePipe implements PipeTransform<WorkspaceRequest, Pro
   async transform({ actor, targetUserId }: WorkspaceRequest): Promise<Workspace> {
     if (targetUserId === undefined) {
       return { owner: actor, actor };
-    }
-    if (actor.role !== 'maintainer') {
-      throw new ForbiddenException("Only a Maintainer can open another User's workspace");
     }
     return { owner: await this.userWithId(targetUserId), actor };
   }
