@@ -7,6 +7,7 @@ import { storedOauthTokens } from '@/upstream/models/provider-account';
 import { NO_REFRESH_TOKEN } from '@/upstream/providers/freepi-login-client';
 import { ProviderKeyCipher } from '@/upstream/providers/provider-key-cipher';
 import type { FakeReply } from './fake-upstream';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 export const CONNECT_START_PATH = '/auth/connect/start';
 export const CONNECT_POLL_PATH = '/auth/connect/poll';
@@ -127,6 +128,7 @@ export async function addFreePiLoginAccount(
   const [providerAccount] = await db
     .insert(providerAccounts)
     .values({
+      userId: await workspaceOwnerId(app),
       providerId,
       name: 'signed in',
       credentialKind: 'oauth-login',

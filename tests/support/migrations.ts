@@ -1,6 +1,8 @@
 import { cp, mkdtemp, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { Pool } from 'pg';
+import { FIXTURE_OWNER_EMAIL } from './workspace-owner';
 
 export const MIGRATIONS_FOLDER = './drizzle';
 
@@ -15,4 +17,10 @@ export async function copyMigrationsBefore(migrationSuffix: string): Promise<str
     await cp(join(MIGRATIONS_FOLDER, name), join(folder, name), { recursive: true });
   }
   return folder;
+}
+
+export async function insertFixtureOwner(pool: Pool): Promise<void> {
+  await pool.query(`insert into users (email, password_hash) values ($1, 'not-a-hash')`, [
+    FIXTURE_OWNER_EMAIL,
+  ]);
 }

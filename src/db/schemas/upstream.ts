@@ -15,6 +15,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { SERVICE_TIERS, type ServiceTier } from '@/inference/models/internal-format';
+import { users } from './access';
 import { at, createdAt, id, updatedAt } from './columns';
 
 export const UPSTREAM_PROTOCOLS = [
@@ -159,7 +160,8 @@ export const providers = pgTable(
   'providers',
   {
     id: id(),
-    slug: text('slug').notNull().unique(),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
+    slug: text('slug').notNull(),
     name: text('name').notNull(),
     logo: text('logo'),
     officialLab: boolean('official_lab').notNull().default(false),
@@ -188,6 +190,12 @@ export const providers = pgTable(
     updatedAt: updatedAt(),
   },
   (table) => [
+    uniqueIndex('providers_global_slug_unique')
+      .on(table.slug)
+      .where(sql`${table.userId} is null`),
+    uniqueIndex('providers_user_id_slug_unique')
+      .on(table.userId, table.slug)
+      .where(sql`${table.userId} is not null`),
     check(
       'providers_service_tier_values_protocol_check',
       sql`${table.serviceTierValues} = '{}'::jsonb
@@ -206,6 +214,9 @@ export const providerAccounts = pgTable(
   'provider_accounts',
   {
     id: id(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
     providerId: uuid('provider_id')
       .notNull()
       .references(() => providers.id, { onDelete: 'cascade' }),
@@ -243,6 +254,7 @@ export const providerAccounts = pgTable(
   },
   (table) => [
     index('provider_accounts_provider_id_priority_idx').on(table.providerId, table.priority),
+    index('provider_accounts_user_id_idx').on(table.userId),
     uniqueIndex('provider_accounts_provider_id_oauth_device_id_unique').on(
       table.providerId,
       table.oauthDeviceId,
@@ -312,6 +324,7 @@ export const upstreamModels = pgTable(
   'upstream_models',
   {
     id: id(),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
     providerId: uuid('provider_id')
       .notNull()
       .references(() => providers.id, { onDelete: 'cascade' }),
@@ -350,10 +363,12 @@ export const upstreamModels = pgTable(
     updatedAt: updatedAt(),
   },
   (table) => [
-    unique('upstream_models_provider_id_upstream_model_id_unique').on(
-      table.providerId,
-      table.upstreamModelId,
-    ),
+    uniqueIndex('upstream_models_global_provider_id_upstream_model_id_unique')
+      .on(table.providerId, table.upstreamModelId)
+      .where(sql`${table.userId} is null`),
+    uniqueIndex('upstream_models_user_id_provider_id_upstream_model_id_unique')
+      .on(table.providerId, table.upstreamModelId, table.userId)
+      .where(sql`${table.userId} is not null`),
     check(
       'upstream_models_tier_prices_listed_check',
       sql`(${table.tierPrices} - ${table.serviceTiers}) = '{}'::jsonb`,

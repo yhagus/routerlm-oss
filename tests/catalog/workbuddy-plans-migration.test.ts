@@ -4,7 +4,11 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 import { relations } from '@/db/schemas/relations';
 import { createEmptyDatabase, dropDatabase } from '@tests/support/isolated-database';
-import { copyMigrationsBefore, MIGRATIONS_FOLDER } from '@tests/support/migrations';
+import {
+  copyMigrationsBefore,
+  insertFixtureOwner,
+  MIGRATIONS_FOLDER,
+} from '@tests/support/migrations';
 
 const MIGRATION_SUFFIX = '_workbuddy_plans_and_quota_reader';
 const ENDPOINTS = [
@@ -53,6 +57,7 @@ describe('WorkBuddy Plans and quota reader migration (e2e)', () => {
               ($1, 'glm-5.3', 'GLM-5.3', 1000000)`,
       [providerId],
     );
+    await insertFixtureOwner(pool);
     await pool.query(
       `insert into provider_accounts (provider_id, name, credential_kind, encrypted_key, plan_choice)
        values ($1, 'Primary', 'api-key', 'encrypted-key', 'none')`,

@@ -6,6 +6,7 @@ import type { Database } from '@/db/schemas/relations';
 import { providers, upstreamModels } from '@/db/schemas';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { deleteUnlessRouted } from '@/upstream/models/routed-models';
+import { assertMayChange } from '@/upstream/models/workspace-scope';
 import { DeleteProviderCommand } from '@/upstream/commands/impl/delete-provider.command';
 
 @CommandHandler(DeleteProviderCommand)
@@ -15,14 +16,15 @@ export class DeleteProviderHandler implements ICommandHandler<DeleteProviderComm
     private readonly snapshot: SnapshotService,
   ) {}
 
-  async execute({ providerId }: DeleteProviderCommand): Promise<void> {
+  async execute({ providerId, user }: DeleteProviderCommand): Promise<void> {
     const [provider] = await this.db
-      .select({ name: providers.name })
+      .select({ name: providers.name, userId: providers.userId })
       .from(providers)
       .where(eq(providers.id, providerId));
     if (!provider) {
       throw new NotFoundException('Provider not found');
     }
+    assertMayChange(provider.userId, user, 'Provider');
     await deleteUnlessRouted(
       this.db,
       `The Provider ${provider.name}`,

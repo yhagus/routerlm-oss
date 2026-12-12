@@ -13,6 +13,7 @@ import {
 } from '@/db/schemas';
 import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 import { truncateTables } from '@tests/support/truncate';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 const RECEIVED_AT = new Date('2026-11-10T10:00:00Z');
@@ -52,7 +53,13 @@ describe('Error Captures API (e2e)', () => {
       .returning({ id: providers.id });
     [{ id: providerAccountId }] = await db
       .insert(providerAccounts)
-      .values({ providerId, name: 'Acme main', encryptedKey: 'v1.x.y.z', keyLastFour: '1234' })
+      .values({
+        userId: await workspaceOwnerId(app),
+        providerId,
+        name: 'Acme main',
+        encryptedKey: 'v1.x.y.z',
+        keyLastFour: '1234',
+      })
       .returning({ id: providerAccounts.id });
     [{ id: usageLogId }] = await db
       .insert(usageLogs)

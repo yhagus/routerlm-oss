@@ -10,6 +10,7 @@ import { Pool } from 'pg';
 import { type Database, relations } from '@/db/schemas/relations';
 import * as schema from '@/db/schemas';
 import { createEmptyDatabase, dropDatabase } from '@tests/support/isolated-database';
+import { insertFixtureOwner } from '@tests/support/migrations';
 
 const runFile = promisify(execFile);
 const MIGRATIONS_FOLDER = './drizzle';
@@ -121,6 +122,7 @@ async function insertMiniMaxWithRoute(
      returning id`,
     [providerName],
   );
+  await insertFixtureOwner(pool);
   const accountId = await insertReturningId(
     pool,
     `insert into provider_accounts (provider_id, name, encrypted_key, key_last_four)

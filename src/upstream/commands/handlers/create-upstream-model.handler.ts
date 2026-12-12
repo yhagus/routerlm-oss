@@ -2,7 +2,7 @@ import { NotFoundException } from '@nestjs/common';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import type { Database } from '@/db/schemas/relations';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { providers, upstreamModels } from '@/db/schemas';
 import { kindOf } from '@/libs/models/provider-protocols';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
@@ -13,6 +13,7 @@ import {
   toUpstreamModelWriteError,
   type UpstreamModel,
 } from '@/upstream/models/upstream-model';
+import { ownerOfNewEntry, providerVisibleTo } from '@/upstream/models/workspace-scope';
 import { CreateUpstreamModelCommand } from '@/upstream/commands/impl/create-upstream-model.command';
 
 @CommandHandler(CreateUpstreamModelCommand)
@@ -22,11 +23,15 @@ export class CreateUpstreamModelHandler implements ICommandHandler<CreateUpstrea
     private readonly snapshot: SnapshotService,
   ) {}
 
-  async execute({ newUpstreamModel }: CreateUpstreamModelCommand): Promise<UpstreamModel> {
+  async execute({ newUpstreamModel, user }: CreateUpstreamModelCommand): Promise<UpstreamModel> {
     const [provider] = await this.db
-      .select({ endpoints: providers.endpoints, serviceTierValues: providers.serviceTierValues })
+      .select({
+        userId: providers.userId,
+        endpoints: providers.endpoints,
+        serviceTierValues: providers.serviceTierValues,
+      })
       .from(providers)
-      .where(eq(providers.id, newUpstreamModel.providerId));
+      .where(and(eq(providers.id, newUpstreamModel.providerId), providerVisibleTo(user.id)));
     if (!provider) {
       throw new NotFoundException('Provider not found');
     }
@@ -40,7 +45,11 @@ export class CreateUpstreamModelHandler implements ICommandHandler<CreateUpstrea
       provider.serviceTierValues,
     );
     try {
-      const [created] = await this.db.insert(upstreamModels).values(newUpstreamModel).returning();
+      const userId = provider.userId ?? ownerOfNewEntry(user);
+      const [created] = await this.db
+        .insert(upstreamModels)
+        .values({ ...newUpstreamModel, userId })
+        .returning();
       await this.snapshot.changed();
       return created;
     } catch (error) {

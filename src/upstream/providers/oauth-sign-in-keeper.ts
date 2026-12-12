@@ -112,10 +112,11 @@ export class OauthSignInKeeper {
     const grantedAt = new Date();
     const name =
       (await this.signedInName(endpoint, chatBaseUrl, tokens)) ??
-      (await this.generateName(signIn.providerId));
+      (await this.generateName(signIn.providerId, signIn.userId));
     const [created] = await this.db
       .insert(providerAccounts)
       .values({
+        userId: signIn.userId,
         providerId: signIn.providerId,
         name,
         credentialKind: 'oauth-login',
@@ -163,11 +164,11 @@ export class OauthSignInKeeper {
     return accountName(profile?.nickname?.trim() || profile?.email, profile?.levelName);
   }
 
-  private async generateName(providerId: string): Promise<string> {
+  private async generateName(providerId: string, userId: string): Promise<string> {
     const siblings = await this.db
       .select({ name: providerAccounts.name })
       .from(providerAccounts)
-      .where(eq(providerAccounts.providerId, providerId));
+      .where(and(eq(providerAccounts.providerId, providerId), eq(providerAccounts.userId, userId)));
     return unusedConstellationName(new Set(siblings.map((sibling) => sibling.name)));
   }
 }

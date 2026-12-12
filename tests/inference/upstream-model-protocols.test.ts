@@ -11,7 +11,7 @@ import {
   openAiChatFixture,
 } from '@tests/support/fake-upstream';
 import { insertApiKey, insertOpenAiChatModel } from '@tests/support/inference';
-import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
+import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
 import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
@@ -130,7 +130,6 @@ describe('The Provider Endpoint an Upstream Model is sent through (e2e)', () => 
   });
 
   it("probes through the model's first listed endpoint", async () => {
-    await deleteAllUsers(app);
     const cookie = await setUpFirstUser(app, ADA);
     await listProtocols(['anthropic-messages', 'openai-chat']);
     const [{ id: upstreamModelRowId }] = await db

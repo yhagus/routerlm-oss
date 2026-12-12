@@ -15,6 +15,10 @@ export async function deleteAllUpstreamData(
   );
 }
 
+export async function deleteAllProviders(app: INestApplicationContext): Promise<void> {
+  await truncateTables(app, sql.raw('providers'));
+}
+
 export async function insertRouteTo(
   db: Database,
   upstreamModelId: string,

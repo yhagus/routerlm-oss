@@ -4,14 +4,15 @@ import { getDrizzleToken } from '@nestjs/drizzle';
 import type { NestNodeApplication } from '@nestjs/platform-node';
 import { Test } from '@nestjs/testing';
 import { sql } from 'drizzle-orm';
-import type { Response } from 'supertest';
 import request from 'supertest';
 import { AppModule } from '@/app.module';
 import type { BackendRole } from '@/config/schemas/env.schema';
 import { configureApp, createNodeAdapter } from '@/configure-app';
 import type { Database } from '@/db/schemas/relations';
 import { allowPrivateUpstreams } from './private-upstreams';
+import { sessionCookieOf } from './session-cookie';
 import { truncateTables } from './truncate';
+import { adoptFixtureOwner } from './workspace-owner';
 
 const CHEAP_PASSWORD_HASHER = new PasswordHasher({ logN: 10 });
 
@@ -43,22 +44,39 @@ export async function deleteAllUsers(app: INestApplicationContext): Promise<void
   await truncateTables(app, sql.raw('users'));
 }
 
-export function sessionCookieOf(response: Response): string {
-  const setCookie = response.get('Set-Cookie') ?? [];
-  const sessionCookie = setCookie.find((cookie) => cookie.startsWith('__Host-sid='));
-  if (!sessionCookie) {
-    throw new Error(`Expected a session cookie, got: ${setCookie.join('; ')}`);
-  }
-  return sessionCookie.split(';')[0];
-}
+export { sessionCookieOf } from './session-cookie';
 
 export async function setUpFirstUser(
   app: NestNodeApplication,
   credentials: { email: string; password: string },
 ): Promise<string> {
+  const fixtureOwnerCookie = await adoptFixtureOwner(app, credentials);
+  if (fixtureOwnerCookie !== undefined) {
+    return fixtureOwnerCookie;
+  }
   const response = await request(app.getHttpServer())
     .post('/api/auth/setup')
     .send(credentials)
     .expect(201);
   return sessionCookieOf(response);
+}
+
+export interface SignedInUser {
+  id: string;
+  cookie: string;
+}
+
+export async function signInNewTenant(
+  app: NestNodeApplication,
+  maintainerCookie: string,
+  credentials: { email: string; password: string },
+): Promise<SignedInUser> {
+  const server = app.getHttpServer();
+  const created = await request(server)
+    .post('/api/users')
+    .set('Cookie', maintainerCookie)
+    .send(credentials)
+    .expect(201);
+  const signedIn = await request(server).post('/api/auth/login').send(credentials).expect(200);
+  return { id: created.body.id, cookie: sessionCookieOf(signedIn) };
 }

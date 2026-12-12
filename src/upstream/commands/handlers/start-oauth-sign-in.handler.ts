@@ -25,12 +25,14 @@ import {
   signInUsesCallback,
 } from '@/upstream/models/oauth-device-grant';
 import type { OauthSignIn } from '@/upstream/models/oauth-sign-in';
+import { providerAccountOwnedBy, providerVisibleTo } from '@/upstream/models/workspace-scope';
 import { OauthLoginClient } from '@/upstream/providers/oauth-login-client';
 import { OauthSignInStore } from '@/upstream/providers/oauth-sign-in-store';
 import { ProviderKeyCipher } from '@/upstream/providers/provider-key-cipher';
 import { StartOauthSignInCommand } from '@/upstream/commands/impl/start-oauth-sign-in.command';
 
 interface SignInTarget {
+  userId: string;
   providerId: string;
   region: OauthRegion | null;
   providerAccountId: string | undefined;
@@ -48,9 +50,9 @@ export class StartOauthSignInHandler implements ICommandHandler<StartOauthSignIn
     private readonly keyCipher: ProviderKeyCipher,
   ) {}
 
-  async execute({ newSignIn }: StartOauthSignInCommand): Promise<OauthSignIn> {
+  async execute({ newSignIn, userId }: StartOauthSignInCommand): Promise<OauthSignIn> {
     const { providerId, providerAccountId } = newSignIn;
-    const oauthLogin = await this.oauthLoginOf(providerId);
+    const oauthLogin = await this.oauthLoginOf(providerId, userId);
     if (
       oauthLogin.flow === 'google-ai-plan' &&
       (oauthLogin.clientId === '' || oauthLogin.clientSecret === '')
@@ -63,12 +65,12 @@ export class StartOauthSignInHandler implements ICommandHandler<StartOauthSignIn
     const deviceId =
       providerAccountId === undefined
         ? randomUUID().replaceAll('-', '')
-        : await this.deviceIdOf(providerAccountId, providerId);
+        : await this.deviceIdOf(providerAccountId, providerId, userId);
     const endpoint = oauthLoginEndpointOf(oauthLogin, region, deviceId);
     if (endpoint === null) {
       throw new BadRequestException('Name the region the account lives in');
     }
-    const target = { providerId, region, providerAccountId, deviceId, endpoint };
+    const target = { userId, providerId, region, providerAccountId, deviceId, endpoint };
     return signInUsesCallback(endpoint)
       ? this.startBrowserSignIn(target)
       : this.startDeviceSignIn(target);
@@ -82,6 +84,7 @@ export class StartOauthSignInHandler implements ICommandHandler<StartOauthSignIn
     await this.signIns.save(
       signInId,
       {
+        userId: target.userId,
         providerId: target.providerId,
         region: target.region,
         providerAccountId: target.providerAccountId,
@@ -117,6 +120,7 @@ export class StartOauthSignInHandler implements ICommandHandler<StartOauthSignIn
     await this.signIns.save(
       signInId,
       {
+        userId: target.userId,
         providerId: target.providerId,
         region: target.region,
         providerAccountId: target.providerAccountId,
@@ -140,11 +144,11 @@ export class StartOauthSignInHandler implements ICommandHandler<StartOauthSignIn
     };
   }
 
-  private async oauthLoginOf(providerId: string): Promise<ProviderOauthLogin> {
+  private async oauthLoginOf(providerId: string, userId: string): Promise<ProviderOauthLogin> {
     const [provider] = await this.db
       .select({ name: providers.name, oauthLogin: providers.oauthLogin })
       .from(providers)
-      .where(eq(providers.id, providerId));
+      .where(and(eq(providers.id, providerId), providerVisibleTo(userId)));
     if (!provider) {
       throw new NotFoundException('Provider not found');
     }
@@ -154,13 +158,17 @@ export class StartOauthSignInHandler implements ICommandHandler<StartOauthSignIn
     return provider.oauthLogin;
   }
 
-  private async deviceIdOf(providerAccountId: string, providerId: string): Promise<string> {
+  private async deviceIdOf(
+    providerAccountId: string,
+    providerId: string,
+    userId: string,
+  ): Promise<string> {
     const [account] = await this.db
       .select({ deviceId: providerAccounts.oauthDeviceId })
       .from(providerAccounts)
       .where(
         and(
-          eq(providerAccounts.id, providerAccountId),
+          providerAccountOwnedBy(providerAccountId, userId),
           eq(providerAccounts.providerId, providerId),
         ),
       );

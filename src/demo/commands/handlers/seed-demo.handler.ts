@@ -89,7 +89,7 @@ export class SeedDemoHandler implements ICommandHandler<SeedDemoCommand> {
     await this.commandBus.execute(new SeedCatalogCommand(catalog));
     const user = await this.createUser();
 
-    const accountsBySlug = await this.createProviderAccounts(now);
+    const accountsBySlug = await this.createProviderAccounts(user, now);
     await this.createQuotaMeters(accountsBySlug, now);
     const trafficModels = await this.createModels(accountsBySlug);
     await this.createModelGroups(trafficModels);
@@ -123,7 +123,7 @@ export class SeedDemoHandler implements ICommandHandler<SeedDemoCommand> {
     return created;
   }
 
-  private async createProviderAccounts(now: Date): Promise<AccountsBySlug> {
+  private async createProviderAccounts(owner: DemoUser, now: Date): Promise<AccountsBySlug> {
     const providerIds = await this.providerIdsBySlug();
     const quotaSlugs = new Set(DEMO_QUOTA_METERS.map((meter) => meter.providerSlug));
     const accountsBySlug = new Map<string, TrafficProviderAccount[]>();
@@ -131,6 +131,7 @@ export class SeedDemoHandler implements ICommandHandler<SeedDemoCommand> {
       const [created] = await this.db
         .insert(providerAccounts)
         .values({
+          userId: owner.id,
           providerId: requireValue(providerIds, account.providerSlug, 'Provider'),
           name: account.name,
           priority: account.priority,

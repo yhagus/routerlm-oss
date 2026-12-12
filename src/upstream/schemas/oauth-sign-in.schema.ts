@@ -14,6 +14,7 @@ export const finishOauthSignInSchema = z.strictObject({
 export type FinishOauthSignIn = z.infer<typeof finishOauthSignInSchema>;
 
 export const storedOauthSignInSchema = z.object({
+  userId: z.uuid(),
   providerId: z.uuid(),
   region: z.enum(OAUTH_REGIONS).nullable(),
   providerAccountId: z.uuid().optional(),

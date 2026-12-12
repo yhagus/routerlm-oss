@@ -13,6 +13,7 @@ import {
 } from '@/db/schemas';
 import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 import { truncateTables } from '@tests/support/truncate';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 const CAPTURED_AT = new Date('2026-11-10T10:00:00Z');
@@ -88,11 +89,24 @@ describe('Error Captures API: filtering the list (e2e)', () => {
         authStyle: 'bearer',
       })
       .returning({ id: providers.id });
+    const ownerId = await workspaceOwnerId(app);
     [{ id: mainAccountId }, { id: spareAccountId }] = await db
       .insert(providerAccounts)
       .values([
-        { providerId, name: 'Acme main', encryptedKey: 'v1.x.y.z', keyLastFour: '1234' },
-        { providerId, name: 'Acme spare', encryptedKey: 'v1.x.y.z', keyLastFour: '5678' },
+        {
+          userId: ownerId,
+          providerId,
+          name: 'Acme main',
+          encryptedKey: 'v1.x.y.z',
+          keyLastFour: '1234',
+        },
+        {
+          userId: ownerId,
+          providerId,
+          name: 'Acme spare',
+          encryptedKey: 'v1.x.y.z',
+          keyLastFour: '5678',
+        },
       ])
       .returning({ id: providerAccounts.id });
   });

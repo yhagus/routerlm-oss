@@ -2,7 +2,7 @@ import { getQueueToken } from '@nestjs/bullmq';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { type Queue, QueueEvents } from 'bullmq';
-import { eq } from 'drizzle-orm';
+import { eq, isNull } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { type QuotaReaderName, providerAccounts, providers, quotaMeters } from '@/db/schemas';
 import { ProviderKeyCipher } from '@/upstream/providers/provider-key-cipher';
@@ -11,6 +11,7 @@ import { USAGES_PATH, usagesReply } from '@tests/support/kimi-code-usages';
 import { remainsAtPercentReply } from '@tests/support/minimax-m-plan-remains';
 import { allowPrivateUpstreams } from '@tests/support/private-upstreams';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
 redisUrl.pathname = `/${(process.pid % 15) + 1}`;
@@ -71,11 +72,16 @@ describe('Scheduled Quota Meter readings (e2e)', () => {
         quirks: { quotaBaseUrl: fakeUpstream.baseUrl },
         quotaReader,
       })
-      .onConflictDoUpdate({ target: providers.slug, set: { name: 'Plan' } })
+      .onConflictDoUpdate({
+        target: providers.slug,
+        targetWhere: isNull(providers.userId),
+        set: { name: 'Plan' },
+      })
       .returning({ id: providers.id });
     const [account] = await db
       .insert(providerAccounts)
       .values({
+        userId: await workspaceOwnerId(worker),
         providerId: provider.id,
         name: `Account ${Math.random()}`,
         encryptedKey: keyCipher.encrypt('sk-cp-0123456789abcdef'),

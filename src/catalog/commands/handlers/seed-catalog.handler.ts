@@ -110,7 +110,7 @@ export class SeedCatalogHandler implements ICommandHandler<SeedCatalogCommand> {
             credentialKinds: entry.credentialKinds,
             isFromCatalog: true,
           })
-          .onConflictDoNothing({ target: providers.slug })
+          .onConflictDoNothing({ target: providers.slug, where: isNull(providers.userId) })
           .returning({ id: providers.id });
         result.createdProviders += created.length;
 
@@ -122,7 +122,7 @@ export class SeedCatalogHandler implements ICommandHandler<SeedCatalogCommand> {
             officialLab: providers.officialLab,
           })
           .from(providers)
-          .where(eq(providers.slug, entry.slug));
+          .where(and(eq(providers.slug, entry.slug), isNull(providers.userId)));
         if (provider === undefined) {
           throw new Error(`Provider "${entry.slug}" vanished while seeding`);
         }
@@ -184,6 +184,7 @@ export class SeedCatalogHandler implements ICommandHandler<SeedCatalogCommand> {
           )
           .onConflictDoNothing({
             target: [upstreamModels.providerId, upstreamModels.upstreamModelId],
+            where: isNull(upstreamModels.userId),
           })
           .returning({ upstreamModelId: upstreamModels.upstreamModelId });
         result.createdUpstreamModels += createdModels.length;
@@ -245,6 +246,7 @@ export class SeedCatalogHandler implements ICommandHandler<SeedCatalogCommand> {
               and(
                 eq(upstreamModels.providerId, provider.id),
                 eq(upstreamModels.upstreamModelId, model.upstreamModelId),
+                isNull(upstreamModels.userId),
                 or(...FILLED_WHEN_EMPTY.map((column) => isNull(column))),
               ),
             );
@@ -319,7 +321,7 @@ export class SeedCatalogHandler implements ICommandHandler<SeedCatalogCommand> {
     const storedModels = await tx
       .select({ id: upstreamModels.id, upstreamModelId: upstreamModels.upstreamModelId })
       .from(upstreamModels)
-      .where(eq(upstreamModels.providerId, providerId));
+      .where(and(eq(upstreamModels.providerId, providerId), isNull(upstreamModels.userId)));
     const modelIdByUpstreamId = new Map(
       storedModels.map((model) => [model.upstreamModelId, model.id]),
     );

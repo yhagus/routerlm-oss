@@ -16,9 +16,9 @@ export class GetOauthSignInHandler implements IQueryHandler<GetOauthSignInQuery>
     private readonly signIns: OauthSignInStore,
   ) {}
 
-  async execute({ signInId }: GetOauthSignInQuery): Promise<OauthSignIn> {
+  async execute({ signInId, userId }: GetOauthSignInQuery): Promise<OauthSignIn> {
     const signIn = await this.signIns.find(signInId);
-    if (!signIn) {
+    if (signIn?.userId !== userId) {
       throw new NotFoundException('Sign-in not found');
     }
     const { outcome } = signIn;

@@ -35,6 +35,7 @@ describe('Chat engine internal API: OAuth Login access token (e2e)', () => {
   let kimi: FakeUpstream;
   let providerId: string;
   let apiKeyAccountId: string;
+  let operatorCookie: string;
 
   beforeAll(async () => {
     ({ app: inference, db } = await createTestApp(undefined, { role: 'inference' }));
@@ -45,6 +46,7 @@ describe('Chat engine internal API: OAuth Login access token (e2e)', () => {
   beforeEach(async () => {
     kimi.reset();
     await deleteAllUpstreamData(inference);
+    operatorCookie = await setUpFirstUser(admin, OPERATOR);
     ({ providerId, providerAccountId: apiKeyAccountId } = await insertOpenAiChatModel(
       inference,
       db,
@@ -69,10 +71,9 @@ describe('Chat engine internal API: OAuth Login access token (e2e)', () => {
   }
 
   async function listedAccount(providerAccountId: string): Promise<Record<string, unknown>> {
-    const cookie = await setUpFirstUser(admin, OPERATOR);
     const list = await request(admin.getHttpServer())
       .get('/api/provider-accounts')
-      .set('Cookie', cookie)
+      .set('Cookie', operatorCookie)
       .expect(200);
     return list.body.find((account: { id: string }) => account.id === providerAccountId);
   }
