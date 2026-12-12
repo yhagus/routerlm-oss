@@ -5,6 +5,7 @@ import type { Database } from '@/db/schemas/relations';
 import { modelGroupMembers, modelGroups } from '@/db/schemas';
 import type { ModelGroupSummary } from '@/model-groups/models/model-group';
 import { ListModelGroupsQuery } from '@/model-groups/queries/impl/list-model-groups.query';
+import { inWorkspaceOf } from '@/libs/models/workspace-ownership';
 
 @QueryHandler(ListModelGroupsQuery)
 export class ListModelGroupsHandler implements IQueryHandler<ListModelGroupsQuery> {
@@ -20,7 +21,7 @@ export class ListModelGroupsHandler implements IQueryHandler<ListModelGroupsQuer
         ),
       })
       .from(modelGroups)
-      .where(eq(modelGroups.userId, userId))
+      .where(inWorkspaceOf(modelGroups, userId))
       .orderBy(asc(modelGroups.name));
   }
 }

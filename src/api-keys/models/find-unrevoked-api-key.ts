@@ -1,11 +1,7 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
-import { and, eq, type SQL } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { apiKeys } from '@/db/schemas';
-
-export function apiKeyOwnedBy(apiKeyId: string, userId: string): SQL | undefined {
-  return and(eq(apiKeys.id, apiKeyId), eq(apiKeys.userId, userId));
-}
+import { ownedBy } from '@/libs/models/workspace-ownership';
 
 export async function findUnrevokedApiKey(
   db: Database,
@@ -20,7 +16,7 @@ export async function findUnrevokedApiKey(
       revokedAt: apiKeys.revokedAt,
     })
     .from(apiKeys)
-    .where(apiKeyOwnedBy(id, userId));
+    .where(ownedBy(apiKeys, id, userId));
   if (!found) {
     throw new NotFoundException('API Key not found');
   }

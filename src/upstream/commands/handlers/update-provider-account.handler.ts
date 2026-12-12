@@ -11,9 +11,9 @@ import {
   storedKey,
 } from '@/upstream/models/provider-account';
 import { assertPlanChoiceOffered } from '@/upstream/models/plan-choice';
-import { providerAccountOwnedBy } from '@/upstream/models/workspace-scope';
 import { ProviderKeyCipher } from '@/upstream/providers/provider-key-cipher';
 import { UpdateProviderAccountCommand } from '@/upstream/commands/impl/update-provider-account.command';
+import { ownedBy } from '@/libs/models/workspace-ownership';
 
 @CommandHandler(UpdateProviderAccountCommand)
 export class UpdateProviderAccountHandler implements ICommandHandler<UpdateProviderAccountCommand> {
@@ -43,7 +43,7 @@ export class UpdateProviderAccountHandler implements ICommandHandler<UpdateProvi
     const [updated] = await this.db
       .update(providerAccounts)
       .set(values)
-      .where(providerAccountOwnedBy(providerAccountId, userId))
+      .where(ownedBy(providerAccounts, providerAccountId, userId))
       .returning(providerAccountColumns);
     if (!updated) {
       throw new NotFoundException('Provider Account not found');
@@ -65,7 +65,7 @@ export class UpdateProviderAccountHandler implements ICommandHandler<UpdateProvi
       })
       .from(providerAccounts)
       .innerJoin(providers, eq(providerAccounts.providerId, providers.id))
-      .where(providerAccountOwnedBy(providerAccountId, userId));
+      .where(ownedBy(providerAccounts, providerAccountId, userId));
     if (provider) {
       assertPlanChoiceOffered(provider, planChoice);
     }
@@ -75,7 +75,7 @@ export class UpdateProviderAccountHandler implements ICommandHandler<UpdateProvi
     const [account] = await this.db
       .select({ credentialKind: providerAccounts.credentialKind })
       .from(providerAccounts)
-      .where(providerAccountOwnedBy(providerAccountId, userId));
+      .where(ownedBy(providerAccounts, providerAccountId, userId));
     if (account?.credentialKind === 'oauth-login') {
       throw new ConflictException(
         "Provider Account holds an OAuth Login, which a key can't replace",

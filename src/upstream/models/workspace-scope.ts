@@ -1,6 +1,6 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
-import { and, eq, isNull, or, type SQL } from 'drizzle-orm';
-import { providerAccounts, providers, upstreamModels } from '@/db/schemas';
+import { eq, isNull, or, type SQL } from 'drizzle-orm';
+import { providers, upstreamModels } from '@/db/schemas';
 import type { Workspace } from '@/auth/models/workspace';
 
 export function providerVisibleTo(userId: string): SQL | undefined {
@@ -9,10 +9,6 @@ export function providerVisibleTo(userId: string): SQL | undefined {
 
 export function upstreamModelVisibleTo(userId: string): SQL | undefined {
   return or(isNull(upstreamModels.userId), eq(upstreamModels.userId, userId));
-}
-
-export function providerAccountOwnedBy(providerAccountId: string, userId: string): SQL | undefined {
-  return and(eq(providerAccounts.id, providerAccountId), eq(providerAccounts.userId, userId));
 }
 
 export function ownerOfNewEntry({ owner }: Workspace): string | null {

@@ -7,9 +7,9 @@ import {
 import { ListIntegrationModelsQuery } from '@/control-plane/queries/impl/list-integration-models.query';
 import type { Database } from '@/db/schemas/relations';
 import { integrations } from '@/db/schemas';
-import { integrationOwnedBy } from '@/integrations/models/integration-exists';
 import { integrationNotFound } from '@/integrations/models/integration-not-found';
 import { ListIntegrationOfferedModelsQuery } from '@/integrations/queries/impl/list-integration-offered-models.query';
+import { ownedBy } from '@/libs/models/workspace-ownership';
 
 @QueryHandler(ListIntegrationOfferedModelsQuery)
 export class ListIntegrationOfferedModelsHandler implements IQueryHandler<ListIntegrationOfferedModelsQuery> {
@@ -32,7 +32,7 @@ export class ListIntegrationOfferedModelsHandler implements IQueryHandler<ListIn
         hasDirectUpstreamAccess: integrations.directUpstreamAccess,
       })
       .from(integrations)
-      .where(integrationOwnedBy(integrationId, userId));
+      .where(ownedBy(integrations, integrationId, userId));
     if (!integration) {
       throw integrationNotFound();
     }

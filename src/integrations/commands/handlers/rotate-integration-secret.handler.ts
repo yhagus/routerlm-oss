@@ -4,11 +4,11 @@ import { eq } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { integrationRotations, integrations } from '@/db/schemas';
 import type { CreatedIntegration } from '@/integrations/models/integration';
-import { integrationOwnedBy } from '@/integrations/models/integration-exists';
 import { integrationNotFound } from '@/integrations/models/integration-not-found';
 import { selectIntegrationSummaries } from '@/integrations/models/integration-summaries';
 import { IntegrationSecretAuth } from '@/integrations/providers/integration-secret-auth';
 import { RotateIntegrationSecretCommand } from '@/integrations/commands/impl/rotate-integration-secret.command';
+import { ownedBy } from '@/libs/models/workspace-ownership';
 
 @CommandHandler(RotateIntegrationSecretCommand)
 export class RotateIntegrationSecretHandler implements ICommandHandler<RotateIntegrationSecretCommand> {
@@ -27,7 +27,7 @@ export class RotateIntegrationSecretHandler implements ICommandHandler<RotateInt
       const [current] = await tx
         .select({ keyId: integrations.keyId })
         .from(integrations)
-        .where(integrationOwnedBy(id, ownerId))
+        .where(ownedBy(integrations, id, ownerId))
         .for('update');
       if (!current) {
         throw integrationNotFound();

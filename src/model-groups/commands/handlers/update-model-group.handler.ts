@@ -1,13 +1,13 @@
 import { NotFoundException } from '@nestjs/common';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, eq } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { modelGroups } from '@/db/schemas';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import type { ModelGroup } from '@/model-groups/models/model-group';
 import { toModelGroupWriteError } from '@/model-groups/models/write-errors';
 import { UpdateModelGroupCommand } from '@/model-groups/commands/impl/update-model-group.command';
+import { ownedBy } from '@/libs/models/workspace-ownership';
 
 @CommandHandler(UpdateModelGroupCommand)
 export class UpdateModelGroupHandler implements ICommandHandler<UpdateModelGroupCommand> {
@@ -22,7 +22,7 @@ export class UpdateModelGroupHandler implements ICommandHandler<UpdateModelGroup
       [updated] = await this.db
         .update(modelGroups)
         .set(changes)
-        .where(and(eq(modelGroups.id, modelGroupId), eq(modelGroups.userId, userId)))
+        .where(ownedBy(modelGroups, modelGroupId, userId))
         .returning();
     } catch (error) {
       throw toModelGroupWriteError(error, changes.slug);

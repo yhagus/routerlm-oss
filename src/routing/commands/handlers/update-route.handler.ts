@@ -10,6 +10,7 @@ import { findModelDetail } from '@/routing/models/model-detail';
 import { assertRouteKindFits } from '@/routing/models/route-kind';
 import { toRouteWriteError } from '@/routing/models/write-errors';
 import { UpdateRouteCommand } from '@/routing/commands/impl/update-route.command';
+import { ownedBy } from '@/libs/models/workspace-ownership';
 
 @CommandHandler(UpdateRouteCommand)
 export class UpdateRouteHandler implements ICommandHandler<UpdateRouteCommand> {
@@ -28,7 +29,7 @@ export class UpdateRouteHandler implements ICommandHandler<UpdateRouteCommand> {
       [updated] = await this.db
         .update(routes)
         .set(changes)
-        .where(and(eq(routes.id, routeId), eq(routes.modelId, modelId), eq(routes.userId, userId)))
+        .where(and(ownedBy(routes, routeId, userId), eq(routes.modelId, modelId)))
         .returning({ id: routes.id });
     } catch (error) {
       throw toRouteWriteError(error);
