@@ -12,7 +12,7 @@ The queue worker publishes the Snapshot (`src/snapshot/models/snapshot.ts`) for 
 | --- | --- |
 | Key | `routerlm:chat-engine:snapshot`, a string holding the JSON document below, no expiry |
 | Announce channel | `routerlm:chat-engine:snapshot-published` |
-| Announce message | `{"formatVersion":3,"publishId":"<uuid v4>"}` |
+| Announce message | `{"formatVersion":4,"publishId":"<uuid v4>"}` |
 
 The worker writes the key, then announces. A reader re-reads the key on any announce message; the message body is informational.
 
@@ -22,7 +22,7 @@ Until a replica holds a snapshot, its `GET /health` answers 503 and every chat r
 
 ## Format version
 
-`formatVersion` is `3`. Bump it on any change an older reader would misread: a field removed, renamed or retyped, a value's meaning changed, or a new field the engine must honour to behave like Nest. Adding a field the engine may safely ignore does not bump it. A reader refuses a version it does not know and keeps its previous snapshot. Version `2` adds `modelAllowances` to each API Key; the engine enforces them, so it must not read version `1`. Version `3` adds `modelGroupIds` and `priority` to each Model Allowance and lets Model Allowances overlap; a Model Allowance then also holds the Models in those groups, and a request spills over between the ones holding its Model, so a version `2` reader would leave Models unlimited or charge the wrong Model Allowance.
+`formatVersion` is `4`. Bump it on any change an older reader would misread: a field removed, renamed or retyped, a value's meaning changed, or a new field the engine must honour to behave like Nest. Adding a field the engine may safely ignore does not bump it. A reader refuses a version it does not know and keeps its previous snapshot. Version `2` adds `modelAllowances` to each API Key; the engine enforces them, so it must not read version `1`. Version `3` adds `modelGroupIds` and `priority` to each Model Allowance and lets Model Allowances overlap; a Model Allowance then also holds the Models in those groups, and a request spills over between the ones holding its Model, so a version `2` reader would leave Models unlimited or charge the wrong Model Allowance. Version `4` adds the owning User (`userId`) to every API Key, Model, Provider, Provider Account and Upstream Model (ADR 0125); inference resolves only inside the API Key owner's workspace, so a version `3` reader would route one User's request through another User's Models and Provider Accounts.
 
 ## Conventions
 
@@ -36,7 +36,7 @@ Until a replica holds a snapshot, its `GET /health` answers 503 and every chat r
 
 ```jsonc
 {
-  "formatVersion": 3,
+  "formatVersion": 4,
   "publishedAt": "<ISO date>",
   "snapshot": {
     "apiKeys": [ApiKey],
@@ -66,6 +66,18 @@ Settings at the top level are already resolved (stored value or default):
 
 The terms-risk setting does not appear: it is already folded into each Provider's `isUsable` and `isRefusedForTermsRisk`.
 
+## Workspaces
+
+Every API Key, Model and Provider Account belongs to one User, and a Provider or Upstream Model is either global (`userId` null) or a User's custom entry (ADR 0125). The owner of a request is its API Key's `userId` (the Playground uses the session User). Resolution never leaves the owner's workspace:
+
+1. `<model>` and `<groupSlug>/<model>` look up only the owner's Models. Another User's Model of that name is `model_not_found`.
+2. Direct Upstream Access `upstream/<providerSlug>/<upstreamModelId>` (only when the owner has no Model of that exact name) picks, among Providers with that slug, the owner's own one, else the global one; then, among that Provider's Upstream Models with that `upstreamModelId`, the owner's own one, else the global one. It is reachable only if the Upstream Model `isEnabled`, the Provider `isUsable`, both are visible (`userId` null or the owner), and the owner has an enabled Provider Account on that Provider.
+3. Every Provider Account choice (Route paths, Direct Upstream paths, Affinity tiers, cooldown and affinity lookups, the `/v1/models` direct listing) considers only accounts whose `userId` is the owner. The owner of a Route path is its Model's `userId`.
+4. Pricing a served model name that differs from the routed one looks it up among the routed Provider's Upstream Models with the same own-first-then-global rule.
+5. Global gates are unchanged: a Provider's `isUsable` and the settings apply to every User.
+
+Redis keys for the Response Cache, Affinity and Concurrency Limits are already scoped by API Key or holder and do not change.
+
 ### ApiKey
 
 One per API Key that is not revoked and whose Integration (if any) is not disabled. Nest's `apiKeysByKeyId` map is keyed by `keyId`, so a lookup builds a map from `keyId`.
@@ -79,6 +91,7 @@ One per API Key that is not revoked and whose Integration (if any) is not disabl
 | `expiresAt` | ISO date or null | |
 | `allowedModelIds` | uuid[] | |
 | `allowedModelGroupIds` | uuid[] | |
+| `userId` | uuid | owner; a customer key carries its Integration's owner |
 | `hasDirectUpstreamAccess` | boolean | |
 | `customer` | object or null | `KeyCustomer` (`src/api-keys/models/api-key.ts`): `integrationId`, `integrationName`, `integrationAllowance` (`allowedModelIds`, `allowedModelGroupIds`), `integrationHasDirectUpstreamAccess`, `customerId` |
 | `spendLimit` | number or null | |
@@ -95,7 +108,8 @@ One per Provider that has at least one Upstream Model in the snapshot. Upstream 
 | Field | Type | Notes |
 | --- | --- | --- |
 | `id` | uuid | |
-| `slug` | string | |
+| `slug` | string | unique among global Providers; a custom slug may repeat across Users |
+| `userId` | uuid or null | null for a global Provider, else the User who owns this custom Provider |
 | `name` | string | |
 | `endpoints` | `{ kind, protocol, baseUrl }[]` | as stored |
 | `authStyle` | `"bearer"` or `"x-api-key"` | |
@@ -105,7 +119,7 @@ One per Provider that has at least one Upstream Model in the snapshot. Upstream 
 | `isRefusedForTermsRisk` | boolean | |
 | `providerAccounts` | ProviderAccount[] | ordered by priority, then creation; order matters |
 
-ProviderAccount: `id`, `name`, `credential`, `priority` (integer), `isEnabled`, `plan` (string or null), `paysBeyondPlan` (boolean), `concurrencyLimit` (integer or null).
+ProviderAccount: `id`, `userId` (uuid, the owner), `name`, `credential`, `priority` (integer), `isEnabled`, `plan` (string or null), `paysBeyondPlan` (boolean), `concurrencyLimit` (integer or null).
 
 `credential` is one of:
 
@@ -121,6 +135,7 @@ Accounts of kind `api-key` without a stored key are left out.
 | `id` | uuid | |
 | `providerId` | uuid | refers to `providers[].id` |
 | `upstreamModelId` | string | the model name the upstream knows |
+| `userId` | uuid or null | null for a global Upstream Model, else the User who owns this custom one (it may sit on a global Provider) |
 | `kind` | `ModelKind` | `chat`, `image`, `speech`, `transcription`, `video` |
 | `protocols` | `UpstreamProtocol[]` | |
 | `capabilities` | `Capability[]` | |
@@ -136,18 +151,19 @@ Accounts of kind `api-key` without a stored key are left out.
 | `isEnabled` | boolean | |
 | `createdAt` | ISO date | |
 
-Nest also indexes Upstream Models by Provider slug and `upstreamModelId` (`upstreamModelsByProviderSlug`, used by Direct Upstream Access). It is not serialized: build it from `providers[].slug` and `upstreamModels[].upstreamModelId`.
+Nest also indexes Providers by slug (`providersBySlug`, slug to Provider[]) and Upstream Models by Provider (`upstreamModelsByProviderId`), used by Direct Upstream Access. They are not serialized: build them from `providers[]` and `upstreamModels[]`, and apply the rules under Workspaces.
 
 PricingWindow: `name`, `timeZone`, `ranges` (`PricingWindowRange[]`, as stored), `isEnabled`, `validFrom`, `validUntil` (wall-clock strings, see Conventions), `windowPrices` (`inputPrice`, `outputPrice`, `cacheReadPrice`, `cacheWritePrice`, each number or null).
 
 ### Model
 
-One per Model. Nest's `modelsByName` map is keyed by `name`.
+One per Model of every User; several may share a `name`. Nest's `modelsByOwnerId` map is keyed by `userId`, then `name`.
 
 | Field | Type | Notes |
 | --- | --- | --- |
 | `id` | uuid | |
-| `name` | string | |
+| `name` | string | unique per owner |
+| `userId` | uuid | owner |
 | `kind` | `ModelKind` | |
 | `isEnabled` | boolean | |
 | `parameterPolicy` | object | `ParameterPolicy` (`src/db/schemas/routing.ts`), as stored |
