@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { eq, sql } from 'drizzle-orm';
+import { eq, type SQL, sql } from 'drizzle-orm';
 import type { Database, Transaction } from '@/db/schemas/relations';
 import {
   apiKeyAllowances,
@@ -256,6 +256,7 @@ function callerColumnsOf(caller: UsageCaller) {
     case 'api-key':
       return {
         apiKeyId: caller.apiKeyId,
+        userId: apiKeyOwnerIdOf(caller.apiKeyId),
         integrationId: caller.customer?.integrationId ?? null,
         isPlayground: false,
       };
@@ -264,6 +265,11 @@ function callerColumnsOf(caller: UsageCaller) {
     case 'unidentified':
       return { isPlayground: false };
   }
+}
+
+function apiKeyOwnerIdOf(apiKeyId: string): SQL<string | null> {
+  return sql<string | null>`(select ${apiKeys.userId} from ${apiKeys}
+    where ${apiKeys.id} = ${apiKeyId})`;
 }
 
 function requestNamesOf(job: UsageJob): RequestNames {

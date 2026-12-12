@@ -28,6 +28,7 @@ import {
   UPSTREAM_MODEL_ID,
 } from '@tests/support/inference';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 import { untilUsageQueueIsDrained, usageLogsQueuedBy } from '@tests/support/usage-queue';
 import type { ChatClient } from '@tests/support/chat-client';
 
@@ -139,7 +140,7 @@ describe('Usage Logs and Attempts (e2e)', () => {
     const written = await writtenUsageLog();
     expect(written.usageLog).toMatchObject({
       apiKeyId,
-      userId: null,
+      userId: await workspaceOwnerId(app),
       isPlayground: false,
       modelId,
       routeId,
