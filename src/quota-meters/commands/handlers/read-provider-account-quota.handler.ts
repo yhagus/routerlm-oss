@@ -89,10 +89,12 @@ export class ReadProviderAccountQuotaHandler implements ICommandHandler<ReadProv
     await this.store(providerAccountId, outcome, checkedAt);
     if (outcome.kind === 'read') {
       const { meters, hasOverflowCredits } = outcome.reading;
-      await this.applyExhausted(providerAccountId, hasOverflowCredits ? [] : meters, {
-        checkedAt,
-        continueWhenExhausted: account.continueWhenExhausted,
-      });
+      if (hasOverflowCredits !== null) {
+        await this.applyExhausted(providerAccountId, hasOverflowCredits ? [] : meters, {
+          checkedAt,
+          continueWhenExhausted: account.continueWhenExhausted,
+        });
+      }
       await this.refreshUsageResetsOnNewCount(providerAccountId, outcome.reading.usageResetCount);
     }
     const hasUsageResets = this.readers.usageResetsOf(account.quotaReader) !== undefined;

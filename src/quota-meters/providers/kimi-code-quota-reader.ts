@@ -108,7 +108,8 @@ const walletSchema = z.looseObject({
     .nullish(),
 });
 
-function hasBonusCredits(wallet: unknown): boolean {
+function hasBonusCredits(wallet: unknown): boolean | null {
+  if (wallet === undefined || wallet === null) return null;
   const parsed = walletSchema.safeParse(wallet);
   if (!parsed.success) return false;
   const { unlimited, balance } = parsed.data;

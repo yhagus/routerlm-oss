@@ -239,6 +239,27 @@ describe('Quota Meters of a Kimi Code Provider Account (e2e)', () => {
     expect(reading.body.quotaMeters).toHaveLength(3);
   });
 
+  it('keeps routing to an account whose limits are used up when Kimi reports no Bonus Credits wallet', async () => {
+    const reading = await readQuotaNow({
+      kind: 'json',
+      status: 200,
+      body: {
+        usages: {
+          limit_5h: { used_ratio: 0, reset_time: new Date(Date.now() + HOUR_MS).toISOString() },
+          limit_month_total: { used_ratio: 1, reset_time: '2099-12-15T00:00:00Z' },
+          limit_month_code: { used_ratio: 1, reset_time: '2099-12-15T00:00:00Z' },
+        },
+      },
+    });
+    kimi.reply(COMPLETION);
+
+    await chat().expect(200);
+
+    expect(reading.body.quotaMeters).toHaveLength(3);
+    expect(attemptedKeys()).toEqual([UPSTREAM_KEY]);
+    expect(await listedPrimaryAccount()).toMatchObject({ cooldownCause: null });
+  });
+
   it('reads a used ratio sent as a numeric string', async () => {
     const reading = await readQuotaNow(
       usagesReply({ limit_5h: { used_ratio: '0.4', reset_time: '2026-11-15T16:00:00Z' } }),
