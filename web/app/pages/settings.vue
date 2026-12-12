@@ -14,6 +14,7 @@ import {
   type TermsRiskProvidersSetting,
 } from '~/lib/settings';
 
+definePageMeta({ middleware: 'maintainer-only' });
 useHead({ title: 'Settings' });
 
 interface PendingShortening {

@@ -31,7 +31,7 @@ const limitSchema = z.looseObject({
 type UsagesLimit = z.infer<typeof limitSchema>;
 
 const usagesResponseSchema = z.object({
-  boosterWallet: z.unknown(),
+  boosterWallet: z.unknown().optional(),
   usages: z.object({
     limit_5h: limitSchema.nullish(),
     limit_7d: limitSchema.nullish(),

@@ -211,6 +211,34 @@ describe('Quota Meters of a Kimi Code Provider Account (e2e)', () => {
     ]);
   });
 
+  it('reads the limits when Kimi sends no Bonus Credits wallet at all', async () => {
+    const reading = await readQuotaNow({
+      kind: 'json',
+      status: 200,
+      body: {
+        limits: [
+          {
+            window: { duration: 300, timeUnit: 'TIME_UNIT_MINUTE' },
+            detail: {
+              limit: '100',
+              used: '17',
+              remaining: '83',
+              resetTime: '2026-11-15T16:00:00Z',
+            },
+          },
+        ],
+        usages: {
+          limit_5h: { used_ratio: 0.1711, reset_time: '2026-11-15T16:00:00Z' },
+          limit_month_total: { used_ratio: 1, reset_time: '2026-12-15T00:00:00Z' },
+          limit_month_code: { used_ratio: 1, reset_time: '2026-12-15T00:00:00Z' },
+        },
+      },
+    });
+
+    expect(reading.body.quotaError).toBeNull();
+    expect(reading.body.quotaMeters).toHaveLength(3);
+  });
+
   it('reads a used ratio sent as a numeric string', async () => {
     const reading = await readQuotaNow(
       usagesReply({ limit_5h: { used_ratio: '0.4', reset_time: '2026-11-15T16:00:00Z' } }),

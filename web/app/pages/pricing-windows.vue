@@ -12,6 +12,7 @@ import {
 } from '~/lib/pricingWindows';
 import { browserTimeZone, utcOffsetLabel } from '~/lib/timeZones';
 
+definePageMeta({ middleware: 'maintainer-only' });
 useHead({ title: 'Pricing Windows' });
 
 type PricingWindowDialog =
