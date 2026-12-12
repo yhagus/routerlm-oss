@@ -16,9 +16,13 @@ export class CreateIntegrationHandler implements ICommandHandler<CreateIntegrati
     private readonly secretAuth: IntegrationSecretAuth,
   ) {}
 
-  async execute({ newIntegration, userId }: CreateIntegrationCommand): Promise<CreatedIntegration> {
-    await assertModelsExist(this.db, userId, newIntegration.allowedModelIds);
-    await assertModelGroupsExist(this.db, userId, newIntegration.allowedModelGroupIds);
+  async execute({
+    newIntegration,
+    ownerId,
+    actorId,
+  }: CreateIntegrationCommand): Promise<CreatedIntegration> {
+    await assertModelsExist(this.db, ownerId, newIntegration.allowedModelIds);
+    await assertModelGroupsExist(this.db, ownerId, newIntegration.allowedModelGroupIds);
     const { key: secret, id: keyId, hash } = this.secretAuth.generate();
     const [created] = await this.db
       .insert(integrations)
@@ -29,8 +33,8 @@ export class CreateIntegrationHandler implements ICommandHandler<CreateIntegrati
         allowedModelIds: newIntegration.allowedModelIds,
         allowedModelGroupIds: newIntegration.allowedModelGroupIds,
         directUpstreamAccess: newIntegration.directUpstreamAccess,
-        userId,
-        createdById: userId,
+        userId: ownerId,
+        createdById: actorId,
       })
       .returning({ id: integrations.id });
     const [summary] = await selectIntegrationSummaries(this.db, eq(integrations.id, created.id));

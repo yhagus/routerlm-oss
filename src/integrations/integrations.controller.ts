@@ -1,4 +1,5 @@
-import { WorkspaceOwnerId } from '@/auth/decorators/current-workspace.decorator';
+import { CurrentWorkspace, WorkspaceOwnerId } from '@/auth/decorators/current-workspace.decorator';
+import type { Workspace } from '@/auth/models/workspace';
 import {
   Body,
   Delete,
@@ -91,9 +92,11 @@ export class IntegrationsController {
   @Post()
   createIntegration(
     @Body({ schema: newIntegrationSchema }) newIntegration: NewIntegration,
-    @WorkspaceOwnerId() ownerId: string,
+    @CurrentWorkspace() { owner, actor }: Workspace,
   ): Promise<CreatedIntegration> {
-    return this.commandBus.execute(new CreateIntegrationCommand(newIntegration, ownerId));
+    return this.commandBus.execute(
+      new CreateIntegrationCommand(newIntegration, owner.id, actor.id),
+    );
   }
 
   @Patch(':id')
@@ -108,9 +111,9 @@ export class IntegrationsController {
   @Post(':id/rotate')
   rotateIntegrationSecret(
     @Param('id', ParseUUIDPipe) id: string,
-    @WorkspaceOwnerId() ownerId: string,
+    @CurrentWorkspace() { owner, actor }: Workspace,
   ): Promise<CreatedIntegration> {
-    return this.commandBus.execute(new RotateIntegrationSecretCommand(id, ownerId));
+    return this.commandBus.execute(new RotateIntegrationSecretCommand(id, owner.id, actor.id));
   }
 
   @Post(':id/disable')

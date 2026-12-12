@@ -175,4 +175,35 @@ describe('API Keys in a User workspace (e2e)', () => {
 
     expect(refused.body.message).toBe('Unknown Model in modelIds');
   });
+
+  it("credits a Maintainer, not the owner, with creating and rotating a Tenant's API Key", async () => {
+    const server = app.getHttpServer();
+    const created = await request(server)
+      .post('/api/api-keys')
+      .set('Cookie', maintainerCookie)
+      .set('X-Workspace-User-Id', tenant.id)
+      .send({ name: 'CI' })
+      .expect(201);
+    await request(server)
+      .post(`/api/api-keys/${created.body.id}/rotate`)
+      .set('Cookie', maintainerCookie)
+      .set('X-Workspace-User-Id', tenant.id)
+      .expect(201);
+
+    const keys = await request(server)
+      .get('/api/api-keys')
+      .set('Cookie', tenant.cookie)
+      .expect(200);
+    const rotations = await request(server)
+      .get(`/api/api-keys/${created.body.id}/rotations`)
+      .set('Cookie', tenant.cookie)
+      .expect(200);
+
+    expect(keys.body).toEqual([
+      expect.objectContaining({ createdBy: expect.objectContaining({ email: ADA.email }) }),
+    ]);
+    expect(rotations.body).toEqual([
+      expect.objectContaining({ rotatedBy: expect.objectContaining({ email: ADA.email }) }),
+    ]);
+  });
 });

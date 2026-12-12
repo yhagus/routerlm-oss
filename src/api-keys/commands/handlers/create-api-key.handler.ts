@@ -26,19 +26,19 @@ export class CreateApiKeyHandler implements ICommandHandler<CreateApiKeyCommand>
     private readonly keyCipher: ProviderKeyCipher,
   ) {}
 
-  async execute({ newKey, userId }: CreateApiKeyCommand): Promise<CreatedApiKey> {
+  async execute({ newKey, ownerId, actorId }: CreateApiKeyCommand): Promise<CreatedApiKey> {
     const allowanceTargets = combinedTargetsOf(newKey.modelAllowances);
-    await assertModelsExist(this.db, userId, newKey.allowedModelIds);
-    await assertModelGroupsExist(this.db, userId, newKey.allowedModelGroupIds);
+    await assertModelsExist(this.db, ownerId, newKey.allowedModelIds);
+    await assertModelGroupsExist(this.db, ownerId, newKey.allowedModelGroupIds);
     await assertModelsExist(
       this.db,
-      userId,
+      ownerId,
       allowanceTargets.modelIds,
       'Unknown Model in modelIds',
     );
     await assertModelGroupsExist(
       this.db,
-      userId,
+      ownerId,
       allowanceTargets.modelGroupIds,
       UNKNOWN_MODEL_GROUP_MESSAGE,
     );
@@ -53,8 +53,8 @@ export class CreateApiKeyHandler implements ICommandHandler<CreateApiKeyCommand>
           keyId,
           hash,
           encryptedKey: this.keyCipher.encrypt(key, API_KEY_CIPHER_PURPOSE),
-          userId,
-          createdById: userId,
+          userId: ownerId,
+          createdById: actorId,
           expiresAt: newKey.expiresAt,
           allowedModelIds: newKey.allowedModelIds,
           allowedModelGroupIds: newKey.allowedModelGroupIds,

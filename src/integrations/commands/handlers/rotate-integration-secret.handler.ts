@@ -17,13 +17,17 @@ export class RotateIntegrationSecretHandler implements ICommandHandler<RotateInt
     private readonly secretAuth: IntegrationSecretAuth,
   ) {}
 
-  async execute({ id, userId }: RotateIntegrationSecretCommand): Promise<CreatedIntegration> {
+  async execute({
+    id,
+    ownerId,
+    actorId,
+  }: RotateIntegrationSecretCommand): Promise<CreatedIntegration> {
     const { key: secret, id: keyId, hash } = this.secretAuth.generate();
     await this.db.transaction(async (tx) => {
       const [current] = await tx
         .select({ keyId: integrations.keyId })
         .from(integrations)
-        .where(integrationOwnedBy(id, userId))
+        .where(integrationOwnedBy(id, ownerId))
         .for('update');
       if (!current) {
         throw integrationNotFound();
@@ -31,7 +35,7 @@ export class RotateIntegrationSecretHandler implements ICommandHandler<RotateInt
       await tx.update(integrations).set({ keyId, hash }).where(eq(integrations.id, id));
       await tx.insert(integrationRotations).values({
         integrationId: id,
-        rotatedById: userId,
+        rotatedById: actorId,
         previousKeyId: current.keyId,
         newKeyId: keyId,
       });
