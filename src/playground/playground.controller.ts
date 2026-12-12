@@ -1,5 +1,4 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { CurrentUser } from '@nestjs/authentication';
 import {
   Body,
   Get,
@@ -32,6 +31,7 @@ import {
 } from '@/inference/protocols/openai-images/openai-images-client-contract';
 import { DownloadVideoContentQuery } from '@/inference/queries/impl/download-video-content.query';
 import { RetrieveVideoJobQuery } from '@/inference/queries/impl/retrieve-video-job.query';
+import { WorkspaceOwner } from '@/auth/decorators/current-workspace.decorator';
 import { DashboardController } from '@/auth/decorators/dashboard-controller.decorator';
 import { clientConnectionOf } from '@/libs/models/client-connection';
 import { eventStreamResponse } from '@/libs/models/event-stream-response';
@@ -62,7 +62,7 @@ export class PlaygroundController {
   @HttpCode(200)
   async sendChatCompletion(
     @Body({ schema: playgroundRequestSchema }) body: PlaygroundRequest,
-    @CurrentUser() user: User,
+    @WorkspaceOwner() user: User,
     @Req() request: IncomingMessage,
     @Res({ passthrough: true }) response: ServerResponse,
   ): Promise<Response> {
@@ -79,7 +79,7 @@ export class PlaygroundController {
   async sendChatCompletionToUpstreamModel(
     @Param('upstreamModelId', ParseUUIDPipe) upstreamModelId: string,
     @Body({ schema: playgroundRequestSchema }) body: PlaygroundRequest,
-    @CurrentUser() user: User,
+    @WorkspaceOwner() user: User,
     @Req() request: IncomingMessage,
     @Res({ passthrough: true }) response: ServerResponse,
   ): Promise<Response> {
@@ -96,7 +96,7 @@ export class PlaygroundController {
   @HttpCode(200)
   generateImage(
     @Body() body: unknown,
-    @CurrentUser() user: User,
+    @WorkspaceOwner() user: User,
     @Req() request: IncomingMessage,
     @Res({ passthrough: true }) response: ServerResponse,
   ): Promise<PlaygroundImageGeneration> {
@@ -116,7 +116,7 @@ export class PlaygroundController {
   generateImageWithUpstreamModel(
     @Param('upstreamModelId', ParseUUIDPipe) upstreamModelId: string,
     @Body() body: unknown,
-    @CurrentUser() user: User,
+    @WorkspaceOwner() user: User,
     @Req() request: IncomingMessage,
     @Res({ passthrough: true }) response: ServerResponse,
   ): Promise<PlaygroundImageGeneration> {
@@ -137,7 +137,7 @@ export class PlaygroundController {
   editImage(
     @Body() body: unknown,
     @UploadedFiles() files: ImageEditFiles | undefined,
-    @CurrentUser() user: User,
+    @WorkspaceOwner() user: User,
     @Req() request: IncomingMessage,
     @Res({ passthrough: true }) response: ServerResponse,
   ): Promise<PlaygroundImageGeneration> {
@@ -159,7 +159,7 @@ export class PlaygroundController {
     @Param('upstreamModelId', ParseUUIDPipe) upstreamModelId: string,
     @Body() body: unknown,
     @UploadedFiles() files: ImageEditFiles | undefined,
-    @CurrentUser() user: User,
+    @WorkspaceOwner() user: User,
     @Req() request: IncomingMessage,
     @Res({ passthrough: true }) response: ServerResponse,
   ): Promise<PlaygroundImageGeneration> {
@@ -178,7 +178,7 @@ export class PlaygroundController {
   @HttpCode(200)
   synthesizeSpeech(
     @Body() body: unknown,
-    @CurrentUser() user: User,
+    @WorkspaceOwner() user: User,
     @Req() request: IncomingMessage,
     @Res({ passthrough: true }) response: ServerResponse,
   ): Promise<PlaygroundSpeech> {
@@ -194,7 +194,7 @@ export class PlaygroundController {
   synthesizeSpeechWithUpstreamModel(
     @Param('upstreamModelId', ParseUUIDPipe) upstreamModelId: string,
     @Body() body: unknown,
-    @CurrentUser() user: User,
+    @WorkspaceOwner() user: User,
     @Req() request: IncomingMessage,
     @Res({ passthrough: true }) response: ServerResponse,
   ): Promise<PlaygroundSpeech> {
@@ -210,7 +210,7 @@ export class PlaygroundController {
   @HttpCode(200)
   submitVideoJob(
     @Body() body: unknown,
-    @CurrentUser() user: User,
+    @WorkspaceOwner() user: User,
     @Req() request: IncomingMessage,
     @Res({ passthrough: true }) response: ServerResponse,
   ): Promise<PlaygroundVideoJob> {
@@ -226,7 +226,7 @@ export class PlaygroundController {
   submitVideoJobToUpstreamModel(
     @Param('upstreamModelId', ParseUUIDPipe) upstreamModelId: string,
     @Body() body: unknown,
-    @CurrentUser() user: User,
+    @WorkspaceOwner() user: User,
     @Req() request: IncomingMessage,
     @Res({ passthrough: true }) response: ServerResponse,
   ): Promise<PlaygroundVideoJob> {
@@ -241,7 +241,7 @@ export class PlaygroundController {
   @Get('videos/:videoId')
   retrieveVideoJob(
     @Param('videoId') videoId: string,
-    @CurrentUser() user: User,
+    @WorkspaceOwner() user: User,
     @Req() request: IncomingMessage,
     @Res({ passthrough: true }) response: ServerResponse,
   ): Promise<unknown> {
@@ -257,7 +257,7 @@ export class PlaygroundController {
   @Get('videos/:videoId/content')
   downloadVideoContent(
     @Param('videoId') videoId: string,
-    @CurrentUser() user: User,
+    @WorkspaceOwner() user: User,
     @Req() request: IncomingMessage,
     @Res({ passthrough: true }) response: ServerResponse,
   ): Promise<Response> {
@@ -276,7 +276,7 @@ export class PlaygroundController {
   transcribeAudio(
     @Body() body: unknown,
     @UploadedFile() file: MediaUpload | undefined,
-    @CurrentUser() user: User,
+    @WorkspaceOwner() user: User,
     @Req() request: IncomingMessage,
     @Res({ passthrough: true }) response: ServerResponse,
   ): Promise<PlaygroundTranscription> {
@@ -297,7 +297,7 @@ export class PlaygroundController {
     @Param('upstreamModelId', ParseUUIDPipe) upstreamModelId: string,
     @Body() body: unknown,
     @UploadedFile() file: MediaUpload | undefined,
-    @CurrentUser() user: User,
+    @WorkspaceOwner() user: User,
     @Req() request: IncomingMessage,
     @Res({ passthrough: true }) response: ServerResponse,
   ): Promise<PlaygroundTranscription> {
@@ -315,7 +315,7 @@ export class PlaygroundController {
   @HttpCode(200)
   probeUpstreamModel(
     @Param('upstreamModelId', ParseUUIDPipe) upstreamModelId: string,
-    @CurrentUser() user: User,
+    @WorkspaceOwner() user: User,
     @Req() request: IncomingMessage,
     @Res({ passthrough: true }) response: ServerResponse,
   ): Promise<ProbeResults> {

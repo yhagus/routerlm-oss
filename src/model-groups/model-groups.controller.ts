@@ -9,10 +9,9 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { CurrentUser } from '@nestjs/authentication';
+import { WorkspaceOwnerId } from '@/auth/decorators/current-workspace.decorator';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { DashboardController } from '@/auth/decorators/dashboard-controller.decorator';
-import type { User } from '@/users/models/user';
 import { CreateModelGroupCommand } from './commands/impl/create-model-group.command';
 import { DeleteModelGroupCommand } from './commands/impl/delete-model-group.command';
 import { UpdateModelGroupCommand } from './commands/impl/update-model-group.command';
@@ -33,33 +32,33 @@ export class ModelGroupsController {
   ) {}
 
   @Get()
-  listModelGroups(@CurrentUser() user: User): Promise<ModelGroupSummary[]> {
-    return this.queryBus.execute(new ListModelGroupsQuery(user.id));
+  listModelGroups(@WorkspaceOwnerId() ownerId: string): Promise<ModelGroupSummary[]> {
+    return this.queryBus.execute(new ListModelGroupsQuery(ownerId));
   }
 
   @Post()
   createModelGroup(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Body({ schema: newModelGroupSchema }) newModelGroup: NewModelGroup,
   ): Promise<ModelGroup> {
-    return this.commandBus.execute(new CreateModelGroupCommand(newModelGroup, user.id));
+    return this.commandBus.execute(new CreateModelGroupCommand(newModelGroup, ownerId));
   }
 
   @Patch(':id')
   updateModelGroup(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) modelGroupId: string,
     @Body({ schema: modelGroupChangesSchema }) changes: ModelGroupChanges,
   ): Promise<ModelGroup> {
-    return this.commandBus.execute(new UpdateModelGroupCommand(modelGroupId, user.id, changes));
+    return this.commandBus.execute(new UpdateModelGroupCommand(modelGroupId, ownerId, changes));
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   deleteModelGroup(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) modelGroupId: string,
   ): Promise<void> {
-    return this.commandBus.execute(new DeleteModelGroupCommand(modelGroupId, user.id));
+    return this.commandBus.execute(new DeleteModelGroupCommand(modelGroupId, ownerId));
   }
 }

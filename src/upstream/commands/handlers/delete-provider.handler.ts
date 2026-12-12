@@ -16,7 +16,7 @@ export class DeleteProviderHandler implements ICommandHandler<DeleteProviderComm
     private readonly snapshot: SnapshotService,
   ) {}
 
-  async execute({ providerId, user }: DeleteProviderCommand): Promise<void> {
+  async execute({ providerId, workspace }: DeleteProviderCommand): Promise<void> {
     const [provider] = await this.db
       .select({ name: providers.name, userId: providers.userId })
       .from(providers)
@@ -24,7 +24,7 @@ export class DeleteProviderHandler implements ICommandHandler<DeleteProviderComm
     if (!provider) {
       throw new NotFoundException('Provider not found');
     }
-    assertMayChange(provider.userId, user, 'Provider');
+    assertMayChange(provider.userId, workspace, 'Provider');
     await deleteUnlessRouted(
       this.db,
       `The Provider ${provider.name}`,

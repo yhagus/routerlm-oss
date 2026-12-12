@@ -202,6 +202,29 @@ describe('Playground, direct Upstream Model test (e2e)', () => {
     expect(upstream.requests).toEqual([]);
   });
 
+  it("lets a Maintainer test a Tenant's custom Upstream Model inside their workspace", async () => {
+    const graceId = await insertTenant(app, 'grace@example.com');
+    await insertOpenAiChatModel(app, db, {
+      modelName: 'private',
+      baseUrl: upstream.baseUrl,
+      customOwnerId: graceId,
+    });
+    const [{ id: gracesUpstreamModelId }] = await db
+      .select({ id: upstreamModels.id })
+      .from(upstreamModels)
+      .where(eq(upstreamModels.userId, graceId));
+    replyWithStream();
+    const enqueued = vi.spyOn(app.get<Queue<UsageJob>>(getQueueToken(USAGE_QUEUE)), 'add');
+
+    await sendDirect(gracesUpstreamModelId).set('X-Workspace-User-Id', graceId).expect(200);
+
+    const [[, job]] = enqueued.mock.calls;
+    expect(job).toMatchObject({
+      caller: { kind: 'playground', userId: graceId },
+      servedBy: { upstreamModelId: gracesUpstreamModelId },
+    });
+  });
+
   it("records the request as the User's Playground usage, with no Model", async () => {
     replyWithStream();
     const enqueued = vi.spyOn(app.get<Queue<UsageJob>>(getQueueToken(USAGE_QUEUE)), 'add');

@@ -111,6 +111,35 @@ describe('Models, Routes and Model Groups in a User workspace (e2e)', () => {
     await createModel(tenant.cookie, 'smart', [tenantGroup.body.id]).expect(409);
   });
 
+  it("lets a Maintainer build a Model with a Route inside a Tenant's workspace", async () => {
+    const server = app.getHttpServer();
+    const group = await createModelGroup(maintainerCookie, 'fast')
+      .set('X-Workspace-User-Id', tenant.id)
+      .expect(201);
+    const model = await createModel(maintainerCookie, 'smart', [group.body.id])
+      .set('X-Workspace-User-Id', tenant.id)
+      .expect(201);
+    await request(server)
+      .post(`/api/models/${model.body.id}/routes`)
+      .set('Cookie', maintainerCookie)
+      .set('X-Workspace-User-Id', tenant.id)
+      .send({ upstreamModelId: globalUpstreamModelId })
+      .expect(201);
+
+    const detail = await request(server)
+      .get(`/api/models/${model.body.id}`)
+      .set('Cookie', tenant.cookie)
+      .expect(200);
+    const ownModels = await request(server)
+      .get('/api/models')
+      .set('Cookie', maintainerCookie)
+      .expect(200);
+
+    expect(detail.body.userId).toBe(tenant.id);
+    expect(detail.body.routes).toHaveLength(1);
+    expect(ownModels.body).toEqual([]);
+  });
+
   it("lists only the User's own Models and Model Groups", async () => {
     await createModelWithRoute(maintainerCookie, 'smart', 'fast');
 

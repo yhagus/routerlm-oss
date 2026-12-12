@@ -25,7 +25,7 @@ export class UpdateUpstreamModelHandler implements ICommandHandler<UpdateUpstrea
 
   async execute({
     upstreamModelId,
-    user,
+    workspace,
     changes,
   }: UpdateUpstreamModelCommand): Promise<UpstreamModel> {
     let updated: UpstreamModel | undefined;
@@ -48,7 +48,7 @@ export class UpdateUpstreamModelHandler implements ICommandHandler<UpdateUpstrea
         if (!stored) {
           return undefined;
         }
-        assertMayChange(stored.userId, user, 'Upstream Model');
+        assertMayChange(stored.userId, workspace, 'Upstream Model');
 
         if (changes.kind !== undefined && changes.kind !== stored.kind) {
           assertProviderServesKind(changes.kind, stored.endpoints);

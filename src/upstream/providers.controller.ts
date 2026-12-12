@@ -9,10 +9,10 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { CurrentUser } from '@nestjs/authentication';
+import { CurrentWorkspace, WorkspaceOwnerId } from '@/auth/decorators/current-workspace.decorator';
+import type { Workspace } from '@/auth/models/workspace';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { DashboardController } from '@/auth/decorators/dashboard-controller.decorator';
-import type { User } from '@/users/models/user';
 import { CreateProviderCommand } from './commands/impl/create-provider.command';
 import { DeleteProviderCommand } from './commands/impl/delete-provider.command';
 import { UpdateProviderCommand } from './commands/impl/update-provider.command';
@@ -33,33 +33,33 @@ export class ProvidersController {
   ) {}
 
   @Get()
-  listProviders(@CurrentUser() user: User): Promise<Provider[]> {
-    return this.queryBus.execute(new ListProvidersQuery(user.id));
+  listProviders(@WorkspaceOwnerId() ownerId: string): Promise<Provider[]> {
+    return this.queryBus.execute(new ListProvidersQuery(ownerId));
   }
 
   @Post()
   createProvider(
-    @CurrentUser() user: User,
+    @CurrentWorkspace() workspace: Workspace,
     @Body({ schema: newProviderSchema }) newProvider: NewProvider,
   ): Promise<Provider> {
-    return this.commandBus.execute(new CreateProviderCommand(newProvider, user));
+    return this.commandBus.execute(new CreateProviderCommand(newProvider, workspace));
   }
 
   @Patch(':id')
   updateProvider(
-    @CurrentUser() user: User,
+    @CurrentWorkspace() workspace: Workspace,
     @Param('id', ParseUUIDPipe) providerId: string,
     @Body({ schema: providerChangesSchema }) changes: ProviderChanges,
   ): Promise<Provider> {
-    return this.commandBus.execute(new UpdateProviderCommand(providerId, user, changes));
+    return this.commandBus.execute(new UpdateProviderCommand(providerId, workspace, changes));
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   deleteProvider(
-    @CurrentUser() user: User,
+    @CurrentWorkspace() workspace: Workspace,
     @Param('id', ParseUUIDPipe) providerId: string,
   ): Promise<void> {
-    return this.commandBus.execute(new DeleteProviderCommand(providerId, user));
+    return this.commandBus.execute(new DeleteProviderCommand(providerId, workspace));
   }
 }

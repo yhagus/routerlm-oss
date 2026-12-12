@@ -29,7 +29,7 @@ export class UpdateProviderHandler implements ICommandHandler<UpdateProviderComm
     private readonly snapshot: SnapshotService,
   ) {}
 
-  async execute({ providerId, user, changes }: UpdateProviderCommand): Promise<Provider> {
+  async execute({ providerId, workspace, changes }: UpdateProviderCommand): Promise<Provider> {
     const updated = await this.db.transaction(async (tx) => {
       const [stored] = await tx
         .select()
@@ -39,7 +39,7 @@ export class UpdateProviderHandler implements ICommandHandler<UpdateProviderComm
       if (!stored) {
         throw new NotFoundException('Provider not found');
       }
-      assertMayChange(stored.userId, user, 'Provider');
+      assertMayChange(stored.userId, workspace, 'Provider');
 
       const endpoints = changes.endpoints ?? stored.endpoints;
       if (changes.endpoints !== undefined) {

@@ -16,7 +16,7 @@ export class DeleteUpstreamModelHandler implements ICommandHandler<DeleteUpstrea
     private readonly snapshot: SnapshotService,
   ) {}
 
-  async execute({ upstreamModelId, user }: DeleteUpstreamModelCommand): Promise<void> {
+  async execute({ upstreamModelId, workspace }: DeleteUpstreamModelCommand): Promise<void> {
     const [upstreamModel] = await this.db
       .select({ name: upstreamModels.upstreamModelId, userId: upstreamModels.userId })
       .from(upstreamModels)
@@ -24,7 +24,7 @@ export class DeleteUpstreamModelHandler implements ICommandHandler<DeleteUpstrea
     if (!upstreamModel) {
       throw new NotFoundException('Upstream Model not found');
     }
-    assertMayChange(upstreamModel.userId, user, 'Upstream Model');
+    assertMayChange(upstreamModel.userId, workspace, 'Upstream Model');
     await deleteUnlessRouted(
       this.db,
       `The Upstream Model ${upstreamModel.name}`,

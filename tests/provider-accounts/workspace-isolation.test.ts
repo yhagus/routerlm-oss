@@ -77,6 +77,27 @@ describe('Provider Accounts in a User workspace (e2e)', () => {
     expect(await listedAccountNames(maintainerCookie)).toEqual(['Ada main']);
   });
 
+  it("lets a Maintainer add and change a Provider Account inside a Tenant's workspace", async () => {
+    const server = app.getHttpServer();
+
+    const added = await request(server)
+      .post('/api/provider-accounts')
+      .set('Cookie', maintainerCookie)
+      .set('X-Workspace-User-Id', tenant.id)
+      .send({ providerId, name: 'Grace main', key: 'sk-acme-0123456789abcdefWXYZ' })
+      .expect(201);
+    await request(server)
+      .patch(`/api/provider-accounts/${added.body.id}`)
+      .set('Cookie', maintainerCookie)
+      .set('X-Workspace-User-Id', tenant.id)
+      .send({ name: 'Grace backup' })
+      .expect(200);
+
+    expect(added.body.userId).toBe(tenant.id);
+    expect(await listedAccountNames(tenant.cookie)).toEqual(['Grace backup']);
+    expect(await listedAccountNames(maintainerCookie)).toEqual([]);
+  });
+
   it("answers 404 to every change of another User's Provider Account", async () => {
     const accountId = await addAccount(maintainerCookie, 'Ada main');
     const server = app.getHttpServer();

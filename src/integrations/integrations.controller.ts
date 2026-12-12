@@ -1,4 +1,4 @@
-import { CurrentUser } from '@nestjs/authentication';
+import { WorkspaceOwnerId } from '@/auth/decorators/current-workspace.decorator';
 import {
   Body,
   Delete,
@@ -14,7 +14,6 @@ import {
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import type { ListModelsResponseJson } from '@/control-plane/models/proto-json';
 import { DashboardController } from '@/auth/decorators/dashboard-controller.decorator';
-import type { User } from '@/users/models/user';
 import { CreateIntegrationCommand } from './commands/impl/create-integration.command';
 import { DeleteIntegrationCommand } from './commands/impl/delete-integration.command';
 import { DisableIntegrationCommand } from './commands/impl/disable-integration.command';
@@ -52,92 +51,92 @@ export class IntegrationsController {
   ) {}
 
   @Get()
-  listIntegrations(@CurrentUser() user: User): Promise<IntegrationSummary[]> {
-    return this.queryBus.execute(new ListIntegrationsQuery(user.id));
+  listIntegrations(@WorkspaceOwnerId() ownerId: string): Promise<IntegrationSummary[]> {
+    return this.queryBus.execute(new ListIntegrationsQuery(ownerId));
   }
 
   @Get(':id')
   getIntegration(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<IntegrationDetail> {
-    return this.queryBus.execute(new GetIntegrationQuery(id, user.id));
+    return this.queryBus.execute(new GetIntegrationQuery(id, ownerId));
   }
 
   @Get(':id/rotations')
   listIntegrationRotations(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<IntegrationRotation[]> {
-    return this.queryBus.execute(new ListIntegrationRotationsQuery(id, user.id));
+    return this.queryBus.execute(new ListIntegrationRotationsQuery(id, ownerId));
   }
 
   @Get(':id/customers')
   listIntegrationCustomers(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Query({ schema: integrationCustomersQuerySchema }) pageQuery: IntegrationCustomersQuery,
   ): Promise<IntegrationCustomerPage> {
-    return this.queryBus.execute(new ListIntegrationCustomersQuery(id, user.id, pageQuery));
+    return this.queryBus.execute(new ListIntegrationCustomersQuery(id, ownerId, pageQuery));
   }
 
   @Get(':id/models')
   listIntegrationModels(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<ListModelsResponseJson> {
-    return this.queryBus.execute(new ListIntegrationOfferedModelsQuery(id, user.id));
+    return this.queryBus.execute(new ListIntegrationOfferedModelsQuery(id, ownerId));
   }
 
   @Post()
   createIntegration(
     @Body({ schema: newIntegrationSchema }) newIntegration: NewIntegration,
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
   ): Promise<CreatedIntegration> {
-    return this.commandBus.execute(new CreateIntegrationCommand(newIntegration, user.id));
+    return this.commandBus.execute(new CreateIntegrationCommand(newIntegration, ownerId));
   }
 
   @Patch(':id')
   updateIntegration(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Body({ schema: integrationChangesSchema }) changes: IntegrationChanges,
   ): Promise<IntegrationSummary> {
-    return this.commandBus.execute(new UpdateIntegrationCommand(id, user.id, changes));
+    return this.commandBus.execute(new UpdateIntegrationCommand(id, ownerId, changes));
   }
 
   @Post(':id/rotate')
   rotateIntegrationSecret(
     @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
   ): Promise<CreatedIntegration> {
-    return this.commandBus.execute(new RotateIntegrationSecretCommand(id, user.id));
+    return this.commandBus.execute(new RotateIntegrationSecretCommand(id, ownerId));
   }
 
   @Post(':id/disable')
   @HttpCode(HttpStatus.NO_CONTENT)
   disableIntegration(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<void> {
-    return this.commandBus.execute(new DisableIntegrationCommand(id, user.id));
+    return this.commandBus.execute(new DisableIntegrationCommand(id, ownerId));
   }
 
   @Post(':id/enable')
   @HttpCode(HttpStatus.NO_CONTENT)
   enableIntegration(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<void> {
-    return this.commandBus.execute(new EnableIntegrationCommand(id, user.id));
+    return this.commandBus.execute(new EnableIntegrationCommand(id, ownerId));
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   deleteIntegration(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<void> {
-    return this.commandBus.execute(new DeleteIntegrationCommand(id, user.id));
+    return this.commandBus.execute(new DeleteIntegrationCommand(id, ownerId));
   }
 }

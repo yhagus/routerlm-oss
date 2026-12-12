@@ -23,7 +23,10 @@ export class CreateUpstreamModelHandler implements ICommandHandler<CreateUpstrea
     private readonly snapshot: SnapshotService,
   ) {}
 
-  async execute({ newUpstreamModel, user }: CreateUpstreamModelCommand): Promise<UpstreamModel> {
+  async execute({
+    newUpstreamModel,
+    workspace,
+  }: CreateUpstreamModelCommand): Promise<UpstreamModel> {
     const [provider] = await this.db
       .select({
         userId: providers.userId,
@@ -31,7 +34,9 @@ export class CreateUpstreamModelHandler implements ICommandHandler<CreateUpstrea
         serviceTierValues: providers.serviceTierValues,
       })
       .from(providers)
-      .where(and(eq(providers.id, newUpstreamModel.providerId), providerVisibleTo(user.id)));
+      .where(
+        and(eq(providers.id, newUpstreamModel.providerId), providerVisibleTo(workspace.owner.id)),
+      );
     if (!provider) {
       throw new NotFoundException('Provider not found');
     }
@@ -45,7 +50,7 @@ export class CreateUpstreamModelHandler implements ICommandHandler<CreateUpstrea
       provider.serviceTierValues,
     );
     try {
-      const userId = provider.userId ?? ownerOfNewEntry(user);
+      const userId = provider.userId ?? ownerOfNewEntry(workspace);
       const [created] = await this.db
         .insert(upstreamModels)
         .values({ ...newUpstreamModel, userId })
