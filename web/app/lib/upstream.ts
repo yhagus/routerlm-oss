@@ -252,6 +252,7 @@ export interface ProviderPlan {
 
 export interface Provider {
   id: string;
+  userId: string | null;
   slug: string;
   name: string;
   endpoints: ProviderEndpoint[];
@@ -275,6 +276,14 @@ export interface Provider {
   updatedAt: string;
 }
 
+export interface WorkspaceEntry {
+  userId: string | null;
+}
+
+export function isGlobal(entry: WorkspaceEntry): boolean {
+  return entry.userId === null;
+}
+
 export function verifiedHint(verifiedAt: string | null): string {
   const ISO_DATE_LENGTH = 'YYYY-MM-DD'.length;
   return verifiedAt ? `Verified on ${verifiedAt.slice(0, ISO_DATE_LENGTH)}` : 'Verified';
@@ -288,6 +297,7 @@ export type PricesByTier = Record<string, number>;
 
 export interface UpstreamModel {
   id: string;
+  userId: string | null;
   providerId: string;
   upstreamModelId: string;
   name: string | null;
@@ -367,6 +377,7 @@ export type ProviderAccountQuota = Pick<
 
 export interface ProviderAccount {
   id: string;
+  userId: string;
   providerId: string;
   name: string;
   credentialKind: CredentialKind;

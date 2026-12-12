@@ -235,6 +235,7 @@ function toggleProvider(provider: Provider): Promise<void> {
   return toggleRow(provider, provider.name);
 }
 
+const mayChange = useMayChange();
 const { $dashboardApi } = useNuxtApp();
 const { showToast } = useToast();
 
@@ -383,7 +384,10 @@ async function toggleVerified(provider: Provider): Promise<void> {
                 aria-label="Verified"
                 :title="verifiedHint(provider.verifiedAt)"
                 ><BadgeCheck :size="13" aria-hidden="true" /></span
-              ><ChevronRight class="provider-table__chevron" :size="13" aria-hidden="true"
+              ><WorkspaceScopeBadge :entry="provider" /><ChevronRight
+                class="provider-table__chevron"
+                :size="13"
+                aria-hidden="true"
             /></strong>
             <span v-if="isBlocked(provider)" class="cell-note" :title="TERMS_RISK_BLOCKED_HINT"
               >Blocked: terms risk</span
@@ -446,7 +450,7 @@ async function toggleVerified(provider: Provider): Promise<void> {
         <template v-else>—</template>
       </template>
       <template #cell-actions="{ row: { provider } }">
-        <div class="row-actions provider-table__actions">
+        <div v-if="mayChange(provider)" class="row-actions provider-table__actions">
           <button
             class="icon-action"
             type="button"
