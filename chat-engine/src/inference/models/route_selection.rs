@@ -20,12 +20,14 @@ const CHAT_UPSTREAM_PROTOCOLS: [&str; 4] = [
 pub(crate) struct AttemptPath<'s> {
     pub(crate) route: Option<&'s SnapshotRoute>,
     pub(crate) upstream_model: Arc<SnapshotUpstreamModel>,
+    pub(crate) owner_user_id: String,
 }
 
 #[derive(Clone, Debug)]
 pub(crate) struct AttemptTarget<'s> {
     pub(crate) route: Option<&'s SnapshotRoute>,
     pub(crate) upstream_model: Arc<SnapshotUpstreamModel>,
+    pub(crate) owner_user_id: String,
     provider_account_index: usize,
 }
 
@@ -46,6 +48,7 @@ pub(crate) fn capable_routes<'s>(
         .map(|route| AttemptPath {
             route: Some(route),
             upstream_model: Arc::clone(&route.upstream_model),
+            owner_user_id: model.user_id.clone(),
         })
         .collect()
 }
@@ -103,7 +106,9 @@ pub(crate) fn serving_provider_accounts<'p>(path: &'p AttemptPath<'_>) -> Vec<Se
         .iter()
         .enumerate()
         .filter(|(_, account)| {
-            account.is_enabled && !is_outside_plan_coverage(account, &path.upstream_model)
+            account.user_id == path.owner_user_id
+                && account.is_enabled
+                && !is_outside_plan_coverage(account, &path.upstream_model)
         })
         .map(|(index, account)| ServingAccount { index, account })
         .collect()
@@ -119,6 +124,7 @@ pub(crate) fn attempt_targets<'s>(
             targets.push(AttemptTarget {
                 route: path.route,
                 upstream_model: Arc::clone(&path.upstream_model),
+                owner_user_id: path.owner_user_id.clone(),
                 provider_account_index,
             });
         }
