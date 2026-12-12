@@ -3,8 +3,8 @@ import request from 'supertest';
 import {
   createTestApp,
   deleteAllUsers,
-  sessionCookieOf,
   setUpFirstUser,
+  signInNewTenant,
 } from '@tests/support/test-app';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
@@ -37,12 +37,8 @@ describe('Maintainer-only endpoints (e2e)', () => {
   beforeAll(async () => {
     ({ app } = await createTestApp());
     await deleteAllUsers(app);
-    const server = app.getHttpServer();
     const maintainerCookie = await setUpFirstUser(app, ADA);
-    await request(server).post('/api/users').set('Cookie', maintainerCookie).send(GRACE);
-    tenantCookie = sessionCookieOf(
-      await request(server).post('/api/auth/login').send(GRACE).expect(200),
-    );
+    ({ cookie: tenantCookie } = await signInNewTenant(app, maintainerCookie, GRACE));
   });
 
   afterAll(async () => {

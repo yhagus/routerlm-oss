@@ -1,4 +1,4 @@
-import { PasswordHasher } from '@nestjs/authentication';
+import { PasswordHasher, SessionService } from '@nestjs/authentication';
 import type { INestApplicationContext } from '@nestjs/common';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import type { NestNodeApplication } from '@nestjs/platform-node';
@@ -13,6 +13,8 @@ import { allowPrivateUpstreams } from './private-upstreams';
 import { sessionCookieOf } from './session-cookie';
 import { truncateTables } from './truncate';
 import { adoptFixtureOwner } from './workspace-owner';
+
+const SESSION_COOKIE_NAME = '__Host-sid';
 
 const CHEAP_PASSWORD_HASHER = new PasswordHasher({ logN: 10 });
 
@@ -77,6 +79,10 @@ export async function signInNewTenant(
     .set('Cookie', maintainerCookie)
     .send(credentials)
     .expect(201);
-  const signedIn = await request(server).post('/api/auth/login').send(credentials).expect(200);
-  return { id: created.body.id, cookie: sessionCookieOf(signedIn) };
+  return { id: created.body.id, cookie: await sessionCookieFor(app, created.body.id) };
+}
+
+export async function sessionCookieFor(app: NestNodeApplication, userId: string): Promise<string> {
+  const { token } = await app.get(SessionService).create(userId);
+  return `${SESSION_COOKIE_NAME}=${token}`;
 }

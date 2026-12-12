@@ -1,5 +1,4 @@
 import { rm } from 'node:fs/promises';
-import { PasswordHasher } from '@nestjs/authentication';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
@@ -13,11 +12,10 @@ import {
   insertFixtureOwner,
   MIGRATIONS_FOLDER,
 } from '@tests/support/migrations';
-import { createTestApp, sessionCookieOf } from '@tests/support/test-app';
+import { createTestApp, sessionCookieFor } from '@tests/support/test-app';
 import { FIXTURE_OWNER_EMAIL } from '@tests/support/workspace-owner';
 
 const CREDENTIAL_KINDS_MIGRATION_SUFFIX = '_provider_account_credential_kinds';
-const OPERATOR_PASSWORD = 'ops password';
 
 describe('Provider Account credential kinds on an upgraded install (e2e)', () => {
   const serverUrl = process.env.DATABASE_URL ?? '';
@@ -56,16 +54,11 @@ describe('Provider Account credential kinds on an upgraded install (e2e)', () =>
 
   it('keeps a Provider Account from before credential kinds, as one holding an API key', async () => {
     const { app } = await createTestApp(db);
-    await db
-      .update(users)
-      .set({ passwordHash: await app.get(PasswordHasher).hash(OPERATOR_PASSWORD) })
+    const [operator] = await db
+      .select({ id: users.id })
+      .from(users)
       .where(eq(users.email, FIXTURE_OWNER_EMAIL));
-    const cookie = sessionCookieOf(
-      await request(app.getHttpServer())
-        .post('/api/auth/login')
-        .send({ email: FIXTURE_OWNER_EMAIL, password: OPERATOR_PASSWORD })
-        .expect(200),
-    );
+    const cookie = await sessionCookieFor(app, operator.id);
 
     const list = await request(app.getHttpServer())
       .get('/api/provider-accounts')
