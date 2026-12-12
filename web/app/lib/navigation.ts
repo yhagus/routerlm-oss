@@ -22,6 +22,7 @@ export interface NavigationItem {
   label: string;
   path: string;
   icon: Component;
+  isMaintainerOnly?: boolean;
 }
 
 export interface NavigationGroup {
@@ -53,8 +54,13 @@ export const navigationGroups: NavigationGroup[] = [
     items: [
       { label: 'Providers', path: '/providers', icon: Network },
       { label: 'Upstream Models', path: '/upstream-models', icon: Cpu },
-      { label: 'Model Releases', path: '/model-releases', icon: Sparkles },
-      { label: 'Pricing Windows', path: '/pricing-windows', icon: CalendarClock },
+      { label: 'Model Releases', path: '/model-releases', icon: Sparkles, isMaintainerOnly: true },
+      {
+        label: 'Pricing Windows',
+        path: '/pricing-windows',
+        icon: CalendarClock,
+        isMaintainerOnly: true,
+      },
     ],
   },
   {
@@ -62,14 +68,21 @@ export const navigationGroups: NavigationGroup[] = [
     items: [
       { label: 'API Keys', path: '/api-keys', icon: KeyRound },
       { label: 'Integrations', path: '/integrations', icon: Blocks },
-      { label: 'Users', path: '/users', icon: Users },
+      { label: 'Users', path: '/users', icon: Users, isMaintainerOnly: true },
     ],
   },
   {
     label: 'System',
-    items: [{ label: 'Settings', path: '/settings', icon: Settings }],
+    items: [{ label: 'Settings', path: '/settings', icon: Settings, isMaintainerOnly: true }],
   },
 ];
+
+export function navigationGroupsFor(isMaintainer: boolean): NavigationGroup[] {
+  if (isMaintainer) return navigationGroups;
+  return navigationGroups
+    .map((group) => ({ ...group, items: group.items.filter((item) => !item.isMaintainerOnly) }))
+    .filter((group) => group.items.length > 0);
+}
 
 export function findNavigationItem(path: string): NavigationItem | undefined {
   return navigationGroups

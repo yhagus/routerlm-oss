@@ -12,6 +12,7 @@ import { DATA_TABLE_PAGE_SIZE, type DataTableColumn } from '~/lib/dataTable';
 import { dateTimeFormat } from '~/lib/dateFormats';
 import { type Provider, mainBaseUrl } from '~/lib/upstream';
 
+definePageMeta({ middleware: 'maintainer-only' });
 useHead({ title: 'Model Releases' });
 
 const { data: providers } = useDashboardApi<Provider[]>('/providers');

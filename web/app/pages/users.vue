@@ -1,17 +1,30 @@
 <script setup lang="ts">
-import { KeyRound, Trash2, UserRound } from '@lucide/vue';
+import { KeyRound, Trash2, UserCog, UserRound } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import type { RowAction } from '~/components/RowActionsMenu.vue';
 import { apiErrorMessage } from '~/lib/api';
 import { actionsColumn, type DataTableColumn } from '~/lib/dataTable';
 import { dateFormat } from '~/lib/dateFormats';
-import { MIN_PASSWORD_LENGTH, type User } from '~/lib/users';
+import {
+  DEFAULT_NEW_USER_ROLE,
+  isMaintainer,
+  MIN_PASSWORD_LENGTH,
+  userRoleLabels,
+  userRoleOptions,
+  type User,
+  type UserRole,
+} from '~/lib/users';
 
+definePageMeta({ middleware: 'maintainer-only' });
 useHead({ title: 'Users' });
 
-type UserAction = { kind: 'reset-password'; user: User } | { kind: 'delete'; user: User };
+type UserAction =
+  | { kind: 'change-role'; user: User }
+  | { kind: 'reset-password'; user: User }
+  | { kind: 'delete'; user: User };
 
 const USER_ACTIONS: RowAction<UserAction['kind']>[] = [
+  { id: 'change-role', label: 'Change role', icon: UserCog },
   { id: 'reset-password', label: 'Reset password', icon: KeyRound },
   { id: 'delete', label: 'Delete', icon: Trash2, isDestructive: true },
 ];
@@ -36,6 +49,7 @@ function addedByLabel(user: User): string {
 
 const columns: DataTableColumn<User>[] = [
   { id: 'user', header: 'User', enableHiding: false, accessorFn: (user) => user.email },
+  { id: 'role', header: 'Role', accessorFn: (user) => userRoleLabels[user.role] },
   { id: 'added', header: 'Added' },
   { id: 'addedBy', header: 'Added by', accessorFn: addedByLabel },
   actionsColumn(),
@@ -43,6 +57,7 @@ const columns: DataTableColumn<User>[] = [
 
 const newEmail = ref('');
 const newPassword = ref('');
+const newRole = ref<UserRole>(DEFAULT_NEW_USER_ROLE);
 const isCreating = ref(false);
 const createError = ref('');
 
@@ -52,10 +67,11 @@ async function createUser(): Promise<void> {
   try {
     const created = await $dashboardApi<User>('/users', {
       method: 'POST',
-      body: { email: newEmail.value, password: newPassword.value },
+      body: { email: newEmail.value, password: newPassword.value, role: newRole.value },
     });
     newEmail.value = '';
     newPassword.value = '';
+    newRole.value = DEFAULT_NEW_USER_ROLE;
     showToast(`Created ${created.email}`);
     await refresh();
   } catch (error) {
@@ -67,6 +83,7 @@ async function createUser(): Promise<void> {
 
 const action = ref<UserAction | null>(null);
 const resetPasswordValue = ref('');
+const changedRole = ref<UserRole>(DEFAULT_NEW_USER_ROLE);
 const isActing = ref(false);
 const actionError = ref('');
 const isActionOpen = computed({
@@ -79,6 +96,7 @@ const isActionOpen = computed({
 function startAction(next: UserAction): void {
   action.value = next;
   resetPasswordValue.value = '';
+  changedRole.value = next.user.role;
   actionError.value = '';
 }
 
@@ -88,7 +106,9 @@ async function runAction(): Promise<void> {
   isActing.value = true;
   actionError.value = '';
   try {
-    if (current.kind === 'reset-password') {
+    if (current.kind === 'change-role') {
+      await changeRole(current.user);
+    } else if (current.kind === 'reset-password') {
       await $dashboardApi(`/users/${current.user.id}/password`, {
         method: 'PUT',
         body: { password: resetPasswordValue.value },
@@ -107,10 +127,25 @@ async function runAction(): Promise<void> {
   }
 }
 
+async function changeRole(user: User): Promise<void> {
+  const updated = await $dashboardApi<User>(`/users/${user.id}`, {
+    method: 'PATCH',
+    body: { role: changedRole.value },
+  });
+  if (updated.id === currentUser.value?.id) {
+    currentUser.value = updated;
+  }
+  showToast(`${updated.email} is now a ${userRoleLabels[updated.role]}`);
+}
+
 async function afterAction(done: UserAction): Promise<void> {
   if (done.kind === 'delete' && done.user.id === currentUser.value?.id) {
     currentUser.value = null;
     await navigateTo('/login');
+    return;
+  }
+  if (!isMaintainer(currentUser.value)) {
+    await navigateTo('/');
     return;
   }
   await refresh();
@@ -121,7 +156,7 @@ async function afterAction(done: UserAction): Promise<void> {
   <div class="page-view">
     <PageHeading
       title="Users"
-      description="People who can sign in to the dashboard. Every User can manage the whole gateway."
+      description="People who can sign in to the dashboard. Maintainers manage the whole gateway; Tenants work in their own workspace."
     />
 
     <section class="panel">
@@ -146,6 +181,10 @@ async function afterAction(done: UserAction): Promise<void> {
             :minlength="MIN_PASSWORD_LENGTH"
             required
         /></label>
+        <div class="field">
+          <span class="field__label">Role</span>
+          <AppSelect v-model="newRole" :options="userRoleOptions" label="Role" />
+        </div>
         <button class="button button--primary" type="submit" :disabled="isCreating">
           Add User
         </button>
@@ -175,6 +214,7 @@ async function afterAction(done: UserAction): Promise<void> {
       <template #cell-added="{ row: user }">
         <span class="tabular">{{ dateFormat.format(new Date(user.createdAt)) }}</span>
       </template>
+      <template #cell-role="{ row: user }">{{ userRoleLabels[user.role] }}</template>
       <template #cell-addedBy="{ row: user }">{{ addedByLabel(user) }}</template>
       <template #cell-actions="{ row: user }">
         <div class="row-actions">
@@ -186,6 +226,31 @@ async function afterAction(done: UserAction): Promise<void> {
         </div>
       </template>
     </DataTable>
+
+    <AppDialog
+      v-if="action?.kind === 'change-role'"
+      v-model:open="isActionOpen"
+      title="Change role"
+      :description="`Choose what ${action.user.email} can manage. Maintainers manage the whole gateway; Tenants work in their own workspace.`"
+    >
+      <form class="form" @submit.prevent="runAction">
+        <div class="field">
+          <span class="field__label">Role</span>
+          <AppSelect v-model="changedRole" :options="userRoleOptions" label="Role" />
+        </div>
+        <p v-if="actionError" class="form__error" role="alert">{{ actionError }}</p>
+        <div class="dialog__actions">
+          <button class="button" type="button" @click="action = null">Cancel</button>
+          <button
+            class="button button--primary"
+            type="submit"
+            :disabled="isActing || changedRole === action.user.role"
+          >
+            Change role
+          </button>
+        </div>
+      </form>
+    </AppDialog>
 
     <AppDialog
       v-if="action?.kind === 'reset-password'"
