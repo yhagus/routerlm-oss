@@ -216,7 +216,7 @@ _Avoid_: Limit, max, clamp
 ### Clients
 
 **Client Guide**:
-The configuration a User copies to point an outside client at the gateway, shown from the model it targets. It carries the gateway address, a credential the client reads from its environment, and the exact model name, and it never holds a real secret.
+The configuration a User copies to point an outside client at the gateway, shown from the Upstream Model it targets. It carries the gateway address, a credential the client reads from its environment, and the exact model name, and it states what the gateway knows about that Upstream Model: its kind, Capabilities, and context and output limits. It leaves out what it does not know rather than guessing, and it never holds a real secret.
 _Avoid_: Setup wizard, integration guide, docs page
 
 ### Records

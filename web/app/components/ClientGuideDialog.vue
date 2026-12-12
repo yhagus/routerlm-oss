@@ -11,6 +11,7 @@ import {
   CLIENT_GUIDE_API_KEY_ENV,
   type ClientGuideTarget,
   clientGuideKeyLine,
+  clientGuideLimitNote,
   clientGuideWarnings,
   opencodeClientGuide,
 } from '~/lib/clientGuides';
@@ -29,6 +30,7 @@ const keyLine = clientGuideKeyLine();
 const warnings = computed(() =>
   clientGuideWarnings(props.targets, props.providerAccounts ?? undefined),
 );
+const limitNote = computed(() => clientGuideLimitNote(props.targets));
 </script>
 
 <template>
@@ -74,6 +76,8 @@ const warnings = computed(() =>
         Save it as <code>opencode.json</code> in your project, or at
         <code>~/.config/opencode/opencode.json</code> for every project.
       </p>
+
+      <p v-if="limitNote" class="form__hint" role="note">{{ limitNote }}</p>
 
       <NuxtLink class="client-guide__docs" to="/docs/opencode" @click="isOpen = false">
         Full guide <ArrowUpRight :size="12" aria-hidden="true" />

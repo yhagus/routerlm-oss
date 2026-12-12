@@ -1,4 +1,9 @@
-import type { Provider, ProviderAccount, UpstreamModel } from '~/lib/upstream';
+import {
+  type Provider,
+  type ProviderAccount,
+  type UpstreamModel,
+  upstreamModelLabel,
+} from '~/lib/upstream';
 
 export const CLIENT_GUIDE_PROVIDER_ID = 'routerlm';
 export const CLIENT_GUIDE_API_KEY_ENV = 'ROUTERLM_API_KEY';
@@ -15,6 +20,11 @@ type Modality = 'text' | 'image' | 'audio' | 'video';
 interface Modalities {
   input: Modality[];
   output: Modality[];
+}
+
+interface ModelLimit {
+  context: number;
+  output: number;
 }
 
 interface KeyedTarget {
@@ -66,6 +76,13 @@ export function opencodeModalities(
   }
 }
 
+export function opencodeModelLimit(
+  model: Pick<UpstreamModel, 'contextSize' | 'maxOutputTokens'>,
+): ModelLimit | null {
+  if (model.contextSize === null || model.maxOutputTokens === null) return null;
+  return { context: model.contextSize, output: model.maxOutputTokens };
+}
+
 function keyedTargets(targets: ClientGuideTarget[]): KeyedTarget[] {
   const used = new Set<string>();
   return targets.map((target) => {
@@ -84,14 +101,18 @@ function keyedTargets(targets: ClientGuideTarget[]): KeyedTarget[] {
 export function opencodeClientGuide(targets: ClientGuideTarget[]): string {
   const keyed = keyedTargets(targets);
   const models = Object.fromEntries(
-    keyed.map(({ target, key }) => [
-      key,
-      {
-        id: directUpstreamModelId(target.provider, target.upstreamModel),
-        name: target.upstreamModel.name ?? target.upstreamModel.upstreamModelId,
-        modalities: opencodeModalities(target.upstreamModel),
-      },
-    ]),
+    keyed.map(({ target, key }) => {
+      const limit = opencodeModelLimit(target.upstreamModel);
+      return [
+        key,
+        {
+          id: directUpstreamModelId(target.provider, target.upstreamModel),
+          name: target.upstreamModel.name ?? target.upstreamModel.upstreamModelId,
+          modalities: opencodeModalities(target.upstreamModel),
+          ...(limit === null ? {} : { limit }),
+        },
+      ];
+    }),
   );
   const firstKey = keyed[0]?.key;
   return JSON.stringify(
@@ -148,4 +169,12 @@ export function clientGuideWarnings(
     if (reason !== null) reasons.add(reason);
   }
   return [...reasons];
+}
+
+export function clientGuideLimitNote(targets: ClientGuideTarget[]): string | null {
+  const unknown = targets
+    .filter((target) => opencodeModelLimit(target.upstreamModel) === null)
+    .map((target) => upstreamModelLabel(target.upstreamModel));
+  if (unknown.length === 0) return null;
+  return `OpenCode falls back to its own 200,000-token context and 32,000-token output limits for ${unknown.join(', ')}. Set the limits in the dashboard and regenerate this guide, or add a limit by hand.`;
 }
