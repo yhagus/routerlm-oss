@@ -1,9 +1,12 @@
-# v7.3.8 (2026-12-12)
+# v7.3.9 (2026-12-12)
 
 #### Notable changes
 
 **Upgrade**
-* Nothing to do: no migrations, API changes or configuration changes – [b9c201f](https://github.com/yhagus/routerlm-oss/commit/b9c201f84e9c9bbdb28cd9e34798d644b6e8ed9c)
+* Nothing to do: no migrations, API changes or configuration changes – [b9c201f](https://github.com/yhagus/routerlm-oss/commit/b9c201f84e9c9bbdb28cd9e34798d644b6e8ed9c), [f1af860](https://github.com/yhagus/routerlm-oss/commit/f1af860a64b7b36ce0889b18f02910447a8aa743)
+
+**Quota Meters**
+* A Kimi Code Provider Account that still has Bonus Credits, reported as Kimi's `boosterWallet` in `/usages` (a balance object with `amountLeft`), is no longer marked Exhausted when a plan limit reaches 100%. A wallet of unknown shape no longer fails the whole quota reading. Accounts stuck Exhausted clear on the next reading, which runs every 5 minutes – [f1af860](https://github.com/yhagus/routerlm-oss/commit/f1af860a64b7b36ce0889b18f02910447a8aa743)
 
 **Usage**
 * Output Speed now leaves out requests whose output arrived in one burst right before the end: a request counts only when at least 100 ms passed after the first token (it was any time above 0), so buffered responses no longer inflate the average. The dashboard hint text describes the new rule – [b9c201f](https://github.com/yhagus/routerlm-oss/commit/b9c201f84e9c9bbdb28cd9e34798d644b6e8ed9c)
@@ -12,6 +15,8 @@
 * ADR 0125 records the planned user-scoped multi-tenancy with Maintainer and Tenant roles, with matching GLOSSARY updates. It is a decision record only and changes no behaviour – [5c93bec](https://github.com/yhagus/routerlm-oss/commit/5c93becb3faae76cd804a595fbea77a0f36ed8a6)
 
 #### Bug fixes
+* `quota-meters`
+  * [f1af860](https://github.com/yhagus/routerlm-oss/commit/f1af860a64b7b36ce0889b18f02910447a8aa743) fix(quota-meters): read Kimi Code bonus credits from the real wallet shape
 * `usage`
   * [b9c201f](https://github.com/yhagus/routerlm-oss/commit/b9c201f84e9c9bbdb28cd9e34798d644b6e8ed9c) fix(usage): leave out requests whose output arrived in one burst from output speed
 
@@ -19,7 +24,7 @@
 * `adr`
   * [5c93bec](https://github.com/yhagus/routerlm-oss/commit/5c93becb3faae76cd804a595fbea77a0f36ed8a6) docs(adr): record user-scoped multi-tenancy with maintainer and tenant roles
 
-**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v7.3.7...v7.3.8
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v7.3.7...v7.3.9
 
 # v7.3.7 (2026-12-12)
 
