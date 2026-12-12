@@ -1,3 +1,19 @@
+# v7.3.10 (2026-12-12)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: no migrations, API changes or configuration changes – [acb3dc9](https://github.com/yhagus/routerlm-oss/commit/acb3dc9176cb7e5fe2b7827a15c9deed789ce844)
+
+**Quota Meters**
+* Quota Meters work again for Kimi Code Provider Accounts that use an API key. Kimi sends no `boosterWallet` in `/usages` for these accounts, and since v7.3.9 every reading failed with "Kimi answered the quota reading in an unknown shape", so the account stayed Exhausted. Readings now succeed without the wallet, and the account's Exhausted state is decided from the Quota Meters as usual. Without the wallet Kimi gives no Bonus Credits balance, so an account with a limit at 100% stays Exhausted until that limit resets; an operator who knows the account still has Bonus Credits can turn on "Continue on Credits when exhausted" for it – [acb3dc9](https://github.com/yhagus/routerlm-oss/commit/acb3dc9176cb7e5fe2b7827a15c9deed789ce844)
+
+#### Bug fixes
+* `quota-meters`
+  * [acb3dc9](https://github.com/yhagus/routerlm-oss/commit/acb3dc9176cb7e5fe2b7827a15c9deed789ce844) fix(quota-meters): read Kimi Code quota when no bonus wallet is sent
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v7.3.9...v7.3.10
+
 # v7.3.9 (2026-12-12)
 
 #### Notable changes
