@@ -101,12 +101,14 @@ describe('db:seed:demo script (e2e)', () => {
     expect(attemptsWithoutSnapshot).toEqual([]);
   });
 
-  it('signs the demo User in to an Overview with a week of traffic', async () => {
+  it('signs the demo User in as a Maintainer to an Overview with a week of traffic', async () => {
     ({ app } = await createTestApp(db));
     const login = await request(app.getHttpServer())
       .post('/api/auth/login')
       .send(DEMO_CREDENTIALS)
       .expect(200);
+
+    expect(login.body.role).toBe('maintainer');
 
     const overview = await request(app.getHttpServer())
       .get('/api/overview?range=7d')

@@ -1,9 +1,10 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { count, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { users } from '@/db/schemas';
+import { isLastMaintainer } from '@/users/models/last-maintainer';
 import { lockUsers } from '@/users/models/lock-users';
 import { DeleteUserCommand } from '@/users/commands/impl/delete-user.command';
 
@@ -14,13 +15,15 @@ export class DeleteUserHandler implements ICommandHandler<DeleteUserCommand> {
   async execute({ userId }: DeleteUserCommand): Promise<void> {
     await this.db.transaction(async (tx) => {
       await lockUsers(tx);
-      const [target] = await tx.select({ id: users.id }).from(users).where(eq(users.id, userId));
+      const [target] = await tx
+        .select({ id: users.id, role: users.role })
+        .from(users)
+        .where(eq(users.id, userId));
       if (!target) {
         throw new NotFoundException('User not found');
       }
-      const [{ userCount }] = await tx.select({ userCount: count() }).from(users);
-      if (userCount === 1) {
-        throw new ConflictException("The last User can't be deleted");
+      if (await isLastMaintainer(tx, target)) {
+        throw new ConflictException("The last Maintainer can't be deleted");
       }
       await tx.delete(users).where(eq(users.id, userId));
     });

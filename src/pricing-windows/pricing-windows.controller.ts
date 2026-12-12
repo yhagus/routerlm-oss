@@ -10,6 +10,7 @@ import {
   Post,
 } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
+import { MaintainerOnly } from '@/auth/decorators/maintainer-only.decorator';
 import { DashboardController } from '@/auth/decorators/dashboard-controller.decorator';
 import { CreatePricingWindowCommand } from './commands/impl/create-pricing-window.command';
 import { DeletePricingWindowCommand } from './commands/impl/delete-pricing-window.command';
@@ -24,6 +25,7 @@ import {
 } from './schemas/pricing-window.schema';
 
 @DashboardController('pricing-windows')
+@MaintainerOnly()
 export class PricingWindowsController {
   constructor(
     private readonly commandBus: CommandBus,

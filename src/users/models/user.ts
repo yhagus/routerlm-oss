@@ -5,6 +5,7 @@ export type User = Omit<typeof users.$inferSelect, 'passwordHash'>;
 export const userColumns = {
   id: users.id,
   email: users.email,
+  role: users.role,
   createdById: users.createdById,
   createdAt: users.createdAt,
 };

@@ -1,5 +1,6 @@
 import { Body, Delete, Get, Put, Query } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
+import { MaintainerOnly } from '@/auth/decorators/maintainer-only.decorator';
 import { DashboardController } from '@/auth/decorators/dashboard-controller.decorator';
 import { ChangeAffinityGraceCommand } from './commands/impl/change-affinity-grace.command';
 import { ChangeAffinityIdleTimeCommand } from './commands/impl/change-affinity-idle-time.command';
@@ -67,6 +68,7 @@ import {
 } from './schemas/terms-risk-providers.schema';
 
 @DashboardController('settings')
+@MaintainerOnly()
 export class SettingsController {
   constructor(
     private readonly commandBus: CommandBus,

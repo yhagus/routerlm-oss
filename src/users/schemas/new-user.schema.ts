@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { USER_ROLES } from '@/db/schemas';
 import { passwordSchema } from './password.schema';
 
 export const newUserSchema = z.object({
@@ -6,3 +7,8 @@ export const newUserSchema = z.object({
   password: passwordSchema,
 });
 export type NewUser = z.infer<typeof newUserSchema>;
+
+export const newUserWithRoleSchema = newUserSchema.extend({
+  role: z.enum(USER_ROLES).optional(),
+});
+export type NewUserWithRole = z.infer<typeof newUserWithRoleSchema>;
