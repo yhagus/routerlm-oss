@@ -71,6 +71,14 @@ const isLoadingAccounts = computed(() => accountsStatus.value === 'pending' && !
 const isLoadingModels = computed(() => modelsStatus.value === 'pending' && !models.value);
 
 const provider = computed(() => providers.value?.find((each) => each.id === providerId));
+const mayChange = useMayChange();
+const mayChangeProvider = computed(() => provider.value !== undefined && mayChange(provider.value));
+const configurationDescription = computed(() => {
+  const howCalled = `How the gateway calls ${provider.value?.name ?? 'this Provider'}.`;
+  return mayChangeProvider.value
+    ? howCalled
+    : `${howCalled} A Maintainer manages this global Provider.`;
+});
 const ownAccounts = computed(() =>
   (accounts.value ?? []).filter((account) => account.providerId === providerId),
 );
@@ -252,6 +260,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
               :title="verifiedHint(provider.verifiedAt)"
               ><BadgeCheck :size="18" aria-hidden="true"
             /></span>
+            <WorkspaceScopeBadge :entry="provider" />
           </div>
           <p class="provider-hero__meta">
             <span class="provider-hero__endpoints"
@@ -272,29 +281,32 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
             :class="provider.isEnabled ? 'status-badge--good' : 'status-badge--warn'"
             >{{ provider.isEnabled ? 'Enabled' : 'Disabled' }}</span
           >
-          <button class="button" type="button" @click="isEditOpen = true">
-            <Pencil :size="14" /> Edit
-          </button>
-          <button class="button" type="button" @click="toggleProvider">
-            <Power :size="14" /> {{ provider.isEnabled ? 'Disable' : 'Enable' }}
-          </button>
-          <button
-            class="button"
-            type="button"
-            :aria-label="`Mark ${provider.name} ${provider.verified ? 'unverified' : 'verified'}`"
-            @click="toggleVerified"
-          >
-            <BadgeCheck :size="14" /> {{ provider.verified ? 'Mark unverified' : 'Mark verified' }}
-          </button>
-          <button
-            class="icon-action icon-action--danger"
-            type="button"
-            :aria-label="`Delete ${provider.name}`"
-            title="Delete"
-            @click="openDelete"
-          >
-            <Trash2 :size="15" />
-          </button>
+          <template v-if="mayChangeProvider">
+            <button class="button" type="button" @click="isEditOpen = true">
+              <Pencil :size="14" /> Edit
+            </button>
+            <button class="button" type="button" @click="toggleProvider">
+              <Power :size="14" /> {{ provider.isEnabled ? 'Disable' : 'Enable' }}
+            </button>
+            <button
+              class="button"
+              type="button"
+              :aria-label="`Mark ${provider.name} ${provider.verified ? 'unverified' : 'verified'}`"
+              @click="toggleVerified"
+            >
+              <BadgeCheck :size="14" />
+              {{ provider.verified ? 'Mark unverified' : 'Mark verified' }}
+            </button>
+            <button
+              class="icon-action icon-action--danger"
+              type="button"
+              :aria-label="`Delete ${provider.name}`"
+              title="Delete"
+              @click="openDelete"
+            >
+              <Trash2 :size="15" />
+            </button>
+          </template>
         </div>
       </section>
 
@@ -362,9 +374,9 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
             <div class="panel-heading">
               <div>
                 <h2>Configuration</h2>
-                <p>How the gateway calls {{ provider.name }}.</p>
+                <p>{{ configurationDescription }}</p>
               </div>
-              <div class="panel-heading__tools">
+              <div v-if="mayChangeProvider" class="panel-heading__tools">
                 <button class="button" type="button" @click="isEditOpen = true">
                   <Pencil :size="14" /> Edit
                 </button>
