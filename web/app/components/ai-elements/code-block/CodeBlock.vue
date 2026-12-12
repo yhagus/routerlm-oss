@@ -11,10 +11,12 @@ const props = withDefaults(
     code: string;
     language: BundledLanguage;
     showLineNumbers?: boolean;
+    copyableBlocks?: boolean;
     class?: HTMLAttributes['class'];
   }>(),
   {
     showLineNumbers: false,
+    copyableBlocks: false,
   },
 );
 
@@ -30,6 +32,7 @@ provide(CodeBlockKey, {
       :code="props.code"
       :language="props.language"
       :show-line-numbers="props.showLineNumbers"
+      :copyable-blocks="props.copyableBlocks"
     />
   </CodeBlockContainer>
 </template>

@@ -2969,6 +2969,55 @@ tbody tr:hover {
 .client-guide__docs:hover {
   color: var(--ink);
 }
+.code-block__code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+}
+.code-block__line {
+  margin-inline: -16px;
+  padding-inline: 16px;
+}
+.code-block__line--active {
+  background: var(--chip);
+}
+.code-block__text {
+  flex: none;
+}
+.code-block__copy {
+  position: sticky;
+  right: 6px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-block: -3px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  opacity: 0;
+  user-select: none;
+  transition:
+    opacity 0.15s,
+    background 0.2s,
+    color 0.2s;
+}
+.code-block__line--active .code-block__copy,
+.code-block__copy:focus-visible {
+  opacity: 1;
+}
+.code-block__copy:hover {
+  background: var(--control-hover);
+  color: var(--ink);
+}
+@media (hover: none) {
+  .code-block__copy {
+    opacity: 0.7;
+  }
+}
 .sign-in__regions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

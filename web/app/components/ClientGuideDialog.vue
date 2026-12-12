@@ -58,6 +58,7 @@ const warnings = computed(() =>
         class="tw-scope rounded-xl border-[var(--line-soft)] [&_code]:text-xs [&_pre]:max-h-[40dvh] [&_pre]:text-xs [&_pre]:leading-relaxed"
         :code="config"
         language="json"
+        copyable-blocks
       >
         <CodeBlockHeader
           class="border-b border-[var(--line-soft)] bg-[var(--panel-2)] py-1.5 pr-1.5 pl-2"
