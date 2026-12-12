@@ -172,7 +172,7 @@ export class RunMediaInferenceHandler implements ICommandHandler<RunMediaInferen
       case 'upstream-model':
         return this.resolveUpstreamModel(contract, request, target.upstreamModelId, kind, caller);
       case 'probe':
-        return probeDestination(this.snapshot.current, target, kind);
+        return probeDestination(this.snapshot.current, target, kind, workspaceOwnerOf(caller));
     }
   }
 
@@ -218,7 +218,12 @@ export class RunMediaInferenceHandler implements ICommandHandler<RunMediaInferen
     kind: ModelKind,
     caller: InferenceCaller,
   ): Destination {
-    const upstreamModel = upstreamModelServedHere(this.snapshot.current, upstreamModelRowId, kind);
+    const upstreamModel = upstreamModelServedHere(
+      this.snapshot.current,
+      upstreamModelRowId,
+      kind,
+      workspaceOwnerOf(caller),
+    );
     const reason = unservableReasonOf(contract, upstreamModel, request);
     if (reason !== null) {
       throw new GatewayError(

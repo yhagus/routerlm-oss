@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { getQueueToken } from '@nestjs/bullmq';
 import type { NestNodeApplication } from '@nestjs/platform-node';
 import type { Queue } from 'bullmq';
+import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
 import { models, routes, upstreamModels } from '@/db/schemas';
@@ -23,6 +24,7 @@ import {
 } from '@tests/support/kimi-oauth';
 import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { insertTenant } from '@tests/support/workspace-owner';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 const BACKUP_KEY = 'sk-backup-secret-9876543210';
@@ -177,6 +179,24 @@ describe('Playground, direct Upstream Model test (e2e)', () => {
     await app.get(SnapshotService).changed();
 
     const response = await sendDirect(upstreamModelRowId).expect(404);
+
+    expect(response.body).toMatchObject({ error: { code: 'model_not_found' } });
+    expect(upstream.requests).toEqual([]);
+  });
+
+  it("answers model_not_found for another User's custom Upstream Model", async () => {
+    const graceId = await insertTenant(app, 'grace@example.com');
+    await insertOpenAiChatModel(app, db, {
+      modelName: 'private',
+      baseUrl: upstream.baseUrl,
+      customOwnerId: graceId,
+    });
+    const [{ id: gracesUpstreamModelId }] = await db
+      .select({ id: upstreamModels.id })
+      .from(upstreamModels)
+      .where(eq(upstreamModels.userId, graceId));
+
+    const response = await sendDirect(gracesUpstreamModelId).expect(404);
 
     expect(response.body).toMatchObject({ error: { code: 'model_not_found' } });
     expect(upstream.requests).toEqual([]);

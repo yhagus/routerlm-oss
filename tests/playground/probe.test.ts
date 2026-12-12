@@ -17,6 +17,7 @@ import {
 } from '@tests/support/inference';
 import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { insertTenant } from '@tests/support/workspace-owner';
 import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 vi.hoisted(() => {
@@ -25,7 +26,11 @@ vi.hoisted(() => {
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 const BACKUP_KEY = 'sk-backup-secret-9876543210';
-const TEXT_REQUEST = { model: 'smart', messages: [{ role: 'user', content: 'Hi' }] };
+const GRACE_KEY = 'sk-grace-secret-1122334455';
+const TEXT_REQUEST = {
+  model: 'smart',
+  messages: [{ role: 'user', content: 'Hi' }],
+};
 
 const SUCCESS: FakeReply = {
   kind: 'json',
@@ -254,6 +259,46 @@ describe('Probe of an Upstream Model (e2e)', () => {
 
   it('refuses an unknown Upstream Model', async () => {
     const response = await probe(randomUUID()).expect(404);
+
+    expect(response.body).toMatchObject({ error: { code: 'model_not_found' } });
+    expect(upstream.requests).toEqual([]);
+  });
+
+  it("probes only the signed-in User's own Provider Accounts", async () => {
+    const graceId = await insertTenant(app, 'grace@example.com');
+    await addProviderAccount(app, db, providerId, {
+      key: GRACE_KEY,
+      priority: 2,
+      userId: graceId,
+    });
+    upstream.reply(SUCCESS);
+    upstream.reply(SUCCESS);
+
+    const response = await probe().expect(200);
+
+    expect(
+      response.body.results.map(
+        (result: { providerAccountId: string }) => result.providerAccountId,
+      ),
+    ).toEqual([mainAccountId, backupAccountId]);
+    expect(upstream.requests.map(({ headers }) => headers.authorization)).not.toContain(
+      `Bearer ${GRACE_KEY}`,
+    );
+  });
+
+  it("refuses another User's custom Upstream Model", async () => {
+    const graceId = await insertTenant(app, 'grace@example.com');
+    await insertOpenAiChatModel(app, db, {
+      modelName: 'private',
+      baseUrl: upstream.baseUrl,
+      customOwnerId: graceId,
+    });
+    const [{ id: gracesUpstreamModelId }] = await db
+      .select({ id: upstreamModels.id })
+      .from(upstreamModels)
+      .where(eq(upstreamModels.userId, graceId));
+
+    const response = await probe(gracesUpstreamModelId).expect(404);
 
     expect(response.body).toMatchObject({ error: { code: 'model_not_found' } });
     expect(upstream.requests).toEqual([]);
