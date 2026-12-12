@@ -1,3 +1,112 @@
+# v8.0.0 (2026-12-13)
+
+#### Notable changes
+
+**Upgrade**
+* Four new migrations run on start: `20261212153458_user_roles`, `20261212154144_user_owned_providers_and_accounts`, `20261212162455_user_owned_routing_and_access` and `20261212170449_usage_log_owners`. The earliest existing User becomes the Maintainer and every other User becomes a Tenant. All existing Provider Accounts, Models, Model Groups, Routes, API Keys, Integrations and Usage Logs are assigned to that Maintainer, so nothing changes for existing API keys and clients. The Provider Accounts migration fails when Provider Accounts exist but no User does – [22a1a23](https://github.com/yhagus/routerlm-oss/commit/22a1a23fa436e0665f1ae7f401db653c949a2dfd), [a659533](https://github.com/yhagus/routerlm-oss/commit/a65953312142da640768238219aa838c8e44dbcf), [e490b57](https://github.com/yhagus/routerlm-oss/commit/e490b575ab7cf3c145e841e1a7f2a3570c30d650), [51c960a](https://github.com/yhagus/routerlm-oss/commit/51c960ac83cff86a9292ce3e46832ee5440e0183)
+* **Breaking:** the published chat-engine snapshot is now `formatVersion` 4, with the owner `userId` on every entry. The Rust chat engine of this release reads only format 4, and older engines cannot read the new snapshot. Deploy the backend, the worker and the chat engine of this version together – [7c12d4f](https://github.com/yhagus/routerlm-oss/commit/7c12d4f03c2ec8c95d1b67d9deb09044d6880e85), [66831a1](https://github.com/yhagus/routerlm-oss/commit/66831a1a338c0227e86d12e5fc88428da2554e64)
+* **Breaking:** for dashboard API clients, Tenants get 403 on `/api/users`, `/api/settings`, `/api/pricing-windows` and `/api/catalog/gaps`. Every workspace list returns only the caller's own rows, and another User's row answers 404. Model names and Model Group slugs are now unique per User instead of globally, and a custom Provider slug cannot equal a global Provider slug – [22a1a23](https://github.com/yhagus/routerlm-oss/commit/22a1a23fa436e0665f1ae7f401db653c949a2dfd), [40d054c](https://github.com/yhagus/routerlm-oss/commit/40d054c224cf3a9fa4bf85534b2a6e6ae8cb8469), [e490b57](https://github.com/yhagus/routerlm-oss/commit/e490b575ab7cf3c145e841e1a7f2a3570c30d650), [1f8e5f7](https://github.com/yhagus/routerlm-oss/commit/1f8e5f7f0f83e49c27a3353d2753e77b1131496f)
+* New request header `X-Workspace-User-Id` on dashboard endpoints: a Maintainer sends it to work in another User's workspace. A Tenant that sends it gets 403 – [710b15d](https://github.com/yhagus/routerlm-oss/commit/710b15d0eb2e1bc161bf3e5a16bde1b2eb804b0b), [d2c5852](https://github.com/yhagus/routerlm-oss/commit/d2c5852021abb46267a76aa3ce38cfc34d8aaa17)
+* API Keys and Integrations now record the acting User in `createdById` and `rotatedById` – [3dfc1c3](https://github.com/yhagus/routerlm-oss/commit/3dfc1c3613ad19e6251b2ac7c623c6f357d6a951)
+
+**Users**
+* Users have a role, Maintainer or Tenant. `PATCH /api/users/:id` changes a role, and the last Maintainer cannot be demoted or deleted (409). The dashboard gets screens to manage roles, and screens that only Maintainers may use are hidden from Tenants – [22a1a23](https://github.com/yhagus/routerlm-oss/commit/22a1a23fa436e0665f1ae7f401db653c949a2dfd), [b8734a4](https://github.com/yhagus/routerlm-oss/commit/b8734a44b013eec77de81a08f1e863f6fb7bcda4)
+* A Tenant that names a workspace with `X-Workspace-User-Id` gets 403 on every dashboard endpoint, with no endpoint left that ignores it – [d2c5852](https://github.com/yhagus/routerlm-oss/commit/d2c5852021abb46267a76aa3ce38cfc34d8aaa17)
+* Deleting a User reloads the published snapshot, so the chat engine stops serving that User's API Keys right away – [286d3c2](https://github.com/yhagus/routerlm-oss/commit/286d3c2fd50a19e1cc0c2c8b91e5107ef7217fe8)
+
+**Providers and Upstream Models**
+* Providers and Upstream Models are either global (managed by Maintainers, shared by everyone) or custom (owned by one User). The dashboard marks each Provider as Global or Custom, hides the global controls from Tenants, and marks custom Upstream Models in the route picker – [a659533](https://github.com/yhagus/routerlm-oss/commit/a65953312142da640768238219aa838c8e44dbcf), [2eae1f1](https://github.com/yhagus/routerlm-oss/commit/2eae1f14a2e0bf10edf01387ccc4eec410c4769b), [d080de4](https://github.com/yhagus/routerlm-oss/commit/d080de421f2d07c8bacec305f917106f72caac3a)
+* Creating a global Provider with a slug that a custom Provider holds is refused, and catalog sync skips a catalog Provider whose slug a custom Provider holds – [1f8e5f7](https://github.com/yhagus/routerlm-oss/commit/1f8e5f7f0f83e49c27a3353d2753e77b1131496f), [6b7a387](https://github.com/yhagus/routerlm-oss/commit/6b7a38776d4686184a1085ca12396a3149d6dc8f)
+* Pricing windows of an Upstream Model are read in the scoped workspace – [b2cea9f](https://github.com/yhagus/routerlm-oss/commit/b2cea9f0f1a972f97e037dcc5644c28f10f94051)
+
+**Provider Accounts**
+* Each Provider Account belongs to one User and is listed and usable only in that User's workspace – [a659533](https://github.com/yhagus/routerlm-oss/commit/a65953312142da640768238219aa838c8e44dbcf)
+
+**Models, Model Groups and Routes**
+* Models, Model Groups and Routes belong to one User. Model names and Model Group slugs are unique per User, and a Route belongs to the owner of its Model – [e490b57](https://github.com/yhagus/routerlm-oss/commit/e490b575ab7cf3c145e841e1a7f2a3570c30d650)
+
+**API Keys and Integrations**
+* API Keys and Integrations belong to one User, and the signed-in actor is credited as creator and rotator of a key – [e490b57](https://github.com/yhagus/routerlm-oss/commit/e490b575ab7cf3c145e841e1a7f2a3570c30d650), [3dfc1c3](https://github.com/yhagus/routerlm-oss/commit/3dfc1c3613ad19e6251b2ac7c623c6f357d6a951)
+
+**Inference and chat engine**
+* Inference resolves Models, Upstream Models and Provider Accounts within the workspace of the API Key's owner, in the backend and in the Rust chat engine. A Tenant's requests never reach another User's Provider Accounts – [e09c7bd](https://github.com/yhagus/routerlm-oss/commit/e09c7bdc838704fea6fa6e15c866b09c0fa184a5), [7c12d4f](https://github.com/yhagus/routerlm-oss/commit/7c12d4f03c2ec8c95d1b67d9deb09044d6880e85)
+
+**Usage, Overview, Error Captures and Playground**
+* Dashboard records (Usage, Overview, Error Captures and the other lists) show only the workspace owner's rows – [40d054c](https://github.com/yhagus/routerlm-oss/commit/40d054c224cf3a9fa4bf85534b2a6e6ae8cb8469)
+* Every Usage Log records the API Key's owner. Existing logs are backfilled from their API Key, and logs without one go to the Maintainer – [51c960a](https://github.com/yhagus/routerlm-oss/commit/51c960ac83cff86a9292ce3e46832ee5440e0183)
+* Demo API Key Usage Logs get their owner too – [b266c51](https://github.com/yhagus/routerlm-oss/commit/b266c517f053721b97790256379e104479537a22)
+* Playground upstream model tests and probes are limited to the caller's own workspace, and a scoped Playground video loads with the workspace header – [8ff77f6](https://github.com/yhagus/routerlm-oss/commit/8ff77f6580182e9ff2fc5cb09ab787729dd5c6c7), [f310d39](https://github.com/yhagus/routerlm-oss/commit/f310d396e3cf97b847d393bb25338d11264b88e0)
+
+**Dashboard**
+* A Maintainer can open a User's workspace under `/users/:id` and inspect it. Row ownership there is judged against the workspace owner, not the signed-in Maintainer – [dbfeb5c](https://github.com/yhagus/routerlm-oss/commit/dbfeb5c531fcefde49394c905e41b6cca0492fb1), [4924d18](https://github.com/yhagus/routerlm-oss/commit/4924d1863cd60cd776321b31d4c0c23fdfbafcaf)
+
+**Docs**
+* GLOSSARY defines Workspace, and `docs/chat-engine/snapshot-format.md` describes snapshot format 4 with workspace owners – [2aa20af](https://github.com/yhagus/routerlm-oss/commit/2aa20afa1193fb3f6475c6ecf4728d2b4ced8aab), [66831a1](https://github.com/yhagus/routerlm-oss/commit/66831a1a338c0227e86d12e5fc88428da2554e64)
+
+#### Features
+* `auth`
+  * [710b15d](https://github.com/yhagus/routerlm-oss/commit/710b15d0eb2e1bc161bf3e5a16bde1b2eb804b0b) feat(auth): let a maintainer work in another user's workspace by header
+* `chat-engine`
+  * [7c12d4f](https://github.com/yhagus/routerlm-oss/commit/7c12d4f03c2ec8c95d1b67d9deb09044d6880e85) feat(chat-engine): resolve inference within the api key owner's workspace
+* `inference`
+  * [e09c7bd](https://github.com/yhagus/routerlm-oss/commit/e09c7bdc838704fea6fa6e15c866b09c0fa184a5) feat(inference): resolve models, upstream models and provider accounts per api key owner
+* `records`
+  * [40d054c](https://github.com/yhagus/routerlm-oss/commit/40d054c224cf3a9fa4bf85534b2a6e6ae8cb8469) feat(records): scope dashboard records to the workspace owner
+* `routing`
+  * [e490b57](https://github.com/yhagus/routerlm-oss/commit/e490b575ab7cf3c145e841e1a7f2a3570c30d650) feat(routing): scope models, model groups, routes, api keys and integrations per user
+* `upstream`
+  * [a659533](https://github.com/yhagus/routerlm-oss/commit/a65953312142da640768238219aa838c8e44dbcf) feat(upstream): scope provider accounts per user and add custom providers and upstream models
+* `usage`
+  * [51c960a](https://github.com/yhagus/routerlm-oss/commit/51c960ac83cff86a9292ce3e46832ee5440e0183) feat(usage): record the api key owner on every usage log and backfill it
+* `users`
+  * [22a1a23](https://github.com/yhagus/routerlm-oss/commit/22a1a23fa436e0665f1ae7f401db653c949a2dfd) feat(users): add maintainer and tenant roles with maintainer-only endpoints
+* `web`
+  * [dbfeb5c](https://github.com/yhagus/routerlm-oss/commit/dbfeb5c531fcefde49394c905e41b6cca0492fb1) feat(web): let a maintainer open a user's workspace under /users/:id
+  * [d080de4](https://github.com/yhagus/routerlm-oss/commit/d080de421f2d07c8bacec305f917106f72caac3a) feat(web): mark custom upstream models in the route picker and type model owners
+  * [2eae1f1](https://github.com/yhagus/routerlm-oss/commit/2eae1f14a2e0bf10edf01387ccc4eec410c4769b) feat(web): mark global and custom providers and hide global controls from tenants
+  * [b8734a4](https://github.com/yhagus/routerlm-oss/commit/b8734a44b013eec77de81a08f1e863f6fb7bcda4) feat(web): gate maintainer-only screens and manage user roles
+
+#### Bug fixes
+* `auth`
+  * [d2c5852](https://github.com/yhagus/routerlm-oss/commit/d2c5852021abb46267a76aa3ce38cfc34d8aaa17) fix(auth): refuse a tenant naming a workspace on every dashboard endpoint
+* `catalog`
+  * [6b7a387](https://github.com/yhagus/routerlm-oss/commit/6b7a38776d4686184a1085ca12396a3149d6dc8f) fix(catalog): skip a catalog provider whose slug a custom provider holds
+* `demo`
+  * [b266c51](https://github.com/yhagus/routerlm-oss/commit/b266c517f053721b97790256379e104479537a22) fix(demo): give demo api key usage logs their owner
+* `playground`
+  * [8ff77f6](https://github.com/yhagus/routerlm-oss/commit/8ff77f6580182e9ff2fc5cb09ab787729dd5c6c7) fix(playground): limit upstream model tests and probes to own workspace
+* `pricing-windows`
+  * [b2cea9f](https://github.com/yhagus/routerlm-oss/commit/b2cea9f0f1a972f97e037dcc5644c28f10f94051) fix(pricing-windows): read upstream model windows in the scoped workspace
+* `upstream`
+  * [1f8e5f7](https://github.com/yhagus/routerlm-oss/commit/1f8e5f7f0f83e49c27a3353d2753e77b1131496f) fix(upstream): refuse a global provider slug a custom provider holds
+* `users`
+  * [286d3c2](https://github.com/yhagus/routerlm-oss/commit/286d3c2fd50a19e1cc0c2c8b91e5107ef7217fe8) fix(users): reload the snapshot when a user is deleted
+* `web`
+  * [f310d39](https://github.com/yhagus/routerlm-oss/commit/f310d396e3cf97b847d393bb25338d11264b88e0) fix(web): load a scoped Playground video with the workspace header
+  * [4924d18](https://github.com/yhagus/routerlm-oss/commit/4924d1863cd60cd776321b31d4c0c23fdfbafcaf) fix(web): judge row ownership against the workspace owner under /users/:id
+* `workspaces`
+  * [3dfc1c3](https://github.com/yhagus/routerlm-oss/commit/3dfc1c3613ad19e6251b2ac7c623c6f357d6a951) fix(workspaces): credit the signed-in actor with creating and rotating keys
+
+#### Refactors
+* `libs`
+  * [052e49c](https://github.com/yhagus/routerlm-oss/commit/052e49c53a742f57a1e8ccfcf9f0c6d2e2bb5002) refactor(libs): share one workspace ownership filter across modules
+* `upstream`
+  * [d132eee](https://github.com/yhagus/routerlm-oss/commit/d132eeeebb46c449af637ab6554e1d00e032b9a2) refactor(upstream): check provider account ownership without the query bus
+* `web`
+  * [a5b538f](https://github.com/yhagus/routerlm-oss/commit/a5b538fdf80859f20f8cc950129a4abad11bd689) refactor(web): derive workspace pages from the tenant navigation
+
+#### Docs
+* `chat-engine`
+  * [66831a1](https://github.com/yhagus/routerlm-oss/commit/66831a1a338c0227e86d12e5fc88428da2554e64) docs(chat-engine): describe snapshot format 4 with workspace owners
+* `glossary`
+  * [2aa20af](https://github.com/yhagus/routerlm-oss/commit/2aa20afa1193fb3f6475c6ecf4728d2b4ced8aab) docs(glossary): define workspace
+
+#### Tests
+* `general`
+  * [aaf1257](https://github.com/yhagus/routerlm-oss/commit/aaf125721a1b8a41a6bee3caf9696ba9257582e7) test: sign test users in through the session store, not the throttled login
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v7.3.10...v8.0.0
+
 # v7.3.10 (2026-12-12)
 
 #### Notable changes
