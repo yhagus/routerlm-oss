@@ -267,20 +267,49 @@ describe('Quota Meters of a Kimi Code Provider Account (e2e)', () => {
   });
 
   it.each([
-    ['a positive balance', { balance: '12.5' }],
+    [
+      'a balance with an amount left',
+      { balance: { type: 'BOOSTER', amount: '1000', amountLeft: '250' } },
+    ],
+    ['a plain positive balance', { balance: '12.5' }],
     ['an unlimited wallet', { balance: '0', unlimited: true }],
   ])(
     'keeps routing to an account with a limit used up while Bonus Credits remain (%s)',
     async (_, wallet) => {
-      await readQuotaNow(usagesAtRatioReply(1, new Date(Date.now() + HOUR_MS), wallet));
+      const reading = await readQuotaNow(
+        usagesAtRatioReply(1, new Date(Date.now() + HOUR_MS), wallet),
+      );
       kimi.reply(COMPLETION);
 
       await chat().expect(200);
 
+      expect(reading.body.quotaError).toBeNull();
       expect(attemptedKeys()).toEqual([UPSTREAM_KEY]);
       expect(await listedPrimaryAccount()).toMatchObject({ cooldownCause: null });
     },
   );
+
+  it('clears an Exhausted account once Bonus Credits show up', async () => {
+    await readQuotaNow(usagesAtRatioReply(1, new Date(Date.now() + HOUR_MS)));
+    expect(await listedPrimaryAccount()).toMatchObject({ cooldownCause: 'exhausted' });
+
+    await readQuotaNow(
+      usagesAtRatioReply(1, new Date(Date.now() + HOUR_MS), {
+        balance: { type: 'BOOSTER', amount: '1000', amountLeft: '250' },
+      }),
+    );
+
+    expect(await listedPrimaryAccount()).toMatchObject({ cooldownCause: null });
+  });
+
+  it('still reads the limits when the Bonus Credits wallet has a shape it does not know', async () => {
+    const reading = await readQuotaNow(
+      usagesAtRatioReply(0.5, new Date(Date.now() + HOUR_MS), { balance: ['strange'] }),
+    );
+
+    expect(reading.body.quotaError).toBeNull();
+    expect(reading.body.quotaMeters).toHaveLength(4);
+  });
 
   it('reads the quota after a quota-exceeded Attempt, which sets when the account is routable again', async () => {
     const resetsAt = new Date(Date.now() + 3 * HOUR_MS);

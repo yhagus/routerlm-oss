@@ -21,12 +21,12 @@ export const ALL_LIMITS = {
   limit_month_code: { used_ratio: 0.75, reset_time: '2026-12-01T00:00:00+08:00' },
 } satisfies Usages;
 
-export interface BoosterWallet {
-  balance: string;
-  unlimited?: boolean;
-}
+export type BoosterWallet = Record<string, unknown>;
 
-export const EMPTY_BOOSTER_WALLET = { balance: '0', unlimited: false } satisfies BoosterWallet;
+export const EMPTY_BOOSTER_WALLET = {
+  balance: { type: 'BOOSTER', amount: '1000', amountLeft: '0' },
+  monthlyChargeLimitEnabled: false,
+} satisfies BoosterWallet;
 
 export function usagesReply(
   usages: Usages = ALL_LIMITS,

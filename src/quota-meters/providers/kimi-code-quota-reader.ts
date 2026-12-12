@@ -30,14 +30,8 @@ const limitSchema = z.looseObject({
 });
 type UsagesLimit = z.infer<typeof limitSchema>;
 
-const boosterWalletSchema = z.looseObject({
-  balance: z.union([z.number(), z.string().refine(isNumeric)]).nullish(),
-  unlimited: z.boolean().nullish(),
-});
-type BoosterWallet = z.infer<typeof boosterWalletSchema>;
-
 const usagesResponseSchema = z.object({
-  boosterWallet: boosterWalletSchema.nullish(),
+  boosterWallet: z.unknown(),
   usages: z.object({
     limit_5h: limitSchema.nullish(),
     limit_7d: limitSchema.nullish(),
@@ -106,9 +100,21 @@ export class KimiCodeQuotaReader implements QuotaReader {
   }
 }
 
-function hasBonusCredits(wallet: BoosterWallet | null | undefined): boolean {
-  if (!wallet) return false;
-  return wallet.unlimited === true || Number(wallet.balance ?? 0) > 0;
+const walletBalanceSchema = z.union([z.number(), z.string().refine(isNumeric).transform(Number)]);
+const walletSchema = z.looseObject({
+  unlimited: z.boolean().nullish(),
+  balance: z
+    .union([walletBalanceSchema, z.looseObject({ amountLeft: walletBalanceSchema.nullish() })])
+    .nullish(),
+});
+
+function hasBonusCredits(wallet: unknown): boolean {
+  const parsed = walletSchema.safeParse(wallet);
+  if (!parsed.success) return false;
+  const { unlimited, balance } = parsed.data;
+  if (unlimited === true) return true;
+  const left = typeof balance === 'object' && balance !== null ? balance.amountLeft : balance;
+  return (left ?? 0) > 0;
 }
 
 function meterOf(planLimit: PlanLimit, limit: UsagesLimit): QuotaMeterReading {
