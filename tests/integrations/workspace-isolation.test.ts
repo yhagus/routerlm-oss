@@ -159,4 +159,35 @@ describe('Integrations in a User workspace (e2e)', () => {
 
     expect(listed.body.models).toEqual([expect.objectContaining({ id: tenantModelId })]);
   });
+
+  it("credits a Maintainer, not the owner, with creating and rotating a Tenant's Integration", async () => {
+    const server = app.getHttpServer();
+    const created = await request(server)
+      .post('/api/integrations')
+      .set('Cookie', maintainerCookie)
+      .set('X-Workspace-User-Id', tenant.id)
+      .send({ name: 'Acme SaaS' })
+      .expect(201);
+    await request(server)
+      .post(`/api/integrations/${created.body.id}/rotate`)
+      .set('Cookie', maintainerCookie)
+      .set('X-Workspace-User-Id', tenant.id)
+      .expect(201);
+
+    const integrations = await request(server)
+      .get('/api/integrations')
+      .set('Cookie', tenant.cookie)
+      .expect(200);
+    const rotations = await request(server)
+      .get(`/api/integrations/${created.body.id}/rotations`)
+      .set('Cookie', tenant.cookie)
+      .expect(200);
+
+    expect(integrations.body).toEqual([
+      expect.objectContaining({ createdBy: expect.objectContaining({ email: ADA.email }) }),
+    ]);
+    expect(rotations.body).toEqual([
+      expect.objectContaining({ rotatedBy: expect.objectContaining({ email: ADA.email }) }),
+    ]);
+  });
 });

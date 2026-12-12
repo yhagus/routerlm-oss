@@ -84,6 +84,12 @@ describe('Global and custom Providers (e2e)', () => {
     await addProvider(grace.cookie, 'my-lab').expect(409);
   });
 
+  it('refuses a global slug a custom Provider holds', async () => {
+    await addProvider(grace.cookie, 'my-lab').expect(201);
+
+    await addProvider(maintainerCookie, 'my-lab').expect(409);
+  });
+
   it('keeps global Providers read-only for a Tenant and changeable for a Maintainer', async () => {
     const server = app.getHttpServer();
     const global = await addProvider(maintainerCookie, 'acme').expect(201);

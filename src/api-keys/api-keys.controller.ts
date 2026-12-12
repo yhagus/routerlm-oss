@@ -1,4 +1,5 @@
-import { WorkspaceOwnerId } from '@/auth/decorators/current-workspace.decorator';
+import { CurrentWorkspace, WorkspaceOwnerId } from '@/auth/decorators/current-workspace.decorator';
+import type { Workspace } from '@/auth/models/workspace';
 import {
   Body,
   Delete,
@@ -71,9 +72,9 @@ export class ApiKeysController {
   @Post()
   createApiKey(
     @Body({ schema: newApiKeyWithModelAllowancesSchema }) newKey: NewApiKeyWithModelAllowances,
-    @WorkspaceOwnerId() ownerId: string,
+    @CurrentWorkspace() { owner, actor }: Workspace,
   ): Promise<CreatedApiKey> {
-    return this.commandBus.execute(new CreateApiKeyCommand(newKey, ownerId));
+    return this.commandBus.execute(new CreateApiKeyCommand(newKey, owner.id, actor.id));
   }
 
   @Get(':id/key')
@@ -96,9 +97,9 @@ export class ApiKeysController {
   @Post(':id/rotate')
   rotateApiKey(
     @Param('id', ParseUUIDPipe) id: string,
-    @WorkspaceOwnerId() ownerId: string,
+    @CurrentWorkspace() { owner, actor }: Workspace,
   ): Promise<CreatedApiKey> {
-    return this.commandBus.execute(new RotateApiKeyCommand(id, ownerId));
+    return this.commandBus.execute(new RotateApiKeyCommand(id, owner.id, actor.id));
   }
 
   @Post(':id/allowances')

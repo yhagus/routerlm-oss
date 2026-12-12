@@ -23,8 +23,8 @@ export class RotateApiKeyHandler implements ICommandHandler<RotateApiKeyCommand>
     private readonly keyCipher: ProviderKeyCipher,
   ) {}
 
-  async execute({ id, userId }: RotateApiKeyCommand): Promise<CreatedApiKey> {
-    assertUserOwnsKey(await findUnrevokedApiKey(this.db, id, userId, REVOKED_MESSAGE));
+  async execute({ id, ownerId, actorId }: RotateApiKeyCommand): Promise<CreatedApiKey> {
+    assertUserOwnsKey(await findUnrevokedApiKey(this.db, id, ownerId, REVOKED_MESSAGE));
     const { key, id: keyId, hash } = this.apiKeyAuth.generate();
     await this.db.transaction(async (tx) => {
       const [current] = await tx
@@ -41,7 +41,7 @@ export class RotateApiKeyHandler implements ICommandHandler<RotateApiKeyCommand>
         .where(eq(apiKeys.id, id));
       await tx.insert(apiKeyRotations).values({
         apiKeyId: id,
-        rotatedById: userId,
+        rotatedById: actorId,
         previousKeyId: current.keyId,
         newKeyId: keyId,
       });

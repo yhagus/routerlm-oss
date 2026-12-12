@@ -4,9 +4,9 @@ import { sql } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { integrations } from '@/db/schemas';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
-import { integrationOwnedBy } from '@/integrations/models/integration-exists';
 import { integrationNotFound } from '@/integrations/models/integration-not-found';
 import { DisableIntegrationCommand } from '@/integrations/commands/impl/disable-integration.command';
+import { ownedBy } from '@/libs/models/workspace-ownership';
 
 @CommandHandler(DisableIntegrationCommand)
 export class DisableIntegrationHandler implements ICommandHandler<DisableIntegrationCommand> {
@@ -19,7 +19,7 @@ export class DisableIntegrationHandler implements ICommandHandler<DisableIntegra
     const disabled = await this.db
       .update(integrations)
       .set({ disabledAt: sql`coalesce(${integrations.disabledAt}, now())` })
-      .where(integrationOwnedBy(id, userId))
+      .where(ownedBy(integrations, id, userId))
       .returning({ id: integrations.id });
     if (disabled.length === 0) {
       throw integrationNotFound();

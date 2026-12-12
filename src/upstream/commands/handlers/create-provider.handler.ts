@@ -1,7 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 import { hasPostgresErrorCode, UNIQUE_VIOLATION } from '@/libs/models/postgres-errors';
 import type { Database } from '@/db/schemas/relations';
 import { providers } from '@/db/schemas';
@@ -25,7 +25,9 @@ export class CreateProviderHandler implements ICommandHandler<CreateProviderComm
     assertQuirksFitEndpoints(newProvider.endpoints, newProvider.quirks);
     assertServiceTierValuesFitEndpoints(newProvider.endpoints, newProvider.serviceTierValues);
     const userId = ownerOfNewEntry(workspace);
-    if (userId !== null) {
+    if (userId === null) {
+      await this.refuseCustomSlug(newProvider.slug);
+    } else {
       await this.refuseGlobalSlug(newProvider.slug);
     }
     try {
@@ -52,6 +54,17 @@ export class CreateProviderHandler implements ICommandHandler<CreateProviderComm
       .where(and(eq(providers.slug, slug), isNull(providers.userId)));
     if (global) {
       throw new ConflictException(`A global Provider with the slug "${slug}" already exists`);
+    }
+  }
+
+  private async refuseCustomSlug(slug: string): Promise<void> {
+    const [custom] = await this.db
+      .select({ id: providers.id })
+      .from(providers)
+      .where(and(eq(providers.slug, slug), isNotNull(providers.userId)))
+      .limit(1);
+    if (custom) {
+      throw new ConflictException(`A custom Provider with the slug "${slug}" already exists`);
     }
   }
 }

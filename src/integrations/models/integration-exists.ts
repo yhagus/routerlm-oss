@@ -1,11 +1,7 @@
-import { and, eq, type SQL } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { integrations } from '@/db/schemas';
 import { integrationNotFound } from './integration-not-found';
-
-export function integrationOwnedBy(integrationId: string, userId: string): SQL | undefined {
-  return and(eq(integrations.id, integrationId), eq(integrations.userId, userId));
-}
+import { ownedBy } from '@/libs/models/workspace-ownership';
 
 export async function assertIntegrationExists(
   db: Database,
@@ -15,7 +11,7 @@ export async function assertIntegrationExists(
   const [found] = await db
     .select({ id: integrations.id })
     .from(integrations)
-    .where(integrationOwnedBy(id, userId));
+    .where(ownedBy(integrations, id, userId));
   if (!found) {
     throw integrationNotFound();
   }

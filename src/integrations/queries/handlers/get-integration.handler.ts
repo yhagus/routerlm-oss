@@ -2,19 +2,19 @@ import { type IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { countDistinct, eq, sql } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
-import { apiKeys } from '@/db/schemas';
+import { apiKeys, integrations } from '@/db/schemas';
 import type { IntegrationDetail } from '@/integrations/models/integration';
-import { integrationOwnedBy } from '@/integrations/models/integration-exists';
 import { integrationNotFound } from '@/integrations/models/integration-not-found';
 import { selectIntegrationSummaries } from '@/integrations/models/integration-summaries';
 import { GetIntegrationQuery } from '@/integrations/queries/impl/get-integration.query';
+import { ownedBy } from '@/libs/models/workspace-ownership';
 
 @QueryHandler(GetIntegrationQuery)
 export class GetIntegrationHandler implements IQueryHandler<GetIntegrationQuery> {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async execute({ id, userId }: GetIntegrationQuery): Promise<IntegrationDetail> {
-    const [summary] = await selectIntegrationSummaries(this.db, integrationOwnedBy(id, userId));
+    const [summary] = await selectIntegrationSummaries(this.db, ownedBy(integrations, id, userId));
     if (!summary) {
       throw integrationNotFound();
     }

@@ -6,6 +6,7 @@ import { apiKeys } from '@/db/schemas';
 import type { ApiKeySummary } from '@/api-keys/models/api-key';
 import { selectApiKeySummaries } from '@/api-keys/models/api-key-summaries';
 import { ListApiKeysQuery } from '@/api-keys/queries/impl/list-api-keys.query';
+import { inWorkspaceOf } from '@/libs/models/workspace-ownership';
 
 @QueryHandler(ListApiKeysQuery)
 export class ListApiKeysHandler implements IQueryHandler<ListApiKeysQuery> {
@@ -15,7 +16,7 @@ export class ListApiKeysHandler implements IQueryHandler<ListApiKeysQuery> {
     return selectApiKeySummaries(
       this.db,
       and(
-        eq(apiKeys.userId, userId),
+        inWorkspaceOf(apiKeys, userId),
         filter.integrationId === undefined
           ? undefined
           : eq(apiKeys.integrationId, filter.integrationId),

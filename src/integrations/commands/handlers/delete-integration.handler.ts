@@ -4,9 +4,9 @@ import { eq, sql } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { apiKeys, integrations } from '@/db/schemas';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
-import { integrationOwnedBy } from '@/integrations/models/integration-exists';
 import { integrationNotFound } from '@/integrations/models/integration-not-found';
 import { DeleteIntegrationCommand } from '@/integrations/commands/impl/delete-integration.command';
+import { ownedBy } from '@/libs/models/workspace-ownership';
 
 @CommandHandler(DeleteIntegrationCommand)
 export class DeleteIntegrationHandler implements ICommandHandler<DeleteIntegrationCommand> {
@@ -20,7 +20,7 @@ export class DeleteIntegrationHandler implements ICommandHandler<DeleteIntegrati
       const [owned] = await tx
         .select({ id: integrations.id })
         .from(integrations)
-        .where(integrationOwnedBy(id, userId))
+        .where(ownedBy(integrations, id, userId))
         .for('update');
       if (!owned) {
         throw integrationNotFound();

@@ -5,9 +5,9 @@ import { and, asc, eq } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { attempts, usageLogs } from '@/db/schemas';
 import type { UsageLogDetail } from '@/usage/models/usage';
-import { ownedBy } from '@/usage/models/usage-filters';
 import { usageLogSummaryColumns } from '@/usage/models/usage-log-columns';
 import { ShowUsageLogQuery } from '@/usage/queries/impl/show-usage-log.query';
+import { inWorkspaceOf } from '@/libs/models/workspace-ownership';
 
 @QueryHandler(ShowUsageLogQuery)
 export class ShowUsageLogHandler implements IQueryHandler<ShowUsageLogQuery> {
@@ -18,7 +18,7 @@ export class ShowUsageLogHandler implements IQueryHandler<ShowUsageLogQuery> {
       this.db
         .select(usageLogSummaryColumns)
         .from(usageLogs)
-        .where(and(eq(usageLogs.id, id), ownedBy(ownerId))),
+        .where(and(eq(usageLogs.id, id), inWorkspaceOf(usageLogs, ownerId))),
       this.db
         .select({
           id: attempts.id,

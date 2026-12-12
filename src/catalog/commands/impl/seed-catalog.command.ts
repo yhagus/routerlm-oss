@@ -3,6 +3,7 @@ import type { CatalogProvider } from '@/catalog/schemas/catalog.schema';
 
 export type SeedResult = {
   createdProviders: number;
+  skippedProviders: number;
   createdUpstreamModels: number;
   createdPricingWindows: number;
   attachedWindowPrices: number;

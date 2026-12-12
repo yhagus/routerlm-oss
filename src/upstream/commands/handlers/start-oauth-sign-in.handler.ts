@@ -25,11 +25,12 @@ import {
   signInUsesCallback,
 } from '@/upstream/models/oauth-device-grant';
 import type { OauthSignIn } from '@/upstream/models/oauth-sign-in';
-import { providerAccountOwnedBy, providerVisibleTo } from '@/upstream/models/workspace-scope';
+import { providerVisibleTo } from '@/upstream/models/workspace-scope';
 import { OauthLoginClient } from '@/upstream/providers/oauth-login-client';
 import { OauthSignInStore } from '@/upstream/providers/oauth-sign-in-store';
 import { ProviderKeyCipher } from '@/upstream/providers/provider-key-cipher';
 import { StartOauthSignInCommand } from '@/upstream/commands/impl/start-oauth-sign-in.command';
+import { ownedBy } from '@/libs/models/workspace-ownership';
 
 interface SignInTarget {
   userId: string;
@@ -168,7 +169,7 @@ export class StartOauthSignInHandler implements ICommandHandler<StartOauthSignIn
       .from(providerAccounts)
       .where(
         and(
-          providerAccountOwnedBy(providerAccountId, userId),
+          ownedBy(providerAccounts, providerAccountId, userId),
           eq(providerAccounts.providerId, providerId),
         ),
       );

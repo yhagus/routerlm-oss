@@ -7,6 +7,7 @@ import type { Database, Transaction } from '@/db/schemas/relations';
 import { modelGroupMembers, modelGroups, models } from '@/db/schemas';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { DeleteModelGroupCommand } from '@/model-groups/commands/impl/delete-model-group.command';
+import { ownedBy } from '@/libs/models/workspace-ownership';
 
 @CommandHandler(DeleteModelGroupCommand)
 export class DeleteModelGroupHandler implements ICommandHandler<DeleteModelGroupCommand> {
@@ -20,7 +21,7 @@ export class DeleteModelGroupHandler implements ICommandHandler<DeleteModelGroup
       const [owned] = await transaction
         .select({ id: modelGroups.id })
         .from(modelGroups)
-        .where(and(eq(modelGroups.id, modelGroupId), eq(modelGroups.userId, userId)))
+        .where(ownedBy(modelGroups, modelGroupId, userId))
         .for('update');
       if (!owned) {
         throw new NotFoundException('Model Group not found');

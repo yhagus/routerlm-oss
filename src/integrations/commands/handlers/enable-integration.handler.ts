@@ -3,9 +3,9 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import type { Database } from '@/db/schemas/relations';
 import { integrations } from '@/db/schemas';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
-import { integrationOwnedBy } from '@/integrations/models/integration-exists';
 import { integrationNotFound } from '@/integrations/models/integration-not-found';
 import { EnableIntegrationCommand } from '@/integrations/commands/impl/enable-integration.command';
+import { ownedBy } from '@/libs/models/workspace-ownership';
 
 @CommandHandler(EnableIntegrationCommand)
 export class EnableIntegrationHandler implements ICommandHandler<EnableIntegrationCommand> {
@@ -18,7 +18,7 @@ export class EnableIntegrationHandler implements ICommandHandler<EnableIntegrati
     const enabled = await this.db
       .update(integrations)
       .set({ disabledAt: null })
-      .where(integrationOwnedBy(id, userId))
+      .where(ownedBy(integrations, id, userId))
       .returning({ id: integrations.id });
     if (enabled.length === 0) {
       throw integrationNotFound();

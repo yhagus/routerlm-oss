@@ -6,10 +6,10 @@ import type { Database } from '@/db/schemas/relations';
 import { integrations } from '@/db/schemas';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import type { IntegrationSummary } from '@/integrations/models/integration';
-import { integrationOwnedBy } from '@/integrations/models/integration-exists';
 import { integrationNotFound } from '@/integrations/models/integration-not-found';
 import { selectIntegrationSummaries } from '@/integrations/models/integration-summaries';
 import { UpdateIntegrationCommand } from '@/integrations/commands/impl/update-integration.command';
+import { ownedBy } from '@/libs/models/workspace-ownership';
 
 @CommandHandler(UpdateIntegrationCommand)
 export class UpdateIntegrationHandler implements ICommandHandler<UpdateIntegrationCommand> {
@@ -28,7 +28,7 @@ export class UpdateIntegrationHandler implements ICommandHandler<UpdateIntegrati
     const updated = await this.db
       .update(integrations)
       .set(changes)
-      .where(integrationOwnedBy(id, userId))
+      .where(ownedBy(integrations, id, userId))
       .returning({ id: integrations.id });
     if (updated.length === 0) {
       throw integrationNotFound();

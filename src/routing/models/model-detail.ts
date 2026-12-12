@@ -4,6 +4,7 @@ import type { Database } from '@/db/schemas/relations';
 import { models, providerAccounts, providers, routes, upstreamModels } from '@/db/schemas';
 import type { ModelDetail, RouteSummary } from './model';
 import { findModelGroups } from './model-group-memberships';
+import { ownedBy } from '@/libs/models/workspace-ownership';
 
 export async function findModelDetail(
   db: Database,
@@ -13,7 +14,7 @@ export async function findModelDetail(
   const [model] = await db
     .select()
     .from(models)
-    .where(and(eq(models.id, modelId), eq(models.userId, userId)));
+    .where(ownedBy(models, modelId, userId));
   if (!model) {
     throw new NotFoundException('Model not found');
   }

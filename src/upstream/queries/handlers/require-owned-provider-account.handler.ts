@@ -3,8 +3,8 @@ import { type IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import type { Database } from '@/db/schemas/relations';
 import { providerAccounts } from '@/db/schemas';
-import { providerAccountOwnedBy } from '@/upstream/models/workspace-scope';
 import { RequireOwnedProviderAccountQuery } from '@/upstream/queries/impl/require-owned-provider-account.query';
+import { ownedBy } from '@/libs/models/workspace-ownership';
 
 @QueryHandler(RequireOwnedProviderAccountQuery)
 export class RequireOwnedProviderAccountHandler implements IQueryHandler<RequireOwnedProviderAccountQuery> {
@@ -14,7 +14,7 @@ export class RequireOwnedProviderAccountHandler implements IQueryHandler<Require
     const [account] = await this.db
       .select({ id: providerAccounts.id })
       .from(providerAccounts)
-      .where(providerAccountOwnedBy(providerAccountId, userId));
+      .where(ownedBy(providerAccounts, providerAccountId, userId));
     if (!account) {
       throw new NotFoundException('Provider Account not found');
     }

@@ -5,8 +5,8 @@ import { desc, eq } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { apiKeyRotations, apiKeys, users } from '@/db/schemas';
 import type { ApiKeyRotation } from '@/api-keys/models/api-key';
-import { apiKeyOwnedBy } from '@/api-keys/models/find-unrevoked-api-key';
 import { ListApiKeyRotationsQuery } from '@/api-keys/queries/impl/list-api-key-rotations.query';
+import { ownedBy } from '@/libs/models/workspace-ownership';
 
 @QueryHandler(ListApiKeyRotationsQuery)
 export class ListApiKeyRotationsHandler implements IQueryHandler<ListApiKeyRotationsQuery> {
@@ -16,7 +16,7 @@ export class ListApiKeyRotationsHandler implements IQueryHandler<ListApiKeyRotat
     const [apiKey] = await this.db
       .select({ id: apiKeys.id })
       .from(apiKeys)
-      .where(apiKeyOwnedBy(apiKeyId, userId));
+      .where(ownedBy(apiKeys, apiKeyId, userId));
     if (!apiKey) {
       throw new NotFoundException('API Key not found');
     }

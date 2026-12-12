@@ -1,6 +1,6 @@
 import { type IQueryHandler, QueryBus, QueryHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { asc, eq } from 'drizzle-orm';
+import { asc } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { providerAccounts } from '@/db/schemas';
 import { ListQuotaMetersQuery } from '@/quota-meters/queries/impl/list-quota-meters.query';
@@ -11,6 +11,7 @@ import {
   type ListedProviderAccount,
   ListProviderAccountsQuery,
 } from '@/upstream/queries/impl/list-provider-accounts.query';
+import { inWorkspaceOf } from '@/libs/models/workspace-ownership';
 
 @QueryHandler(ListProviderAccountsQuery)
 export class ListProviderAccountsHandler implements IQueryHandler<ListProviderAccountsQuery> {
@@ -24,7 +25,7 @@ export class ListProviderAccountsHandler implements IQueryHandler<ListProviderAc
     const accounts = await this.db
       .select(providerAccountColumns)
       .from(providerAccounts)
-      .where(eq(providerAccounts.userId, userId))
+      .where(inWorkspaceOf(providerAccounts, userId))
       .orderBy(asc(providerAccounts.providerId), asc(providerAccounts.priority));
     const accountIds = accounts.map((account) => account.id);
     const cooldowns = await this.cooldowns.cooldowns(accountIds);

@@ -5,9 +5,9 @@ import { sql } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { apiKeys } from '@/db/schemas';
 import { ClearResponseCacheCommand } from '@/response-cache/commands/impl/clear-response-cache.command';
-import { apiKeyOwnedBy } from '@/api-keys/models/find-unrevoked-api-key';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { RevokeApiKeyCommand } from '@/api-keys/commands/impl/revoke-api-key.command';
+import { ownedBy } from '@/libs/models/workspace-ownership';
 
 @CommandHandler(RevokeApiKeyCommand)
 export class RevokeApiKeyHandler implements ICommandHandler<RevokeApiKeyCommand> {
@@ -21,7 +21,7 @@ export class RevokeApiKeyHandler implements ICommandHandler<RevokeApiKeyCommand>
     const revoked = await this.db
       .update(apiKeys)
       .set({ revokedAt: sql`coalesce(${apiKeys.revokedAt}, now())`, encryptedKey: null })
-      .where(apiKeyOwnedBy(id, userId))
+      .where(ownedBy(apiKeys, id, userId))
       .returning({ id: apiKeys.id });
     if (revoked.length === 0) {
       throw new NotFoundException('API Key not found');
