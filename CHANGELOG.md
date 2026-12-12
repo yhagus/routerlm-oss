@@ -1,3 +1,21 @@
+# v7.3.6 (2026-12-12)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do for operators: web and docs only, with no migrations, API changes or configuration changes – [f6f1619](https://github.com/yhagus/routerlm-oss/commit/f6f1619c17218167e287afc3d0171419f2661303)
+* If you copied an `opencode.json` from the Connect a client dialog in v7.3.5 or earlier, regenerate it: those configs set no `limit`, so OpenCode measures each Model against a 200,000-token context and a 32,000-token output limit instead of its real ones – [f6f1619](https://github.com/yhagus/routerlm-oss/commit/f6f1619c17218167e287afc3d0171419f2661303)
+
+**Clients**
+* Each model in the generated `opencode.json`, and in the OpenCode client docs page (English and Indonesian), now carries a `limit` with the Upstream Model's own context and output limits – [f6f1619](https://github.com/yhagus/routerlm-oss/commit/f6f1619c17218167e287afc3d0171419f2661303)
+* An Upstream Model the gateway has no context or output limit for gets no `limit` at all rather than a guessed one, and the Connect a client dialog names it and says which defaults it falls back to – [f6f1619](https://github.com/yhagus/routerlm-oss/commit/f6f1619c17218167e287afc3d0171419f2661303)
+
+#### Bug fixes
+* `web`
+  * [f6f1619](https://github.com/yhagus/routerlm-oss/commit/f6f1619c17218167e287afc3d0171419f2661303) fix(web): set context and output limits in the client guide config
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v7.3.5...v7.3.6
+
 # v7.3.5 (2026-12-12)
 
 #### Notable changes
