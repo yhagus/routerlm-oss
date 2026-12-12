@@ -69,6 +69,7 @@ export async function loadSnapshot(
     db
       .select({
         id: apiKeys.id,
+        userId: apiKeys.userId,
         name: apiKeys.name,
         keyId: apiKeys.keyId,
         hash: apiKeys.hash,
@@ -134,6 +135,7 @@ export async function loadSnapshot(
       provider.id,
       {
         id: provider.id,
+        userId: provider.userId,
         slug: provider.slug,
         name: provider.name,
         endpoints: provider.endpoints,
@@ -149,6 +151,7 @@ export async function loadSnapshot(
             return [
               {
                 id: account.id,
+                userId: account.userId,
                 name: account.name,
                 credential,
                 priority: account.priority,
@@ -175,6 +178,7 @@ export async function loadSnapshot(
     if (provider) {
       upstreamModelsById.set(upstreamModel.id, {
         id: upstreamModel.id,
+        userId: upstreamModel.userId,
         upstreamModelId: upstreamModel.upstreamModelId,
         kind: upstreamModel.kind,
         protocols: upstreamModel.protocols,
@@ -211,18 +215,16 @@ export async function loadSnapshot(
     }
   }
 
-  const upstreamModelsByProviderSlug = new Map<string, Map<string, SnapshotUpstreamModel>>();
-  for (const upstreamModel of upstreamModelsById.values()) {
-    const { slug } = upstreamModel.provider;
-    const providerModels = upstreamModelsByProviderSlug.get(slug) ?? new Map();
-    providerModels.set(upstreamModel.upstreamModelId, upstreamModel);
-    upstreamModelsByProviderSlug.set(slug, providerModels);
-  }
+  const upstreamModelsByProviderId = groupBy(
+    [...upstreamModelsById.values()],
+    (upstreamModel) => upstreamModel.provider.id,
+  );
+  const providersBySlug = groupBy([...providersById.values()], (provider) => provider.slug);
 
   const routesByModelId = groupBy(routeRows, (route) => route.modelId);
   const slugsByGroupId = new Map(modelGroupRows.map((group) => [group.id, group.slug]));
   const membershipsByModelId = groupBy(membershipRows, (membership) => membership.modelId);
-  const modelsByName = new Map<string, SnapshotModel>();
+  const modelsByOwnerId = new Map<string, Map<string, SnapshotModel>>();
   for (const model of modelRows) {
     const modelRoutes = (routesByModelId.get(model.id) ?? []).flatMap((route) => {
       const upstreamModel = upstreamModelsById.get(route.upstreamModelId);
@@ -242,8 +244,11 @@ export async function loadSnapshot(
         },
       ];
     });
-    modelsByName.set(model.name, {
+    const ownersModels = modelsByOwnerId.get(model.userId) ?? new Map<string, SnapshotModel>();
+    modelsByOwnerId.set(model.userId, ownersModels);
+    ownersModels.set(model.name, {
       id: model.id,
+      userId: model.userId,
       name: model.name,
       kind: model.kind,
       isEnabled: model.isEnabled,
@@ -262,9 +267,10 @@ export async function loadSnapshot(
 
   return {
     apiKeysByKeyId,
-    modelsByName,
+    modelsByOwnerId,
     upstreamModelsById,
-    upstreamModelsByProviderSlug,
+    upstreamModelsByProviderId,
+    providersBySlug,
     allowsPrivateUpstreams,
     capturesPrompts,
     affinityIdleMinutes,
@@ -277,6 +283,7 @@ export async function loadSnapshot(
 function snapshotApiKeyOf(
   row: {
     id: string;
+    userId: string;
     name: string;
     hash: string;
     expiresAt: Date | null;

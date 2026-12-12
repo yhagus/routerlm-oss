@@ -246,7 +246,7 @@ export class UsageMeter {
         ? this.servedBy.serviceTier
         : serviceTierOfWireValue(servedTierValue, target.upstreamModel.provider.serviceTierValues);
     const servedModel = servedModelName ?? this.servedBy.servedModelName;
-    const pricedUpstreamModel = pricedUpstreamModelOf(snapshot, target.upstreamModel, servedModel);
+    const pricedUpstreamModel = pricedUpstreamModelOf(snapshot, target, servedModel);
     this.servedBy = {
       ...this.servedBy,
       servedModelName: servedModel,

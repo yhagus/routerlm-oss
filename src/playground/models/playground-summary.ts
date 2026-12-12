@@ -1,5 +1,5 @@
 import type { TokenUsage } from '@/inference/models/internal-format';
-import type { Snapshot, SnapshotRoute } from '@/snapshot/models/snapshot';
+import { allModelsOf, type Snapshot, type SnapshotRoute } from '@/snapshot/models/snapshot';
 import type { MediaUnits, UsageJob } from '@/usage/models/usage-job';
 import { unitCostOf, usageMeasurementsOf } from '@/usage/models/usage-measurements';
 
@@ -69,10 +69,6 @@ function findRoute(
   modelId: string | null,
   routeId: string,
 ): SnapshotRoute | undefined {
-  for (const model of snapshot.modelsByName.values()) {
-    if (model.id === modelId) {
-      return model.routes.find((route) => route.id === routeId);
-    }
-  }
-  return undefined;
+  const model = allModelsOf(snapshot).find((candidate) => candidate.id === modelId);
+  return model?.routes.find((route) => route.id === routeId);
 }

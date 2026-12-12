@@ -127,4 +127,17 @@ describe('Integrations in a User workspace (e2e)', () => {
     expect(tenantKeys.body).toEqual([expect.objectContaining({ customerId: 'cus_1' })]);
     expect(maintainerKeys.body).toEqual([]);
   });
+
+  it("offers an Integration that allows every Model only its owner's Models", async () => {
+    await createModelInGroup(maintainerCookie, 'smart');
+    const tenantModelId = await createModelInGroup(tenant.cookie, 'fast');
+    const integration = await createIntegration(app, tenant.cookie);
+
+    const listed = await request(app.getHttpServer())
+      .get(`/api/integrations/${integration.id}/models`)
+      .set('Cookie', tenant.cookie)
+      .expect(200);
+
+    expect(listed.body.models).toEqual([expect.objectContaining({ id: tenantModelId })]);
+  });
 });

@@ -4,9 +4,12 @@ import { DIRECT_UPSTREAM_SLUG } from '@/libs/models/direct-upstream';
 import {
   isUpstreamModelReachableDirectly,
   isUpstreamModelUsable,
+  modelsOwnedBy,
   type Snapshot,
   type SnapshotModel,
   type SnapshotUpstreamModel,
+  visibleProviderBySlug,
+  visibleUpstreamModelOfProvider,
 } from '@/snapshot/models/snapshot';
 import { GatewayError } from './gateway-error';
 import type { InferenceCaller, ProbeTarget } from './inference';
@@ -39,15 +42,20 @@ export interface ProbeDestination extends ResolvedNames {
   totalTimeoutMs: number;
 }
 
+export function workspaceOwnerOf(caller: InferenceCaller): string {
+  return caller.kind === 'api-key' ? caller.principal.userId : caller.userId;
+}
+
 export function clientModelTargetOf(
   snapshot: Snapshot,
   name: string,
   caller: InferenceCaller,
 ): ClientModelTarget {
-  if (!snapshot.modelsByName.has(name) && name.startsWith(DIRECT_UPSTREAM_PREFIX)) {
+  const ownersModels = modelsOwnedBy(snapshot, workspaceOwnerOf(caller));
+  if (!ownersModels.has(name) && name.startsWith(DIRECT_UPSTREAM_PREFIX)) {
     return { kind: 'upstream-model', upstreamModel: directUpstreamModel(snapshot, name, caller) };
   }
-  return { kind: 'model', model: usableModel(snapshot, name, caller) };
+  return { kind: 'model', model: usableModel(ownersModels, name, caller) };
 }
 
 function directUpstreamModel(
@@ -55,12 +63,13 @@ function directUpstreamModel(
   name: string,
   caller: InferenceCaller,
 ): SnapshotUpstreamModel {
-  const upstreamModel = findUpstreamModelByDirectName(snapshot, name);
+  const ownerUserId = workspaceOwnerOf(caller);
+  const upstreamModel = findUpstreamModelByDirectName(snapshot, name, ownerUserId);
   const isReachable =
     caller.kind === 'api-key' &&
     mayUseUpstreamModels(caller.principal) &&
     upstreamModel !== undefined &&
-    isUpstreamModelReachableDirectly(upstreamModel);
+    isUpstreamModelReachableDirectly(upstreamModel, ownerUserId);
   if (!isReachable) {
     throw modelNotFound(name);
   }
@@ -70,6 +79,7 @@ function directUpstreamModel(
 function findUpstreamModelByDirectName(
   snapshot: Snapshot,
   name: string,
+  ownerUserId: string,
 ): SnapshotUpstreamModel | undefined {
   const providerPath = name.slice(DIRECT_UPSTREAM_PREFIX.length);
   const separatorIndex = providerPath.indexOf(GROUP_SEPARATOR);
@@ -78,15 +88,23 @@ function findUpstreamModelByDirectName(
   }
   const providerSlug = providerPath.slice(0, separatorIndex);
   const upstreamModelName = providerPath.slice(separatorIndex + 1);
-  return snapshot.upstreamModelsByProviderSlug.get(providerSlug)?.get(upstreamModelName);
+  const provider = visibleProviderBySlug(snapshot, providerSlug, ownerUserId);
+  return (
+    provider &&
+    visibleUpstreamModelOfProvider(snapshot, provider.id, upstreamModelName, ownerUserId)
+  );
 }
 
 function modelNotFound(name: string): GatewayError {
   return new GatewayError('model_not_found', `The Model "${name}" does not exist`, 'client');
 }
 
-function usableModel(snapshot: Snapshot, name: string, caller: InferenceCaller): SnapshotModel {
-  const model = findModelByClientName(snapshot, name);
+function usableModel(
+  ownersModels: ReadonlyMap<string, SnapshotModel>,
+  name: string,
+  caller: InferenceCaller,
+): SnapshotModel {
+  const model = findModelByClientName(ownersModels, name);
   if (!model?.isEnabled) {
     throw modelNotFound(name);
   }
@@ -100,8 +118,11 @@ function usableModel(snapshot: Snapshot, name: string, caller: InferenceCaller):
   return model;
 }
 
-function findModelByClientName(snapshot: Snapshot, name: string): SnapshotModel | undefined {
-  const exactMatch = snapshot.modelsByName.get(name);
+function findModelByClientName(
+  ownersModels: ReadonlyMap<string, SnapshotModel>,
+  name: string,
+): SnapshotModel | undefined {
+  const exactMatch = ownersModels.get(name);
   if (exactMatch) {
     return exactMatch;
   }
@@ -110,7 +131,7 @@ function findModelByClientName(snapshot: Snapshot, name: string): SnapshotModel 
     return undefined;
   }
   const groupSlug = name.slice(0, separatorIndex);
-  const model = snapshot.modelsByName.get(name.slice(separatorIndex + 1));
+  const model = ownersModels.get(name.slice(separatorIndex + 1));
   return model?.groupSlugs.includes(groupSlug) ? model : undefined;
 }
 
@@ -161,7 +182,7 @@ export function probeDestination(
     model: null,
     id: upstreamModel.id,
     name: upstreamModel.upstreamModelId,
-    target: { route: null, upstreamModel, providerAccount },
+    target: { route: null, upstreamModel, providerAccount, ownerUserId: providerAccount.userId },
     totalTimeoutMs,
   };
 }

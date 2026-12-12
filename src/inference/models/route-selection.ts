@@ -1,6 +1,7 @@
 import type { Capability, ClientProtocol, UpstreamProtocol } from '@/db/schemas';
 import {
   isUpstreamModelUsable,
+  providerAccountsOf,
   type SnapshotEndpoint,
   type SnapshotModel,
   type SnapshotProviderAccount,
@@ -76,18 +77,26 @@ export function canServe(upstreamModel: SnapshotUpstreamModel, request: Inferenc
 export interface AttemptPath {
   route: SnapshotRoute | null;
   upstreamModel: SnapshotUpstreamModel;
+  ownerUserId: string;
 }
 
 export interface AttemptTarget extends AttemptPath {
   providerAccount: SnapshotProviderAccount;
 }
 
-export function routePath(route: SnapshotRoute): AttemptPath {
-  return { route, upstreamModel: route.upstreamModel };
+export function routePathsOf(model: SnapshotModel, routes: SnapshotRoute[]): AttemptPath[] {
+  return routes.map((route) => ({
+    route,
+    upstreamModel: route.upstreamModel,
+    ownerUserId: model.userId,
+  }));
 }
 
-export function servingProviderAccounts({ upstreamModel }: AttemptPath): SnapshotProviderAccount[] {
-  return upstreamModel.provider.providerAccounts.filter(
+export function servingProviderAccounts({
+  upstreamModel,
+  ownerUserId,
+}: AttemptPath): SnapshotProviderAccount[] {
+  return providerAccountsOf(upstreamModel, ownerUserId).filter(
     (providerAccount) =>
       providerAccount.isEnabled && !isOutsidePlanCoverage(providerAccount, upstreamModel),
   );

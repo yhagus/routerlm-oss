@@ -8,7 +8,7 @@ import type { Database } from '@/db/schemas/relations';
 import { apiKeys, models, usageLogs } from '@/db/schemas';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { FakeUpstream, openAiChatFixture } from '@tests/support/fake-upstream';
-import { insertApiKey, insertOpenAiChatModel } from '@tests/support/inference';
+import { insertApiKey, insertApiKeyOwnedBy, insertOpenAiChatModel } from '@tests/support/inference';
 import {
   forgetResponseCacheEntries,
   responseCacheEntryTtlSeconds,
@@ -16,6 +16,7 @@ import {
 } from '@tests/support/redis-state';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
 import { untilUsageQueueIsDrained } from '@tests/support/usage-queue';
+import { insertTenant } from '@tests/support/workspace-owner';
 import type { ChatClient } from '@tests/support/chat-client';
 
 const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
@@ -230,6 +231,26 @@ describe('Response Cache (e2e)', () => {
     expect(otherAnswer.headers[CACHE_HEADER]).toBe('miss');
     expect(otherAnswer.text).toContain(SECOND_ANSWER);
     expect(upstream.requests).toHaveLength(2);
+  });
+
+  it("never answers a tenant's key from the entries of another workspace's Model of the same name", async () => {
+    const graceId = await insertTenant(app, 'grace@example.com');
+    await insertOpenAiChatModel(app, db, {
+      modelName: 'smart',
+      baseUrl: upstream.baseUrl,
+      customOwnerId: graceId,
+    });
+    const grace = await insertApiKeyOwnedBy(app, db, graceId);
+    await turnResponseCacheOn(grace.id);
+    upstreamAnswers(FIRST_ANSWER);
+    upstreamAnswers(SECOND_ANSWER);
+    await chat().expect(200);
+    await storedEntries();
+
+    const graceAnswer = await chat(CHAT_REQUEST, grace.key).expect(200);
+
+    expect(graceAnswer.headers[CACHE_HEADER]).toBe('miss');
+    expect(graceAnswer.text).toContain(SECOND_ANSWER);
   });
 
   it('starts fresh entries once the Parameter Policy of the Model changes', async () => {

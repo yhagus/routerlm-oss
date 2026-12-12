@@ -37,6 +37,7 @@ import {
 import {
   assertKindServedHere,
   clientModelTargetOf,
+  workspaceOwnerOf,
   type Destination,
   probeDestination,
   upstreamModelServedHere,
@@ -69,7 +70,7 @@ import {
   type AttemptTarget,
   canServe,
   capableRoutes,
-  routePath,
+  routePathsOf,
   UPSTREAM_PROTOCOL_SPOKEN_BY_CLIENT,
 } from '@/inference/models/route-selection';
 import { type CallableEndpoint, callableEndpointOf } from '@/inference/models/callable-endpoint';
@@ -303,7 +304,12 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
       case 'named-model':
         return this.resolveNamedModel(clientRequest, kind, caller, meter);
       case 'upstream-model':
-        return this.resolveUpstreamModel(inferenceTarget.upstreamModelId, kind, clientRequest);
+        return this.resolveUpstreamModel(
+          inferenceTarget.upstreamModelId,
+          kind,
+          clientRequest,
+          caller,
+        );
       case 'probe':
         return probeDestination(this.snapshot.current, inferenceTarget, kind);
     }
@@ -318,7 +324,7 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
     meter.modelRequested(clientRequest.model);
     const target = clientModelTargetOf(this.snapshot.current, clientRequest.model, caller);
     if (target.kind === 'upstream-model') {
-      return this.resolveUpstreamModel(target.upstreamModel.id, kind, clientRequest);
+      return this.resolveUpstreamModel(target.upstreamModel.id, kind, clientRequest, caller);
     }
     const { model } = target;
     meter.modelResolved(model.id, model.name);
@@ -336,7 +342,7 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
       model,
       id: model.id,
       name: model.name,
-      paths: routes.map(routePath),
+      paths: routePathsOf(model, routes),
     };
   }
 
@@ -344,6 +350,7 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
     upstreamModelRowId: string,
     kind: ModelKind,
     clientRequest: InferenceRequest,
+    caller: InferenceCaller,
   ): Destination {
     const upstreamModel = upstreamModelServedHere(this.snapshot.current, upstreamModelRowId, kind);
     if (!canServe(upstreamModel, clientRequest)) {
@@ -358,7 +365,7 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
       model: null,
       id: upstreamModel.id,
       name: upstreamModel.upstreamModelId,
-      paths: [{ route: null, upstreamModel }],
+      paths: [{ route: null, upstreamModel, ownerUserId: workspaceOwnerOf(caller) }],
     };
   }
 

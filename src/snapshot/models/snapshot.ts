@@ -18,6 +18,7 @@ import type { UpstreamModelPrices, UpstreamModelUnitPrices } from '@/usage/model
 
 export interface SnapshotApiKey {
   id: string;
+  userId: string;
   name: string;
   hash: string;
   expiresAt: Date | null;
@@ -39,6 +40,7 @@ export type SnapshotCredential =
 
 export interface SnapshotProviderAccount {
   id: string;
+  userId: string;
   name: string;
   credential: SnapshotCredential;
   priority: number;
@@ -56,6 +58,7 @@ export interface SnapshotEndpoint {
 
 export interface SnapshotProvider {
   id: string;
+  userId: string | null;
   slug: string;
   name: string;
   endpoints: SnapshotEndpoint[];
@@ -81,6 +84,7 @@ export interface SnapshotPricingWindow extends WindowPricesHours {
 
 export interface SnapshotUpstreamModel {
   id: string;
+  userId: string | null;
   upstreamModelId: string;
   kind: ModelKind;
   protocols: UpstreamProtocol[];
@@ -121,10 +125,27 @@ export function isUpstreamModelUsable(upstreamModel: SnapshotUpstreamModel): boo
   return upstreamModel.isEnabled && upstreamModel.provider.isUsable;
 }
 
-export function isUpstreamModelReachableDirectly(upstreamModel: SnapshotUpstreamModel): boolean {
+export function isVisibleTo(entry: { userId: string | null }, ownerUserId: string): boolean {
+  return entry.userId === null || entry.userId === ownerUserId;
+}
+
+export function providerAccountsOf(
+  upstreamModel: SnapshotUpstreamModel,
+  ownerUserId: string,
+): SnapshotProviderAccount[] {
+  return upstreamModel.provider.providerAccounts.filter(
+    (account) => account.userId === ownerUserId,
+  );
+}
+
+export function isUpstreamModelReachableDirectly(
+  upstreamModel: SnapshotUpstreamModel,
+  ownerUserId: string,
+): boolean {
   return (
     isUpstreamModelUsable(upstreamModel) &&
-    upstreamModel.provider.providerAccounts.some((account) => account.isEnabled)
+    isVisibleTo(upstreamModel, ownerUserId) &&
+    providerAccountsOf(upstreamModel, ownerUserId).some((account) => account.isEnabled)
   );
 }
 
@@ -139,6 +160,7 @@ export function isRouteUsable(route: SnapshotRoute): boolean {
 
 export interface SnapshotModel {
   id: string;
+  userId: string;
   name: string;
   kind: ModelKind;
   isEnabled: boolean;
@@ -152,9 +174,10 @@ export interface SnapshotModel {
 
 export interface Snapshot {
   apiKeysByKeyId: ReadonlyMap<string, SnapshotApiKey>;
-  modelsByName: ReadonlyMap<string, SnapshotModel>;
+  modelsByOwnerId: ReadonlyMap<string, ReadonlyMap<string, SnapshotModel>>;
   upstreamModelsById: ReadonlyMap<string, SnapshotUpstreamModel>;
-  upstreamModelsByProviderSlug: ReadonlyMap<string, ReadonlyMap<string, SnapshotUpstreamModel>>;
+  upstreamModelsByProviderId: ReadonlyMap<string, readonly SnapshotUpstreamModel[]>;
+  providersBySlug: ReadonlyMap<string, readonly SnapshotProvider[]>;
   allowsPrivateUpstreams: boolean;
   capturesPrompts: boolean;
   affinityIdleMinutes: number;
@@ -165,9 +188,10 @@ export interface Snapshot {
 
 export const EMPTY_SNAPSHOT: Snapshot = {
   apiKeysByKeyId: new Map(),
-  modelsByName: new Map(),
+  modelsByOwnerId: new Map(),
   upstreamModelsById: new Map(),
-  upstreamModelsByProviderSlug: new Map(),
+  upstreamModelsByProviderId: new Map(),
+  providersBySlug: new Map(),
   allowsPrivateUpstreams: false,
   capturesPrompts: SETTING_DEFINITIONS.captureRequestPrompts.default,
   affinityIdleMinutes: SETTING_DEFINITIONS.affinityIdleMinutes.default,
@@ -175,3 +199,46 @@ export const EMPTY_SNAPSHOT: Snapshot = {
   responseCacheTtlSeconds: SETTING_DEFINITIONS.responseCacheTtlSeconds.default,
   concurrencyWaitSeconds: SETTING_DEFINITIONS.concurrencyWaitSeconds.default,
 };
+
+const NO_MODELS: ReadonlyMap<string, SnapshotModel> = new Map();
+
+export function modelsOwnedBy(
+  snapshot: Snapshot,
+  ownerUserId: string,
+): ReadonlyMap<string, SnapshotModel> {
+  return snapshot.modelsByOwnerId.get(ownerUserId) ?? NO_MODELS;
+}
+
+export function allModelsOf(snapshot: Snapshot): SnapshotModel[] {
+  return [...snapshot.modelsByOwnerId.values()].flatMap((models) => [...models.values()]);
+}
+
+export function visibleProviderBySlug(
+  snapshot: Snapshot,
+  slug: string,
+  ownerUserId: string,
+): SnapshotProvider | undefined {
+  return ownEntryFirst(snapshot.providersBySlug.get(slug) ?? [], ownerUserId);
+}
+
+export function visibleUpstreamModelOfProvider(
+  snapshot: Snapshot,
+  providerId: string,
+  upstreamModelId: string,
+  ownerUserId: string,
+): SnapshotUpstreamModel | undefined {
+  const named = (snapshot.upstreamModelsByProviderId.get(providerId) ?? []).filter(
+    (upstreamModel) => upstreamModel.upstreamModelId === upstreamModelId,
+  );
+  return ownEntryFirst(named, ownerUserId);
+}
+
+function ownEntryFirst<Entry extends { userId: string | null }>(
+  entries: readonly Entry[],
+  ownerUserId: string,
+): Entry | undefined {
+  return (
+    entries.find((entry) => entry.userId === ownerUserId) ??
+    entries.find((entry) => entry.userId === null)
+  );
+}

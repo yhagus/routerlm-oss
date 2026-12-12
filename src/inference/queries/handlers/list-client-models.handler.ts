@@ -4,6 +4,7 @@ import { CAPABILITIES, type Capability } from '@/db/schemas';
 import {
   isRouteUsable,
   isUpstreamModelReachableDirectly,
+  modelsOwnedBy,
   type Snapshot,
   type SnapshotModel,
   type SnapshotUpstreamModel,
@@ -23,7 +24,7 @@ export class ListClientModelsHandler implements IQueryHandler<ListClientModelsQu
 
   execute({ principal }: ListClientModelsQuery): Promise<ClientModelList> {
     const snapshot = this.snapshot.current;
-    const models = [...snapshot.modelsByName.values()]
+    const models = [...modelsOwnedBy(snapshot, principal.userId).values()]
       .filter((model) => model.isEnabled && mayUseModel(principal, model))
       .flatMap(clientModelsOf)
       .sort(byId);
@@ -43,7 +44,7 @@ function directUpstreamModelsOf(snapshot: Snapshot, principal: ApiKeyPrincipal):
     return [];
   }
   return [...snapshot.upstreamModelsById.values()]
-    .filter(isUpstreamModelReachableDirectly)
+    .filter((upstreamModel) => isUpstreamModelReachableDirectly(upstreamModel, principal.userId))
     .map(directUpstreamClientModelOf);
 }
 

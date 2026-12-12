@@ -74,3 +74,12 @@ async function insertFixtureOwner(db: Database): Promise<string> {
     .returning({ id: users.id });
   return fixtureOwner.id;
 }
+
+export async function insertTenant(app: INestApplicationContext, email: string): Promise<string> {
+  const [tenant] = await app
+    .get<Database>(getDrizzleToken())
+    .insert(users)
+    .values({ email, passwordHash: 'not-a-hash', role: 'tenant' })
+    .returning({ id: users.id });
+  return tenant.id;
+}

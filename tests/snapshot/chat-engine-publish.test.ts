@@ -8,6 +8,7 @@ import { eventuallyPublished } from '@tests/support/chat-engine-snapshot';
 import { insertOpenAiChatModel, UPSTREAM_KEY } from '@tests/support/inference';
 import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 describe('Snapshot published for the chat engine (e2e)', () => {
   let app: NestNodeApplication;
@@ -43,6 +44,19 @@ describe('Snapshot published for the chat engine (e2e)', () => {
     await eventuallyPublished(worker, ({ snapshot }) => {
       expect(snapshot.apiKeys.map((apiKey) => apiKey.id)).toContain(apiKeyId);
       expect(snapshot.models.map((model) => model.name)).toEqual(['smart']);
+    });
+  });
+
+  it('names the owning User of every API Key, Model and Provider Account, and null for global entries', async () => {
+    const ownerId = await workspaceOwnerId(app);
+
+    await eventuallyPublished(worker, ({ snapshot }) => {
+      expect(snapshot.apiKeys.find((apiKey) => apiKey.id === apiKeyId)?.userId).toBe(ownerId);
+      expect(snapshot.models.map((model) => model.userId)).toEqual([ownerId]);
+      expect(snapshot.providers.map((provider) => provider.userId)).toEqual([null]);
+      expect(snapshot.upstreamModels.map((upstreamModel) => upstreamModel.userId)).toEqual([null]);
+      const accounts = snapshot.providers.flatMap((provider) => provider.providerAccounts);
+      expect(accounts.map((account) => account.userId)).toEqual([ownerId]);
     });
   });
 
