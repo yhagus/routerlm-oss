@@ -7,6 +7,7 @@ pub(crate) struct ApiKeyPrincipal {
     pub(crate) api_key_id: String,
     pub(crate) api_key_name: String,
     pub(crate) allowed_models: AllowedModels,
+    pub(crate) user_id: String,
     pub(crate) has_direct_upstream_access: bool,
     pub(crate) customer: Option<KeyCustomer>,
     pub(crate) has_response_cache: bool,
