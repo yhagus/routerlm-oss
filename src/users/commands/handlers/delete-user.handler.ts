@@ -4,13 +4,17 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { eq } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { users } from '@/db/schemas';
+import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { isLastMaintainer } from '@/users/models/last-maintainer';
 import { lockUsers } from '@/users/models/lock-users';
 import { DeleteUserCommand } from '@/users/commands/impl/delete-user.command';
 
 @CommandHandler(DeleteUserCommand)
 export class DeleteUserHandler implements ICommandHandler<DeleteUserCommand> {
-  constructor(@InjectDrizzle() private readonly db: Database) {}
+  constructor(
+    @InjectDrizzle() private readonly db: Database,
+    private readonly snapshot: SnapshotService,
+  ) {}
 
   async execute({ userId }: DeleteUserCommand): Promise<void> {
     await this.db.transaction(async (tx) => {
@@ -27,5 +31,6 @@ export class DeleteUserHandler implements ICommandHandler<DeleteUserCommand> {
       }
       await tx.delete(users).where(eq(users.id, userId));
     });
+    await this.snapshot.changed();
   }
 }
