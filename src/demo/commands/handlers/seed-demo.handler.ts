@@ -314,6 +314,7 @@ export class SeedDemoHandler implements ICommandHandler<SeedDemoCommand> {
         source: {
           kind: 'api-key',
           apiKeyId: created.id,
+          ownerId: user.id,
           apiKeyName: caller.apiKeyName,
           allowances,
         },
