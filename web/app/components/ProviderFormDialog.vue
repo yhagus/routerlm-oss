@@ -26,6 +26,12 @@ const isOpen = defineModel<boolean>('open', { required: true });
 
 const { $dashboardApi } = useNuxtApp();
 const { showToast } = useToast();
+const isMaintainer = useIsMaintainer();
+
+const dialogTitle = computed(() => {
+  if (props.provider) return `Edit ${props.provider.name}`;
+  return isMaintainer.value ? 'Add Provider' : 'Add custom Provider';
+});
 
 const authStyleOptions = [
   { label: 'Authorization: Bearer', value: 'bearer' },
@@ -120,7 +126,7 @@ async function save(): Promise<void> {
     v-model:open="isOpen"
     extra-wide
     hide-description
-    :title="provider ? `Edit ${provider.name}` : 'Add Provider'"
+    :title="dialogTitle"
     description="The Provider's name, endpoints and request quirks."
   >
     <form class="form" @submit.prevent="save" @invalid.capture="handleInvalidField">

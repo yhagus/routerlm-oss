@@ -833,6 +833,7 @@ function openSelectedClientGuide(): void {
 }
 
 const isMaintainer = useIsMaintainer();
+const mayChange = useMayChange();
 
 type RowActionId = 'connect' | 'probe' | 'pricing-windows' | 'edit' | 'toggle' | 'delete';
 
@@ -862,11 +863,13 @@ function rowActionsFor(row: UpstreamModelRow): RowActionItem[] {
   if (row.kind === 'chat' && isMaintainer.value) {
     actions.push({ id: 'pricing-windows', label: 'Pricing Windows', icon: CalendarClock });
   }
-  actions.push(
-    { id: 'edit', label: 'Edit', icon: Pencil },
-    { id: 'toggle', label: row.isEnabled ? 'Disable' : 'Enable', icon: Power },
-    { id: 'delete', label: 'Delete', icon: Trash2, isDestructive: true },
-  );
+  if (mayChange(row)) {
+    actions.push(
+      { id: 'edit', label: 'Edit', icon: Pencil },
+      { id: 'toggle', label: row.isEnabled ? 'Disable' : 'Enable', icon: Power },
+      { id: 'delete', label: 'Delete', icon: Trash2, isDestructive: true },
+    );
+  }
   return actions;
 }
 
@@ -1043,6 +1046,7 @@ defineExpose({ openCreate: () => openDialog({ kind: 'create' }) });
               {{ row.name ?? row.upstreamModelId }}
             </button>
             <CopyIconButton :text="row.upstreamModelId" label="model id" />
+            <WorkspaceScopeBadge :entry="row" />
           </span>
           <span
             v-if="!provider || planCoverageNote(row, plansOf(row.providerId))"
@@ -1302,7 +1306,7 @@ defineExpose({ openCreate: () => openDialog({ kind: 'create' }) });
         {{ dateFormat.format(new Date(detailsModel.updatedAt)) }}
       </p>
     </div>
-    <div class="dialog__actions">
+    <div v-if="mayChange(detailsModel)" class="dialog__actions">
       <button class="button" type="button" @click="toggleUpstreamModel(detailsModel)">
         <Power :size="14" /> {{ detailsModel.isEnabled ? 'Disable' : 'Enable' }}
       </button>
