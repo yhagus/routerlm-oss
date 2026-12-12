@@ -69,6 +69,23 @@ describe('API Keys in a User workspace (e2e)', () => {
     expect(modelChoices.body).toEqual([]);
   });
 
+  it("lets a Maintainer create an API Key for a Tenant's Model inside their workspace", async () => {
+    const { modelId } = await createModelInGroup(tenant.cookie, 'smart');
+
+    await request(app.getHttpServer())
+      .post('/api/api-keys')
+      .set('Cookie', maintainerCookie)
+      .set('X-Workspace-User-Id', tenant.id)
+      .send({ name: 'CI', allowedModelIds: [modelId] })
+      .expect(201);
+    const tenantKeys = await request(app.getHttpServer())
+      .get('/api/api-keys')
+      .set('Cookie', tenant.cookie)
+      .expect(200);
+
+    expect(tenantKeys.body.map((key: { name: string }) => key.name)).toEqual(['CI']);
+  });
+
   it("keeps another User's API Key and its Model Allowances out of reach", async () => {
     const { modelId } = await createModelInGroup(maintainerCookie, 'smart');
     const key = await createApiKey(app, maintainerCookie, {

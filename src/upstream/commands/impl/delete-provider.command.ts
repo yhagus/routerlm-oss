@@ -1,10 +1,10 @@
 import { Command } from '@nestjs/cqrs';
-import type { WorkspaceUser } from '@/upstream/models/workspace-scope';
+import type { Workspace } from '@/auth/models/workspace';
 
 export class DeleteProviderCommand extends Command<void> {
   constructor(
     readonly providerId: string,
-    readonly user: WorkspaceUser,
+    readonly workspace: Workspace,
   ) {
     super();
   }

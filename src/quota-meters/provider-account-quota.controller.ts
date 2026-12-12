@@ -1,9 +1,8 @@
 import { Body, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post } from '@nestjs/common';
-import { CurrentUser } from '@nestjs/authentication';
+import { WorkspaceOwnerId } from '@/auth/decorators/current-workspace.decorator';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { DashboardController } from '@/auth/decorators/dashboard-controller.decorator';
 import { RequireOwnedProviderAccountQuery } from '@/upstream/queries/impl/require-owned-provider-account.query';
-import type { User } from '@/users/models/user';
 import { ReadProviderAccountQuotaCommand } from './commands/impl/read-provider-account-quota.command';
 import { UseUsageResetCommand } from './commands/impl/use-usage-reset.command';
 import type { ProviderAccountQuota } from './models/quota-meter';
@@ -19,22 +18,22 @@ export class ProviderAccountQuotaController {
   @Post(':id/quota-reading')
   @HttpCode(HttpStatus.OK)
   async readQuotaNow(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) providerAccountId: string,
   ): Promise<ProviderAccountQuota> {
-    await this.queryBus.execute(new RequireOwnedProviderAccountQuery(providerAccountId, user.id));
+    await this.queryBus.execute(new RequireOwnedProviderAccountQuery(providerAccountId, ownerId));
     return this.commandBus.execute(new ReadProviderAccountQuotaCommand(providerAccountId));
   }
 
   @Post(':id/usage-resets/:resetId/use')
   @HttpCode(HttpStatus.OK)
   async useUsageReset(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) providerAccountId: string,
     @Param('resetId', ParseUUIDPipe) usageResetId: string,
     @Body({ schema: usageResetSpendSchema }) { idempotencyKey }: UsageResetSpend,
   ): Promise<ProviderAccountQuota> {
-    await this.queryBus.execute(new RequireOwnedProviderAccountQuery(providerAccountId, user.id));
+    await this.queryBus.execute(new RequireOwnedProviderAccountQuery(providerAccountId, ownerId));
     return this.commandBus.execute(
       new UseUsageResetCommand(providerAccountId, usageResetId, idempotencyKey),
     );

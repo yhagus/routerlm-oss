@@ -60,6 +60,25 @@ describe('Integrations in a User workspace (e2e)', () => {
     expect(listed.body).toEqual([]);
   });
 
+  it("lets a Maintainer create an Integration for a Tenant's Model inside their workspace", async () => {
+    const modelId = await createModelInGroup(tenant.cookie, 'smart');
+
+    await request(app.getHttpServer())
+      .post('/api/integrations')
+      .set('Cookie', maintainerCookie)
+      .set('X-Workspace-User-Id', tenant.id)
+      .send({ name: 'Acme SaaS', allowedModelIds: [modelId] })
+      .expect(201);
+    const tenantIntegrations = await request(app.getHttpServer())
+      .get('/api/integrations')
+      .set('Cookie', tenant.cookie)
+      .expect(200);
+
+    expect(
+      tenantIntegrations.body.map((integration: { name: string }) => integration.name),
+    ).toEqual(['Acme SaaS']);
+  });
+
   it("keeps another User's Integration out of reach", async () => {
     const integration = await createIntegration(app, maintainerCookie);
     const server = app.getHttpServer();

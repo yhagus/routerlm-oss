@@ -99,6 +99,19 @@ describe('Global and custom Upstream Models (e2e)', () => {
     ]);
   });
 
+  it("adds a custom Upstream Model when a Maintainer adds one inside a Tenant's workspace", async () => {
+    const added = await addUpstreamModel(maintainerCookie, 'acme-private')
+      .set('X-Workspace-User-Id', grace.id)
+      .expect(201);
+    await request(app.getHttpServer())
+      .delete(`/api/upstream-models/${added.body.id}`)
+      .set('Cookie', maintainerCookie)
+      .set('X-Workspace-User-Id', grace.id)
+      .expect(204);
+
+    expect(added.body.userId).toBe(grace.id);
+  });
+
   it('keeps global Upstream Models read-only for a Tenant', async () => {
     const server = app.getHttpServer();
     const global = await addUpstreamModel(maintainerCookie, 'acme-large').expect(201);

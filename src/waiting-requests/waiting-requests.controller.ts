@@ -1,7 +1,7 @@
 import { Get } from '@nestjs/common';
 import { QueryBus } from '@nestjs/cqrs';
 import { DashboardController } from '@/auth/decorators/dashboard-controller.decorator';
-import { WorkspaceOwnerId } from '@/auth/decorators/workspace-owner-id.decorator';
+import { WorkspaceOwnerId } from '@/auth/decorators/current-workspace.decorator';
 import type { WaitingRequestCount, WaitingRequestList } from './models/waiting-requests';
 import { CountWaitingRequestsQuery } from './queries/impl/count-waiting-requests.query';
 import { ListWaitingRequestsQuery } from './queries/impl/list-waiting-requests.query';

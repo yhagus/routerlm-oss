@@ -1,7 +1,7 @@
 import { Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { QueryBus } from '@nestjs/cqrs';
 import { DashboardController } from '@/auth/decorators/dashboard-controller.decorator';
-import { WorkspaceOwnerId } from '@/auth/decorators/workspace-owner-id.decorator';
+import { WorkspaceOwnerId } from '@/auth/decorators/current-workspace.decorator';
 import type { UsageLogDetail, UsageLogPage, UsageSummary } from './models/usage';
 import { ListUsageLogsQuery } from './queries/impl/list-usage-logs.query';
 import { ShowUsageLogQuery } from './queries/impl/show-usage-log.query';

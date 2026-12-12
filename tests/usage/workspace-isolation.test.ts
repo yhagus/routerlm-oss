@@ -84,4 +84,13 @@ describe('Usage API: workspace isolation (e2e)', () => {
   it("answers 404 for another User's Usage Log", async () => {
     await getUsage(`/${graceLogId}`, adaCookie).expect(404);
   });
+
+  it("shows a Maintainer the Usage Logs of a Tenant's workspace", async () => {
+    const list = await getUsage('', adaCookie).set('X-Workspace-User-Id', grace.id).expect(200);
+    await getUsage(`/${graceLogId}`, adaCookie).set('X-Workspace-User-Id', grace.id).expect(200);
+
+    expect(list.body.items).toEqual([
+      expect.objectContaining({ id: graceLogId, modelName: 'grace-model' }),
+    ]);
+  });
 });

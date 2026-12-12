@@ -9,10 +9,9 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { CurrentUser } from '@nestjs/authentication';
+import { WorkspaceOwnerId } from '@/auth/decorators/current-workspace.decorator';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { DashboardController } from '@/auth/decorators/dashboard-controller.decorator';
-import type { User } from '@/users/models/user';
 import { CreateProviderAccountCommand } from './commands/impl/create-provider-account.command';
 import { DeleteProviderAccountCommand } from './commands/impl/delete-provider-account.command';
 import { UpdateProviderAccountCommand } from './commands/impl/update-provider-account.command';
@@ -36,35 +35,35 @@ export class ProviderAccountsController {
   ) {}
 
   @Get()
-  listProviderAccounts(@CurrentUser() user: User): Promise<ListedProviderAccount[]> {
-    return this.queryBus.execute(new ListProviderAccountsQuery(user.id));
+  listProviderAccounts(@WorkspaceOwnerId() ownerId: string): Promise<ListedProviderAccount[]> {
+    return this.queryBus.execute(new ListProviderAccountsQuery(ownerId));
   }
 
   @Post()
   createProviderAccount(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Body({ schema: newProviderAccountSchema }) newAccount: NewProviderAccount,
   ): Promise<ProviderAccount> {
-    return this.commandBus.execute(new CreateProviderAccountCommand(newAccount, user.id));
+    return this.commandBus.execute(new CreateProviderAccountCommand(newAccount, ownerId));
   }
 
   @Patch(':id')
   updateProviderAccount(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) providerAccountId: string,
     @Body({ schema: providerAccountChangesSchema }) changes: ProviderAccountChanges,
   ): Promise<ProviderAccount> {
     return this.commandBus.execute(
-      new UpdateProviderAccountCommand(providerAccountId, user.id, changes),
+      new UpdateProviderAccountCommand(providerAccountId, ownerId, changes),
     );
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   deleteProviderAccount(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) providerAccountId: string,
   ): Promise<void> {
-    return this.commandBus.execute(new DeleteProviderAccountCommand(providerAccountId, user.id));
+    return this.commandBus.execute(new DeleteProviderAccountCommand(providerAccountId, ownerId));
   }
 }

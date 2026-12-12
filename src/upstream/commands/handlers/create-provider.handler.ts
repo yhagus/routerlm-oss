@@ -21,10 +21,10 @@ export class CreateProviderHandler implements ICommandHandler<CreateProviderComm
     private readonly snapshot: SnapshotService,
   ) {}
 
-  async execute({ newProvider, user }: CreateProviderCommand): Promise<Provider> {
+  async execute({ newProvider, workspace }: CreateProviderCommand): Promise<Provider> {
     assertQuirksFitEndpoints(newProvider.endpoints, newProvider.quirks);
     assertServiceTierValuesFitEndpoints(newProvider.endpoints, newProvider.serviceTierValues);
-    const userId = ownerOfNewEntry(user);
+    const userId = ownerOfNewEntry(workspace);
     if (userId !== null) {
       await this.refuseGlobalSlug(newProvider.slug);
     }

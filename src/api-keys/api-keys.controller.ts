@@ -1,4 +1,4 @@
-import { CurrentUser } from '@nestjs/authentication';
+import { WorkspaceOwnerId } from '@/auth/decorators/current-workspace.decorator';
 import {
   Body,
   Delete,
@@ -14,7 +14,6 @@ import {
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { DashboardController } from '@/auth/decorators/dashboard-controller.decorator';
 import { ClearResponseCacheCommand } from '@/response-cache/commands/impl/clear-response-cache.command';
-import type { User } from '@/users/models/user';
 import { CreateApiKeyCommand } from './commands/impl/create-api-key.command';
 import { CreateModelAllowanceCommand } from './commands/impl/create-model-allowance.command';
 import { DeleteModelAllowanceCommand } from './commands/impl/delete-model-allowance.command';
@@ -58,65 +57,65 @@ export class ApiKeysController {
 
   @Get()
   listApiKeys(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Query({ schema: apiKeyListQuerySchema }) filter: ApiKeyListQuery,
   ): Promise<ApiKeySummary[]> {
-    return this.queryBus.execute(new ListApiKeysQuery(user.id, filter));
+    return this.queryBus.execute(new ListApiKeysQuery(ownerId, filter));
   }
 
   @Get('model-choices')
-  listModelChoices(@CurrentUser() user: User): Promise<ModelChoice[]> {
-    return this.queryBus.execute(new ListModelChoicesQuery(user.id));
+  listModelChoices(@WorkspaceOwnerId() ownerId: string): Promise<ModelChoice[]> {
+    return this.queryBus.execute(new ListModelChoicesQuery(ownerId));
   }
 
   @Post()
   createApiKey(
     @Body({ schema: newApiKeyWithModelAllowancesSchema }) newKey: NewApiKeyWithModelAllowances,
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
   ): Promise<CreatedApiKey> {
-    return this.commandBus.execute(new CreateApiKeyCommand(newKey, user.id));
+    return this.commandBus.execute(new CreateApiKeyCommand(newKey, ownerId));
   }
 
   @Get(':id/key')
   revealApiKey(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<{ key: string }> {
-    return this.queryBus.execute(new RevealApiKeyQuery(id, user.id));
+    return this.queryBus.execute(new RevealApiKeyQuery(id, ownerId));
   }
 
   @Patch(':id')
   updateApiKey(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Body({ schema: apiKeyChangesSchema }) changes: ApiKeyChanges,
   ): Promise<ApiKeySummary> {
-    return this.commandBus.execute(new UpdateApiKeyCommand(id, user.id, changes));
+    return this.commandBus.execute(new UpdateApiKeyCommand(id, ownerId, changes));
   }
 
   @Post(':id/rotate')
   rotateApiKey(
     @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
   ): Promise<CreatedApiKey> {
-    return this.commandBus.execute(new RotateApiKeyCommand(id, user.id));
+    return this.commandBus.execute(new RotateApiKeyCommand(id, ownerId));
   }
 
   @Post(':id/allowances')
   createModelAllowance(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Body({ schema: modelAllowanceCreationSchema })
     { allowance, addToAllowedModels }: ModelAllowanceCreation,
   ): Promise<ModelAllowanceSummary> {
     return this.commandBus.execute(
-      new CreateModelAllowanceCommand(id, user.id, allowance, addToAllowedModels),
+      new CreateModelAllowanceCommand(id, ownerId, allowance, addToAllowedModels),
     );
   }
 
   @Patch(':id/allowances/:allowanceId')
   updateModelAllowance(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Param('allowanceId', ParseUUIDPipe) allowanceId: string,
     @Body({ schema: modelAllowanceUpdateSchema }) {
@@ -125,41 +124,44 @@ export class ApiKeysController {
     }: ModelAllowanceUpdate,
   ): Promise<ModelAllowanceSummary> {
     return this.commandBus.execute(
-      new UpdateModelAllowanceCommand(id, user.id, allowanceId, changes, addToAllowedModels),
+      new UpdateModelAllowanceCommand(id, ownerId, allowanceId, changes, addToAllowedModels),
     );
   }
 
   @Delete(':id/allowances/:allowanceId')
   @HttpCode(HttpStatus.NO_CONTENT)
   deleteModelAllowance(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Param('allowanceId', ParseUUIDPipe) allowanceId: string,
   ): Promise<void> {
-    return this.commandBus.execute(new DeleteModelAllowanceCommand(id, user.id, allowanceId));
+    return this.commandBus.execute(new DeleteModelAllowanceCommand(id, ownerId, allowanceId));
   }
 
   @Get(':id/rotations')
   listApiKeyRotations(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<ApiKeyRotation[]> {
-    return this.queryBus.execute(new ListApiKeyRotationsQuery(id, user.id));
+    return this.queryBus.execute(new ListApiKeyRotationsQuery(id, ownerId));
   }
 
   @Post(':id/revoke')
   @HttpCode(HttpStatus.NO_CONTENT)
-  revokeApiKey(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    return this.commandBus.execute(new RevokeApiKeyCommand(id, user.id));
+  revokeApiKey(
+    @WorkspaceOwnerId() ownerId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.commandBus.execute(new RevokeApiKeyCommand(id, ownerId));
   }
 
   @Post(':id/response-cache/clear')
   @HttpCode(HttpStatus.NO_CONTENT)
   async clearResponseCache(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<void> {
-    await this.queryBus.execute(new RequireOwnedApiKeyQuery(id, user.id));
+    await this.queryBus.execute(new RequireOwnedApiKeyQuery(id, ownerId));
     await this.commandBus.execute(new ClearResponseCacheCommand(id));
   }
 }

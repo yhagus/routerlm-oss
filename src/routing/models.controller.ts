@@ -9,10 +9,9 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { CurrentUser } from '@nestjs/authentication';
+import { WorkspaceOwnerId } from '@/auth/decorators/current-workspace.decorator';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { DashboardController } from '@/auth/decorators/dashboard-controller.decorator';
-import type { User } from '@/users/models/user';
 import { CreateModelCommand } from './commands/impl/create-model.command';
 import { DeleteModelCommand } from './commands/impl/delete-model.command';
 import { UpdateModelCommand } from './commands/impl/update-model.command';
@@ -34,41 +33,41 @@ export class ModelsController {
   ) {}
 
   @Get()
-  listModels(@CurrentUser() user: User): Promise<ModelSummary[]> {
-    return this.queryBus.execute(new ListModelsQuery(user.id));
+  listModels(@WorkspaceOwnerId() ownerId: string): Promise<ModelSummary[]> {
+    return this.queryBus.execute(new ListModelsQuery(ownerId));
   }
 
   @Get(':id')
   getModel(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) modelId: string,
   ): Promise<ModelDetail> {
-    return this.queryBus.execute(new GetModelQuery(modelId, user.id));
+    return this.queryBus.execute(new GetModelQuery(modelId, ownerId));
   }
 
   @Post()
   createModel(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Body({ schema: newModelSchema }) newModel: NewModel,
   ): Promise<Model> {
-    return this.commandBus.execute(new CreateModelCommand(newModel, user.id));
+    return this.commandBus.execute(new CreateModelCommand(newModel, ownerId));
   }
 
   @Patch(':id')
   updateModel(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) modelId: string,
     @Body({ schema: modelChangesSchema }) changes: ModelChanges,
   ): Promise<Model> {
-    return this.commandBus.execute(new UpdateModelCommand(modelId, user.id, changes));
+    return this.commandBus.execute(new UpdateModelCommand(modelId, ownerId, changes));
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   deleteModel(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) modelId: string,
   ): Promise<void> {
-    return this.commandBus.execute(new DeleteModelCommand(modelId, user.id));
+    return this.commandBus.execute(new DeleteModelCommand(modelId, ownerId));
   }
 }

@@ -9,10 +9,9 @@ import {
   Post,
   Put,
 } from '@nestjs/common';
-import { CurrentUser } from '@nestjs/authentication';
+import { WorkspaceOwnerId } from '@/auth/decorators/current-workspace.decorator';
 import { CommandBus } from '@nestjs/cqrs';
 import { DashboardController } from '@/auth/decorators/dashboard-controller.decorator';
-import type { User } from '@/users/models/user';
 import { AddRouteCommand } from './commands/impl/add-route.command';
 import { RemoveRouteCommand } from './commands/impl/remove-route.command';
 import { ReorderRoutesCommand } from './commands/impl/reorder-routes.command';
@@ -33,39 +32,39 @@ export class RoutesController {
 
   @Post('routes')
   addRoute(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('modelId', ParseUUIDPipe) modelId: string,
     @Body({ schema: newRouteSchema }) newRoute: NewRoute,
   ): Promise<ModelDetail> {
-    return this.commandBus.execute(new AddRouteCommand(modelId, user.id, newRoute));
+    return this.commandBus.execute(new AddRouteCommand(modelId, ownerId, newRoute));
   }
 
   @Patch('routes/:routeId')
   updateRoute(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('modelId', ParseUUIDPipe) modelId: string,
     @Param('routeId', ParseUUIDPipe) routeId: string,
     @Body({ schema: routeChangesSchema }) changes: RouteChanges,
   ): Promise<ModelDetail> {
-    return this.commandBus.execute(new UpdateRouteCommand(modelId, user.id, routeId, changes));
+    return this.commandBus.execute(new UpdateRouteCommand(modelId, ownerId, routeId, changes));
   }
 
   @Delete('routes/:routeId')
   @HttpCode(HttpStatus.NO_CONTENT)
   removeRoute(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('modelId', ParseUUIDPipe) modelId: string,
     @Param('routeId', ParseUUIDPipe) routeId: string,
   ): Promise<void> {
-    return this.commandBus.execute(new RemoveRouteCommand(modelId, user.id, routeId));
+    return this.commandBus.execute(new RemoveRouteCommand(modelId, ownerId, routeId));
   }
 
   @Put('route-order')
   reorderRoutes(
-    @CurrentUser() user: User,
+    @WorkspaceOwnerId() ownerId: string,
     @Param('modelId', ParseUUIDPipe) modelId: string,
     @Body({ schema: routeOrderSchema }) order: RouteOrder,
   ): Promise<ModelDetail> {
-    return this.commandBus.execute(new ReorderRoutesCommand(modelId, user.id, order));
+    return this.commandBus.execute(new ReorderRoutesCommand(modelId, ownerId, order));
   }
 }

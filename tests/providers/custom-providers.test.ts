@@ -128,4 +128,34 @@ describe('Global and custom Providers (e2e)', () => {
       .send({ name: 'Still mine' })
       .expect(200);
   });
+
+  it("lets a Maintainer add a custom Provider inside a Tenant's workspace and still edit globals", async () => {
+    const server = app.getHttpServer();
+    const global = await addProvider(maintainerCookie, 'acme').expect(201);
+
+    const added = await request(server)
+      .post('/api/providers')
+      .set('Cookie', maintainerCookie)
+      .set('X-Workspace-User-Id', grace.id)
+      .send(providerWithSlug('graces-lab'))
+      .expect(201);
+    await request(server)
+      .patch(`/api/providers/${added.body.id}`)
+      .set('Cookie', maintainerCookie)
+      .set('X-Workspace-User-Id', grace.id)
+      .send({ name: 'Renamed for Grace' })
+      .expect(200);
+    await request(server)
+      .patch(`/api/providers/${global.body.id}`)
+      .set('Cookie', maintainerCookie)
+      .set('X-Workspace-User-Id', grace.id)
+      .send({ isEnabled: false })
+      .expect(200);
+
+    expect(added.body.userId).toBe(grace.id);
+    expect(await listedProviders(grace.cookie)).toEqual([
+      { slug: 'acme', userId: null },
+      { slug: 'graces-lab', userId: grace.id },
+    ]);
+  });
 });
