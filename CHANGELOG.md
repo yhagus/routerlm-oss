@@ -1,3 +1,24 @@
+# v7.3.2 (2026-12-12)
+
+#### Notable changes
+
+**Upgrade**
+* **Breaking:** the Usage list and summary no longer return failed requests. The `status` and `errorOrigin` query parameters are gone (the usage filter schema no longer accepts them), and the summary drops `failedCount` and `failedByOrigin`. API clients that read these fields or filter on them must stop. No migrations and no configuration changes – [ac33fd1](https://github.com/yhagus/routerlm-oss/commit/ac33fd13b22a335d5e4614c2c42eea6deeaec49c)
+
+**Usage**
+* The Usage page lists Usage Logs for requests the gateway did not fail. The Status and Error Origin filters, the failed counts in the summary band and error text in the search placeholder are removed, and the log table gains a reworked layout – [ac33fd1](https://github.com/yhagus/routerlm-oss/commit/ac33fd13b22a335d5e4614c2c42eea6deeaec49c)
+
+**Clients**
+* A Client Guide dialog, opened from the upstream model browser, shows the gateway address, an environment-variable credential and the exact model name to copy into an outside client. It never holds a real secret – [36f7ff7](https://github.com/yhagus/routerlm-oss/commit/36f7ff79c244a0c1a4abf10d61db82352a3c9d79)
+
+#### Features
+* `usage`
+  * [ac33fd1](https://github.com/yhagus/routerlm-oss/commit/ac33fd13b22a335d5e4614c2c42eea6deeaec49c) feat(usage): rework usage filters, summary and table
+* `web`
+  * [36f7ff7](https://github.com/yhagus/routerlm-oss/commit/36f7ff79c244a0c1a4abf10d61db82352a3c9d79) feat(web): add Client Guide dialog for pointing outside clients at the gateway
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v7.3.1...v7.3.2
+
 # v7.3.1 (2026-12-12)
 
 #### Notable changes
