@@ -4,7 +4,7 @@ import { and, count, gte, lt, type SQL, sql } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { type ErrorOrigin, usageLogs } from '@/db/schemas';
 import { byErrorOrigin } from '@/usage/models/by-error-origin';
-import { failedWithOriginCondition, statusCondition } from '@/usage/models/usage-filters';
+import { failedWithOriginCondition, ownedBy, statusCondition } from '@/usage/models/usage-filters';
 import {
   OVERVIEW_BUCKETS,
   type Overview,
@@ -29,12 +29,13 @@ const EMPTY_STATS: OverviewStats = {
 export class ShowOverviewHandler implements IQueryHandler<ShowOverviewQuery> {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async execute({ range }: ShowOverviewQuery): Promise<Overview> {
+  async execute({ ownerId, range }: ShowOverviewQuery): Promise<Overview> {
     const { bucketSeconds, bucketCount } = OVERVIEW_BUCKETS[range];
     const bucketMs = bucketSeconds * MS_PER_SECOND;
     const endMs = Math.floor(Date.now() / bucketMs) * bucketMs + bucketMs;
     const startMs = endMs - bucketCount * bucketMs;
     const inRange = and(
+      ownedBy(ownerId),
       gte(usageLogs.createdAt, new Date(startMs)),
       lt(usageLogs.createdAt, new Date(endMs)),
     );
@@ -49,7 +50,7 @@ export class ShowOverviewHandler implements IQueryHandler<ShowOverviewQuery> {
         .where(inRange)
         .groupBy(bucketStartSeconds),
       this.db.select(statsColumns()).from(usageLogs).where(inRange),
-      this.db.select({ id: usageLogs.id }).from(usageLogs).limit(1),
+      this.db.select({ id: usageLogs.id }).from(usageLogs).where(ownedBy(ownerId)).limit(1),
     ]);
 
     const statsByStartMs = new Map<number, OverviewStats>(

@@ -32,3 +32,12 @@ export async function usageLogsOfKey(
     .where(eq(usageLogs.apiKeyId, apiKeyId))
     .orderBy(desc(usageLogs.createdAt));
 }
+
+export function insertUsageLogsOwnedBy(
+  db: Database,
+  userId: string,
+  rows: (typeof usageLogs.$inferInsert)[] | typeof usageLogs.$inferInsert,
+) {
+  const ownedRows = (Array.isArray(rows) ? rows : [rows]).map((row) => ({ ...row, userId }));
+  return db.insert(usageLogs).values(ownedRows);
+}

@@ -5,6 +5,7 @@ import {
   containing,
   customerCondition,
   namesOrErrorCodeContain,
+  ownedBy,
 } from '@/usage/models/usage-filters';
 import type {
   CaptureOutcome,
@@ -14,8 +15,12 @@ import type {
 
 const FIRST_ERROR_STATUS = 400;
 
-export function whereErrorCaptureFilter(query: ErrorCapturePageQuery): SQL | undefined {
+export function whereErrorCaptureFilter(
+  ownerId: string,
+  query: ErrorCapturePageQuery,
+): SQL | undefined {
   return and(
+    ownedBy(ownerId),
     query.usageLogId === undefined ? undefined : eq(errorCaptures.usageLogId, query.usageLogId),
     query.from === undefined ? undefined : gte(errorCaptures.createdAt, query.from),
     query.to === undefined ? undefined : lt(errorCaptures.createdAt, query.to),

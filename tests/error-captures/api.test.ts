@@ -11,11 +11,17 @@ import {
   providers,
   usageLogs,
 } from '@/db/schemas';
-import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
+import {
+  createTestApp,
+  deleteAllUsers,
+  setUpFirstUser,
+  signInNewTenant,
+} from '@tests/support/test-app';
 import { truncateTables } from '@tests/support/truncate';
 import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
+const GRACE = { email: 'grace@example.com', password: "grace's password" };
 const RECEIVED_AT = new Date('2026-11-10T10:00:00Z');
 
 describe('Error Captures API (e2e)', () => {
@@ -64,6 +70,7 @@ describe('Error Captures API (e2e)', () => {
     [{ id: usageLogId }] = await db
       .insert(usageLogs)
       .values({
+        userId: await workspaceOwnerId(app),
         createdAt: RECEIVED_AT,
         apiKeyId,
         apiKeyName: 'CI',
@@ -196,6 +203,7 @@ describe('Error Captures API (e2e)', () => {
     const [{ id: timedOutLogId }] = await db
       .insert(usageLogs)
       .values({
+        userId: await workspaceOwnerId(app),
         createdAt: RECEIVED_AT,
         apiKeyId: laptopKeyId,
         apiKeyName: 'Laptop',
@@ -230,6 +238,19 @@ describe('Error Captures API (e2e)', () => {
       expect.objectContaining({ errorCode: 'upstream_timeout' }),
     ]);
     expect(withOtherLog.body.total).toBe(0);
+  });
+
+  it("hides another User's captures from the list and the detail", async () => {
+    const [{ id: captureId }] = await db
+      .insert(errorCaptures)
+      .values({ usageLogId, attemptId, requestHeaders: {}, requestBody: '{}' })
+      .returning({ id: errorCaptures.id });
+    const grace = await signInNewTenant(app, adaCookie, GRACE);
+
+    const list = await getCaptures('', grace.cookie).expect(200);
+    await getCaptures(`/${captureId}`, grace.cookie).expect(404);
+
+    expect(list.body).toMatchObject({ items: [], total: 0 });
   });
 
   it('refuses requests without a signed-in User', async () => {

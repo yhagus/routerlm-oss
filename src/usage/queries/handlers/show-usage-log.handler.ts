@@ -1,10 +1,11 @@
 import { NotFoundException } from '@nestjs/common';
 import { type IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { attempts, usageLogs } from '@/db/schemas';
 import type { UsageLogDetail } from '@/usage/models/usage';
+import { ownedBy } from '@/usage/models/usage-filters';
 import { usageLogSummaryColumns } from '@/usage/models/usage-log-columns';
 import { ShowUsageLogQuery } from '@/usage/queries/impl/show-usage-log.query';
 
@@ -12,9 +13,12 @@ import { ShowUsageLogQuery } from '@/usage/queries/impl/show-usage-log.query';
 export class ShowUsageLogHandler implements IQueryHandler<ShowUsageLogQuery> {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async execute({ id }: ShowUsageLogQuery): Promise<UsageLogDetail> {
+  async execute({ ownerId, id }: ShowUsageLogQuery): Promise<UsageLogDetail> {
     const [[usageLog], usageLogAttempts] = await Promise.all([
-      this.db.select(usageLogSummaryColumns).from(usageLogs).where(eq(usageLogs.id, id)),
+      this.db
+        .select(usageLogSummaryColumns)
+        .from(usageLogs)
+        .where(and(eq(usageLogs.id, id), ownedBy(ownerId))),
       this.db
         .select({
           id: attempts.id,

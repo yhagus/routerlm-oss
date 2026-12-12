@@ -6,6 +6,8 @@ import type { Database } from '@/db/schemas/relations';
 import { attempts, usageLogs } from '@/db/schemas';
 import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 import { truncateTables } from '@tests/support/truncate';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
+import { insertUsageLogsOwnedBy } from '@tests/support/usage-logs';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 
@@ -40,6 +42,7 @@ describe('Usage API: one Usage Log with its Attempts (e2e)', () => {
   let app: NestNodeApplication;
   let db: Database;
   let adaCookie: string;
+  let ownerId: string;
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
@@ -49,6 +52,7 @@ describe('Usage API: one Usage Log with its Attempts (e2e)', () => {
     await truncateTables(app, sql.raw('usage_logs'));
     await deleteAllUsers(app);
     adaCookie = await setUpFirstUser(app, ADA);
+    ownerId = await workspaceOwnerId(app);
   });
 
   afterAll(async () => {
@@ -60,10 +64,9 @@ describe('Usage API: one Usage Log with its Attempts (e2e)', () => {
   }
 
   it('shows the Usage Log with who sent it and its Attempts in the order they ran', async () => {
-    const [{ id }] = await db
-      .insert(usageLogs)
-      .values(FALLEN_BACK_REQUEST)
-      .returning({ id: usageLogs.id });
+    const [{ id }] = await insertUsageLogsOwnedBy(db, ownerId, FALLEN_BACK_REQUEST).returning({
+      id: usageLogs.id,
+    });
     await db.insert(attempts).values([
       {
         ...ATTEMPT,
@@ -114,23 +117,20 @@ describe('Usage API: one Usage Log with its Attempts (e2e)', () => {
   });
 
   it('shows the limits the request sent, its tools and why its response finished', async () => {
-    const [{ id }] = await db
-      .insert(usageLogs)
-      .values({
-        ...FALLEN_BACK_REQUEST,
-        isStreamed: true,
-        httpStatus: 200,
-        errorCode: null,
-        errorOrigin: null,
-        isReasoningStreamed: true,
-        finishReason: 'tool_calls',
-        maxOutputTokens: 1024,
-        reasoningEffort: 'low',
-        thinkingBudgetTokens: 2000,
-        toolCount: 3,
-        toolCallCount: 2,
-      })
-      .returning({ id: usageLogs.id });
+    const [{ id }] = await insertUsageLogsOwnedBy(db, ownerId, {
+      ...FALLEN_BACK_REQUEST,
+      isStreamed: true,
+      httpStatus: 200,
+      errorCode: null,
+      errorOrigin: null,
+      isReasoningStreamed: true,
+      finishReason: 'tool_calls',
+      maxOutputTokens: 1024,
+      reasoningEffort: 'low',
+      thinkingBudgetTokens: 2000,
+      toolCount: 3,
+      toolCallCount: 2,
+    }).returning({ id: usageLogs.id });
 
     const response = await getUsage(`/${id}`).expect(200);
 

@@ -17,9 +17,6 @@ const REDIS_NOW = `
 local time = redis.call('TIME')
 local now = tonumber(time[1]) * 1000 + math.floor(tonumber(time[2]) / 1000)`;
 
-const COUNT_SCRIPT = `${REDIS_NOW}
-return redis.call('ZCOUNT', KEYS[1], '(' .. now, '+inf')`;
-
 const DESCRIPTIONS_SCRIPT = `${REDIS_NOW}
 local described = {}
 for _, ticket in ipairs(redis.call('ZRANGEBYSCORE', KEYS[2], '(' .. now, '+inf')) do
@@ -47,7 +44,6 @@ end
 return lines`;
 
 const DESCRIPTIONS_SCRIPT_KEY_COUNT = 2;
-const COUNT_SCRIPT_KEY_COUNT = 1;
 
 export interface DescribedWaiter {
   ticket: string;
@@ -65,15 +61,6 @@ export class WaitingLines {
 
   constructor(connection: RedisConnection) {
     this.redis = connection.client;
-  }
-
-  async countWaiters(): Promise<number> {
-    const count = await this.redis.eval(
-      COUNT_SCRIPT,
-      COUNT_SCRIPT_KEY_COUNT,
-      WAITING_REQUEST_LEASES_KEY,
-    );
-    return Number(count);
   }
 
   async describedWaiters(): Promise<DescribedWaiter[]> {

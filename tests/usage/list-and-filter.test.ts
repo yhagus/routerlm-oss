@@ -7,6 +7,7 @@ import { apiKeys, attempts, models, usageLogs, users } from '@/db/schemas';
 import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 import { truncateTables } from '@tests/support/truncate';
 import { workspaceOwnerId } from '@tests/support/workspace-owner';
+import { insertUsageLogsOwnedBy } from '@tests/support/usage-logs';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 
@@ -33,6 +34,7 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
   let app: NestNodeApplication;
   let db: Database;
   let adaCookie: string;
+  let ownerId: string;
   let smartId: string;
   let fastId: string;
   let ciKeyId: string;
@@ -50,7 +52,7 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
     await truncateTables(app, sql.raw('usage_logs, api_keys, models'));
     await deleteAllUsers(app);
     adaCookie = await setUpFirstUser(app, ADA);
-    const ownerId = await workspaceOwnerId(app);
+    ownerId = await workspaceOwnerId(app);
     [{ id: smartId }, { id: fastId }] = await db
       .insert(models)
       .values([
@@ -80,7 +82,7 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
   }
 
   it('lists Usage Logs newest first, one page at a time, with Model and API Key names', async () => {
-    await db.insert(usageLogs).values([
+    await insertUsageLogsOwnedBy(db, ownerId, [
       { ...SERVED_REQUEST, createdAt: new Date('2026-11-01T10:00:00Z'), ...smart },
       {
         ...SERVED_REQUEST,
@@ -109,7 +111,7 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
   });
 
   it('leaves failed requests out of the list and its totals, keeping cancelled ones', async () => {
-    await db.insert(usageLogs).values([
+    await insertUsageLogsOwnedBy(db, ownerId, [
       { ...SERVED_REQUEST, createdAt: new Date('2026-11-01T10:00:00Z'), ...smart },
       {
         ...SERVED_REQUEST,
@@ -140,7 +142,7 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
   });
 
   it('shows who sent each request and from where', async () => {
-    await db.insert(usageLogs).values({
+    await insertUsageLogsOwnedBy(db, ownerId, {
       ...SERVED_REQUEST,
       createdAt: new Date('2026-11-01T10:00:00Z'),
       userAgent: 'OpenAI/Python 1.54.0',
@@ -156,20 +158,17 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
   });
 
   it('shows the copied names of what served a request: its last Attempt', async () => {
-    const [{ id: usageLogId }] = await db
-      .insert(usageLogs)
-      .values({
-        ...SERVED_REQUEST,
-        createdAt: new Date('2026-11-01T10:00:00Z'),
-        ...smart,
-        attemptCount: 2,
-        upstreamModelId: randomUUID(),
-        upstreamModelName: 'gpt-5-mini',
-        providerSlug: 'main-cloud',
-        providerAccountId: randomUUID(),
-        providerAccountName: 'Main account',
-      })
-      .returning({ id: usageLogs.id });
+    const [{ id: usageLogId }] = await insertUsageLogsOwnedBy(db, ownerId, {
+      ...SERVED_REQUEST,
+      createdAt: new Date('2026-11-01T10:00:00Z'),
+      ...smart,
+      attemptCount: 2,
+      upstreamModelId: randomUUID(),
+      upstreamModelName: 'gpt-5-mini',
+      providerSlug: 'main-cloud',
+      providerAccountId: randomUUID(),
+      providerAccountName: 'Main account',
+    }).returning({ id: usageLogs.id });
     await db.insert(attempts).values([
       {
         usageLogId,
@@ -199,14 +198,11 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
   });
 
   it('names no Provider for a cancelled request no Attempt served', async () => {
-    const [{ id: usageLogId }] = await db
-      .insert(usageLogs)
-      .values({
-        ...SERVED_REQUEST,
-        createdAt: new Date('2026-11-01T10:00:00Z'),
-        isCancelled: true,
-      })
-      .returning({ id: usageLogs.id });
+    const [{ id: usageLogId }] = await insertUsageLogsOwnedBy(db, ownerId, {
+      ...SERVED_REQUEST,
+      createdAt: new Date('2026-11-01T10:00:00Z'),
+      isCancelled: true,
+    }).returning({ id: usageLogs.id });
     await db.insert(attempts).values({
       usageLogId,
       startedAt: new Date('2026-11-01T10:00:00Z'),
@@ -222,7 +218,7 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
   });
 
   it('returns a Usage Log’s Usage Metadata, and null for one without it', async () => {
-    await db.insert(usageLogs).values([
+    await insertUsageLogsOwnedBy(db, ownerId, [
       {
         ...SERVED_REQUEST,
         createdAt: new Date('2026-11-01T10:00:00Z'),
@@ -247,46 +243,25 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
     ]);
   });
 
-  it('shows the email a Playground request copied, even after its User changes or is gone', async () => {
-    const [{ id: adaId }] = await db.select({ id: users.id }).from(users);
-    await db.update(users).set({ email: 'ada.renamed@example.com' }).where(eq(users.id, adaId));
-    const goneUserId = randomUUID();
-    const olderGoneUserId = randomUUID();
-    await db.insert(usageLogs).values([
-      {
-        ...SERVED_REQUEST,
-        createdAt: new Date('2026-11-01T12:00:00Z'),
-        userId: adaId,
-        userEmail: ADA.email,
-        isPlayground: true,
-      },
-      {
-        ...SERVED_REQUEST,
-        createdAt: new Date('2026-11-01T11:00:00Z'),
-        userId: goneUserId,
-        userEmail: 'grace@example.com',
-        isPlayground: true,
-      },
-      {
-        ...SERVED_REQUEST,
-        createdAt: new Date('2026-11-01T10:00:00Z'),
-        userId: olderGoneUserId,
-        isPlayground: true,
-      },
-    ]);
+  it('shows the email a Playground request copied, even after its User changes it', async () => {
+    await db.update(users).set({ email: 'ada.renamed@example.com' }).where(eq(users.id, ownerId));
+    await insertUsageLogsOwnedBy(db, ownerId, {
+      ...SERVED_REQUEST,
+      createdAt: new Date('2026-11-01T12:00:00Z'),
+      userEmail: ADA.email,
+      isPlayground: true,
+    });
 
     const response = await getUsage('').expect(200);
 
     expect(response.body.items).toEqual([
-      expect.objectContaining({ userId: adaId, userEmail: ADA.email }),
-      expect.objectContaining({ userId: goneUserId, userEmail: 'grace@example.com' }),
-      expect.objectContaining({ userId: olderGoneUserId, userEmail: null }),
+      expect.objectContaining({ userId: ownerId, userEmail: ADA.email }),
     ]);
   });
 
   it('filters by time range, Model and API Key over the requests that count as usage', async () => {
     const inRange = new Date('2026-11-02T10:00:00Z');
-    await db.insert(usageLogs).values([
+    await insertUsageLogsOwnedBy(db, ownerId, [
       { ...SERVED_REQUEST, createdAt: inRange, ...smart, ...ci },
       {
         ...SERVED_REQUEST,
@@ -328,15 +303,12 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
     const acmeId = '11111111-1111-4111-8111-111111111111';
     const globexId = '22222222-2222-4222-8222-222222222222';
     const createdAt = new Date('2026-11-02T10:00:00Z');
-    const [acmeCustomer, , globexCustomer] = await db
-      .insert(usageLogs)
-      .values([
-        { ...SERVED_REQUEST, createdAt, ...smart, integrationId: acmeId, customerId: 'cus_1' },
-        { ...SERVED_REQUEST, createdAt, ...smart, integrationId: acmeId, customerId: 'cus_2' },
-        { ...SERVED_REQUEST, createdAt, ...smart, integrationId: globexId, customerId: 'cus_1' },
-        { ...SERVED_REQUEST, createdAt, ...smart, ...ci },
-      ])
-      .returning({ id: usageLogs.id });
+    const [acmeCustomer, , globexCustomer] = await insertUsageLogsOwnedBy(db, ownerId, [
+      { ...SERVED_REQUEST, createdAt, ...smart, integrationId: acmeId, customerId: 'cus_1' },
+      { ...SERVED_REQUEST, createdAt, ...smart, integrationId: acmeId, customerId: 'cus_2' },
+      { ...SERVED_REQUEST, createdAt, ...smart, integrationId: globexId, customerId: 'cus_1' },
+      { ...SERVED_REQUEST, createdAt, ...smart, ...ci },
+    ]).returning({ id: usageLogs.id });
 
     const byCustomer = await getUsage('?customerId=cus_1').expect(200);
     const byBoth = await getUsage(`?integrationId=${acmeId}&customerId=cus_1`).expect(200);
@@ -351,33 +323,30 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
     const packageA = randomUUID();
     const packageB = randomUUID();
     const createdAt = new Date('2026-11-02T10:00:00Z');
-    const [inA] = await db
-      .insert(usageLogs)
-      .values([
-        {
-          ...SERVED_REQUEST,
-          createdAt,
-          ...smart,
-          modelAllowanceId: packageA,
-          modelAllowanceLabel: 'Package A',
-        },
-        {
-          ...SERVED_REQUEST,
-          createdAt,
-          ...fast,
-          modelAllowanceId: packageA,
-          modelAllowanceLabel: 'Package A',
-        },
-        {
-          ...SERVED_REQUEST,
-          createdAt,
-          ...smart,
-          modelAllowanceId: packageB,
-          modelAllowanceLabel: 'Package B',
-        },
-        { ...SERVED_REQUEST, createdAt, ...smart },
-      ])
-      .returning({ id: usageLogs.id });
+    const [inA] = await insertUsageLogsOwnedBy(db, ownerId, [
+      {
+        ...SERVED_REQUEST,
+        createdAt,
+        ...smart,
+        modelAllowanceId: packageA,
+        modelAllowanceLabel: 'Package A',
+      },
+      {
+        ...SERVED_REQUEST,
+        createdAt,
+        ...fast,
+        modelAllowanceId: packageA,
+        modelAllowanceLabel: 'Package A',
+      },
+      {
+        ...SERVED_REQUEST,
+        createdAt,
+        ...smart,
+        modelAllowanceId: packageB,
+        modelAllowanceLabel: 'Package B',
+      },
+      { ...SERVED_REQUEST, createdAt, ...smart },
+    ]).returning({ id: usageLogs.id });
 
     const response = await getUsage(`?modelAllowanceId=${packageA}`).expect(200);
     const both = await getUsage(`?modelAllowanceId=${packageA},${packageB}`).expect(200);
@@ -394,7 +363,7 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
   it('filters on Playground requests', async () => {
     const [{ id: adaId }] = await db.select({ id: users.id }).from(users);
     const createdAt = new Date('2026-11-02T10:00:00Z');
-    await db.insert(usageLogs).values([
+    await insertUsageLogsOwnedBy(db, ownerId, [
       { ...SERVED_REQUEST, createdAt, ...smart, ...ci },
       { ...SERVED_REQUEST, createdAt, ...smart, userId: adaId, isPlayground: true },
     ]);
@@ -408,7 +377,7 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
 
   it('filters on the served Service Tier, in the list and its totals', async () => {
     const createdAt = new Date('2026-11-02T10:00:00Z');
-    await db.insert(usageLogs).values([
+    await insertUsageLogsOwnedBy(db, ownerId, [
       { ...SERVED_REQUEST, createdAt, ...smart, serviceTier: 'fast' },
       { ...SERVED_REQUEST, createdAt, ...smart, serviceTier: 'flex' },
       { ...SERVED_REQUEST, createdAt, ...smart },
@@ -423,7 +392,7 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
 
   it('filters on the Served Model, in the list and its totals', async () => {
     const createdAt = new Date('2026-11-02T10:00:00Z');
-    await db.insert(usageLogs).values([
+    await insertUsageLogsOwnedBy(db, ownerId, [
       {
         ...SERVED_REQUEST,
         createdAt,
@@ -450,7 +419,7 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
       .values({ userId: await workspaceOwnerId(app), name: 'cheap' })
       .returning({ id: models.id });
     const createdAt = new Date('2026-11-02T10:00:00Z');
-    await db.insert(usageLogs).values([
+    await insertUsageLogsOwnedBy(db, ownerId, [
       { ...SERVED_REQUEST, createdAt, ...smart, httpStatus: 502 },
       { ...SERVED_REQUEST, createdAt, ...fast, isCancelled: true },
       { ...SERVED_REQUEST, createdAt, ...fast },
@@ -475,7 +444,7 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
 
   it('searches User-Agents and client IP addresses, ignoring case', async () => {
     const createdAt = new Date('2026-11-02T10:00:00Z');
-    await db.insert(usageLogs).values([
+    await insertUsageLogsOwnedBy(db, ownerId, [
       { ...SERVED_REQUEST, createdAt, ...smart, userAgent: 'OpenAI/Python 1.54.0' },
       { ...SERVED_REQUEST, createdAt, ...smart, userAgent: 'curl/8.7.1', clientIp: '203.0.113.7' },
       { ...SERVED_REQUEST, createdAt, ...smart, clientIp: '198.51.100.20' },
@@ -492,7 +461,7 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
 
   it('searches Model names and API Key names, ignoring case', async () => {
     const createdAt = new Date('2026-11-02T10:00:00Z');
-    await db.insert(usageLogs).values([
+    await insertUsageLogsOwnedBy(db, ownerId, [
       { ...SERVED_REQUEST, createdAt, ...smart, ...ci },
       { ...SERVED_REQUEST, createdAt, ...fast, ...laptop },
     ]);
@@ -506,13 +475,10 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
 
   it('finds a Usage Log by its exact id', async () => {
     const createdAt = new Date('2026-11-02T10:00:00Z');
-    const [{ id }] = await db
-      .insert(usageLogs)
-      .values([
-        { ...SERVED_REQUEST, createdAt, ...smart },
-        { ...SERVED_REQUEST, createdAt, ...fast },
-      ])
-      .returning({ id: usageLogs.id });
+    const [{ id }] = await insertUsageLogsOwnedBy(db, ownerId, [
+      { ...SERVED_REQUEST, createdAt, ...smart },
+      { ...SERVED_REQUEST, createdAt, ...fast },
+    ]).returning({ id: usageLogs.id });
 
     const response = await getUsage(`?q=${id}`).expect(200);
 
@@ -520,7 +486,6 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
   });
 
   it('matches %, _ and \\ in the search literally', async () => {
-    const ownerId = await workspaceOwnerId(app);
     const [{ id: underscoredId }, { id: percentId }, { id: backslashId }] = await db
       .insert(models)
       .values([
@@ -530,7 +495,7 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
       ])
       .returning({ id: models.id });
     const createdAt = new Date('2026-11-02T10:00:00Z');
-    await db.insert(usageLogs).values([
+    await insertUsageLogsOwnedBy(db, ownerId, [
       { ...SERVED_REQUEST, createdAt, modelId: underscoredId, modelName: 'gpt_4' },
       { ...SERVED_REQUEST, createdAt, modelId: percentId, modelName: '50%off' },
       { ...SERVED_REQUEST, createdAt, modelId: backslashId, modelName: 'a\\b' },
@@ -548,7 +513,7 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
 
   it('combines the search with the other filters, in the list and its totals', async () => {
     const createdAt = new Date('2026-11-02T10:00:00Z');
-    await db.insert(usageLogs).values([
+    await insertUsageLogsOwnedBy(db, ownerId, [
       { ...SERVED_REQUEST, createdAt, ...smart, ...ci },
       { ...SERVED_REQUEST, createdAt, ...smart, ...ci, httpStatus: 502 },
       { ...SERVED_REQUEST, createdAt, ...fast, ...ci, httpStatus: 502 },

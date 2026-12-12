@@ -19,10 +19,11 @@ import type { ChatClient } from '@tests/support/chat-client';
 const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
 redisUrl.pathname = `/${(process.pid % 15) + 1}`;
 process.env.REDIS_URL = redisUrl.toString();
-const { createTestApp, setUpFirstUser } = await import('@tests/support/test-app');
+const { createTestApp, setUpFirstUser, signInNewTenant } = await import('@tests/support/test-app');
 const { startChatClient } = await import('@tests/support/chat-client');
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
+const GRACE = { email: 'grace@example.com', password: "grace's password" };
 const BACKUP_KEY = 'sk-backup-secret-9876543210';
 const TEXT_REQUEST = { model: 'smart', messages: [{ role: 'user', content: 'Hi' }] };
 const SUCCESS_BODY: unknown = JSON.parse(openAiChatFixture('upstream-response-tool-call.json'));
@@ -180,6 +181,33 @@ describe('Waiting Requests API (e2e)', () => {
     expect((await waitingResponse).status).toBe(200);
     expect(await waitingRequests()).toEqual(EMPTY_LIST);
     expect(await waitingCount()).toEqual({ available: true, count: 0 });
+  });
+
+  it("shows a User none of another workspace's waiting requests", async () => {
+    await limitApiKey(1);
+    const first = heldReply();
+    upstream.reply(first.reply);
+    upstream.reply(SUCCESS);
+    const grace = await signInNewTenant(app, adaCookie, GRACE);
+
+    const firstResponse = chat();
+    await untilUpstreamReceived(1);
+    const waitingResponse = chat();
+    await untilWaiting(1);
+    const graceList = await request(app.getHttpServer())
+      .get('/api/waiting-requests')
+      .set('Cookie', grace.cookie)
+      .expect(200);
+    const graceCount = await request(app.getHttpServer())
+      .get('/api/waiting-requests/count')
+      .set('Cookie', grace.cookie)
+      .expect(200);
+    first.answer();
+    await firstResponse;
+    await waitingResponse;
+
+    expect(graceList.body).toEqual(EMPTY_LIST);
+    expect(graceCount.body).toEqual({ available: true, count: 0 });
   });
 
   it('lists a request waiting for several Provider Accounts once, at its best place', async () => {

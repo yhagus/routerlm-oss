@@ -17,8 +17,9 @@ import type { UsageFilter, UsageStatus } from '@/usage/schemas/usage.schema';
 
 const FIRST_ERROR_STATUS = 400;
 
-export function whereFilter(filter: UsageFilter): SQL | undefined {
+export function whereFilter(ownerId: string, filter: UsageFilter): SQL | undefined {
   return and(
+    ownedBy(ownerId),
     filter.from === undefined ? undefined : gte(usageLogs.createdAt, filter.from),
     filter.to === undefined ? undefined : lt(usageLogs.createdAt, filter.to),
     filter.modelId === undefined ? undefined : inArray(usageLogs.modelId, filter.modelId),
@@ -39,6 +40,10 @@ export function whereFilter(filter: UsageFilter): SQL | undefined {
       : eq(usageLogs.isServedFromResponseCache, filter.isServedFromResponseCache),
     filter.q === undefined ? undefined : searchCondition(filter.q),
   );
+}
+
+export function ownedBy(ownerId: string): SQL {
+  return eq(usageLogs.userId, ownerId);
 }
 
 function searchCondition(text: string): SQL | undefined {

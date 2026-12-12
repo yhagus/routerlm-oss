@@ -6,6 +6,7 @@ import { apiKeys, models, usageLogs, users } from '@/db/schemas';
 import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 import { truncateTables } from '@tests/support/truncate';
 import { workspaceOwnerId } from '@tests/support/workspace-owner';
+import { insertUsageLogsOwnedBy } from '@tests/support/usage-logs';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 
@@ -30,6 +31,7 @@ describe('Usage API: summary totals (e2e)', () => {
   let app: NestNodeApplication;
   let db: Database;
   let adaCookie: string;
+  let ownerId: string;
   let smartId: string;
   let ciKeyId: string;
   let laptopKeyId: string;
@@ -42,7 +44,7 @@ describe('Usage API: summary totals (e2e)', () => {
     await truncateTables(app, sql.raw('usage_logs, api_keys, models'));
     await deleteAllUsers(app);
     adaCookie = await setUpFirstUser(app, ADA);
-    const ownerId = await workspaceOwnerId(app);
+    ownerId = await workspaceOwnerId(app);
     [{ id: smartId }] = await db
       .insert(models)
       .values({ userId: ownerId, name: 'smart' })
@@ -66,7 +68,7 @@ describe('Usage API: summary totals (e2e)', () => {
 
   it('summarizes statuses, tokens, Cost and latency percentiles over the filtered logs', async () => {
     const createdAt = new Date('2026-11-02T10:00:00Z');
-    await db.insert(usageLogs).values([
+    await insertUsageLogsOwnedBy(db, ownerId, [
       {
         ...SERVED_REQUEST,
         createdAt,
@@ -143,7 +145,7 @@ describe('Usage API: summary totals (e2e)', () => {
       })
       .returning({ id: apiKeys.id });
     const createdAt = new Date('2026-11-02T10:00:00Z');
-    await db.insert(usageLogs).values([
+    await insertUsageLogsOwnedBy(db, ownerId, [
       { ...SERVED_REQUEST, createdAt, modelId: smartId, apiKeyId: ciKeyId },
       { ...SERVED_REQUEST, createdAt, modelId: smartId, apiKeyId: laptopKeyId },
       { ...SERVED_REQUEST, createdAt, modelId: smartId, apiKeyId: scriptKeyId },

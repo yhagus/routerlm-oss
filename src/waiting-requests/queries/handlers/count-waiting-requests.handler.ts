@@ -1,18 +1,19 @@
 import { Logger } from '@nestjs/common';
 import { type IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import type { WaitingRequestCount } from '@/waiting-requests/models/waiting-requests';
-import { WaitingLines } from '@/waiting-requests/providers/waiting-lines';
+import { WorkspaceWaiters } from '@/waiting-requests/providers/workspace-waiters';
 import { CountWaitingRequestsQuery } from '@/waiting-requests/queries/impl/count-waiting-requests.query';
 
 @QueryHandler(CountWaitingRequestsQuery)
 export class CountWaitingRequestsHandler implements IQueryHandler<CountWaitingRequestsQuery> {
   private readonly logger = new Logger(CountWaitingRequestsHandler.name);
 
-  constructor(private readonly waitingLines: WaitingLines) {}
+  constructor(private readonly workspaceWaiters: WorkspaceWaiters) {}
 
-  async execute(): Promise<WaitingRequestCount> {
+  async execute({ ownerId }: CountWaitingRequestsQuery): Promise<WaitingRequestCount> {
     try {
-      return { available: true, count: await this.waitingLines.countWaiters() };
+      const waiters = await this.workspaceWaiters.of(ownerId);
+      return { available: true, count: waiters.length };
     } catch (error) {
       this.logger.warn(`Waiting Requests not counted: ${String(error)}`);
       return { available: false, count: 0 };

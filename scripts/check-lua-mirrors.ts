@@ -13,7 +13,6 @@ const NEST_ONLY_SCRIPTS = new Set([
   'src/redis/providers/redis-lock-store.ts ACQUIRE_SCRIPT',
   'src/redis/providers/redis-lock-store.ts RENEW_SCRIPT',
   'src/redis/providers/redis-lock-store.ts RELEASE_SCRIPT',
-  'src/waiting-requests/providers/waiting-lines.ts COUNT_SCRIPT',
   'src/waiting-requests/providers/waiting-lines.ts DESCRIPTIONS_SCRIPT',
   'src/waiting-requests/providers/waiting-lines.ts LINES_SCRIPT',
 ]);

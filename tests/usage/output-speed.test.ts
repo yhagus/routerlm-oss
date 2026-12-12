@@ -5,6 +5,8 @@ import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
 import { usageLogs } from '@/db/schemas';
 import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
+import { insertUsageLogsOwnedBy } from '@tests/support/usage-logs';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 const CREATED_AT = new Date('2026-11-02T10:00:00Z');
@@ -35,6 +37,7 @@ describe('Usage API: Output Speed (e2e)', () => {
   let app: NestNodeApplication;
   let db: Database;
   let adaCookie: string;
+  let ownerId: string;
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
@@ -44,6 +47,7 @@ describe('Usage API: Output Speed (e2e)', () => {
     await db.execute(sql`truncate table usage_logs cascade`);
     await deleteAllUsers(app);
     adaCookie = await setUpFirstUser(app, ADA);
+    ownerId = await workspaceOwnerId(app);
   });
 
   afterAll(async () => {
@@ -59,7 +63,7 @@ describe('Usage API: Output Speed (e2e)', () => {
   }
 
   it('reports Output Speed p50 and p5', async () => {
-    await db.insert(usageLogs).values([
+    await insertUsageLogsOwnedBy(db, ownerId, [
       { ...STREAMED_ANSWER, outputTokens: 101 },
       { ...STREAMED_ANSWER, outputTokens: 201 },
       {
@@ -78,7 +82,7 @@ describe('Usage API: Output Speed (e2e)', () => {
   });
 
   it('measures answer tokens only when the reasoning was hidden, and every token when it was streamed', async () => {
-    await db.insert(usageLogs).values([
+    await insertUsageLogsOwnedBy(db, ownerId, [
       { ...STREAMED_ANSWER, outputTokens: 301, reasoningTokens: 200, isReasoningStreamed: false },
       {
         ...STREAMED_ANSWER,
@@ -101,7 +105,7 @@ describe('Usage API: Output Speed (e2e)', () => {
 
   it('leaves out requests that are not streamed, failed, cancelled, incomplete or too short to measure', async () => {
     const fast = { ...STREAMED_ANSWER, outputTokens: 1001 };
-    await db.insert(usageLogs).values([
+    await insertUsageLogsOwnedBy(db, ownerId, [
       { ...STREAMED_ANSWER, outputTokens: 101 },
       { ...fast, isStreamed: false },
       { ...fast, httpStatus: 502, errorCode: 'upstream_error' },
@@ -117,7 +121,7 @@ describe('Usage API: Output Speed (e2e)', () => {
   });
 
   it('leaves out a request whose output arrived in one burst right before it ended', async () => {
-    await db.insert(usageLogs).values([
+    await insertUsageLogsOwnedBy(db, ownerId, [
       { ...STREAMED_ANSWER, outputTokens: 101 },
       { ...STREAMED_ANSWER, outputTokens: 197, timeToFirstTokenMs: 2790, durationMs: 2795 },
       { ...STREAMED_ANSWER, outputTokens: 140, timeToFirstTokenMs: 6470, durationMs: 6473 },
@@ -127,7 +131,7 @@ describe('Usage API: Output Speed (e2e)', () => {
   });
 
   it('gives each listed request its own Output Speed, and none to one that cannot be measured', async () => {
-    await db.insert(usageLogs).values([
+    await insertUsageLogsOwnedBy(db, ownerId, [
       { ...STREAMED_ANSWER, outputTokens: 201 },
       { ...STREAMED_ANSWER, outputTokens: 201, isStreamed: false },
     ]);

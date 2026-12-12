@@ -3,10 +3,17 @@ import { sql } from 'drizzle-orm';
 import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
 import { usageLogs } from '@/db/schemas';
-import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
+import {
+  createTestApp,
+  deleteAllUsers,
+  setUpFirstUser,
+  signInNewTenant,
+} from '@tests/support/test-app';
 import { truncateTables } from '@tests/support/truncate';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
+const GRACE = { email: 'grace@example.com', password: "grace's password" };
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -54,6 +61,7 @@ describe('Overview API (e2e)', () => {
   let app: NestNodeApplication;
   let db: Database;
   let adaCookie: string;
+  let adaId: string;
 
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
@@ -63,11 +71,16 @@ describe('Overview API (e2e)', () => {
     await truncateTables(app, sql.raw('usage_logs'));
     await deleteAllUsers(app);
     adaCookie = await setUpFirstUser(app, ADA);
+    adaId = await workspaceOwnerId(app);
   });
 
   afterAll(async () => {
     await app.close();
   });
+
+  function insertAdasUsageLogs(rows: NewUsageLog[]) {
+    return db.insert(usageLogs).values(rows.map((row) => ({ ...row, userId: adaId })));
+  }
 
   function getOverview(range: string) {
     return request(app.getHttpServer())
@@ -78,7 +91,7 @@ describe('Overview API (e2e)', () => {
   it('charts requests, Cost, cache hit rate and error rate per hour over the last 24 hours', async () => {
     const currentHour = currentBucketStart(HOUR_MS);
     const threeHoursAgo = currentHour - 3 * HOUR_MS;
-    await db.insert(usageLogs).values([
+    await insertAdasUsageLogs([
       { ...SERVED_REQUEST, createdAt: new Date(threeHoursAgo + 10 * MINUTE_MS) },
       { ...FAILED_REQUEST, createdAt: new Date(threeHoursAgo + 20 * MINUTE_MS) },
       { ...SERVED_REQUEST, createdAt: new Date(currentHour) },
@@ -118,7 +131,7 @@ describe('Overview API (e2e)', () => {
   it('counts failed requests, origin or not, and splits them by Error Origin per bucket and in the totals', async () => {
     const currentHour = currentBucketStart(HOUR_MS);
     const twoHoursAgo = currentHour - 2 * HOUR_MS;
-    await db.insert(usageLogs).values([
+    await insertAdasUsageLogs([
       { ...FAILED_REQUEST, errorOrigin: 'client', createdAt: new Date(twoHoursAgo) },
       { ...FAILED_REQUEST, errorOrigin: 'upstream', createdAt: new Date(twoHoursAgo) },
       { ...FAILED_REQUEST, errorOrigin: 'upstream', createdAt: new Date(twoHoursAgo) },
@@ -160,7 +173,7 @@ describe('Overview API (e2e)', () => {
 
   it('charts six-hour buckets over 7 days and daily buckets over 30 days', async () => {
     const currentDay = currentBucketStart(DAY_MS);
-    await db.insert(usageLogs).values([
+    await insertAdasUsageLogs([
       { ...SERVED_REQUEST, createdAt: new Date(currentDay - 2 * DAY_MS) },
       { ...SERVED_REQUEST, createdAt: new Date(currentDay - 20 * DAY_MS) },
     ]);
@@ -180,9 +193,9 @@ describe('Overview API (e2e)', () => {
 
   it('tells an empty database apart from a range with no requests', async () => {
     const empty = await getOverview('24h').expect(200);
-    await db
-      .insert(usageLogs)
-      .values({ ...SERVED_REQUEST, createdAt: new Date(Date.now() - 40 * DAY_MS) });
+    await insertAdasUsageLogs([
+      { ...SERVED_REQUEST, createdAt: new Date(Date.now() - 40 * DAY_MS) },
+    ]);
     const quiet = await getOverview('24h').expect(200);
 
     expect(empty.body.hasUsageLogs).toBe(false);
@@ -195,6 +208,32 @@ describe('Overview API (e2e)', () => {
       failedCount: 0,
       errorsByOrigin: NO_ERRORS_BY_ORIGIN,
     });
+  });
+
+  it("counts only the signed-in User's requests", async () => {
+    const grace = await signInNewTenant(app, adaCookie, GRACE);
+    const now = new Date();
+    await insertAdasUsageLogs([{ ...SERVED_REQUEST, createdAt: now }]);
+    await db.insert(usageLogs).values({ ...SERVED_REQUEST, userId: grace.id, createdAt: now });
+
+    const response = await request(app.getHttpServer())
+      .get('/api/overview?range=24h')
+      .set('Cookie', grace.cookie)
+      .expect(200);
+
+    expect(response.body.totals.requestCount).toBe(1);
+  });
+
+  it('tells a User with no Usage Logs of their own that none exist', async () => {
+    const grace = await signInNewTenant(app, adaCookie, GRACE);
+    await insertAdasUsageLogs([{ ...SERVED_REQUEST, createdAt: new Date() }]);
+
+    const response = await request(app.getHttpServer())
+      .get('/api/overview?range=24h')
+      .set('Cookie', grace.cookie)
+      .expect(200);
+
+    expect(response.body.hasUsageLogs).toBe(false);
   });
 
   it('refuses a range it does not offer', async () => {

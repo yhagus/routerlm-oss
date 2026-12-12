@@ -14,6 +14,7 @@ import {
 import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 import { truncateTables } from '@tests/support/truncate';
 import { workspaceOwnerId } from '@tests/support/workspace-owner';
+import { insertUsageLogsOwnedBy } from '@tests/support/usage-logs';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 const CAPTURED_AT = new Date('2026-11-10T10:00:00Z');
@@ -54,6 +55,7 @@ describe('Error Captures API: filtering the list (e2e)', () => {
   let app: NestNodeApplication;
   let db: Database;
   let adaCookie: string;
+  let ownerId: string;
   let smartId: string;
   let fastId: string;
   let ciKeyId: string;
@@ -69,7 +71,7 @@ describe('Error Captures API: filtering the list (e2e)', () => {
     await truncateTables(app, sql.raw('usage_logs, api_keys, models, providers'));
     await deleteAllUsers(app);
     adaCookie = await setUpFirstUser(app, ADA);
-    const ownerId = await workspaceOwnerId(app);
+    ownerId = await workspaceOwnerId(app);
     [{ id: smartId }, { id: fastId }] = await db
       .insert(models)
       .values([
@@ -119,10 +121,12 @@ describe('Error Captures API: filtering the list (e2e)', () => {
   });
 
   async function capture({ usageLog, attempt, capture }: CaptureSetup = {}): Promise<string> {
-    const [{ id: usageLogId }] = await db
-      .insert(usageLogs)
-      .values({ ...FAILED_REQUEST, createdAt: CAPTURED_AT, modelId: smartId, ...usageLog })
-      .returning({ id: usageLogs.id });
+    const [{ id: usageLogId }] = await insertUsageLogsOwnedBy(db, ownerId, {
+      ...FAILED_REQUEST,
+      createdAt: CAPTURED_AT,
+      modelId: smartId,
+      ...usageLog,
+    }).returning({ id: usageLogs.id });
     const attemptId =
       attempt === undefined
         ? undefined
