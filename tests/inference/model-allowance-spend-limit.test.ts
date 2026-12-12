@@ -5,7 +5,6 @@ import type { Queue } from 'bullmq';
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
-import type { UsageLogSummary } from '@/usage/models/usage';
 import { apiKeyAllowances, upstreamModels } from '@/db/schemas';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { createApiKey } from '@tests/support/api-keys';
@@ -25,6 +24,7 @@ import {
 } from '@tests/support/redis-state';
 import { truncateTables } from '@tests/support/truncate';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { usageLogsOfKey } from '@tests/support/usage-logs';
 import { untilUsageQueueIsDrained, usageLogsQueuedBy } from '@tests/support/usage-queue';
 import type { ChatClient } from '@tests/support/chat-client';
 
@@ -176,13 +176,8 @@ describe('Model Allowance Spend Limits (e2e)', () => {
       .expect(204);
   }
 
-  async function usageLogsOf(keyId: string): Promise<UsageLogSummary[]> {
-    const listed = await request(app.getHttpServer())
-      .get('/api/usage')
-      .query({ apiKeyId: keyId })
-      .set('Cookie', adaCookie)
-      .expect(200);
-    return listed.body.items;
+  function usageLogsOf(keyId: string) {
+    return usageLogsOfKey(db, keyId);
   }
 
   it('refuses a Model in a spent-out Model Allowance with 402 naming that Model Allowance', async () => {

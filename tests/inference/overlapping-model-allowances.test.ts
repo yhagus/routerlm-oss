@@ -5,7 +5,6 @@ import type { Queue } from 'bullmq';
 import { sql } from 'drizzle-orm';
 import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
-import type { UsageLogSummary } from '@/usage/models/usage';
 import { models, upstreamModels } from '@/db/schemas';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { createApiKey } from '@tests/support/api-keys';
@@ -15,6 +14,7 @@ import { insertModelGroup } from '@tests/support/model-groups';
 import { insertModelAllowance, setModelAllowanceSpent } from '@tests/support/model-allowances';
 import { truncateTables } from '@tests/support/truncate';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { usageLogsOfKey } from '@tests/support/usage-logs';
 import { untilUsageQueueIsDrained } from '@tests/support/usage-queue';
 import type { ChatClient } from '@tests/support/chat-client';
 
@@ -105,13 +105,8 @@ describe('Overlapping Model Allowances at inference (e2e)', () => {
       .send({ model, messages: [{ role: 'user', content: 'Hello' }] });
   }
 
-  async function usageLogsOf(keyId: string): Promise<UsageLogSummary[]> {
-    const listed = await request(app.getHttpServer())
-      .get('/api/usage')
-      .query({ apiKeyId: keyId })
-      .set('Cookie', adaCookie)
-      .expect(200);
-    return listed.body.items;
+  function usageLogsOf(keyId: string) {
+    return usageLogsOfKey(db, keyId);
   }
 
   async function chargedAllowanceOf(

@@ -1,3 +1,4 @@
+import { desc, eq } from 'drizzle-orm';
 import { usageLogs } from '@/db/schemas';
 import type { Database } from '@/db/schemas/relations';
 
@@ -19,4 +20,15 @@ export async function writtenUsageLogs(db: Database): Promise<(typeof usageLogs.
 export async function writtenUsageLog(db: Database): Promise<typeof usageLogs.$inferSelect> {
   const [usageLog] = await writtenUsageLogs(db);
   return usageLog;
+}
+
+export async function usageLogsOfKey(
+  db: Database,
+  apiKeyId: string,
+): Promise<(typeof usageLogs.$inferSelect)[]> {
+  return db
+    .select()
+    .from(usageLogs)
+    .where(eq(usageLogs.apiKeyId, apiKeyId))
+    .orderBy(desc(usageLogs.createdAt));
 }
