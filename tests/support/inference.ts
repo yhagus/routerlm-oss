@@ -53,7 +53,11 @@ export interface UpstreamModelLimits {
   pricePerAudioSecond?: number;
 }
 
-export interface ModelOptions extends RouteTimeouts, UpstreamModelLimits {
+export interface CustomOwnership {
+  customOwnerId?: string;
+}
+
+export interface ModelOptions extends RouteTimeouts, UpstreamModelLimits, CustomOwnership {
   modelName: string;
   baseUrl: string;
 }
@@ -184,7 +188,11 @@ async function insertModel(
 ): Promise<InsertedModel> {
   const [model] = await db
     .insert(models)
-    .values({ userId: await workspaceOwnerId(app), name: options.modelName, kind: options.kind })
+    .values({
+      userId: options.customOwnerId ?? (await workspaceOwnerId(app)),
+      name: options.modelName,
+      kind: options.kind,
+    })
     .returning({ id: models.id });
   const route = await insertRoute(app, db, model.id, speaks, {
     ...options,
@@ -195,7 +203,7 @@ async function insertModel(
   return { modelId: model.id, ...route };
 }
 
-export interface RouteOptions extends RouteTimeouts, UpstreamModelLimits {
+export interface RouteOptions extends RouteTimeouts, UpstreamModelLimits, CustomOwnership {
   baseUrl: string;
   providerSlug: string;
   priority: number;
@@ -225,9 +233,11 @@ async function insertRoute(
   speaks: { protocol: UpstreamProtocol; authStyle: AuthStyle },
   options: RouteOptions,
 ): Promise<Omit<InsertedModel, 'modelId'>> {
+  const ownerId = options.customOwnerId ?? (await workspaceOwnerId(app));
   const [provider] = await db
     .insert(providers)
     .values({
+      userId: options.customOwnerId,
       slug: options.providerSlug,
       name: 'Acme',
       endpoints: [
@@ -239,7 +249,7 @@ async function insertRoute(
   const [providerAccount] = await db
     .insert(providerAccounts)
     .values({
-      userId: await workspaceOwnerId(app),
+      userId: ownerId,
       providerId: provider.id,
       name: 'main',
       encryptedKey: app.get(ProviderKeyCipher).encrypt(UPSTREAM_KEY),
@@ -249,6 +259,7 @@ async function insertRoute(
   const [upstreamModel] = await db
     .insert(upstreamModels)
     .values({
+      userId: options.customOwnerId,
       providerId: provider.id,
       upstreamModelId: UPSTREAM_MODEL_ID,
       kind: options.kind,
@@ -273,7 +284,7 @@ async function insertRoute(
   const [route] = await db
     .insert(routes)
     .values({
-      userId: await workspaceOwnerId(app),
+      userId: ownerId,
       modelId,
       upstreamModelId: upstreamModel.id,
       priority: options.priority,
@@ -289,12 +300,12 @@ export async function addProviderAccount(
   app: NestNodeApplication,
   db: Database,
   providerId: string,
-  options: { key: string; priority: number },
+  options: { key: string; priority: number; userId?: string },
 ): Promise<string> {
   const [providerAccount] = await db
     .insert(providerAccounts)
     .values({
-      userId: await workspaceOwnerId(app),
+      userId: options.userId ?? (await workspaceOwnerId(app)),
       providerId,
       name: `account ${options.priority}`,
       encryptedKey: app.get(ProviderKeyCipher).encrypt(options.key),
@@ -312,12 +323,21 @@ export async function insertApiKey(
   allowedModelIds: string[] = [],
   id?: string,
 ): Promise<{ key: string; id: string }> {
+  return insertApiKeyOwnedBy(app, db, await workspaceOwnerId(app), { allowedModelIds, id });
+}
+
+export async function insertApiKeyOwnedBy(
+  app: NestNodeApplication,
+  db: Database,
+  userId: string,
+  { allowedModelIds = [], id }: { allowedModelIds?: string[]; id?: string } = {},
+): Promise<{ key: string; id: string }> {
   const { key, id: keyId, hash } = app.get(ApiKeyAuth).generate();
   const [row] = await db
     .insert(apiKeys)
     .values({
       id,
-      userId: await workspaceOwnerId(app),
+      userId,
       name: 'client',
       keyId,
       hash,

@@ -27,6 +27,7 @@ export class ApiKeyAuth extends ApiKeyProvider<ApiKeyPrincipal> {
       expiresAt: found.expiresAt,
       user: {
         apiKeyId: found.id,
+        userId: found.userId,
         apiKeyName: found.name,
         allowedModelIds: found.allowedModelIds,
         allowedModelGroupIds: found.allowedModelGroupIds,

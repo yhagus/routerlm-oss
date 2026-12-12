@@ -29,8 +29,9 @@ export async function insertRouteTo(
   db: Database,
   upstreamModelId: string,
   modelName: string,
+  ownerId?: string,
 ): Promise<void> {
-  const userId = await workspaceOwnerId(app);
+  const userId = ownerId ?? (await workspaceOwnerId(app));
   const [model] = await db
     .insert(models)
     .values({ userId, name: modelName })

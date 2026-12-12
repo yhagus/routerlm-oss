@@ -13,6 +13,7 @@ import { UsageProducer } from '@/usage/jobs/usage.producer';
 import {
   assertKindServedHere,
   clientModelTargetOf,
+  workspaceOwnerOf,
   type Destination,
   probeDestination,
   upstreamModelServedHere,
@@ -33,7 +34,7 @@ import {
   SlotWaitAbandonedError,
 } from '@/inference/models/concurrency-slot';
 import { failedRequestUsage, requestOwnerOf } from '@/inference/models/request-usage';
-import { type AttemptTarget, endpointOf, routePath } from '@/inference/models/route-selection';
+import { type AttemptTarget, endpointOf, routePathsOf } from '@/inference/models/route-selection';
 import { UsageMeter } from '@/inference/models/usage-meter';
 import { type CallableEndpoint, callableEndpointOf } from '@/inference/models/callable-endpoint';
 import { upstreamAuthHeaders } from '@/inference/protocols/converters';
@@ -169,7 +170,7 @@ export class RunMediaInferenceHandler implements ICommandHandler<RunMediaInferen
       case 'named-model':
         return this.resolveNamedModel(contract, request, caller, kind, meter);
       case 'upstream-model':
-        return this.resolveUpstreamModel(contract, request, target.upstreamModelId, kind);
+        return this.resolveUpstreamModel(contract, request, target.upstreamModelId, kind, caller);
       case 'probe':
         return probeDestination(this.snapshot.current, target, kind);
     }
@@ -185,7 +186,7 @@ export class RunMediaInferenceHandler implements ICommandHandler<RunMediaInferen
     meter.modelRequested(request.model);
     const target = clientModelTargetOf(this.snapshot.current, request.model, caller);
     if (target.kind === 'upstream-model') {
-      return this.resolveUpstreamModel(contract, request, target.upstreamModel.id, kind);
+      return this.resolveUpstreamModel(contract, request, target.upstreamModel.id, kind, caller);
     }
     const { model } = target;
     meter.modelResolved(model.id, model.name);
@@ -206,7 +207,7 @@ export class RunMediaInferenceHandler implements ICommandHandler<RunMediaInferen
       model,
       id: model.id,
       name: model.name,
-      paths: servingRoutes.map(routePath),
+      paths: routePathsOf(model, servingRoutes),
     };
   }
 
@@ -215,6 +216,7 @@ export class RunMediaInferenceHandler implements ICommandHandler<RunMediaInferen
     request: MediaRequest,
     upstreamModelRowId: string,
     kind: ModelKind,
+    caller: InferenceCaller,
   ): Destination {
     const upstreamModel = upstreamModelServedHere(this.snapshot.current, upstreamModelRowId, kind);
     const reason = unservableReasonOf(contract, upstreamModel, request);
@@ -230,7 +232,7 @@ export class RunMediaInferenceHandler implements ICommandHandler<RunMediaInferen
       model: null,
       id: upstreamModel.id,
       name: upstreamModel.upstreamModelId,
-      paths: [{ route: null, upstreamModel }],
+      paths: [{ route: null, upstreamModel, ownerUserId: workspaceOwnerOf(caller) }],
     };
   }
 

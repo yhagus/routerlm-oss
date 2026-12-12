@@ -3,8 +3,8 @@ import request from 'supertest';
 import {
   createTestApp,
   deleteAllUsers,
-  sessionCookieOf,
   setUpFirstUser,
+  signInNewTenant,
 } from '@tests/support/test-app';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
@@ -28,14 +28,7 @@ describe('Users (e2e)', () => {
   });
 
   async function createGrace(): Promise<{ id: string; cookie: string }> {
-    const server = app.getHttpServer();
-    const created = await request(server)
-      .post('/api/users')
-      .set('Cookie', adaCookie)
-      .send(GRACE)
-      .expect(201);
-    const login = await request(server).post('/api/auth/login').send(GRACE).expect(200);
-    return { id: created.body.id, cookie: sessionCookieOf(login) };
+    return signInNewTenant(app, adaCookie, GRACE);
   }
 
   it('creates a User and lists it, without password hashes', async () => {

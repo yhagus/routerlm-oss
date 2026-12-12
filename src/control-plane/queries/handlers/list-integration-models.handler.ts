@@ -3,6 +3,7 @@ import { CAPABILITIES, type Capability } from '@/db/schemas';
 import { allowsModel } from '@/libs/models/allowed-models';
 import {
   isRouteUsable,
+  modelsOwnedBy,
   type SnapshotModel,
   type SnapshotRoute,
   type SnapshotUpstreamModel,
@@ -24,7 +25,7 @@ export class ListIntegrationModelsHandler implements IQueryHandler<ListIntegrati
 
   execute({ integration }: ListIntegrationModelsQuery): Promise<IntegrationModel[]> {
     const now = new Date();
-    const listed = [...this.snapshot.current.modelsByName.values()]
+    const listed = [...modelsOwnedBy(this.snapshot.current, integration.userId).values()]
       .filter((model) => model.isEnabled && allowsModel(integration, model))
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((model) => integrationModelOf(model, now));

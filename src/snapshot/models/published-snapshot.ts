@@ -1,14 +1,15 @@
 import type { StoredProviderQuirks } from '@/catalog/schemas/catalog.schema';
-import type {
-  Snapshot,
-  SnapshotApiKey,
-  SnapshotModel,
-  SnapshotProvider,
-  SnapshotRoute,
-  SnapshotUpstreamModel,
+import {
+  allModelsOf,
+  type Snapshot,
+  type SnapshotApiKey,
+  type SnapshotModel,
+  type SnapshotProvider,
+  type SnapshotRoute,
+  type SnapshotUpstreamModel,
 } from './snapshot';
 
-export const PUBLISHED_SNAPSHOT_FORMAT_VERSION = 3;
+export const PUBLISHED_SNAPSHOT_FORMAT_VERSION = 4;
 export const PUBLISHED_SNAPSHOT_KEY = 'routerlm:chat-engine:snapshot';
 export const SNAPSHOT_PUBLISHED_CHANNEL = 'routerlm:chat-engine:snapshot-published';
 
@@ -80,7 +81,7 @@ function serializedSnapshotOf(snapshot: Snapshot): SerializedSnapshot {
     ),
     providers: [...providersById.values()].map(serializedProviderOf),
     upstreamModels: upstreamModels.map(serializedUpstreamModelOf),
-    models: [...snapshot.modelsByName.values()].map(serializedModelOf),
+    models: allModelsOf(snapshot).map(serializedModelOf),
     allowsPrivateUpstreams: snapshot.allowsPrivateUpstreams,
     capturesPrompts: snapshot.capturesPrompts,
     affinityIdleMinutes: snapshot.affinityIdleMinutes,

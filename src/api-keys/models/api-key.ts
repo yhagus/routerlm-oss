@@ -93,6 +93,7 @@ export interface KeyCustomer {
 
 export interface ApiKeyPrincipal extends AllowedModels {
   apiKeyId: string;
+  userId: string;
   apiKeyName: string;
   hasDirectUpstreamAccess: boolean;
   customer: KeyCustomer | null;

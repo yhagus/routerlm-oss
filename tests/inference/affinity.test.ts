@@ -1,7 +1,7 @@
 import type { NestNodeApplication } from '@nestjs/platform-node';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
-import { providerAccounts } from '@/db/schemas';
+import { providerAccounts, upstreamModels } from '@/db/schemas';
 import { BackgroundWork } from '@/libs/providers/background-work';
 import type { Database } from '@/db/schemas/relations';
 import { RedisConnection } from '@/redis/providers/redis-connection';
@@ -11,6 +11,7 @@ import { type FakeReply, FakeUpstream, openAiChatFixture } from '@tests/support/
 import {
   addProviderAccount,
   insertApiKey,
+  insertApiKeyOwnedBy,
   insertOpenAiChatModel,
   UPSTREAM_KEY,
 } from '@tests/support/inference';
@@ -23,10 +24,13 @@ import {
   storedAffinities,
 } from '@tests/support/redis-state';
 import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
-import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { deleteAllUpstreamData, insertRouteTo } from '@tests/support/upstream';
+import { insertTenant } from '@tests/support/workspace-owner';
 import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const SECOND_KEY = 'sk-second-secret-1234567890';
+const LIN_KEY = 'sk-lin-secret-1234567890';
+const LIN_SECOND_KEY = 'sk-lin-second-secret-1234567890';
 const LOWER_TIER_KEY = 'sk-lower-tier-secret-1234567890';
 const OPENING: ChatMessage[] = [{ role: 'user', content: 'Hi' }];
 const SUCCESS_BODY: unknown = JSON.parse(openAiChatFixture('upstream-response-tool-call.json'));
@@ -175,6 +179,14 @@ describe('Affinity (e2e)', () => {
     return keys;
   }
 
+  async function insertApiKeysOwnedBy(userId: string, count: number): Promise<string[]> {
+    const keys: string[] = [];
+    for (let index = 0; index < count; index++) {
+      keys.push((await insertApiKeyOwnedBy(app, db, userId)).key);
+    }
+    return keys;
+  }
+
   async function limitProviderAccount(id: string, concurrencyLimit: number): Promise<void> {
     await db.update(providerAccounts).set({ concurrencyLimit }).where(eq(providerAccounts.id, id));
     await app.get(SnapshotService).changed();
@@ -211,6 +223,27 @@ describe('Affinity (e2e)', () => {
 
     expect(new Set(first)).toEqual(new Set([UPSTREAM_KEY, SECOND_KEY]));
     expect(second).toEqual(first);
+  });
+
+  it("spreads a tenant's API Keys across only the tenant's own Provider Accounts on a shared Upstream Model", async () => {
+    await addProviderAccount(app, db, providerId, { key: SECOND_KEY, priority: 0 });
+    const linId = await insertTenant(app, 'lin@example.com');
+    await addProviderAccount(app, db, providerId, { key: LIN_KEY, priority: 0, userId: linId });
+    await addProviderAccount(app, db, providerId, {
+      key: LIN_SECOND_KEY,
+      priority: 0,
+      userId: linId,
+    });
+    const [sharedUpstreamModel] = await db
+      .select({ id: upstreamModels.id })
+      .from(upstreamModels)
+      .where(eq(upstreamModels.providerId, providerId));
+    await insertRouteTo(app, db, sharedUpstreamModel.id, 'smart', linId);
+    const linApiKeys = await insertApiKeysOwnedBy(linId, SPREAD_API_KEY_COUNT);
+
+    const credentials = await servingCredentials(linApiKeys);
+
+    expect(new Set(credentials)).toEqual(new Set([LIN_KEY, LIN_SECOND_KEY]));
   });
 
   it('spreads the Conversations of one API Key across equal-priority Provider Accounts', async () => {

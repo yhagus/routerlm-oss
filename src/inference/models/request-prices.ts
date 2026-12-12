@@ -4,9 +4,11 @@ import {
   type Snapshot,
   type SnapshotUpstreamModel,
   standardPricesOf,
+  visibleUpstreamModelOfProvider,
 } from '@/snapshot/models/snapshot';
 import type { UpstreamModelPrices } from '@/usage/models/usage-job';
 import type { ServiceTier } from './internal-format';
+import type { AttemptPath } from './route-selection';
 
 export interface RequestPrices {
   prices: UpstreamModelPrices;
@@ -36,14 +38,17 @@ export function pricesForRequest(
 
 export function pricedUpstreamModelOf(
   snapshot: Snapshot,
-  routedUpstreamModel: SnapshotUpstreamModel,
+  { upstreamModel: routedUpstreamModel, ownerUserId }: AttemptPath,
   servedModelName: string | null,
 ): SnapshotUpstreamModel {
   if (servedModelName === null || servedModelName === routedUpstreamModel.upstreamModelId) {
     return routedUpstreamModel;
   }
-  const providerUpstreamModels = snapshot.upstreamModelsByProviderSlug.get(
-    routedUpstreamModel.provider.slug,
+  const servedUpstreamModel = visibleUpstreamModelOfProvider(
+    snapshot,
+    routedUpstreamModel.provider.id,
+    servedModelName,
+    ownerUserId,
   );
-  return providerUpstreamModels?.get(servedModelName) ?? routedUpstreamModel;
+  return servedUpstreamModel ?? routedUpstreamModel;
 }
