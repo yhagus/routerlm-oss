@@ -18,6 +18,10 @@ _Avoid_: Superadmin, owner, admin, root
 A User whose access is restricted to their own isolated workspace, with read-only visibility into global Catalog Providers and global Upstream Models.
 _Avoid_: Member, sub-account, workspace user
 
+**Workspace**:
+The resources and records one User owns: their Provider Accounts, custom Providers and Upstream Models, Models, Model Groups, Routes, API Keys, Integrations and the Usage Logs and Error Captures of their traffic. Every request runs in exactly one Workspace, the one of the API Key's User or, in the dashboard, of the signed-in User; a Maintainer may open another User's Workspace without signing in as them. "The Workspace's owner" means that User, not a Maintainer.
+_Avoid_: tenant (for the resources), account, organization, team
+
 **API Key**:
 A credential the gateway issues to a client application so it can call the inference endpoints.
 _Avoid_: Token, client key, app key
