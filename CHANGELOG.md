@@ -1,3 +1,19 @@
+# v7.3.7 (2026-12-12)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: no migrations, API changes or configuration changes – [d3746a3](https://github.com/yhagus/routerlm-oss/commit/d3746a3fd0dff6e9bd2a52676ea3e6379bd60f13)
+
+**Quota Meters**
+* A Kimi Code Provider Account that still has Bonus Credits, reported by Kimi's `boosterWallet` in `/usages`, is no longer marked Exhausted when a plan limit reaches 100%, so it stays routable until the Bonus Credits run out – [d3746a3](https://github.com/yhagus/routerlm-oss/commit/d3746a3fd0dff6e9bd2a52676ea3e6379bd60f13)
+
+#### Bug fixes
+* `quota-meters`
+  * [d3746a3](https://github.com/yhagus/routerlm-oss/commit/d3746a3fd0dff6e9bd2a52676ea3e6379bd60f13) fix(quota-meters): keep Kimi Code accounts routable while bonus credits remain
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v7.3.6...v7.3.7
+
 # v7.3.6 (2026-12-12)
 
 #### Notable changes
