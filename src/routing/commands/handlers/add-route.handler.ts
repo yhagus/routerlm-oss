@@ -17,18 +17,23 @@ export class AddRouteHandler implements ICommandHandler<AddRouteCommand> {
     private readonly snapshot: SnapshotService,
   ) {}
 
-  async execute({ modelId, newRoute }: AddRouteCommand): Promise<ModelDetail> {
-    const model = await findModelDetail(this.db, modelId);
+  async execute({ modelId, userId, newRoute }: AddRouteCommand): Promise<ModelDetail> {
+    const model = await findModelDetail(this.db, modelId, userId);
     await assertRouteKindFits(this.db, model, newRoute.upstreamModelId);
     const lastPriorityPlusOne = sql<number>`(
       select coalesce(max(${routes.priority}) + 1, 0) from ${routes} where ${routes.modelId} = ${modelId}
     )`;
     try {
-      await this.db.insert(routes).values({ ...newRoute, modelId, priority: lastPriorityPlusOne });
+      await this.db.insert(routes).values({
+        ...newRoute,
+        userId: model.userId,
+        modelId,
+        priority: lastPriorityPlusOne,
+      });
     } catch (error) {
       throw toRouteWriteError(error);
     }
     await this.snapshot.changed();
-    return findModelDetail(this.db, modelId);
+    return findModelDetail(this.db, modelId, userId);
   }
 }

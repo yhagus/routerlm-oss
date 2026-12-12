@@ -6,6 +6,7 @@ import { models } from '@/db/schemas';
 import { authenticateWithApiKey, createApiKey } from '@tests/support/api-keys';
 import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 import { truncateTables } from '@tests/support/truncate';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
@@ -30,7 +31,10 @@ describe('Editing an API Key (e2e)', () => {
   });
 
   it('changes the name, expiry and allowed Models, and signs the key in with the new restriction', async () => {
-    const [model] = await db.insert(models).values({ name: 'smart' }).returning();
+    const [model] = await db
+      .insert(models)
+      .values({ userId: await workspaceOwnerId(app), name: 'smart' })
+      .returning();
     const created = await createApiKey(app, adaCookie);
 
     const edited = await request(app.getHttpServer())
@@ -147,8 +151,14 @@ describe('Editing an API Key (e2e)', () => {
   });
 
   it('refuses removing a Model from the allowed Models while a Model Allowance holds it', async () => {
-    const [smart] = await db.insert(models).values({ name: 'smart' }).returning();
-    const [fast] = await db.insert(models).values({ name: 'fast' }).returning();
+    const [smart] = await db
+      .insert(models)
+      .values({ userId: await workspaceOwnerId(app), name: 'smart' })
+      .returning();
+    const [fast] = await db
+      .insert(models)
+      .values({ userId: await workspaceOwnerId(app), name: 'fast' })
+      .returning();
     const created = await createApiKey(app, adaCookie, {
       name: 'CI',
       allowedModelIds: [smart.id, fast.id],

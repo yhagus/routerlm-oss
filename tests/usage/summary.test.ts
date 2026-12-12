@@ -5,6 +5,7 @@ import type { Database } from '@/db/schemas/relations';
 import { apiKeys, models, usageLogs, users } from '@/db/schemas';
 import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 import { truncateTables } from '@tests/support/truncate';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 
@@ -41,15 +42,16 @@ describe('Usage API: summary totals (e2e)', () => {
     await truncateTables(app, sql.raw('usage_logs, api_keys, models'));
     await deleteAllUsers(app);
     adaCookie = await setUpFirstUser(app, ADA);
+    const ownerId = await workspaceOwnerId(app);
     [{ id: smartId }] = await db
       .insert(models)
-      .values({ name: 'smart' })
+      .values({ userId: ownerId, name: 'smart' })
       .returning({ id: models.id });
     [{ id: ciKeyId }, { id: laptopKeyId }] = await db
       .insert(apiKeys)
       .values([
-        { name: 'CI', keyId: 'ci', hash: 'hash-ci' },
-        { name: 'Laptop', keyId: 'laptop', hash: 'hash-laptop' },
+        { userId: ownerId, name: 'CI', keyId: 'ci', hash: 'hash-ci' },
+        { userId: ownerId, name: 'Laptop', keyId: 'laptop', hash: 'hash-laptop' },
       ])
       .returning({ id: apiKeys.id });
   });
@@ -133,7 +135,12 @@ describe('Usage API: summary totals (e2e)', () => {
     const [{ id: adaId }] = await db.select({ id: users.id }).from(users);
     const [{ id: scriptKeyId }] = await db
       .insert(apiKeys)
-      .values({ name: 'Script', keyId: 'script', hash: 'hash-script' })
+      .values({
+        userId: await workspaceOwnerId(app),
+        name: 'Script',
+        keyId: 'script',
+        hash: 'hash-script',
+      })
       .returning({ id: apiKeys.id });
     const createdAt = new Date('2026-11-02T10:00:00Z');
     await db.insert(usageLogs).values([

@@ -46,6 +46,7 @@ export interface CreatedIntegration extends IntegrationSummary {
 
 export interface IntegrationPrincipal extends AllowedModels {
   integrationId: string;
+  userId: string;
   integrationName: string;
   hasDirectUpstreamAccess: boolean;
 }

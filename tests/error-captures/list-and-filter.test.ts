@@ -69,15 +69,19 @@ describe('Error Captures API: filtering the list (e2e)', () => {
     await truncateTables(app, sql.raw('usage_logs, api_keys, models, providers'));
     await deleteAllUsers(app);
     adaCookie = await setUpFirstUser(app, ADA);
+    const ownerId = await workspaceOwnerId(app);
     [{ id: smartId }, { id: fastId }] = await db
       .insert(models)
-      .values([{ name: 'smart' }, { name: 'fast' }])
+      .values([
+        { userId: ownerId, name: 'smart' },
+        { userId: ownerId, name: 'fast' },
+      ])
       .returning({ id: models.id });
     [{ id: ciKeyId }, { id: laptopKeyId }] = await db
       .insert(apiKeys)
       .values([
-        { name: 'CI', keyId: 'ci', hash: 'hash-ci' },
-        { name: 'Laptop', keyId: 'laptop', hash: 'hash-laptop' },
+        { userId: ownerId, name: 'CI', keyId: 'ci', hash: 'hash-ci' },
+        { userId: ownerId, name: 'Laptop', keyId: 'laptop', hash: 'hash-laptop' },
       ])
       .returning({ id: apiKeys.id });
     const [{ id: providerId }] = await db
@@ -89,7 +93,6 @@ describe('Error Captures API: filtering the list (e2e)', () => {
         authStyle: 'bearer',
       })
       .returning({ id: providers.id });
-    const ownerId = await workspaceOwnerId(app);
     [{ id: mainAccountId }, { id: spareAccountId }] = await db
       .insert(providerAccounts)
       .values([

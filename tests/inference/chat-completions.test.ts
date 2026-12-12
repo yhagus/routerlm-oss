@@ -19,6 +19,7 @@ import {
 import { createTestApp } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
 import { type ChatClient, startChatClient } from '@tests/support/chat-client';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 const EVERY_FEATURE_REQUEST = {
   model: 'smart',
@@ -393,7 +394,9 @@ describe('Chat Completions (e2e)', () => {
   });
 
   it('refuses a request naming a Model of another Kind with 400 naming both Kinds', async () => {
-    await db.insert(models).values({ name: 'painter', kind: 'image' });
+    await db
+      .insert(models)
+      .values({ userId: await workspaceOwnerId(app), name: 'painter', kind: 'image' });
     await app.get(SnapshotService).changed();
 
     const response = await chat({ ...EVERY_FEATURE_REQUEST, model: 'painter' }).expect(400);

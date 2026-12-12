@@ -1,0 +1,568 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "4694978c-8624-4282-b5d9-202c6a9ec064",
+  "prevIds": [
+    "692761f6-01d3-43c0-bd0e-a0a440ed7c5f"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "model_groups"
+      ],
+      "writes": [
+        "s|uq|public.model_groups.model_groups_slug_key",
+        "n|uq|public.model_groups.model_groups_slug_key",
+        "e|uq|public.model_groups.model_groups_slug_key",
+        "n|con|public.model_groups.model_groups_slug_key",
+        "n|rel|public.model_groups_slug_key"
+      ],
+      "reads": [
+        "n|tbl|public.model_groups",
+        "n|sch|public",
+        "e|col|public.model_groups.slug"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.model_groups.slug"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "models"
+      ],
+      "writes": [
+        "s|uq|public.models.models_name_key",
+        "n|uq|public.models.models_name_key",
+        "e|uq|public.models.models_name_key",
+        "n|con|public.models.models_name_key",
+        "n|rel|public.models_name_key"
+      ],
+      "reads": [
+        "n|tbl|public.models",
+        "n|sch|public",
+        "e|col|public.models.name"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.models.name"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "api_keys",
+        "user_id"
+      ],
+      "writes": [
+        "s|col|public.api_keys.user_id",
+        "n|col|public.api_keys.user_id",
+        "e|col|public.api_keys.user_id"
+      ],
+      "reads": [
+        "n|tbl|public.api_keys",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "integrations",
+        "user_id"
+      ],
+      "writes": [
+        "s|col|public.integrations.user_id",
+        "n|col|public.integrations.user_id",
+        "e|col|public.integrations.user_id"
+      ],
+      "reads": [
+        "n|tbl|public.integrations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "model_groups",
+        "user_id"
+      ],
+      "writes": [
+        "s|col|public.model_groups.user_id",
+        "n|col|public.model_groups.user_id",
+        "e|col|public.model_groups.user_id"
+      ],
+      "reads": [
+        "n|tbl|public.model_groups",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "models",
+        "user_id"
+      ],
+      "writes": [
+        "s|col|public.models.user_id",
+        "n|col|public.models.user_id",
+        "e|col|public.models.user_id"
+      ],
+      "reads": [
+        "n|tbl|public.models",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "routes",
+        "user_id"
+      ],
+      "writes": [
+        "s|col|public.routes.user_id",
+        "n|col|public.routes.user_id",
+        "e|col|public.routes.user_id"
+      ],
+      "reads": [
+        "n|tbl|public.routes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "model_groups"
+      ],
+      "writes": [
+        "s|uq|public.model_groups.model_groups_user_id_slug_unique",
+        "n|uq|public.model_groups.model_groups_user_id_slug_unique",
+        "e|uq|public.model_groups.model_groups_user_id_slug_unique",
+        "n|con|public.model_groups.model_groups_user_id_slug_unique",
+        "n|rel|public.model_groups_user_id_slug_unique"
+      ],
+      "reads": [
+        "n|tbl|public.model_groups",
+        "n|sch|public",
+        "n|col|public.model_groups.user_id",
+        "n|col|public.model_groups.slug"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "models"
+      ],
+      "writes": [
+        "s|uq|public.models.models_user_id_name_unique",
+        "n|uq|public.models.models_user_id_name_unique",
+        "e|uq|public.models.models_user_id_name_unique",
+        "n|con|public.models.models_user_id_name_unique",
+        "n|rel|public.models_user_id_name_unique"
+      ],
+      "reads": [
+        "n|tbl|public.models",
+        "n|sch|public",
+        "n|col|public.models.user_id",
+        "n|col|public.models.name"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "api_keys",
+        "api_keys_user_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.api_keys_user_id_idx",
+        "n|idx|public.api_keys_user_id_idx",
+        "e|idx|public.api_keys_user_id_idx",
+        "n|rel|public.api_keys_user_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.api_keys",
+        "n|sch|public",
+        "n|col|public.api_keys.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "api_keys"
+      ],
+      "writes": [
+        "s|fk|public.api_keys.api_keys_user_id_users_id_fkey",
+        "n|fk|public.api_keys.api_keys_user_id_users_id_fkey",
+        "e|fk|public.api_keys.api_keys_user_id_users_id_fkey",
+        "n|con|public.api_keys.api_keys_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.api_keys",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.api_keys.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "integrations"
+      ],
+      "writes": [
+        "s|fk|public.integrations.integrations_user_id_users_id_fkey",
+        "n|fk|public.integrations.integrations_user_id_users_id_fkey",
+        "e|fk|public.integrations.integrations_user_id_users_id_fkey",
+        "n|con|public.integrations.integrations_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.integrations",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.integrations.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "model_groups"
+      ],
+      "writes": [
+        "s|fk|public.model_groups.model_groups_user_id_users_id_fkey",
+        "n|fk|public.model_groups.model_groups_user_id_users_id_fkey",
+        "e|fk|public.model_groups.model_groups_user_id_users_id_fkey",
+        "n|con|public.model_groups.model_groups_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.model_groups",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.model_groups.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "models"
+      ],
+      "writes": [
+        "s|fk|public.models.models_user_id_users_id_fkey",
+        "n|fk|public.models.models_user_id_users_id_fkey",
+        "e|fk|public.models.models_user_id_users_id_fkey",
+        "n|con|public.models.models_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.models",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.models.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "routes"
+      ],
+      "writes": [
+        "s|fk|public.routes.routes_user_id_users_id_fkey",
+        "n|fk|public.routes.routes_user_id_users_id_fkey",
+        "e|fk|public.routes.routes_user_id_users_id_fkey",
+        "n|con|public.routes.routes_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.routes",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.routes.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_keys",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "integrations",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "model_groups",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "models",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routes",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_keys",
+        "name": "api_keys_user_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_keys",
+        "name": "api_keys_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "integrations",
+        "name": "integrations_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "model_groups",
+        "name": "model_groups_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "models",
+        "name": "models_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routes",
+        "name": "routes_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "model_groups",
+        "name": "model_groups_user_id_slug_unique",
+        "nameExplicit": true,
+        "columns": [
+          "user_id",
+          "slug"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "models",
+        "name": "models_user_id_name_unique",
+        "nameExplicit": true,
+        "columns": [
+          "user_id",
+          "name"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"models\",\"models_name_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"model_groups\",\"model_groups_slug_key\"]"
+    }
+  ]
+}

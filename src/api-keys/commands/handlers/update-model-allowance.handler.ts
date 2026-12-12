@@ -27,18 +27,24 @@ export class UpdateModelAllowanceHandler implements ICommandHandler<UpdateModelA
 
   async execute({
     apiKeyId,
+    userId,
     allowanceId,
     changes,
     addToAllowedModels,
   }: UpdateModelAllowanceCommand): Promise<ModelAllowanceSummary> {
     assertUserOwnsKey(
-      await findUnrevokedApiKey(this.db, apiKeyId, MODEL_ALLOWANCE_REVOKED_MESSAGE),
+      await findUnrevokedApiKey(this.db, apiKeyId, userId, MODEL_ALLOWANCE_REVOKED_MESSAGE),
     );
     if (changes.modelIds) {
-      await assertModelsExist(this.db, changes.modelIds, 'Unknown Model in modelIds');
+      await assertModelsExist(this.db, userId, changes.modelIds, 'Unknown Model in modelIds');
     }
     if (changes.modelGroupIds) {
-      await assertModelGroupsExist(this.db, changes.modelGroupIds, UNKNOWN_MODEL_GROUP_MESSAGE);
+      await assertModelGroupsExist(
+        this.db,
+        userId,
+        changes.modelGroupIds,
+        UNKNOWN_MODEL_GROUP_MESSAGE,
+      );
     }
     await this.db.transaction(async (tx) => {
       const key = await lockKeyForAllowanceWrite(tx, apiKeyId);

@@ -15,9 +15,10 @@ export class ListIntegrationCustomersHandler implements IQueryHandler<ListIntegr
 
   async execute({
     integrationId,
+    userId,
     pageQuery: { page, pageSize, search },
   }: ListIntegrationCustomersQuery): Promise<IntegrationCustomerPage> {
-    await assertIntegrationExists(this.db, integrationId);
+    await assertIntegrationExists(this.db, integrationId, userId);
     const keyCondition = and(
       eq(apiKeys.integrationId, integrationId),
       customerIdMatches(apiKeys.customerId, search),

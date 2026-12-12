@@ -25,13 +25,13 @@ export class UpdateApiKeyHandler implements ICommandHandler<UpdateApiKeyCommand>
     private readonly commandBus: CommandBus,
   ) {}
 
-  async execute({ id, changes }: UpdateApiKeyCommand): Promise<ApiKeySummary> {
-    assertUserOwnsKey(await findUnrevokedApiKey(this.db, id, REVOKED_MESSAGE));
+  async execute({ id, userId, changes }: UpdateApiKeyCommand): Promise<ApiKeySummary> {
+    assertUserOwnsKey(await findUnrevokedApiKey(this.db, id, userId, REVOKED_MESSAGE));
     if (changes.allowedModelIds) {
-      await assertModelsExist(this.db, changes.allowedModelIds);
+      await assertModelsExist(this.db, userId, changes.allowedModelIds);
     }
     if (changes.allowedModelGroupIds) {
-      await assertModelGroupsExist(this.db, changes.allowedModelGroupIds);
+      await assertModelGroupsExist(this.db, userId, changes.allowedModelGroupIds);
     }
     await this.db.transaction(async (tx) => {
       const [current] = await tx

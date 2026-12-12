@@ -144,4 +144,18 @@ describe('Global and custom Upstream Models (e2e)', () => {
       .set('Cookie', grace.cookie)
       .expect(204);
   });
+
+  it("shows the Pricing Windows of another User's custom Upstream Model to no one else", async () => {
+    const server = app.getHttpServer();
+    const custom = await addUpstreamModel(grace.cookie, 'acme-private').expect(201);
+
+    await request(server)
+      .get(`/api/upstream-models/${custom.body.id}/pricing-windows`)
+      .set('Cookie', linus.cookie)
+      .expect(404);
+    await request(server)
+      .get(`/api/upstream-models/${custom.body.id}/pricing-windows`)
+      .set('Cookie', grace.cookie)
+      .expect(200);
+  });
 });

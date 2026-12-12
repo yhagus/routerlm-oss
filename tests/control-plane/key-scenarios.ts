@@ -10,6 +10,7 @@ import { createIntegration } from '@tests/support/integrations';
 import { insertModelGroup } from '@tests/support/model-groups';
 import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 import { truncateTables } from '@tests/support/truncate';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
@@ -123,7 +124,10 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
 
     describe('creating a key', () => {
       it('issues a key to a Customer with its settings, returning the whole key only then', async () => {
-        const [model] = await db.insert(models).values({ name: 'smart' }).returning();
+        const [model] = await db
+          .insert(models)
+          .values({ userId: await workspaceOwnerId(app), name: 'smart' })
+          .returning();
 
         const created = await client.createKey(acme.secret, {
           customerId: 'cus_42',
@@ -184,9 +188,13 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
       });
 
       it("refuses allowed Models outside the Integration's, and accepts those within", async () => {
+        const ownerId = await workspaceOwnerId(app);
         const [sold, kept] = await db
           .insert(models)
-          .values([{ name: 'sold' }, { name: 'kept' }])
+          .values([
+            { userId: ownerId, name: 'sold' },
+            { userId: ownerId, name: 'kept' },
+          ])
           .returning();
         await request(app.getHttpServer())
           .patch(`/api/integrations/${acme.id}`)
@@ -209,9 +217,14 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
       });
 
       it("counts the Models in the Integration's allowed Model Groups as within its Models", async () => {
+        const ownerId = await workspaceOwnerId(app);
         const [grouped, listed, outside] = await db
           .insert(models)
-          .values([{ name: 'grouped' }, { name: 'listed' }, { name: 'outside' }])
+          .values([
+            { userId: ownerId, name: 'grouped' },
+            { userId: ownerId, name: 'listed' },
+            { userId: ownerId, name: 'outside' },
+          ])
           .returning();
         const fastGroupId = await insertModelGroup(app, db, 'fast', [grouped.id]);
         await request(app.getHttpServer())
@@ -318,7 +331,10 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
 
     describe('updating a key', () => {
       it('changes the settings sent and clears those sent as null', async () => {
-        const [model] = await db.insert(models).values({ name: 'smart' }).returning();
+        const [model] = await db
+          .insert(models)
+          .values({ userId: await workspaceOwnerId(app), name: 'smart' })
+          .returning();
         const issued = await issueKey('cus_1', {
           spendLimit: 10,
           requestRate: 5,
@@ -364,9 +380,13 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
       });
 
       it("refuses allowed Models outside the Integration's", async () => {
+        const ownerId = await workspaceOwnerId(app);
         const [sold, kept] = await db
           .insert(models)
-          .values([{ name: 'sold' }, { name: 'kept' }])
+          .values([
+            { userId: ownerId, name: 'sold' },
+            { userId: ownerId, name: 'kept' },
+          ])
           .returning();
         await request(app.getHttpServer())
           .patch(`/api/integrations/${acme.id}`)
@@ -451,10 +471,12 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
 
     describe('Model Allowances', () => {
       async function modelsOf(count: number) {
+        const ownerId = await workspaceOwnerId(app);
         return db
           .insert(models)
           .values(
             Array.from({ length: count }, () => ({
+              userId: ownerId,
               name: `model-${crypto.randomUUID()}`,
             })),
           )
@@ -966,7 +988,7 @@ export function describeKeyScenarios(transport: ControlPlaneTransport): void {
       async function groupedModel() {
         const [model] = await db
           .insert(models)
-          .values({ name: `model-${crypto.randomUUID()}` })
+          .values({ userId: await workspaceOwnerId(app), name: `model-${crypto.randomUUID()}` })
           .returning();
         const groupId = await insertModelGroup(app, db, 'frontier', [model.id]);
         return { model, groupId };

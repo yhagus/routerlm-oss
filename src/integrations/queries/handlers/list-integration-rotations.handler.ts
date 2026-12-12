@@ -11,8 +11,11 @@ import { ListIntegrationRotationsQuery } from '@/integrations/queries/impl/list-
 export class ListIntegrationRotationsHandler implements IQueryHandler<ListIntegrationRotationsQuery> {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async execute({ integrationId }: ListIntegrationRotationsQuery): Promise<IntegrationRotation[]> {
-    await assertIntegrationExists(this.db, integrationId);
+  async execute({
+    integrationId,
+    userId,
+  }: ListIntegrationRotationsQuery): Promise<IntegrationRotation[]> {
+    await assertIntegrationExists(this.db, integrationId, userId);
     const rows = await this.db
       .select({
         id: integrationRotations.id,

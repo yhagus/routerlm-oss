@@ -153,7 +153,7 @@ describe('Providers (e2e)', () => {
         cacheWritePrice: null,
       })
       .expect(201);
-    await insertRouteTo(db, upstreamModel.body.id, 'smart');
+    await insertRouteTo(app, db, upstreamModel.body.id, 'smart');
 
     const refused = await request(server)
       .delete(`/api/providers/${id}`)

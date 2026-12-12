@@ -8,6 +8,7 @@ import { createIntegration } from '@tests/support/integrations';
 import { insertModelGroup } from '@tests/support/model-groups';
 import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 import { truncateTables } from '@tests/support/truncate';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
@@ -32,7 +33,10 @@ describe('Model Allowances on a dashboard API Key (e2e)', () => {
   });
 
   async function insertModel(name: string): Promise<{ id: string; name: string }> {
-    const [model] = await db.insert(models).values({ name }).returning();
+    const [model] = await db
+      .insert(models)
+      .values({ userId: await workspaceOwnerId(app), name })
+      .returning();
     return model;
   }
 

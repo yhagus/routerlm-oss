@@ -52,72 +52,92 @@ export class IntegrationsController {
   ) {}
 
   @Get()
-  listIntegrations(): Promise<IntegrationSummary[]> {
-    return this.queryBus.execute(new ListIntegrationsQuery());
+  listIntegrations(@CurrentUser() user: User): Promise<IntegrationSummary[]> {
+    return this.queryBus.execute(new ListIntegrationsQuery(user.id));
   }
 
   @Get(':id')
-  getIntegration(@Param('id', ParseUUIDPipe) id: string): Promise<IntegrationDetail> {
-    return this.queryBus.execute(new GetIntegrationQuery(id));
+  getIntegration(
+    @CurrentUser() user: User,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<IntegrationDetail> {
+    return this.queryBus.execute(new GetIntegrationQuery(id, user.id));
   }
 
   @Get(':id/rotations')
-  listIntegrationRotations(@Param('id', ParseUUIDPipe) id: string): Promise<IntegrationRotation[]> {
-    return this.queryBus.execute(new ListIntegrationRotationsQuery(id));
+  listIntegrationRotations(
+    @CurrentUser() user: User,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<IntegrationRotation[]> {
+    return this.queryBus.execute(new ListIntegrationRotationsQuery(id, user.id));
   }
 
   @Get(':id/customers')
   listIntegrationCustomers(
+    @CurrentUser() user: User,
     @Param('id', ParseUUIDPipe) id: string,
     @Query({ schema: integrationCustomersQuerySchema }) pageQuery: IntegrationCustomersQuery,
   ): Promise<IntegrationCustomerPage> {
-    return this.queryBus.execute(new ListIntegrationCustomersQuery(id, pageQuery));
+    return this.queryBus.execute(new ListIntegrationCustomersQuery(id, user.id, pageQuery));
   }
 
   @Get(':id/models')
-  listIntegrationModels(@Param('id', ParseUUIDPipe) id: string): Promise<ListModelsResponseJson> {
-    return this.queryBus.execute(new ListIntegrationOfferedModelsQuery(id));
+  listIntegrationModels(
+    @CurrentUser() user: User,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ListModelsResponseJson> {
+    return this.queryBus.execute(new ListIntegrationOfferedModelsQuery(id, user.id));
   }
 
   @Post()
   createIntegration(
     @Body({ schema: newIntegrationSchema }) newIntegration: NewIntegration,
-    @CurrentUser() creator: User,
+    @CurrentUser() user: User,
   ): Promise<CreatedIntegration> {
-    return this.commandBus.execute(new CreateIntegrationCommand(newIntegration, creator.id));
+    return this.commandBus.execute(new CreateIntegrationCommand(newIntegration, user.id));
   }
 
   @Patch(':id')
   updateIntegration(
+    @CurrentUser() user: User,
     @Param('id', ParseUUIDPipe) id: string,
     @Body({ schema: integrationChangesSchema }) changes: IntegrationChanges,
   ): Promise<IntegrationSummary> {
-    return this.commandBus.execute(new UpdateIntegrationCommand(id, changes));
+    return this.commandBus.execute(new UpdateIntegrationCommand(id, user.id, changes));
   }
 
   @Post(':id/rotate')
   rotateIntegrationSecret(
     @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() rotator: User,
+    @CurrentUser() user: User,
   ): Promise<CreatedIntegration> {
-    return this.commandBus.execute(new RotateIntegrationSecretCommand(id, rotator.id));
+    return this.commandBus.execute(new RotateIntegrationSecretCommand(id, user.id));
   }
 
   @Post(':id/disable')
   @HttpCode(HttpStatus.NO_CONTENT)
-  disableIntegration(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    return this.commandBus.execute(new DisableIntegrationCommand(id));
+  disableIntegration(
+    @CurrentUser() user: User,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.commandBus.execute(new DisableIntegrationCommand(id, user.id));
   }
 
   @Post(':id/enable')
   @HttpCode(HttpStatus.NO_CONTENT)
-  enableIntegration(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    return this.commandBus.execute(new EnableIntegrationCommand(id));
+  enableIntegration(
+    @CurrentUser() user: User,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.commandBus.execute(new EnableIntegrationCommand(id, user.id));
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  deleteIntegration(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    return this.commandBus.execute(new DeleteIntegrationCommand(id));
+  deleteIntegration(
+    @CurrentUser() user: User,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.commandBus.execute(new DeleteIntegrationCommand(id, user.id));
   }
 }

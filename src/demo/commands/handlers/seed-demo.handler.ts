@@ -91,8 +91,8 @@ export class SeedDemoHandler implements ICommandHandler<SeedDemoCommand> {
 
     const accountsBySlug = await this.createProviderAccounts(user, now);
     await this.createQuotaMeters(accountsBySlug, now);
-    const trafficModels = await this.createModels(accountsBySlug);
-    await this.createModelGroups(trafficModels);
+    const trafficModels = await this.createModels(user, accountsBySlug);
+    await this.createModelGroups(user, trafficModels);
     const callers = await this.createCallers(user, trafficModels);
 
     const traffic = generateDemoTraffic(now, trafficModels, callers);
@@ -168,6 +168,7 @@ export class SeedDemoHandler implements ICommandHandler<SeedDemoCommand> {
   }
 
   private async createModels(
+    owner: DemoUser,
     accountsBySlug: AccountsBySlug,
   ): Promise<Map<DemoModelName, TrafficModel>> {
     const catalogModels = await this.db
@@ -191,7 +192,7 @@ export class SeedDemoHandler implements ICommandHandler<SeedDemoCommand> {
     for (const demoModel of DEMO_MODELS) {
       const [model] = await this.db
         .insert(models)
-        .values({ name: demoModel.name })
+        .values({ userId: owner.id, name: demoModel.name })
         .returning({ id: models.id });
       const trafficRoutes = [];
       for (const [priority, route] of demoModel.routes.entries()) {
@@ -202,7 +203,12 @@ export class SeedDemoHandler implements ICommandHandler<SeedDemoCommand> {
         );
         const [created] = await this.db
           .insert(routes)
-          .values({ modelId: model.id, upstreamModelId: upstreamModel.id, priority })
+          .values({
+            userId: owner.id,
+            modelId: model.id,
+            upstreamModelId: upstreamModel.id,
+            priority,
+          })
           .returning({ id: routes.id });
         trafficRoutes.push({
           routeId: created.id,
@@ -225,12 +231,13 @@ export class SeedDemoHandler implements ICommandHandler<SeedDemoCommand> {
   }
 
   private async createModelGroups(
+    owner: DemoUser,
     trafficModels: ReadonlyMap<DemoModelName, TrafficModel>,
   ): Promise<void> {
     for (const demoGroup of DEMO_MODEL_GROUPS) {
       const [group] = await this.db
         .insert(modelGroups)
-        .values({ name: demoGroup.name, slug: demoGroup.slug })
+        .values({ userId: owner.id, name: demoGroup.name, slug: demoGroup.slug })
         .returning({ id: modelGroups.id });
       await this.db.insert(modelGroupMembers).values(
         demoGroup.modelNames.map((modelName) => ({
@@ -277,6 +284,7 @@ export class SeedDemoHandler implements ICommandHandler<SeedDemoCommand> {
           keyId,
           hash,
           encryptedKey: this.keyCipher.encrypt(key, API_KEY_CIPHER_PURPOSE),
+          userId: user.id,
           createdById: user.id,
           integrationId,
           customerId: caller.customerId ?? null,
@@ -331,6 +339,7 @@ export class SeedDemoHandler implements ICommandHandler<SeedDemoCommand> {
         keyId,
         hash,
         allowedModelIds,
+        userId: user.id,
         createdById: user.id,
       })
       .returning({ id: integrations.id });

@@ -6,6 +6,7 @@ import type { Database } from '@/db/schemas/relations';
 import { integrations } from '@/db/schemas';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import type { IntegrationSummary } from '@/integrations/models/integration';
+import { integrationOwnedBy } from '@/integrations/models/integration-exists';
 import { integrationNotFound } from '@/integrations/models/integration-not-found';
 import { selectIntegrationSummaries } from '@/integrations/models/integration-summaries';
 import { UpdateIntegrationCommand } from '@/integrations/commands/impl/update-integration.command';
@@ -17,17 +18,17 @@ export class UpdateIntegrationHandler implements ICommandHandler<UpdateIntegrati
     private readonly snapshot: SnapshotService,
   ) {}
 
-  async execute({ id, changes }: UpdateIntegrationCommand): Promise<IntegrationSummary> {
+  async execute({ id, userId, changes }: UpdateIntegrationCommand): Promise<IntegrationSummary> {
     if (changes.allowedModelIds) {
-      await assertModelsExist(this.db, changes.allowedModelIds);
+      await assertModelsExist(this.db, userId, changes.allowedModelIds);
     }
     if (changes.allowedModelGroupIds) {
-      await assertModelGroupsExist(this.db, changes.allowedModelGroupIds);
+      await assertModelGroupsExist(this.db, userId, changes.allowedModelGroupIds);
     }
     const updated = await this.db
       .update(integrations)
       .set(changes)
-      .where(eq(integrations.id, id))
+      .where(integrationOwnedBy(id, userId))
       .returning({ id: integrations.id });
     if (updated.length === 0) {
       throw integrationNotFound();

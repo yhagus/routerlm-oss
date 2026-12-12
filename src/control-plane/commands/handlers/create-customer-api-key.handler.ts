@@ -47,6 +47,7 @@ export class CreateCustomerApiKeyHandler implements ICommandHandler<CreateCustom
           name: newKey.name ?? newKey.customerId,
           keyId,
           hash,
+          userId: integration.userId,
           integrationId: integration.integrationId,
           customerId: newKey.customerId,
           expiresAt: newKey.expiresAt,

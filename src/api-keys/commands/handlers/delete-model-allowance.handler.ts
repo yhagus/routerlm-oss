@@ -21,9 +21,9 @@ export class DeleteModelAllowanceHandler implements ICommandHandler<DeleteModelA
     private readonly spendLimitFlags: SpendLimitFlags,
   ) {}
 
-  async execute({ apiKeyId, allowanceId }: DeleteModelAllowanceCommand): Promise<void> {
+  async execute({ apiKeyId, userId, allowanceId }: DeleteModelAllowanceCommand): Promise<void> {
     assertUserOwnsKey(
-      await findUnrevokedApiKey(this.db, apiKeyId, MODEL_ALLOWANCE_REVOKED_MESSAGE),
+      await findUnrevokedApiKey(this.db, apiKeyId, userId, MODEL_ALLOWANCE_REVOKED_MESSAGE),
     );
     await this.db.transaction(async (tx) => {
       const key = await lockKeyForAllowanceWrite(tx, apiKeyId);

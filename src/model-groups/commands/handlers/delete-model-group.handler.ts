@@ -15,21 +15,23 @@ export class DeleteModelGroupHandler implements ICommandHandler<DeleteModelGroup
     private readonly snapshot: SnapshotService,
   ) {}
 
-  async execute({ modelGroupId }: DeleteModelGroupCommand): Promise<void> {
+  async execute({ modelGroupId, userId }: DeleteModelGroupCommand): Promise<void> {
     await this.db.transaction(async (transaction) => {
+      const [owned] = await transaction
+        .select({ id: modelGroups.id })
+        .from(modelGroups)
+        .where(and(eq(modelGroups.id, modelGroupId), eq(modelGroups.userId, userId)))
+        .for('update');
+      if (!owned) {
+        throw new NotFoundException('Model Group not found');
+      }
       const strandedModels = await findModelsOnlyIn(transaction, modelGroupId);
       if (strandedModels.length > 0) {
         throw new ConflictException(
           `This Model Group is the only group of these Models: ${strandedModels.join(', ')}. Add them to another group first.`,
         );
       }
-      const deleted = await transaction
-        .delete(modelGroups)
-        .where(eq(modelGroups.id, modelGroupId))
-        .returning({ id: modelGroups.id });
-      if (deleted.length === 0) {
-        throw new NotFoundException('Model Group not found');
-      }
+      await transaction.delete(modelGroups).where(eq(modelGroups.id, modelGroupId));
     });
     await this.snapshot.changed();
   }

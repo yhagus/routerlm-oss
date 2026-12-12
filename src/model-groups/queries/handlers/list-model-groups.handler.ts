@@ -10,7 +10,7 @@ import { ListModelGroupsQuery } from '@/model-groups/queries/impl/list-model-gro
 export class ListModelGroupsHandler implements IQueryHandler<ListModelGroupsQuery> {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  execute(): Promise<ModelGroupSummary[]> {
+  execute({ userId }: ListModelGroupsQuery): Promise<ModelGroupSummary[]> {
     return this.db
       .select({
         ...getColumns(modelGroups),
@@ -20,6 +20,7 @@ export class ListModelGroupsHandler implements IQueryHandler<ListModelGroupsQuer
         ),
       })
       .from(modelGroups)
+      .where(eq(modelGroups.userId, userId))
       .orderBy(asc(modelGroups.name));
   }
 }

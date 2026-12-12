@@ -5,6 +5,7 @@ import { apiKeys } from '@/db/schemas';
 import type { Database } from '@/db/schemas/relations';
 import { storedSpendLimitFlag } from '@tests/support/redis-state';
 import { truncateTables } from '@tests/support/truncate';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
 redisUrl.pathname = `/${(process.pid % 15) + 1}`;
@@ -33,7 +34,13 @@ describe('Chat engine internal API (e2e)', () => {
   async function insertApiKey(spending: { spent: number; spendLimit: number }): Promise<string> {
     const [{ id }] = await db
       .insert(apiKeys)
-      .values({ name: 'CI', keyId: 'ci', hash: 'hash-ci', ...spending })
+      .values({
+        userId: await workspaceOwnerId(app),
+        name: 'CI',
+        keyId: 'ci',
+        hash: 'hash-ci',
+        ...spending,
+      })
       .returning({ id: apiKeys.id });
     return id;
   }

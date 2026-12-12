@@ -5,7 +5,7 @@ import type { NewApiKeyWithModelAllowances } from '@/api-keys/schemas/model-allo
 export class CreateApiKeyCommand extends Command<CreatedApiKey> {
   constructor(
     readonly newKey: NewApiKeyWithModelAllowances,
-    readonly createdById: string,
+    readonly userId: string,
   ) {
     super();
   }

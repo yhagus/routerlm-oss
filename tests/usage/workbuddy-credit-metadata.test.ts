@@ -9,6 +9,7 @@ import { FakeUpstream } from '@tests/support/fake-upstream';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
 import { untilUsageQueueIsDrained } from '@tests/support/usage-queue';
 import type { ChatClient } from '@tests/support/chat-client';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
 redisUrl.pathname = `/${(process.pid % 15) + 1}`;
@@ -48,7 +49,7 @@ describe('WorkBuddy credit metadata in Usage Logs (e2e)', () => {
     await deleteAllUpstreamData(app, worker);
     [{ id: modelId }] = await db
       .insert(models)
-      .values({ name: 'smart' })
+      .values({ userId: await workspaceOwnerId(app), name: 'smart' })
       .returning({ id: models.id });
     await addOpenAiChatRoute(app, db, modelId, {
       baseUrl: upstream.baseUrl,
@@ -130,7 +131,7 @@ describe('WorkBuddy credit metadata in Usage Logs (e2e)', () => {
   it('writes no Usage Metadata for a Provider with no credit bookkeeping', async () => {
     const [{ id: otherModelId }] = await db
       .insert(models)
-      .values({ name: 'plain' })
+      .values({ userId: await workspaceOwnerId(app), name: 'plain' })
       .returning({ id: models.id });
     await addOpenAiChatRoute(app, db, otherModelId, {
       baseUrl: upstream.baseUrl,

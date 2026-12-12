@@ -103,7 +103,10 @@ try {
     }
 
     async function addModel(name: string): Promise<string> {
-      const [model] = await tx.insert(models).values({ name }).returning({ id: models.id });
+      const [model] = await tx
+        .insert(models)
+        .values({ userId: accountOwner.id, name })
+        .returning({ id: models.id });
       return model.id;
     }
 
@@ -113,7 +116,9 @@ try {
       priority: number,
       timeouts: { firstTokenTimeoutMs?: number; totalTimeoutMs?: number } = {},
     ): Promise<void> {
-      await tx.insert(routes).values({ modelId, upstreamModelId, priority, ...timeouts });
+      await tx
+        .insert(routes)
+        .values({ userId: accountOwner.id, modelId, upstreamModelId, priority, ...timeouts });
     }
 
     async function simpleModel(
@@ -170,6 +175,7 @@ try {
     await tx.insert(settings).values({ key: 'allowPrivateUpstreams', value: true });
 
     await tx.insert(apiKeys).values({
+      userId: accountOwner.id,
       name: 'k6',
       keyId: keyMatch[1],
       hash: createHash('sha256').update(apiKey).digest('base64url'),

@@ -7,6 +7,7 @@ import { authenticateWithIntegrationSecret, createIntegration } from '@tests/sup
 import { insertModelGroup } from '@tests/support/model-groups';
 import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 import { truncateTables } from '@tests/support/truncate';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
@@ -32,7 +33,10 @@ describe('Integrations (e2e)', () => {
 
   it('shows a new Integration Secret once, and lists the Integration without it or its hash', async () => {
     const server = app.getHttpServer();
-    const [model] = await db.insert(models).values({ name: 'smart' }).returning();
+    const [model] = await db
+      .insert(models)
+      .values({ userId: await workspaceOwnerId(app), name: 'smart' })
+      .returning();
 
     const created = await request(server)
       .post('/api/integrations')

@@ -78,6 +78,7 @@ export class IntegrationSecretAuth extends ApiKeyProvider<IntegrationPrincipal> 
     const [found] = await this.db
       .select({
         id: integrations.id,
+        userId: integrations.userId,
         name: integrations.name,
         hash: integrations.hash,
         allowedModelIds: integrations.allowedModelIds,
@@ -93,6 +94,7 @@ export class IntegrationSecretAuth extends ApiKeyProvider<IntegrationPrincipal> 
       hash: found.hash,
       user: {
         integrationId: found.id,
+        userId: found.userId,
         integrationName: found.name,
         allowedModelIds: found.allowedModelIds,
         allowedModelGroupIds: found.allowedModelGroupIds,

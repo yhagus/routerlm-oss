@@ -1,7 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { modelGroups } from '@/db/schemas';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
@@ -16,13 +16,13 @@ export class UpdateModelGroupHandler implements ICommandHandler<UpdateModelGroup
     private readonly snapshot: SnapshotService,
   ) {}
 
-  async execute({ modelGroupId, changes }: UpdateModelGroupCommand): Promise<ModelGroup> {
+  async execute({ modelGroupId, userId, changes }: UpdateModelGroupCommand): Promise<ModelGroup> {
     let updated: ModelGroup | undefined;
     try {
       [updated] = await this.db
         .update(modelGroups)
         .set(changes)
-        .where(eq(modelGroups.id, modelGroupId))
+        .where(and(eq(modelGroups.id, modelGroupId), eq(modelGroups.userId, userId)))
         .returning();
     } catch (error) {
       throw toModelGroupWriteError(error, changes.slug);

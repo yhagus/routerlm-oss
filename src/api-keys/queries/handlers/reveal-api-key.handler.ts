@@ -14,10 +14,11 @@ export class RevealApiKeyHandler implements IQueryHandler<RevealApiKeyQuery> {
     private readonly keyCipher: ProviderKeyCipher,
   ) {}
 
-  async execute({ id }: RevealApiKeyQuery): Promise<{ key: string }> {
+  async execute({ id, userId }: RevealApiKeyQuery): Promise<{ key: string }> {
     const { encryptedKey } = await findUnrevokedApiKey(
       this.db,
       id,
+      userId,
       "A revoked API Key can't be shown.",
     );
     if (encryptedKey === null) {

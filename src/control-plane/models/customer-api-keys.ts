@@ -121,7 +121,7 @@ export async function assertWithinCeiling(
       `Not among the Integration's allowed Models: ${outside.join(', ')}`,
     );
   }
-  await assertModelsExist(db, modelIds);
+  await assertModelsExist(db, integration.userId, modelIds);
 }
 
 export async function assertModelGroupsWithinCeiling(
@@ -138,7 +138,7 @@ export async function assertModelGroupsWithinCeiling(
       `Not among the Integration's allowed Model Groups: ${outside.join(', ')}`,
     );
   }
-  await assertModelGroupsExist(db, modelGroupIds, UNKNOWN_MODEL_GROUP_MESSAGE);
+  await assertModelGroupsExist(db, integration.userId, modelGroupIds, UNKNOWN_MODEL_GROUP_MESSAGE);
 }
 
 export function allowedModelsWithAllowanceGroups(

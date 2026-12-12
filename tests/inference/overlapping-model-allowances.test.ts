@@ -17,6 +17,7 @@ import { deleteAllUpstreamData } from '@tests/support/upstream';
 import { usageLogsOfKey } from '@tests/support/usage-logs';
 import { untilUsageQueueIsDrained } from '@tests/support/usage-queue';
 import type { ChatClient } from '@tests/support/chat-client';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
 redisUrl.pathname = `/${(process.pid % 15) + 1}`;
@@ -74,7 +75,10 @@ describe('Overlapping Model Allowances at inference (e2e)', () => {
       outputPrice: PRICE_PER_MILLION_TOKENS,
       cacheReadPrice: PRICE_PER_MILLION_TOKENS,
     });
-    [{ id: fastId }] = await db.insert(models).values({ name: 'fast' }).returning();
+    [{ id: fastId }] = await db
+      .insert(models)
+      .values({ userId: await workspaceOwnerId(app), name: 'fast' })
+      .returning();
     frontierGroupId = await insertModelGroup(app, db, 'frontier', [smartId]);
     everythingGroupId = await insertModelGroup(app, db, 'everything', [smartId, fastId]);
     await app.get(SnapshotService).changed();
