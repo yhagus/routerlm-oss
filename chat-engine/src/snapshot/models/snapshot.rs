@@ -22,9 +22,9 @@ pub(crate) enum SnapshotShapeError {
 #[derive(Debug)]
 pub(crate) struct Snapshot {
     pub(crate) api_keys_by_key_id: HashMap<String, SnapshotApiKey>,
-    pub(crate) models_by_name: HashMap<String, SnapshotModel>,
-    pub(crate) upstream_models_by_provider_slug:
-        HashMap<String, HashMap<String, Arc<SnapshotUpstreamModel>>>,
+    pub(crate) models_by_owner_id: HashMap<String, HashMap<String, SnapshotModel>>,
+    pub(crate) providers_by_slug: HashMap<String, Vec<Arc<SnapshotProvider>>>,
+    pub(crate) upstream_models_by_provider_id: HashMap<String, Vec<Arc<SnapshotUpstreamModel>>>,
     pub(crate) captures_prompts: bool,
     pub(crate) allows_private_upstreams: bool,
     pub(crate) affinity_idle_minutes: u64,
@@ -52,6 +52,7 @@ pub(crate) struct SnapshotApiKey {
     pub(crate) expires_at: Option<String>,
     pub(crate) allowed_model_ids: Vec<String>,
     pub(crate) allowed_model_group_ids: Vec<String>,
+    pub(crate) user_id: String,
     pub(crate) has_direct_upstream_access: bool,
     pub(crate) customer: Option<KeyCustomer>,
     pub(crate) has_response_cache: bool,
@@ -95,7 +96,9 @@ pub(crate) struct AllowedModels {
 
 #[derive(Debug)]
 pub(crate) struct SnapshotProvider {
+    pub(crate) id: String,
     pub(crate) slug: String,
+    pub(crate) user_id: Option<String>,
     pub(crate) name: String,
     pub(crate) endpoints: Vec<SnapshotEndpoint>,
     pub(crate) auth_style: AuthStyle,
@@ -124,6 +127,7 @@ pub(crate) enum AuthStyle {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SnapshotProviderAccount {
     pub(crate) id: String,
+    pub(crate) user_id: String,
     pub(crate) name: String,
     pub(crate) credential: ProviderAccountCredentialSource,
     pub(crate) priority: i64,
@@ -190,6 +194,7 @@ pub(crate) struct SnapshotUpstreamModel {
     pub(crate) id: String,
     pub(crate) provider: Arc<SnapshotProvider>,
     pub(crate) upstream_model_id: String,
+    pub(crate) user_id: Option<String>,
     pub(crate) kind: String,
     pub(crate) protocols: Vec<String>,
     pub(crate) capabilities: Vec<String>,
@@ -236,6 +241,7 @@ pub(crate) struct UpstreamModelPrices {
 pub(crate) struct SnapshotModel {
     pub(crate) id: String,
     pub(crate) name: String,
+    pub(crate) user_id: String,
     pub(crate) kind: String,
     pub(crate) is_enabled: bool,
     pub(crate) parameter_policy: Value,
@@ -267,14 +273,72 @@ impl SnapshotUpstreamModel {
         self.is_enabled && self.provider.is_usable
     }
 
-    pub(crate) fn is_reachable_directly(&self) -> bool {
+    pub(crate) fn is_visible_to(&self, owner_user_id: &str) -> bool {
+        self.user_id
+            .as_deref()
+            .is_none_or(|user_id| user_id == owner_user_id)
+    }
+
+    pub(crate) fn is_reachable_directly(&self, owner_user_id: &str) -> bool {
         self.is_usable()
+            && self.is_visible_to(owner_user_id)
             && self
                 .provider
                 .provider_accounts
                 .iter()
-                .any(|account| account.is_enabled)
+                .any(|account| account.user_id == owner_user_id && account.is_enabled)
     }
+}
+
+impl Snapshot {
+    pub(crate) fn models_owned_by(
+        &self,
+        owner_user_id: &str,
+    ) -> Option<&HashMap<String, SnapshotModel>> {
+        self.models_by_owner_id.get(owner_user_id)
+    }
+
+    pub(crate) fn visible_provider_by_slug(
+        &self,
+        slug: &str,
+        owner_user_id: &str,
+    ) -> Option<&Arc<SnapshotProvider>> {
+        own_entry_first(
+            self.providers_by_slug.get(slug).map_or(&[], Vec::as_slice),
+            owner_user_id,
+            |provider| provider.user_id.as_deref(),
+        )
+    }
+
+    pub(crate) fn visible_upstream_model_of_provider(
+        &self,
+        provider_id: &str,
+        upstream_model_id: &str,
+        owner_user_id: &str,
+    ) -> Option<&Arc<SnapshotUpstreamModel>> {
+        let named: Vec<&Arc<SnapshotUpstreamModel>> = self
+            .upstream_models_by_provider_id
+            .get(provider_id)
+            .map_or(&[][..], Vec::as_slice)
+            .iter()
+            .filter(|upstream_model| upstream_model.upstream_model_id == upstream_model_id)
+            .collect();
+        own_entry_first(&named, owner_user_id, |upstream_model| {
+            upstream_model.user_id.as_deref()
+        })
+        .copied()
+    }
+}
+
+fn own_entry_first<'e, Entry>(
+    entries: &'e [Entry],
+    owner_user_id: &str,
+    owner_of: impl Fn(&Entry) -> Option<&str>,
+) -> Option<&'e Entry> {
+    entries
+        .iter()
+        .find(|entry| owner_of(entry) == Some(owner_user_id))
+        .or_else(|| entries.iter().find(|entry| owner_of(entry).is_none()))
 }
 
 #[derive(Deserialize)]
@@ -297,6 +361,7 @@ pub(crate) struct SerializedSnapshot {
 struct SerializedProvider {
     id: String,
     slug: String,
+    user_id: Option<String>,
     name: String,
     endpoints: Vec<SnapshotEndpoint>,
     auth_style: AuthStyle,
@@ -320,6 +385,7 @@ struct SerializedUpstreamModel {
     id: String,
     provider_id: String,
     upstream_model_id: String,
+    user_id: Option<String>,
     kind: String,
     protocols: Vec<String>,
     capabilities: Vec<String>,
@@ -340,6 +406,7 @@ struct SerializedUpstreamModel {
 struct SerializedModel {
     id: String,
     name: String,
+    user_id: String,
     kind: String,
     is_enabled: bool,
     parameter_policy: Value,
@@ -370,10 +437,16 @@ impl TryFrom<SerializedSnapshot> for Snapshot {
             .into_iter()
             .map(|provider| (provider.id.clone(), Arc::new(provider.into())))
             .collect();
+        let mut providers_by_slug: HashMap<String, Vec<_>> = HashMap::new();
+        for provider in providers.values() {
+            providers_by_slug
+                .entry(provider.slug.clone())
+                .or_default()
+                .push(Arc::clone(provider));
+        }
 
         let mut upstream_models_by_id = HashMap::new();
-        let mut upstream_models_by_provider_slug: HashMap<String, HashMap<String, _>> =
-            HashMap::new();
+        let mut upstream_models_by_provider_id: HashMap<String, Vec<_>> = HashMap::new();
         for upstream_model in serialized.upstream_models {
             let Some(provider) = providers.get(&upstream_model.provider_id) else {
                 return Err(SnapshotShapeError::UnknownProvider {
@@ -382,17 +455,20 @@ impl TryFrom<SerializedSnapshot> for Snapshot {
                 });
             };
             let linked = Arc::new(upstream_model.linked_to(Arc::clone(provider)));
-            upstream_models_by_provider_slug
-                .entry(provider.slug.clone())
+            upstream_models_by_provider_id
+                .entry(provider.id.clone())
                 .or_default()
-                .insert(linked.upstream_model_id.clone(), Arc::clone(&linked));
+                .push(Arc::clone(&linked));
             upstream_models_by_id.insert(linked.id.clone(), linked);
         }
 
-        let mut models_by_name = HashMap::new();
+        let mut models_by_owner_id: HashMap<String, HashMap<String, _>> = HashMap::new();
         for model in serialized.models {
             let linked = model.linked_to(&upstream_models_by_id)?;
-            models_by_name.insert(linked.name.clone(), linked);
+            models_by_owner_id
+                .entry(linked.user_id.clone())
+                .or_default()
+                .insert(linked.name.clone(), linked);
         }
 
         Ok(Self {
@@ -401,8 +477,9 @@ impl TryFrom<SerializedSnapshot> for Snapshot {
                 .into_iter()
                 .map(|api_key| (api_key.key_id.clone(), api_key))
                 .collect(),
-            models_by_name,
-            upstream_models_by_provider_slug,
+            models_by_owner_id,
+            providers_by_slug,
+            upstream_models_by_provider_id,
             captures_prompts: serialized.captures_prompts,
             allows_private_upstreams: serialized.allows_private_upstreams,
             affinity_idle_minutes: serialized.affinity_idle_minutes,
@@ -427,7 +504,9 @@ impl From<SerializedProvider> for SnapshotProvider {
             }
         };
         Self {
+            id: provider.id,
             slug: provider.slug,
+            user_id: provider.user_id,
             name: provider.name,
             endpoints: provider.endpoints,
             auth_style: provider.auth_style,
@@ -445,6 +524,7 @@ impl SerializedUpstreamModel {
             id: self.id,
             provider,
             upstream_model_id: self.upstream_model_id,
+            user_id: self.user_id,
             kind: self.kind,
             protocols: self.protocols,
             capabilities: self.capabilities,
@@ -487,6 +567,7 @@ impl SerializedModel {
         Ok(SnapshotModel {
             id: self.id,
             name: self.name,
+            user_id: self.user_id,
             kind: self.kind,
             is_enabled: self.is_enabled,
             parameter_policy: self.parameter_policy,

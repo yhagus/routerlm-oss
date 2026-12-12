@@ -37,6 +37,7 @@ const MS_PER_SECOND: f64 = 1000.0;
 struct OpenAttempt {
     target: ServingTarget,
     upstream_model: Arc<SnapshotUpstreamModel>,
+    owner_user_id: String,
     upstream_protocol: &'static str,
     sent_service_tier: Option<SentServiceTier>,
     started_at: OffsetDateTime,
@@ -253,6 +254,7 @@ impl UsageMeter {
         self.open_attempt = Some(OpenAttempt {
             target: serving_target_of(target),
             upstream_model: Arc::clone(&target.upstream_model),
+            owner_user_id: target.owner_user_id.clone(),
             upstream_protocol,
             sent_service_tier,
             started_at: OffsetDateTime::now_utc(),
@@ -379,8 +381,12 @@ impl UsageMeter {
             .served_model_name
             .clone()
             .or_else(|| served_by.served_model_name.clone());
-        let priced =
-            priced_upstream_model_of(snapshot, &open.upstream_model, served_model.as_deref());
+        let priced = priced_upstream_model_of(
+            snapshot,
+            &open.upstream_model,
+            &open.owner_user_id,
+            served_model.as_deref(),
+        );
         served_by.served_model_name = served_model;
         served_by.service_tier = service_tier.map(ServiceTier::as_str);
         let prices = prices_for_request(&priced, service_tier, self.received_at);

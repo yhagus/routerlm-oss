@@ -326,7 +326,7 @@ fn resolve_named_model<'s>(
     meter.model_requested(&request.model);
     let model = match client_model_target_of(snapshot, &request.model, principal)? {
         ClientModelTarget::UpstreamModel(upstream_model) => {
-            return resolve_upstream_model(upstream_model, request);
+            return resolve_upstream_model(upstream_model, request, principal);
         }
         ClientModelTarget::Model(model) => model,
     };
@@ -354,6 +354,7 @@ fn resolve_named_model<'s>(
 fn resolve_upstream_model<'s>(
     upstream_model: Arc<SnapshotUpstreamModel>,
     request: &InferenceRequest,
+    principal: &ApiKeyPrincipal,
 ) -> Result<Destination<'s>, GatewayError> {
     if !upstream_model.is_usable() {
         return Err(GatewayError::client(
@@ -385,6 +386,7 @@ fn resolve_upstream_model<'s>(
         paths: vec![AttemptPath {
             route: None,
             upstream_model,
+            owner_user_id: principal.user_id.clone(),
         }],
     })
 }

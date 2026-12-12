@@ -69,6 +69,7 @@ pub(crate) fn authenticate(
             allowed_model_ids: found.allowed_model_ids.clone(),
             allowed_model_group_ids: found.allowed_model_group_ids.clone(),
         },
+        user_id: found.user_id.clone(),
         has_direct_upstream_access: found.has_direct_upstream_access,
         customer: found.customer.clone(),
         has_response_cache: found.has_response_cache,

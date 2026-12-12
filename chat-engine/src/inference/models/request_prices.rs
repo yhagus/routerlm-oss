@@ -76,6 +76,7 @@ fn resolved_window_prices(
 pub(crate) fn priced_upstream_model_of(
     snapshot: &Snapshot,
     routed: &Arc<SnapshotUpstreamModel>,
+    owner_user_id: &str,
     served_model_name: Option<&str>,
 ) -> Arc<SnapshotUpstreamModel> {
     let Some(served_model_name) =
@@ -84,8 +85,6 @@ pub(crate) fn priced_upstream_model_of(
         return Arc::clone(routed);
     };
     snapshot
-        .upstream_models_by_provider_slug
-        .get(&routed.provider.slug)
-        .and_then(|models| models.get(served_model_name))
+        .visible_upstream_model_of_provider(&routed.provider.id, served_model_name, owner_user_id)
         .map_or_else(|| Arc::clone(routed), Arc::clone)
 }
