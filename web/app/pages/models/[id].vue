@@ -35,8 +35,10 @@ import {
   mainBaseUrl,
   MODEL_KIND_LABELS,
   type Provider,
+  isGlobal,
   type UpstreamModel,
   upstreamModelLabel,
+  type WorkspaceEntry,
 } from '~/lib/upstream';
 
 type ModelDialog =
@@ -106,7 +108,9 @@ watch(newRouteProviderId, () => {
   newRouteUpstreamModelId.value = '';
 });
 
-async function searchRouteUpstreamModels(searchText: string): Promise<ComboboxOption[]> {
+type UpstreamModelOption = ComboboxOption & WorkspaceEntry;
+
+async function searchRouteUpstreamModels(searchText: string): Promise<UpstreamModelOption[]> {
   if (!model.value) return [];
   const params = new URLSearchParams({
     kind: model.value.kind,
@@ -117,6 +121,7 @@ async function searchRouteUpstreamModels(searchText: string): Promise<ComboboxOp
   const found = await $dashboardApi<UpstreamModel[]>(`/upstream-models?${params.toString()}`);
   return found.map((upstreamModel) => ({
     value: upstreamModel.id,
+    userId: upstreamModel.userId,
     label: `${providerById.value.get(upstreamModel.providerId)?.name ?? '?'} · ${upstreamModelLabel(upstreamModel)}`,
   }));
 }
@@ -733,7 +738,11 @@ const cachingSummary = computed(
             placeholder="Search Upstream Models"
             search-placeholder="Search by model or Provider…"
             empty-text="No Upstream Model matches. Try another search or Provider."
-          />
+          >
+            <template #option-badge="{ option }">
+              <WorkspaceScopeBadge v-if="!isGlobal(option)" :entry="option" />
+            </template>
+          </AppCombobox>
         </div>
         <p v-if="dialogError" class="form__error" role="alert">{{ dialogError }}</p>
         <div class="dialog__actions">

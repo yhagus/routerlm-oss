@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Option extends ComboboxOption">
 import { useDebounceFn } from '@vueuse/core';
 import { Check, ChevronDown, Search } from '@lucide/vue';
 import type { ComboboxOption } from '~/lib/combobox';
@@ -22,7 +22,7 @@ const props = withDefaults(
   defineProps<{
     modelValue: string;
     label: string;
-    search: (query: string) => Promise<ComboboxOption[]>;
+    search: (query: string) => Promise<Option[]>;
     placeholder?: string;
     searchPlaceholder?: string;
     emptyText?: string;
@@ -34,10 +34,11 @@ const props = withDefaults(
   },
 );
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
+defineSlots<{ 'option-badge'?: (props: { option: Option }) => unknown }>();
 
 const open = ref(false);
 const query = ref('');
-const options = ref<ComboboxOption[]>([]);
+const options = shallowRef<Option[]>([]);
 const selected = ref<ComboboxOption | null>(null);
 const isLoading = ref(false);
 const loadError = ref('');
@@ -164,6 +165,7 @@ function handleSelect(value: unknown): void {
                     <code class="app-select-item__note">{{ option.note }}</code>
                   </span>
                   <span v-else class="app-select-item__label">{{ option.label }}</span>
+                  <slot name="option-badge" :option="option" />
                 </span>
                 <ListboxItemIndicator as-child>
                   <Check class="app-select-item__indicator" :size="14" />
