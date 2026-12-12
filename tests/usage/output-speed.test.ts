@@ -116,6 +116,16 @@ describe('Usage API: Output Speed (e2e)', () => {
     });
   });
 
+  it('leaves out a request whose output arrived in one burst right before it ended', async () => {
+    await db.insert(usageLogs).values([
+      { ...STREAMED_ANSWER, outputTokens: 101 },
+      { ...STREAMED_ANSWER, outputTokens: 197, timeToFirstTokenMs: 2790, durationMs: 2795 },
+      { ...STREAMED_ANSWER, outputTokens: 140, timeToFirstTokenMs: 6470, durationMs: 6473 },
+    ]);
+
+    expect(await summary()).toMatchObject({ outputSpeedP50: 100, outputSpeedP5: 100 });
+  });
+
   it('gives each listed request its own Output Speed, and none to one that cannot be measured', async () => {
     await db.insert(usageLogs).values([
       { ...STREAMED_ANSWER, outputTokens: 201 },

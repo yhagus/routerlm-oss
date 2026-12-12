@@ -13,7 +13,7 @@ export const FINISH_REASON_LABELS = {
 } as const satisfies Record<FinishReason, string>;
 
 export const OUTPUT_SPEED_HINT =
-  'Output tokens per second while a streamed response is being generated, after its Time to First Token. Reasoning tokens count only when they were streamed; hidden reasoning happens before the first output and is left out. Only successful, complete, uncancelled streamed requests with enough output to measure have one.';
+  'Output tokens per second while a streamed response is being generated, after its Time to First Token. Reasoning tokens count only when they were streamed; hidden reasoning happens before the first output and is left out. Only successful, complete, uncancelled streamed requests with enough output, spread over enough time, to measure have one.';
 
 export type UsageLogMetadata = { type: 'workbuddy'; creditCost: number | null };
 
