@@ -56,7 +56,8 @@ const rows = computed(() =>
 <template>
   <section class="panel table-panel">
     <p v-if="sellsEveryModel && rows.length > 0" class="panel-note">
-      No allowed Models or Groups are set, so it may sell every Model, including ones added later.
+      No allowed Models or Groups are set, so it may sell every Model in your workspace, including
+      ones added later.
     </p>
     <p v-else-if="allowedGroupNames" class="panel-note">
       It may sell every Model currently in {{ allowedGroupNames }}.
