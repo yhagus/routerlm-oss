@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { CommandBus } from '@nestjs/cqrs';
 import { Test, TestingModule } from '@nestjs/testing';
-import { asc, count, eq } from 'drizzle-orm';
+import { and, asc, count, eq, isNull } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
@@ -500,6 +500,34 @@ describe('Seed Catalog command (e2e)', () => {
 
     const provider = await db.query.providers.findFirst({ where: { slug: 'example' } });
     expect(provider?.logo).toBe('acme');
+  });
+
+  it("skips and logs a Catalog Provider whose slug a Tenant's custom Provider holds", async () => {
+    const [tenant] = await db
+      .insert(schema.users)
+      .values({ email: 'tenant@example.com', passwordHash: 'not-a-hash', role: 'tenant' })
+      .returning({ id: schema.users.id });
+    await db.insert(schema.providers).values({
+      ...catalog[0],
+      slug: 'tenants-lab',
+      userId: tenant?.id,
+    });
+    const loggedWarnings = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+
+    const result = await commandBus.execute(
+      new SeedCatalogCommand([{ ...catalog[0], slug: 'tenants-lab' }]),
+    );
+
+    const [globals] = await db
+      .select({ total: count() })
+      .from(schema.providers)
+      .where(and(eq(schema.providers.slug, 'tenants-lab'), isNull(schema.providers.userId)));
+    expect(globals?.total).toBe(0);
+    expect(result).toMatchObject({ createdProviders: 0, skippedProviders: 1 });
+    expect(loggedWarnings).toHaveBeenCalledWith(expect.stringContaining('"tenants-lab"'));
+
+    loggedWarnings.mockRestore();
+    await db.delete(schema.users).where(eq(schema.users.id, tenant?.id ?? ''));
   });
 
   it('creates no Provider Accounts, Models or Routes', async () => {

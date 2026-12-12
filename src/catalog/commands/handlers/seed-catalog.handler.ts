@@ -70,6 +70,14 @@ const FILLED_WHEN_EMPTY: AnyColumn[] = [
   upstreamModels.planCoverage,
 ];
 
+async function isSlugHeldOnlyByCustomProviders(tx: Transaction, slug: string): Promise<boolean> {
+  const holders = await tx
+    .select({ userId: providers.userId })
+    .from(providers)
+    .where(eq(providers.slug, slug));
+  return holders.length > 0 && holders.every((holder) => holder.userId !== null);
+}
+
 @CommandHandler(SeedCatalogCommand)
 export class SeedCatalogHandler implements ICommandHandler<SeedCatalogCommand> {
   private readonly logger = new Logger(SeedCatalogHandler.name);
@@ -79,6 +87,7 @@ export class SeedCatalogHandler implements ICommandHandler<SeedCatalogCommand> {
   async execute({ catalog }: SeedCatalogCommand): Promise<SeedResult> {
     const result: SeedResult = {
       createdProviders: 0,
+      skippedProviders: 0,
       createdUpstreamModels: 0,
       createdPricingWindows: 0,
       attachedWindowPrices: 0,
@@ -87,6 +96,13 @@ export class SeedCatalogHandler implements ICommandHandler<SeedCatalogCommand> {
 
     await this.db.transaction(async (tx) => {
       for (const entry of catalog) {
+        if (await isSlugHeldOnlyByCustomProviders(tx, entry.slug)) {
+          this.logger.warn(
+            `Skipped the Catalog Provider "${entry.slug}": a custom Provider already holds its slug`,
+          );
+          result.skippedProviders += 1;
+          continue;
+        }
         const isVerified = entry.verified ?? true;
         const created = await tx
           .insert(providers)
