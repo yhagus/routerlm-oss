@@ -32,6 +32,8 @@ import { TERMS_RISK_BLOCKED_HINT } from '~/lib/settings';
 import { choiceFilterTokens, type ActiveFilter, listFilterTokens } from '~/lib/activeFilters';
 import { actionsColumn, type DataTableColumn } from '~/lib/dataTable';
 
+const workspacePath = useWorkspacePath();
+
 useHead({ title: 'Providers' });
 
 type ProviderDialog =
@@ -202,7 +204,7 @@ function accountSegments(stats: ProviderStats) {
 }
 
 function detailPath(provider: Provider, tab?: 'accounts' | 'models'): string {
-  const path = `/providers/${provider.id}`;
+  const path = workspacePath(`/providers/${provider.id}`);
   return tab ? `${path}?tab=${tab}` : path;
 }
 

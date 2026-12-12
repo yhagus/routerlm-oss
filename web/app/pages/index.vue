@@ -16,6 +16,8 @@ import {
 import { SETUP_PATH } from '~/lib/setup';
 import { formatCost, formatCount } from '~/lib/usage';
 
+const workspacePath = useWorkspacePath();
+
 useHead({ title: 'Overview' });
 
 const SERIES_COLOR = 'var(--series-1)';
@@ -128,7 +130,7 @@ const originTiles = computed(() => {
       rate: errors ? formatRate(errors.rate) : null,
       failed: errors ? `${formatCount(errors.count)} failed` : null,
       to: {
-        path: '/usage',
+        path: workspacePath('/usage'),
         query: { errorOrigin: origin, status: 'failed', range: range.value },
       },
     };
@@ -171,17 +173,17 @@ const rangeLabel = computed(() => OVERVIEW_RANGES[range.value].toLowerCase());
       </header>
       <ol class="setup-steps">
         <li>
-          <NuxtLink to="/providers">Add a Provider Account</NuxtLink>{{ ' '
+          <NuxtLink :to="workspacePath('/providers')">Add a Provider Account</NuxtLink>{{ ' '
           }}<span
             >on a Provider's Accounts tab, with the upstream API key the gateway will call.</span
           >
         </li>
         <li>
-          <NuxtLink to="/models">Create a Model</NuxtLink>{{ ' '
+          <NuxtLink :to="workspacePath('/models')">Create a Model</NuxtLink>{{ ' '
           }}<span>that routes to one of that Provider's Upstream Models.</span>
         </li>
         <li>
-          <NuxtLink to="/api-keys">Create an API Key</NuxtLink>{{ ' '
+          <NuxtLink :to="workspacePath('/api-keys')">Create an API Key</NuxtLink>{{ ' '
           }}<span>and send a request with it.</span>
         </li>
       </ol>

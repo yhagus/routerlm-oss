@@ -9,6 +9,9 @@ import {
   failedHopLabel,
   upstreamErrorMessage,
 } from '~/lib/errorCaptures';
+import { isPageAt } from '~/lib/navigation';
+
+const workspacePath = useWorkspacePath();
 
 const { data: capture, error: loadError } = useDashboardApi<ErrorCaptureDetail>(
   `/error-captures/${String(useRoute().params.id)}`,
@@ -18,10 +21,9 @@ useMissingResource(() => isNotFound(loadError.value), 'Error Capture');
 useHead({ title: 'Error Capture' });
 
 const backTo = computed(() => {
+  const listPath = workspacePath('/error-captures');
   const previous: unknown = window.history.state?.back;
-  return typeof previous === 'string' && /^\/error-captures(\?|$)/.test(previous)
-    ? previous
-    : '/error-captures';
+  return typeof previous === 'string' && isPageAt(previous, listPath) ? previous : listPath;
 });
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
@@ -148,11 +150,13 @@ const factGroups = computed<FactGroup[]>(() => {
           </div>
           <footer class="capture-links">
             <span class="capture-links__label">Usage Log</span>
-            <NuxtLink class="capture-link" :to="`/usage/${capture.usageLogId}`"
+            <NuxtLink class="capture-link" :to="workspacePath(`/usage/${capture.usageLogId}`)"
               >This request</NuxtLink
             >
             <span class="capture-links__dot" aria-hidden="true">·</span>
-            <NuxtLink class="capture-link" :to="`/error-captures?usageLogId=${capture.usageLogId}`"
+            <NuxtLink
+              class="capture-link"
+              :to="workspacePath(`/error-captures?usageLogId=${capture.usageLogId}`)"
               >Every capture of this request</NuxtLink
             >
           </footer>

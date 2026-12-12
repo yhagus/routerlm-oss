@@ -7,6 +7,8 @@ import { formatCost, formatCount } from '~/lib/usage';
 
 const props = defineProps<{ integrationId: string }>();
 
+const workspacePath = useWorkspacePath();
+
 const search = useQuerySearch();
 const page = useQueryPage();
 
@@ -82,12 +84,14 @@ function ownerQuery(customer: IntegrationCustomer): Record<string, string> {
     </template>
     <template #cell-actions="{ row: customer }">
       <div class="row-actions">
-        <NuxtLink class="row-action" :to="{ path: '/api-keys', query: ownerQuery(customer) }"
+        <NuxtLink
+          class="row-action"
+          :to="{ path: workspacePath('/api-keys'), query: ownerQuery(customer) }"
           >API Keys</NuxtLink
         >
         <NuxtLink
           class="row-action"
-          :to="{ path: '/usage', query: { ...ownerQuery(customer), range: 'all' } }"
+          :to="{ path: workspacePath('/usage'), query: { ...ownerQuery(customer), range: 'all' } }"
           >Usage</NuxtLink
         >
       </div>

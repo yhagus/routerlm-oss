@@ -89,3 +89,7 @@ export function findNavigationItem(path: string): NavigationItem | undefined {
     .flatMap((group) => group.items)
     .find((item) => item.path === path || path.startsWith(`${item.path}/`));
 }
+
+export function isPageAt(link: string, path: string): boolean {
+  return link === path || link.startsWith(`${path}?`);
+}

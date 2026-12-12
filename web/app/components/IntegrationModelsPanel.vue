@@ -15,6 +15,8 @@ const props = defineProps<{
   modelChoices: ModelChoice[] | undefined;
 }>();
 
+const workspacePath = useWorkspacePath();
+
 const {
   data: modelList,
   error: loadError,
@@ -82,7 +84,7 @@ const rows = computed(() =>
         <tbody>
           <tr v-for="{ model, label, capabilities, priceLines } in rows" :key="model.id">
             <td>
-              <NuxtLink class="table-entity" :to="`/models/${model.id}`">
+              <NuxtLink class="table-entity" :to="workspacePath(`/models/${model.id}`)">
                 <span class="key-icon"><Boxes :size="15" /></span>
                 <span>
                   <strong>{{ label.label }}</strong>

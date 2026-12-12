@@ -16,6 +16,8 @@ import {
   type WaitingRequestList,
 } from '~/lib/waitingRequests';
 
+const workspacePath = useWorkspacePath();
+
 useHead({ title: 'Waiting Requests' });
 
 const REFRESH_INTERVAL_MS = 2000;
@@ -97,7 +99,7 @@ const columns: DataTableColumn<WaitingRequest>[] = [
           <template v-if="request.caller.kind === 'api-key'">
             <NuxtLink
               v-if="request.caller.apiKeyName !== null"
-              :to="apiKeyLink(request.caller.apiKeyName)"
+              :to="workspacePath(apiKeyLink(request.caller.apiKeyName))"
               >{{ request.caller.apiKeyName }}</NuxtLink
             >
             <template v-else>{{ apiKeyNameOf(null) }}</template>

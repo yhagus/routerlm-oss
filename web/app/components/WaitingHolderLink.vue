@@ -4,8 +4,13 @@ import { holderLabel, holderLink, type WaitingHolder } from '~/lib/waitingReques
 
 const props = defineProps<{ holder: WaitingHolder }>();
 
+const workspacePath = useWorkspacePath();
+
 const label = computed(() => holderLabel(props.holder));
-const link = computed(() => holderLink(props.holder));
+const link = computed(() => {
+  const holderPath = holderLink(props.holder);
+  return holderPath === undefined ? undefined : workspacePath(holderPath);
+});
 </script>
 
 <template>

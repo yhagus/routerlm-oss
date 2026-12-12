@@ -20,6 +20,8 @@ import {
 import { isStack, stackByKey, type StackedRow } from '~/lib/stacks';
 import { MODEL_KIND_LABELS, MODEL_KIND_OPTIONS, type ModelKind } from '~/lib/upstream';
 
+const workspacePath = useWorkspacePath();
+
 useHead({ title: 'Models' });
 
 interface Publication {
@@ -164,7 +166,7 @@ async function createModel(): Promise<void> {
       },
     });
     showToast(`Created ${created.name}. Add its Routes next.`);
-    await navigateTo(`/models/${created.id}`);
+    await navigateTo(workspacePath(`/models/${created.id}`));
   } catch (error) {
     dialogError.value = apiErrorMessage(error, "Couldn't create the Model.");
   } finally {
@@ -231,7 +233,7 @@ async function toggleModel(model: ModelSummary): Promise<void> {
         <div v-if="isStack(row)" class="table-entity model-table__entity">
           <span class="key-icon"><Boxes :size="15" /></span>
           <span class="model-table__name">
-            <NuxtLink class="model-table__open" :to="`/models/${row.key}`">{{
+            <NuxtLink class="model-table__open" :to="workspacePath(`/models/${row.key}`)">{{
               modelLabelOf(modelOf(row)).label
             }}</NuxtLink>
             <code v-if="modelOf(row).displayName" class="cell-note">{{ modelOf(row).name }}</code>
@@ -256,7 +258,7 @@ async function toggleModel(model: ModelSummary): Promise<void> {
           <span class="key-icon"><Boxes :size="15" /></span>
           <span class="model-table__name">
             <span class="model-table__title">
-              <NuxtLink class="model-table__open" :to="`/models/${row.model.id}`">{{
+              <NuxtLink class="model-table__open" :to="workspacePath(`/models/${row.model.id}`)">{{
                 modelLabelOf(row.model, publishedName(row)).label
               }}</NuxtLink>
               <CopyIconButton :text="publishedName(row)" label="model name" />

@@ -4,6 +4,8 @@ import { apiErrorMessage } from '~/lib/api';
 import type { DataTableColumn } from '~/lib/dataTable';
 import { GROUP_SLUG_PATTERN, type ModelGroup } from '~/lib/modelGroups';
 
+const workspacePath = useWorkspacePath();
+
 useHead({ title: 'Groups' });
 
 type GroupDialog = { mode: 'create' } | { mode: 'edit'; group: ModelGroup };
@@ -140,9 +142,11 @@ async function deleteGroup(group: ModelGroup): Promise<void> {
       </template>
       <template #cell-slug="{ row: group }"><code>{{ group.slug }}</code></template>
       <template #cell-models="{ row: group }">
-        <NuxtLink class="tabular" :to="{ path: '/models', query: { group: group.slug } }">{{
-          group.modelCount
-        }}</NuxtLink>
+        <NuxtLink
+          class="tabular"
+          :to="{ path: workspacePath('/models'), query: { group: group.slug } }"
+          >{{ group.modelCount }}</NuxtLink
+        >
       </template>
       <template #empty>
         <EmptyState :icon="FolderTree">

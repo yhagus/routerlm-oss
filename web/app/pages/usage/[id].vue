@@ -17,6 +17,9 @@ import {
   type UsageLogDetail,
   usageStatusOf,
 } from '~/lib/usage';
+import { isPageAt } from '~/lib/navigation';
+
+const workspacePath = useWorkspacePath();
 
 const { data: usageLog, error: loadError } = useDashboardApi<UsageLogDetail>(
   `/usage/${String(useRoute().params.id)}`,
@@ -32,8 +35,9 @@ const modelHeading = computed(() => {
 useHead({ title: 'Usage Log' });
 
 const backTo = computed(() => {
+  const listPath = workspacePath('/usage');
   const previous: unknown = window.history.state?.back;
-  return typeof previous === 'string' && /^\/usage(\?|$)/.test(previous) ? previous : '/usage';
+  return typeof previous === 'string' && isPageAt(previous, listPath) ? previous : listPath;
 });
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
@@ -234,7 +238,7 @@ const factGroups = computed<FactGroup[]>(() => {
               <NuxtLink
                 v-if="status === 'failed'"
                 class="capture-link"
-                :to="`/error-captures?usageLogId=${usageLog.id}`"
+                :to="workspacePath(`/error-captures?usageLogId=${usageLog.id}`)"
                 >Captures of this request</NuxtLink
               ></span
             >

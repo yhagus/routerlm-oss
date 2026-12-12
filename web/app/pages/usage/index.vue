@@ -40,6 +40,8 @@ import { SERVICE_TIER_LABELS, SERVICE_TIERS } from '~/lib/parameterPolicy';
 import { isApiKeyChoice, isUuid, listParam, missingOptions, PLAYGROUND } from '~/lib/queryFilters';
 import { type ModelLabel, modelOptionOf, recordedModelLabelOf } from '~/lib/routing';
 
+const workspacePath = useWorkspacePath();
+
 useHead({ title: 'Usage' });
 
 const timeRange = useQueryParam<TimeRange>('range', { default: '24h', isValid: isTimeRange });
@@ -498,7 +500,7 @@ function columnClass(columnId: string): Record<string, boolean> {
       <template #cell-actions="{ row: log }">
         <NuxtLink
           class="icon-button"
-          :to="`/usage/${log.id}`"
+          :to="workspacePath(`/usage/${log.id}`)"
           aria-label="View request"
           title="View"
         >

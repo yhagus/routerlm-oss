@@ -41,6 +41,8 @@ import {
   type WorkspaceEntry,
 } from '~/lib/upstream';
 
+const workspacePath = useWorkspacePath();
+
 type ModelDialog =
   | { kind: 'edit' }
   | { kind: 'delete' }
@@ -218,7 +220,7 @@ async function deleteModel(): Promise<void> {
     `Deleted ${name}`,
     "Couldn't delete the Model.",
   );
-  if (isDeleted) await navigateTo('/models');
+  if (isDeleted) await navigateTo(workspacePath('/models'));
 }
 
 async function addRoute(): Promise<void> {
@@ -534,7 +536,7 @@ const cachingSummary = computed(
             <template #tools="{ range }">
               <NuxtLink
                 class="button button--quiet"
-                :to="{ path: '/usage', query: { model: model.id, range } }"
+                :to="{ path: workspacePath('/usage'), query: { model: model.id, range } }"
               >
                 View in Usage <ArrowRight :size="14" />
               </NuxtLink>

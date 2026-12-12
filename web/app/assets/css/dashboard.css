@@ -7161,3 +7161,57 @@ svg.lucide {
     height: 44px;
   }
 }
+.workspace-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.workspace-hero__title {
+  flex: 1;
+  min-width: 0;
+}
+.workspace-hero__title h2 {
+  overflow: hidden;
+  margin: 0 0 5px;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workspace-hero__title p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.workspace-hero__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.workspace-nav {
+  overflow-x: auto;
+  margin-bottom: 22px;
+  scrollbar-width: none;
+}
+.workspace-nav .tabs__trigger {
+  flex: none;
+  padding-top: 2px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+@media (max-width: 760px) {
+  .workspace-hero {
+    flex-wrap: wrap;
+  }
+  .workspace-hero__actions {
+    width: 100%;
+  }
+}

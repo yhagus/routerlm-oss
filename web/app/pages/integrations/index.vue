@@ -14,6 +14,8 @@ import {
   integrationStatus,
 } from '~/lib/integrations';
 
+const workspacePath = useWorkspacePath();
+
 useHead({ title: 'Integrations' });
 
 const { $dashboardApi } = useNuxtApp();
@@ -128,7 +130,7 @@ function actionsFor(integration: IntegrationRow): RowAction<IntegrationActionId>
 
 function handleAction(integration: IntegrationRow, id: IntegrationActionId): void {
   if (id === 'detail') {
-    void navigateTo(`/integrations/${integration.id}`);
+    void navigateTo(workspacePath(`/integrations/${integration.id}`));
   } else if (id === 'edit') {
     editing.value = integration;
     isFormOpen.value = true;
@@ -164,7 +166,7 @@ function handleAction(integration: IntegrationRow, id: IntegrationActionId): voi
       :refresh="refresh"
     >
       <template #cell-name="{ row: integration }">
-        <NuxtLink class="table-entity" :to="`/integrations/${integration.id}`">
+        <NuxtLink class="table-entity" :to="workspacePath(`/integrations/${integration.id}`)">
           <span class="key-icon"><Blocks :size="15" /></span><strong>{{ integration.name }}</strong
           ><span
             v-if="integration.directUpstreamAccess"
