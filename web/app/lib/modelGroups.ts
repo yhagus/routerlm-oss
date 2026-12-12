@@ -1,5 +1,6 @@
 export interface ModelGroup {
   id: string;
+  userId: string;
   name: string;
   slug: string;
   createdAt: string;

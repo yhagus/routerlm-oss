@@ -30,6 +30,7 @@ export interface RouteSummary {
 
 export interface ModelDetail {
   id: string;
+  userId: string;
   name: string;
   displayName: string | null;
   kind: ModelKind;
