@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { KeyRound, LogIn, Pencil, Plus, Power, Trash2 } from '@lucide/vue';
+import { KeyRound, LogIn, Pencil, Plus, Power, RotateCcw, Trash2 } from '@lucide/vue';
+import { apiErrorMessage } from '~/lib/api';
 import { concurrencyLimitLabel, MAX_CONCURRENCY_LIMIT } from '~/lib/concurrencyLimit';
 import { resetCountdown, usageResetCount } from '~/lib/quotaMeters';
 import {
@@ -247,6 +248,16 @@ function toggleAccount(account: ProviderAccount): Promise<void> {
   return toggleRow(account, account.name);
 }
 
+async function clearExhausted(account: ProviderAccount): Promise<void> {
+  try {
+    await $dashboardApi(`/provider-accounts/${account.id}/exhausted`, { method: 'DELETE' });
+    showToast(`Cleared Exhausted on ${account.name}`);
+    await props.refresh();
+  } catch (error) {
+    showToast(apiErrorMessage(error, `Couldn't clear Exhausted on ${account.name}.`));
+  }
+}
+
 async function handleSignedIn(account: ProviderAccount): Promise<void> {
   const current = dialog.value;
   const isSignInAgain = current?.kind === 'sign-in' && current.account !== null;
@@ -360,6 +371,16 @@ async function handleSignedIn(account: ProviderAccount): Promise<void> {
             </td>
             <td>
               <div class="row-actions provider-table__actions">
+                <button
+                  v-if="status.kind === 'exhausted'"
+                  class="icon-action"
+                  type="button"
+                  :aria-label="`Clear Exhausted on ${account.name}`"
+                  title="Clear Exhausted"
+                  @click="clearExhausted(account)"
+                >
+                  <RotateCcw :size="14" />
+                </button>
                 <button
                   class="icon-action"
                   type="button"

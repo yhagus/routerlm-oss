@@ -351,6 +351,28 @@ describe('Quota Meters of a Kimi Code Provider Account (e2e)', () => {
     expect(await listedPrimaryAccount()).toMatchObject({ cooldownCause: null });
   });
 
+  it('clears the Exhausted state of an account on request, so it is routable again', async () => {
+    await readQuotaNow(usagesAtRatioReply(1, new Date(Date.now() + HOUR_MS)));
+    expect(await listedPrimaryAccount()).toMatchObject({ cooldownCause: 'exhausted' });
+
+    await request(app.getHttpServer())
+      .delete(`/api/provider-accounts/${primaryAccountId}/exhausted`)
+      .set('Cookie', cookie)
+      .expect(204);
+    kimi.reply(COMPLETION);
+    await chat().expect(200);
+
+    expect(await listedPrimaryAccount()).toMatchObject({ cooldownCause: null });
+    expect(attemptedKeys()).toEqual([UPSTREAM_KEY]);
+  });
+
+  it('refuses to clear the Exhausted state of an account that does not exist', async () => {
+    await request(app.getHttpServer())
+      .delete('/api/provider-accounts/00000000-0000-4000-8000-000000000000/exhausted')
+      .set('Cookie', cookie)
+      .expect(404);
+  });
+
   it('still reads the limits when the Bonus Credits wallet has a shape it does not know', async () => {
     const reading = await readQuotaNow(
       usagesAtRatioReply(0.5, new Date(Date.now() + HOUR_MS), { balance: ['strange'] }),
