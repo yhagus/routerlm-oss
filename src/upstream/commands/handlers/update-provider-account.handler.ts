@@ -1,5 +1,5 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
-import { CommandHandler, type ICommandHandler, QueryBus } from '@nestjs/cqrs';
+import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { eq } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
@@ -13,7 +13,6 @@ import {
 import { assertPlanChoiceOffered } from '@/upstream/models/plan-choice';
 import { providerAccountOwnedBy } from '@/upstream/models/workspace-scope';
 import { ProviderKeyCipher } from '@/upstream/providers/provider-key-cipher';
-import { RequireOwnedProviderAccountQuery } from '@/upstream/queries/impl/require-owned-provider-account.query';
 import { UpdateProviderAccountCommand } from '@/upstream/commands/impl/update-provider-account.command';
 
 @CommandHandler(UpdateProviderAccountCommand)
@@ -22,7 +21,6 @@ export class UpdateProviderAccountHandler implements ICommandHandler<UpdateProvi
     @InjectDrizzle() private readonly db: Database,
     private readonly keyCipher: ProviderKeyCipher,
     private readonly snapshot: SnapshotService,
-    private readonly queryBus: QueryBus,
   ) {}
 
   async execute({
@@ -30,15 +28,14 @@ export class UpdateProviderAccountHandler implements ICommandHandler<UpdateProvi
     userId,
     changes,
   }: UpdateProviderAccountCommand): Promise<ProviderAccount> {
-    await this.queryBus.execute(new RequireOwnedProviderAccountQuery(providerAccountId, userId));
     const { key, ...fields } = changes;
     const values: Partial<typeof providerAccounts.$inferInsert> = { ...fields };
     if (key !== undefined) {
-      await this.requireApiKeyAccount(providerAccountId);
+      await this.requireApiKeyAccount(providerAccountId, userId);
       Object.assign(values, storedKey(this.keyCipher, key));
     }
     if (changes.planChoice !== undefined) {
-      await this.requirePlanChoiceOffered(providerAccountId, changes.planChoice);
+      await this.requirePlanChoiceOffered(providerAccountId, userId, changes.planChoice);
     }
     if (changes.isEnabled === true) {
       values.disabledReason = null;
@@ -57,6 +54,7 @@ export class UpdateProviderAccountHandler implements ICommandHandler<UpdateProvi
 
   private async requirePlanChoiceOffered(
     providerAccountId: string,
+    userId: string,
     planChoice: string,
   ): Promise<void> {
     const [provider] = await this.db
@@ -67,17 +65,17 @@ export class UpdateProviderAccountHandler implements ICommandHandler<UpdateProvi
       })
       .from(providerAccounts)
       .innerJoin(providers, eq(providerAccounts.providerId, providers.id))
-      .where(eq(providerAccounts.id, providerAccountId));
+      .where(providerAccountOwnedBy(providerAccountId, userId));
     if (provider) {
       assertPlanChoiceOffered(provider, planChoice);
     }
   }
 
-  private async requireApiKeyAccount(providerAccountId: string): Promise<void> {
+  private async requireApiKeyAccount(providerAccountId: string, userId: string): Promise<void> {
     const [account] = await this.db
       .select({ credentialKind: providerAccounts.credentialKind })
       .from(providerAccounts)
-      .where(eq(providerAccounts.id, providerAccountId));
+      .where(providerAccountOwnedBy(providerAccountId, userId));
     if (account?.credentialKind === 'oauth-login') {
       throw new ConflictException(
         "Provider Account holds an OAuth Login, which a key can't replace",
