@@ -3,7 +3,6 @@ import { Info } from '@lucide/vue';
 import { computed } from 'vue';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { compactNumber, percent } from '~/lib/chart';
-import { ERROR_ORIGIN_LABELS, ERROR_ORIGINS } from '~/lib/errorOrigins';
 import {
   formatCost,
   formatCount,
@@ -32,24 +31,10 @@ const totalTokens = computed(() =>
   props.summary ? props.summary.inputTokens + props.summary.outputTokens : null,
 );
 
-const failedByOriginNote = computed(() => {
-  const failedByOrigin = described.value?.failedByOrigin;
-  if (!failedByOrigin) return null;
-  const parts = ERROR_ORIGINS.filter((origin) => failedByOrigin[origin] > 0).map(
-    (origin) =>
-      `${formatCount(failedByOrigin[origin])} ${ERROR_ORIGIN_LABELS[origin].toLowerCase()}`,
-  );
-  return parts.length > 0 ? parts.join(' · ') : null;
-});
-
 const requestsDetail = computed(() => {
   const summary = described.value;
-  if (!summary) return undefined;
-  const parts = [
-    summary.cancelledCount > 0 ? `${formatCount(summary.cancelledCount)} cancelled` : null,
-    failedByOriginNote.value ? `Failed by origin: ${failedByOriginNote.value}` : null,
-  ].filter((part) => part !== null);
-  return parts.length > 0 ? parts.join('\n') : undefined;
+  if (!summary || summary.cancelledCount === 0) return undefined;
+  return `${formatCount(summary.cancelledCount)} cancelled`;
 });
 
 const cacheHitRatio = computed(() => {

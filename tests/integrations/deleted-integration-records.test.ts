@@ -28,7 +28,7 @@ describe("A deleted Integration's records (e2e)", () => {
     await app.close();
   });
 
-  async function recordFailedCustomerRequestThenDeleteIntegration(): Promise<{
+  async function recordCustomerRequestThenDeleteIntegration(): Promise<{
     integrationId: string;
     usageLogId: string;
     captureId: string;
@@ -44,9 +44,7 @@ describe("A deleted Integration's records (e2e)", () => {
         customerId: 'customer-42',
         clientProtocol: 'openai-chat',
         isStreamed: false,
-        httpStatus: 502,
-        errorCode: 'upstream_error',
-        errorOrigin: 'upstream',
+        httpStatus: 200,
         requestBytes: 20,
         responseBytes: 80,
         durationMs: 300,
@@ -69,7 +67,7 @@ describe("A deleted Integration's records (e2e)", () => {
   }
 
   it('still shows its name and Customer id in the Usage Logs', async () => {
-    const { integrationId, usageLogId } = await recordFailedCustomerRequestThenDeleteIntegration();
+    const { integrationId, usageLogId } = await recordCustomerRequestThenDeleteIntegration();
     const expected = { integrationId, integrationName: 'Acme SaaS', customerId: 'customer-42' };
 
     const list = await get('/api/usage');
@@ -80,7 +78,7 @@ describe("A deleted Integration's records (e2e)", () => {
   });
 
   it('still shows its name and Customer id in the Error Captures', async () => {
-    const { integrationId, captureId } = await recordFailedCustomerRequestThenDeleteIntegration();
+    const { integrationId, captureId } = await recordCustomerRequestThenDeleteIntegration();
     const expected = { integrationId, integrationName: 'Acme SaaS', customerId: 'customer-42' };
 
     const list = await get('/api/error-captures');

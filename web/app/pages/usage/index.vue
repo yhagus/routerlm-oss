@@ -11,7 +11,6 @@ import {
   formatCount,
   formatDuration,
   formatOutputSpeed,
-  hasErrorCaptures,
   isServedFromResponseCacheParam,
   isTimeRange,
   OUTPUT_SPEED_HINT,
@@ -27,7 +26,6 @@ import {
   USAGE_STATUS_LABELS,
   usageStatusOf,
   type UsageSummary,
-  USAGE_STATUSES,
 } from '~/lib/usage';
 import {
   type ActiveFilter,
@@ -38,7 +36,6 @@ import {
 import { percent } from '~/lib/chart';
 import { actionsColumn, DATA_TABLE_PAGE_SIZE, type DataTableColumn } from '~/lib/dataTable';
 import { formatLogTime } from '~/lib/dateFormats';
-import { ERROR_ORIGIN_LABELS, ERROR_ORIGINS } from '~/lib/errorOrigins';
 import { SERVICE_TIER_LABELS, SERVICE_TIERS } from '~/lib/parameterPolicy';
 import { isApiKeyChoice, isUuid, listParam, missingOptions, PLAYGROUND } from '~/lib/queryFilters';
 import { type ModelLabel, modelOptionOf, recordedModelLabelOf } from '~/lib/routing';
@@ -49,14 +46,6 @@ const timeRange = useQueryParam<TimeRange>('range', { default: '24h', isValid: i
 const modelFilter = useQueryList('model', { isValid: isUuid });
 const apiKeyFilter = useQueryList('key', { isValid: isApiKeyChoice, order: [PLAYGROUND] });
 const modelAllowanceFilter = useQueryList('modelAllowance', { isValid: isUuid });
-const statusFilter = useQueryList('status', {
-  isValid: oneOf(USAGE_STATUSES),
-  order: USAGE_STATUSES,
-});
-const errorOriginFilter = useQueryList('errorOrigin', {
-  isValid: oneOf(ERROR_ORIGINS),
-  order: ERROR_ORIGINS,
-});
 const serviceTierFilter = useQueryList('serviceTier', {
   isValid: oneOf(SERVICE_TIERS),
   order: SERVICE_TIERS,
@@ -89,8 +78,6 @@ function clearFilters(): void {
   modelFilter.value = [];
   apiKeyFilter.value = [];
   modelAllowanceFilter.value = [];
-  statusFilter.value = [];
-  errorOriginFilter.value = [];
   serviceTierFilter.value = [];
   responseCacheFilter.value = '';
   servedModelFilter.value = '';
@@ -165,11 +152,6 @@ const modelAllowanceOptions = computed(() => {
   );
   return [...known, ...missingOptions(modelAllowanceFilter.value, known)];
 });
-const statusOptions = USAGE_STATUSES.map((value) => ({ value, label: USAGE_STATUS_LABELS[value] }));
-const errorOriginOptions = ERROR_ORIGINS.map((value) => ({
-  value,
-  label: ERROR_ORIGIN_LABELS[value],
-}));
 const serviceTierOptions = SERVICE_TIERS.map((value) => ({
   value,
   label: SERVICE_TIER_LABELS[value],
@@ -184,8 +166,6 @@ const activeFilters = computed<ActiveFilter[]>(() => [
   ...listFilterTokens('Model', modelFilter, modelOptions.value),
   ...listFilterTokens('API Key', apiKeyFilter, apiKeyOptions.value),
   ...listFilterTokens('Model Allowance', modelAllowanceFilter, modelAllowanceOptions.value),
-  ...listFilterTokens('Status', statusFilter, statusOptions),
-  ...listFilterTokens('Error Origin', errorOriginFilter, errorOriginOptions),
   ...listFilterTokens('Tier', serviceTierFilter, serviceTierOptions),
   ...choiceFilterTokens('Response Cache', responseCacheFilter, responseCacheOptions),
   ...textFilterTokens('Served Model', servedModelFilter),
@@ -198,8 +178,6 @@ const filterQuery = computed(() => ({
   apiKeyId: listParam(apiKeyFilter.value.filter((value) => value !== PLAYGROUND)),
   modelAllowanceId: listParam(modelAllowanceFilter.value),
   isPlayground: apiKeyFilter.value.includes(PLAYGROUND) ? true : undefined,
-  status: listParam(statusFilter.value),
-  errorOrigin: listParam(errorOriginFilter.value),
   serviceTier: listParam(serviceTierFilter.value),
   isServedFromResponseCache: isServedFromResponseCacheParam(responseCacheFilter.value),
   integrationId: listParam(integrationFilter.value),
@@ -314,7 +292,7 @@ function columnClass(columnId: string): Record<string, boolean> {
   <div class="page-view">
     <PageHeading
       title="Usage"
-      description="One Usage Log per client request: tokens, Cost, latency and outcome."
+      description="Usage Logs for requests the gateway didn't fail: tokens, Cost, latency and outcome."
     />
 
     <UsageSummaryBand :summary="summary" :is-loading="summaryStatus === 'pending'" />
@@ -322,7 +300,7 @@ function columnClass(columnId: string): Record<string, boolean> {
     <DataTable
       table-id="usage"
       label="Usage Logs"
-      search-placeholder="Search model, key, error, ID, user-agent or IP"
+      search-placeholder="Search model, key, ID, user-agent or IP"
       :columns="columns"
       :default-hidden-columns="DEFAULT_HIDDEN_COLUMNS"
       :rows="usagePage?.items ?? []"
@@ -379,26 +357,6 @@ function columnClass(columnId: string): Record<string, boolean> {
             label="Filter by Model Allowance"
             placeholder="Any Model Allowance"
             noun="Model Allowances"
-          />
-        </div>
-        <div class="data-table-filter">
-          <span class="data-table-filter__label" aria-hidden="true">Status</span>
-          <AppMultiSelect
-            v-model="statusFilter"
-            :options="statusOptions"
-            label="Filter by status"
-            placeholder="Any status"
-            noun="statuses"
-          />
-        </div>
-        <div class="data-table-filter">
-          <span class="data-table-filter__label" aria-hidden="true">Error Origin</span>
-          <AppMultiSelect
-            v-model="errorOriginFilter"
-            :options="errorOriginOptions"
-            label="Filter by Error Origin"
-            placeholder="Any origin"
-            noun="origins"
           />
         </div>
         <div class="data-table-filter">
@@ -549,7 +507,7 @@ function columnClass(columnId: string): Record<string, boolean> {
       </template>
       <template #empty>
         <EmptyState :icon="SearchX">
-          <strong>No requests in this time range.</strong>
+          <strong>No usage in this time range.</strong>
         </EmptyState>
       </template>
     </DataTable>

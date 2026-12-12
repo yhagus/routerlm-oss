@@ -91,18 +91,16 @@ describe('Usage API: summary totals (e2e)', () => {
     const response = await getUsage('/totals?from=2026-11-01T00:00:00Z').expect(200);
 
     expect(response.body).toEqual({
-      requestCount: 5,
+      requestCount: 4,
       succeededCount: 3,
-      failedCount: 1,
-      failedByOrigin: { client: 0, upstream: 0, gateway: 0 },
       cancelledCount: 1,
       inputTokens: 400,
       outputTokens: 40,
       cacheReadTokens: 30,
       cacheWriteTokens: 5,
-      cost: 1,
+      cost: 0.75,
       durationMsP50: 300,
-      durationMsP95: 480,
+      durationMsP95: 485,
       timeToFirstTokenMsP50: 100,
       timeToFirstTokenMsP95: 145,
       outputSpeedP50: null,
@@ -116,8 +114,6 @@ describe('Usage API: summary totals (e2e)', () => {
     expect(response.body).toEqual({
       requestCount: 0,
       succeededCount: 0,
-      failedCount: 0,
-      failedByOrigin: { client: 0, upstream: 0, gateway: 0 },
       cancelledCount: 0,
       inputTokens: 0,
       outputTokens: 0,
@@ -131,37 +127,6 @@ describe('Usage API: summary totals (e2e)', () => {
       outputSpeedP50: null,
       outputSpeedP5: null,
     });
-  });
-
-  it('splits the failed count by Error Origin over the filtered logs', async () => {
-    const createdAt = new Date('2026-11-02T10:00:00Z');
-    const clientFailure = {
-      httpStatus: 400,
-      errorCode: 'invalid_request',
-      errorOrigin: 'client',
-    } satisfies Partial<NewUsageLog>;
-    const upstreamFailure = {
-      httpStatus: 502,
-      errorCode: 'upstream_error',
-      errorOrigin: 'upstream',
-    } satisfies Partial<NewUsageLog>;
-    await db.insert(usageLogs).values([
-      { ...SERVED_REQUEST, createdAt, modelId: smartId },
-      { ...SERVED_REQUEST, createdAt, modelId: smartId, ...clientFailure },
-      { ...SERVED_REQUEST, createdAt, modelId: smartId, ...clientFailure },
-      { ...SERVED_REQUEST, createdAt, modelId: smartId, ...upstreamFailure },
-      { ...SERVED_REQUEST, createdAt, modelId: smartId, httpStatus: 502 },
-      { ...SERVED_REQUEST, createdAt, ...upstreamFailure },
-    ]);
-
-    const response = await getUsage(`/totals?modelId=${smartId}`).expect(200);
-
-    expect(response.body).toEqual(
-      expect.objectContaining({
-        failedCount: 4,
-        failedByOrigin: { client: 2, upstream: 1, gateway: 0 },
-      }),
-    );
   });
 
   it('matches the listed API Keys or the Playground when both are asked for', async () => {

@@ -101,8 +101,6 @@ export interface UsageLogPage {
 export interface UsageSummary {
   requestCount: number;
   succeededCount: number;
-  failedCount: number;
-  failedByOrigin: Record<ErrorOrigin, number>;
   cancelledCount: number;
   inputTokens: number;
   outputTokens: number;

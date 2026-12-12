@@ -103,13 +103,41 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
     expect(secondPage.body.items).toHaveLength(1);
   });
 
-  it('shows who sent each request, from where, and the origin of its failure', async () => {
+  it('leaves failed requests out of the list and its totals, keeping cancelled ones', async () => {
+    await db.insert(usageLogs).values([
+      { ...SERVED_REQUEST, createdAt: new Date('2026-11-01T10:00:00Z'), ...smart },
+      {
+        ...SERVED_REQUEST,
+        createdAt: new Date('2026-11-01T12:00:00Z'),
+        ...smart,
+        httpStatus: 502,
+        errorCode: 'upstream_error',
+        errorOrigin: 'upstream',
+      },
+      {
+        ...SERVED_REQUEST,
+        createdAt: new Date('2026-11-01T11:00:00Z'),
+        ...smart,
+        isCancelled: true,
+      },
+    ]);
+
+    const list = await getUsage('').expect(200);
+    const totals = await getUsage('/totals').expect(200);
+
+    expect(list.body.items).toEqual([
+      expect.objectContaining({ isCancelled: true }),
+      expect.objectContaining({ httpStatus: 200, errorCode: null }),
+    ]);
+    expect(totals.body).toEqual(
+      expect.objectContaining({ requestCount: 2, succeededCount: 1, cancelledCount: 1 }),
+    );
+  });
+
+  it('shows who sent each request and from where', async () => {
     await db.insert(usageLogs).values({
       ...SERVED_REQUEST,
       createdAt: new Date('2026-11-01T10:00:00Z'),
-      httpStatus: 502,
-      errorCode: 'upstream_error',
-      errorOrigin: 'upstream',
       userAgent: 'OpenAI/Python 1.54.0',
       clientIp: '203.0.113.7',
     });
@@ -117,7 +145,6 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
     const response = await getUsage('').expect(200);
 
     expect(response.body.items[0]).toMatchObject({
-      errorOrigin: 'upstream',
       userAgent: 'OpenAI/Python 1.54.0',
       clientIp: '203.0.113.7',
     });
@@ -166,10 +193,14 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
     });
   });
 
-  it('names no Provider for a request no Attempt served', async () => {
+  it('names no Provider for a cancelled request no Attempt served', async () => {
     const [{ id: usageLogId }] = await db
       .insert(usageLogs)
-      .values({ ...SERVED_REQUEST, createdAt: new Date('2026-11-01T10:00:00Z'), httpStatus: 502 })
+      .values({
+        ...SERVED_REQUEST,
+        createdAt: new Date('2026-11-01T10:00:00Z'),
+        isCancelled: true,
+      })
       .returning({ id: usageLogs.id });
     await db.insert(attempts).values({
       usageLogId,
@@ -248,7 +279,7 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
     ]);
   });
 
-  it('filters by time range, Model, API Key and status', async () => {
+  it('filters by time range, Model and API Key over the requests that count as usage', async () => {
     const inRange = new Date('2026-11-02T10:00:00Z');
     await db.insert(usageLogs).values([
       { ...SERVED_REQUEST, createdAt: inRange, ...smart, ...ci },
@@ -280,15 +311,12 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
       `from=2026-11-02T00:00:00Z&to=2026-11-03T00:00:00Z` +
       `&modelId=${smartId}&apiKeyId=${ciKeyId}`;
 
-    const succeeded = await getUsage(`?${filters}&status=succeeded`).expect(200);
-    const failed = await getUsage(`?${filters}&status=failed`).expect(200);
-    const cancelled = await getUsage(`?${filters}&status=cancelled`).expect(200);
+    const response = await getUsage(`?${filters}`).expect(200);
 
-    expect(succeeded.body.total).toBe(1);
-    expect(failed.body.items).toEqual([
-      expect.objectContaining({ httpStatus: 502, errorCode: 'upstream_error' }),
-    ]);
-    expect(cancelled.body.items).toEqual([expect.objectContaining({ isCancelled: true })]);
+    expect(response.body.total).toBe(2);
+    expect(
+      response.body.items.map((item: { isCancelled: boolean }) => item.isCancelled).sort(),
+    ).toEqual([false, true]);
   });
 
   it('filters by Integration and by Customer id', async () => {
@@ -411,7 +439,7 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
     expect(summary.body).toEqual(expect.objectContaining({ requestCount: 1 }));
   });
 
-  it('matches any of several Models and any of several statuses', async () => {
+  it('matches any of several Models', async () => {
     const [{ id: cheapId }] = await db
       .insert(models)
       .values({ name: 'cheap' })
@@ -424,78 +452,20 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
       { ...SERVED_REQUEST, createdAt, modelId: cheapId, modelName: 'cheap', httpStatus: 502 },
     ]);
 
-    const response = await getUsage(`?modelId=${smartId},${fastId}&status=failed,cancelled`).expect(
-      200,
-    );
+    const response = await getUsage(`?modelId=${smartId},${fastId}`).expect(200);
 
-    const summary = await getUsage(
-      `/totals?modelId=${smartId},${fastId}&status=failed,cancelled`,
-    ).expect(200);
+    const summary = await getUsage(`/totals?modelId=${smartId},${fastId}`).expect(200);
 
     expect(response.body.total).toBe(2);
     expect(response.body.items).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ modelId: smartId, httpStatus: 502 }),
         expect.objectContaining({ modelId: fastId, isCancelled: true }),
+        expect.objectContaining({ modelId: fastId, isCancelled: false }),
       ]),
     );
     expect(summary.body).toEqual(
-      expect.objectContaining({ requestCount: 2, failedCount: 1, cancelledCount: 1 }),
+      expect.objectContaining({ requestCount: 2, succeededCount: 1, cancelledCount: 1 }),
     );
-  });
-
-  it('filters on any of several Error Origins, alone and with the status filter', async () => {
-    const createdAt = new Date('2026-11-02T10:00:00Z');
-    await db.insert(usageLogs).values([
-      { ...SERVED_REQUEST, createdAt, ...smart },
-      { ...SERVED_REQUEST, createdAt, ...smart, isCancelled: true },
-      {
-        ...SERVED_REQUEST,
-        createdAt,
-        ...smart,
-        httpStatus: 400,
-        errorCode: 'invalid_request',
-        errorOrigin: 'client',
-      },
-      {
-        ...SERVED_REQUEST,
-        createdAt,
-        ...smart,
-        httpStatus: 502,
-        errorCode: 'upstream_error',
-        errorOrigin: 'upstream',
-      },
-      {
-        ...SERVED_REQUEST,
-        createdAt,
-        ...fast,
-        httpStatus: 503,
-        errorCode: 'no_capable_route',
-        errorOrigin: 'gateway',
-      },
-    ]);
-
-    const byOrigins = await getUsage('?errorOrigin=client,gateway').expect(200);
-    const withStatus = await getUsage('?errorOrigin=upstream&status=succeeded,cancelled').expect(
-      200,
-    );
-    const summary = await getUsage(`/totals?errorOrigin=client,gateway&modelId=${smartId}`).expect(
-      200,
-    );
-
-    expect(byOrigins.body.total).toBe(2);
-    expect(byOrigins.body.items).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ errorOrigin: 'client' }),
-        expect.objectContaining({ errorOrigin: 'gateway' }),
-      ]),
-    );
-    expect(withStatus.body.total).toBe(0);
-    expect(summary.body).toEqual(expect.objectContaining({ requestCount: 1, failedCount: 1 }));
-  });
-
-  it('refuses an unknown Error Origin', async () => {
-    await getUsage('?errorOrigin=client,provider').expect(400);
   });
 
   it('searches User-Agents and client IP addresses, ignoring case', async () => {
@@ -515,30 +485,18 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
     expect(byClientIp.body.items).toEqual([expect.objectContaining({ clientIp: '203.0.113.7' })]);
   });
 
-  it('searches Model names, API Key names and error codes, ignoring case', async () => {
+  it('searches Model names and API Key names, ignoring case', async () => {
     const createdAt = new Date('2026-11-02T10:00:00Z');
     await db.insert(usageLogs).values([
       { ...SERVED_REQUEST, createdAt, ...smart, ...ci },
       { ...SERVED_REQUEST, createdAt, ...fast, ...laptop },
-      {
-        ...SERVED_REQUEST,
-        createdAt,
-        ...fast,
-        ...ci,
-        httpStatus: 504,
-        errorCode: 'upstream_timeout',
-      },
     ]);
 
     const byModel = await getUsage('?q=SMA').expect(200);
     const byApiKey = await getUsage('?q=lapTOP').expect(200);
-    const byErrorCode = await getUsage('?q=TIMEOUT').expect(200);
 
     expect(byModel.body.items).toEqual([expect.objectContaining({ modelName: 'smart' })]);
     expect(byApiKey.body.items).toEqual([expect.objectContaining({ apiKeyName: 'Laptop' })]);
-    expect(byErrorCode.body.items).toEqual([
-      expect.objectContaining({ errorCode: 'upstream_timeout' }),
-    ]);
   });
 
   it('finds a Usage Log by its exact id', async () => {
@@ -586,18 +544,18 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
       { ...SERVED_REQUEST, createdAt, ...fast, ...ci, httpStatus: 502 },
     ]);
 
-    const response = await getUsage('?q=smart&status=failed').expect(200);
-    const summary = await getUsage('/totals?q=smart&status=failed').expect(200);
+    const response = await getUsage(`?q=smart&apiKeyId=${ciKeyId}`).expect(200);
+    const summary = await getUsage(`/totals?q=smart&apiKeyId=${ciKeyId}`).expect(200);
 
     expect(response.body.items).toEqual([
-      expect.objectContaining({ modelName: 'smart', httpStatus: 502 }),
+      expect.objectContaining({ modelName: 'smart', httpStatus: 200 }),
     ]);
-    expect(summary.body).toEqual(expect.objectContaining({ requestCount: 1, failedCount: 1 }));
+    expect(summary.body).toEqual(expect.objectContaining({ requestCount: 1, succeededCount: 1 }));
   });
 
   it('refuses a list with an element that is not a valid value', async () => {
     await getUsage(`?modelId=${smartId},not-a-uuid`).expect(400);
-    await getUsage('/totals?status=failed,,cancelled').expect(400);
+    await getUsage('/totals?modelAllowanceId=not-a-uuid').expect(400);
     await getUsage('?serviceTier=fast,priority').expect(400);
   });
 

@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { ERROR_ORIGINS } from '@/db/schemas';
 import { SERVICE_TIERS } from '@/inference/models/internal-format';
 
 const MAX_PAGE_SIZE = 200;
@@ -38,8 +37,6 @@ export const usageFilterSchema = z.object({
   customerId: customerIdFilterSchema.optional(),
   apiKeyId: commaSeparated(z.uuid()).optional(),
   modelAllowanceId: commaSeparated(z.uuid()).optional(),
-  status: commaSeparated(z.enum(USAGE_STATUSES)).optional(),
-  errorOrigin: commaSeparated(z.enum(ERROR_ORIGINS)).optional(),
   serviceTier: commaSeparated(z.enum(SERVICE_TIERS)).optional(),
   servedModelName: z.string().trim().min(1).max(MAX_SERVED_MODEL_NAME_LENGTH).optional(),
   isPlayground: z.stringbool().optional(),

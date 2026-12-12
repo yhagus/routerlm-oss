@@ -3,15 +3,10 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { count, type SQL, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { Database } from '@/db/schemas/relations';
-import { type ErrorOrigin, usageLogs } from '@/db/schemas';
+import { usageLogs } from '@/db/schemas';
 import type { UsageSummary } from '@/usage/models/usage';
 import { hasOutputSpeed, outputSpeed } from '@/usage/models/output-speed';
-import { byErrorOrigin } from '@/usage/models/by-error-origin';
-import {
-  failedWithOriginCondition,
-  statusCondition,
-  whereFilter,
-} from '@/usage/models/usage-filters';
+import { statusCondition, whereFilter } from '@/usage/models/usage-filters';
 import type { UsageFilter, UsageStatus } from '@/usage/schemas/usage.schema';
 import { SummarizeUsageQuery } from '@/usage/queries/impl/summarize-usage.query';
 
@@ -33,8 +28,6 @@ export class SummarizeUsageHandler implements IQueryHandler<SummarizeUsageQuery>
       .select({
         requestCount: count(),
         succeededCount: countWithStatus('succeeded'),
-        failedCount: countWithStatus('failed'),
-        failedByOrigin: byErrorOrigin(countFailedWithOrigin),
         cancelledCount: countWithStatus('cancelled'),
         inputTokens: summed(usageLogs.inputTokens),
         outputTokens: summed(usageLogs.outputTokens),
@@ -55,10 +48,6 @@ export class SummarizeUsageHandler implements IQueryHandler<SummarizeUsageQuery>
 
 function countWithStatus(status: UsageStatus): SQL<number> {
   return countWhere(statusCondition(status));
-}
-
-function countFailedWithOrigin(origin: ErrorOrigin): SQL<number> {
-  return countWhere(failedWithOriginCondition(origin));
 }
 
 function countWhere(condition: SQL | undefined): SQL<number> {

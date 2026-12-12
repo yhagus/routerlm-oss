@@ -1,4 +1,16 @@
-import { and, eq, gte, ilike, inArray, isNotNull, isNull, lt, or, type SQL } from 'drizzle-orm';
+import {
+  and,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  not,
+  or,
+  type SQL,
+} from 'drizzle-orm';
 import { z } from 'zod';
 import { type ErrorOrigin, usageLogs } from '@/db/schemas';
 import type { UsageFilter, UsageStatus } from '@/usage/schemas/usage.schema';
@@ -15,10 +27,7 @@ export function whereFilter(filter: UsageFilter): SQL | undefined {
       : inArray(usageLogs.modelAllowanceId, filter.modelAllowanceId),
     callerCondition(filter),
     customerCondition(filter),
-    filter.status === undefined ? undefined : or(...filter.status.map(statusCondition)),
-    filter.errorOrigin === undefined
-      ? undefined
-      : inArray(usageLogs.errorOrigin, filter.errorOrigin),
+    not(statusCondition('failed')),
     filter.serviceTier === undefined
       ? undefined
       : inArray(usageLogs.serviceTier, filter.serviceTier),

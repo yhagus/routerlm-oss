@@ -2928,6 +2928,47 @@ tbody tr:hover {
   color: var(--warning-ink);
   font-size: 12px;
 }
+.client-guide {
+  display: grid;
+  gap: 10px;
+}
+.client-guide__label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.client-guide__warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--warning-ink);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.client-guide__warning svg {
+  flex: none;
+  margin-top: 1px;
+}
+.client-guide__link {
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.client-guide__link:hover {
+  color: var(--ink);
+}
+.client-guide__docs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-2);
+  font-size: 11px;
+  text-decoration: none;
+}
+.client-guide__docs:hover {
+  color: var(--ink);
+}
 .sign-in__regions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -6187,6 +6228,28 @@ svg.lucide {
 .data-table__active-filters {
   margin: -4px 0 0;
   padding: 0 18px 12px;
+}
+.data-table__select {
+  width: 34px;
+  padding-right: 0;
+  text-align: center;
+}
+.data-table__select input {
+  margin: 0;
+  accent-color: var(--ink);
+  vertical-align: middle;
+}
+.table-bulk {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--line-soft);
+  background: var(--panel-2);
+}
+.table-bulk__count {
+  color: var(--muted);
+  font-size: 12px;
 }
 .data-table__footer {
   display: none;

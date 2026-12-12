@@ -8,6 +8,7 @@ import {
   type ExpandedStateList,
   type PaginationState,
   type RowData,
+  type RowSelectionState,
   type Updater,
   type ColumnVisibilityState,
 } from '@tanstack/vue-table';
@@ -38,8 +39,15 @@ const props = withDefaults(
     getSubRows?: (row: Row) => Row[] | undefined;
     countLabel?: string;
     defaultHiddenColumns?: string[];
+    selectable?: boolean;
+    canSelectRow?: (row: Row) => boolean;
   }>(),
-  { filters: () => [], searchPlaceholder: 'Search', defaultHiddenColumns: () => [] },
+  {
+    filters: () => [],
+    searchPlaceholder: 'Search',
+    defaultHiddenColumns: () => [],
+    selectable: false,
+  },
 );
 const emit = defineEmits<{ clearFilters: [] }>();
 defineSlots<
@@ -48,6 +56,7 @@ defineSlots<
     'tools-end'?: () => unknown;
     filters?: () => unknown;
     empty?: () => unknown;
+    bulk?: () => unknown;
   } & {
     [cell: `cell-${string}`]: (props: {
       row: Row;
@@ -64,6 +73,7 @@ const page = useQueryPage();
 const defaultVisibility = Object.fromEntries(props.defaultHiddenColumns.map((id) => [id, false]));
 const columnVisibility = useColumnVisibility(props.tableId, defaultVisibility);
 const expanded = defineModel<ExpandedStateList>('expanded', { default: () => ({}) });
+const selected = defineModel<RowSelectionState>('selected', { default: () => ({}) });
 
 const searchText = shallowRef(committedSearch.value);
 let lastCommittedSearch = committedSearch.value;
@@ -117,6 +127,7 @@ const table = useTable({
     columnVisibility: columnVisibility.value,
     globalFilter: isServerMode.value ? undefined : searchQuery.value,
     expanded: expanded.value,
+    rowSelection: selected.value,
   })),
   manualPagination: isServerMode,
   manualFiltering: isServerMode,
@@ -125,6 +136,12 @@ const table = useTable({
   filterFromLeafRows: props.getSubRows !== undefined,
   paginateExpandedRows: false,
   autoResetExpanded: false,
+  enableRowSelection: props.canSelectRow
+    ? (row) => props.canSelectRow?.(row.original) ?? true
+    : undefined,
+  onRowSelectionChange: (updater: Updater<RowSelectionState>) => {
+    selected.value = functionalUpdate(updater, selected.value);
+  },
   onPaginationChange: (updater: Updater<PaginationState>) => {
     page.value = functionalUpdate(updater, pagination.value).pageIndex + 1;
   },
@@ -139,7 +156,9 @@ const table = useTable({
 
 const totalRows = computed(() => props.rowCount ?? table.getFilteredRowModel().rows.length);
 const pageCount = computed(() => Math.max(1, Math.ceil(totalRows.value / DATA_TABLE_PAGE_SIZE)));
-const visibleColumnCount = computed(() => table.getVisibleLeafColumns().length);
+const visibleColumnCount = computed(
+  () => table.getVisibleLeafColumns().length + (props.selectable ? 1 : 0),
+);
 const hasRows = computed(() => totalRows.value > 0);
 const isPaginatorShown = computed(() => !props.isLoading && !props.error && hasRows.value);
 
@@ -193,6 +212,10 @@ async function handleRefresh(): Promise<void> {
 function handleClearAll(): void {
   commitSearch('');
   emit('clearFilters');
+}
+
+function isChecked(event: Event): boolean {
+  return event.target instanceof HTMLInputElement && event.target.checked;
 }
 </script>
 
@@ -248,6 +271,8 @@ function handleClearAll(): void {
       @clear-all="handleClearAll"
     />
 
+    <slot name="bulk" />
+
     <EmptyState v-if="error" :icon="CloudOff" tone="error">
       <strong>Couldn't load {{ label }}.</strong>
       <button class="button data-table__retry" type="button" @click="handleRefresh">Retry</button>
@@ -266,6 +291,17 @@ function handleClearAll(): void {
         <table>
           <thead>
             <tr v-for="headerGroup in table.getHeaderGroups()" :key="headerGroup.id">
+              <th v-if="selectable" class="data-table__select">
+                <input
+                  type="checkbox"
+                  :checked="table.getIsAllPageRowsSelected()"
+                  :indeterminate="
+                    table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()
+                  "
+                  aria-label="Select all rows on this page"
+                  @change="table.toggleAllPageRowsSelected(isChecked($event))"
+                />
+              </th>
               <th
                 v-for="header in headerGroup.headers"
                 :key="header.id"
@@ -283,6 +319,16 @@ function handleClearAll(): void {
                 :key="row.id"
                 :class="[rowClass?.(row.original), { 'data-table__sub-row': row.depth > 0 }]"
               >
+                <td v-if="selectable" class="data-table__select">
+                  <input
+                    v-if="row.getCanSelect()"
+                    type="checkbox"
+                    :checked="row.getIsSelected()"
+                    :indeterminate="row.getIsSomeSelected() && !row.getIsSelected()"
+                    :aria-label="`Select row ${row.id}`"
+                    @change="row.toggleSelected(isChecked($event))"
+                  />
+                </td>
                 <td
                   v-for="cell in row.getVisibleCells()"
                   :key="cell.id"

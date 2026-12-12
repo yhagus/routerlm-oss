@@ -2,8 +2,10 @@ import { getQueueToken } from '@nestjs/bullmq';
 import type { NestNodeApplication } from '@nestjs/platform-node';
 import { Test, type TestingModule } from '@nestjs/testing';
 import type { Queue } from 'bullmq';
+import { desc } from 'drizzle-orm';
 import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
+import { usageLogs } from '@/db/schemas';
 import { type FakeReply, FakeUpstream, openAiChatFixture } from '@tests/support/fake-upstream';
 import { addProviderAccount, insertApiKey, insertOpenAiChatModel } from '@tests/support/inference';
 import type { ChatClient } from '@tests/support/chat-client';
@@ -98,13 +100,12 @@ function chat(gateway: RecordingApp, body: object = CHAT_REQUEST, key = gateway.
 async function newestUsageLog(gateway: RecordingApp, count = 1): Promise<UsageLogItem> {
   const deadline = Date.now() + WORKER_WRITE_TIMEOUT_MS;
   while (Date.now() < deadline) {
-    const response = await request(gateway.app.getHttpServer())
-      .get('/api/usage')
-      .set('Cookie', gateway.cookie)
-      .expect(200);
-    const items: UsageLogItem[] = response.body.items;
-    const [newest] = items;
-    if (items.length >= count && newest) {
+    const logs = await gateway.db
+      .select()
+      .from(usageLogs)
+      .orderBy(desc(usageLogs.createdAt), desc(usageLogs.id));
+    const [newest] = logs;
+    if (logs.length >= count && newest) {
       return newest;
     }
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
