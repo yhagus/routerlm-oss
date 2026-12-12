@@ -7,20 +7,28 @@ A self-hosted AI model gateway: clients send inference requests in a standard fo
 ### People and access
 
 **User**:
-A person who logs in to the dashboard. Every User is an equal operator of the whole gateway.
-_Avoid_: Account, admin, operator account
+A person who logs in to the dashboard, either a Maintainer or a Tenant. Each User owns an isolated workspace of Provider Accounts, custom Providers and Upstream Models, Models, Model Groups, API Keys, Integrations and records.
+_Avoid_: Account, operator account
+
+**Maintainer**:
+A User who manages global gateway resources (Catalog Providers, global Upstream Models, Pricing Windows, Settings and Users) and can view and manage any Tenant's workspace, in addition to owning their own workspace.
+_Avoid_: Superadmin, owner, admin, root
+
+**Tenant**:
+A User whose access is restricted to their own isolated workspace, with read-only visibility into global Catalog Providers and global Upstream Models.
+_Avoid_: Member, sub-account, workspace user
 
 **API Key**:
 A credential the gateway issues to a client application so it can call the inference endpoints.
 _Avoid_: Token, client key, app key
 
 **Integration**:
-An outside business application, such as a SaaS that resells inference, that an operator connects to the gateway so it can issue API Keys to its own Customers and read their usage. One gateway can serve many Integrations, and each sees only what is its own. API Keys a User creates in the dashboard belong to no Integration.
-_Avoid_: Tenant, app, partner, client
+An outside business application, such as a SaaS that resells inference, that a User connects to the gateway so it can issue API Keys to its own Customers and read their usage. One User can have many Integrations, and each sees only what is its own. API Keys a User creates in the dashboard belong to no Integration.
+_Avoid_: App, partner, client
 
 **Customer**:
 A buyer of one Integration, known to the gateway only by the id that Integration gives it and only as the owner named on API Keys and their records. The gateway keeps nothing else about a Customer: no profile, balance or plan. A Customer never logs in to the dashboard.
-_Avoid_: Tenant, end user, account
+_Avoid_: End user, account
 
 **Direct Upstream Access**:
 An API Key's permission, off by default, to call any usable Upstream Model directly as `upstream/<provider slug>/<upstream model name>`, with no Model in between. It is granted on top of the key's allowed Models and Model Groups and never widens or narrows them. An Integration's Customer keys can have it only when the Integration itself does. Its requests are served like a Direct Upstream Model test, under the key's Spend Limit and Request Rate.
@@ -262,7 +270,7 @@ How long a streamed request waited, from the gateway receiving it, until the fir
 _Avoid_: TTFT alone in prose, latency
 
 **Output Speed**:
-Output tokens per second while a streamed response is being generated, after its Time to First Token. Reasoning tokens count only when they were streamed; hidden reasoning happens before the first output and is left out. Only successful, complete, uncancelled streamed requests with enough output to measure have one.
+Output tokens per second while a streamed response is being generated, after its Time to First Token. Reasoning tokens count only when they were streamed; hidden reasoning happens before the first output and is left out. Only successful, complete, uncancelled streamed requests with enough output, spread over enough time, to measure have one.
 _Avoid_: TPS, throughput, tokens per second
 
 **Finish Reason**:

@@ -40,6 +40,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0037 No parent-relative imports](0037-no-parent-relative-imports.md)
 - [0042 No code comments: decisions live in ADRs, the code explains itself](0042-no-code-comments-decisions-live-in-adrs.md)
 - [0096 Imports carry no file extension or /index, and quotes are single](0096-imports-carry-no-extension-or-index-and-quotes-are-single.md)
+- [0125 User-scoped multi-tenancy with Maintainer and Tenant roles](0125-user-scoped-multi-tenancy-with-maintainer-and-tenant-roles.md)
 
 ## backend-roles
 
@@ -91,6 +92,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0109 Released migrations are immutable](0109-released-migrations-are-immutable.md)
 - [0110 A Provider's own usage numbers live in one flagged Usage Metadata column](0110-a-providers-own-usage-numbers-live-in-one-flagged-usage-metadata-column.md)
 - [0124 A migration is named for what it changes](0124-a-migration-is-named-for-what-it-changes.md)
+- [0125 User-scoped multi-tenancy with Maintainer and Tenant roles](0125-user-scoped-multi-tenancy-with-maintainer-and-tenant-roles.md)
 
 ## error-captures
 
@@ -316,6 +318,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0100 Operators choose a Plan from the Plans the Catalog lists for each Provider](0100-operators-choose-a-plan-from-the-plans-the-catalog-lists-for-each.md)
 - [0118 The edge proxy sends dashboard /api calls to admin, so the dashboard's static files can live anywhere](0118-the-edge-proxy-sends-dashboard-api-calls-to-admin-so-the-static-files-can-live-anywhere.md)
 - [0119 The client docs can be built as their own site, with clean URLs](0119-the-client-docs-can-be-built-as-their-own-site-with-clean-urls.md)
+- [0125 User-scoped multi-tenancy with Maintainer and Tenant roles](0125-user-scoped-multi-tenancy-with-maintainer-and-tenant-roles.md)
 
 ## Superseded and deprecated
 
