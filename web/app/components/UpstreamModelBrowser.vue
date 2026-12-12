@@ -832,6 +832,8 @@ function openSelectedClientGuide(): void {
   openClientGuide(selectedTargets.value);
 }
 
+const isMaintainer = useIsMaintainer();
+
 type RowActionId = 'connect' | 'probe' | 'pricing-windows' | 'edit' | 'toggle' | 'delete';
 
 interface RowActionItem {
@@ -857,7 +859,7 @@ function rowActionsFor(row: UpstreamModelRow): RowActionItem[] {
     isDisabled: probeReason !== null,
     hint: probeReason ?? undefined,
   });
-  if (row.kind === 'chat') {
+  if (row.kind === 'chat' && isMaintainer.value) {
     actions.push({ id: 'pricing-windows', label: 'Pricing Windows', icon: CalendarClock });
   }
   actions.push(

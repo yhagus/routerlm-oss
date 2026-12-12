@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { LogOut, Menu, Monitor, Moon, ShieldCheck, Sun, X } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
-import { findNavigationItem, navigationGroups } from '~/lib/navigation';
+import { findNavigationItem, navigationGroupsFor } from '~/lib/navigation';
 import { CATALOG_GAPS_PATH, catalogGapsOf, type CatalogGapPage } from '~/lib/catalogGaps';
 import { formatCount } from '~/lib/usage';
 import type { WaitingRequestCount } from '~/lib/waitingRequests';
@@ -9,6 +9,8 @@ import type { WaitingRequestCount } from '~/lib/waitingRequests';
 const route = useRoute();
 const theme = useTheme();
 const currentUser = useCurrentUser();
+const isMaintainer = useIsMaintainer();
+const visibleNavigationGroups = computed(() => navigationGroupsFor(isMaintainer.value));
 const { message: toastMessage } = useToast();
 const { $dashboardApi } = useNuxtApp();
 
@@ -39,6 +41,7 @@ const NEWEST_MODELS_FOR_BADGE = 5;
 const { data: newestModels } = useDashboardApi<CatalogGapPage>(CATALOG_GAPS_PATH, {
   key: 'model-releases-badge',
   query: { page: 1, pageSize: NEWEST_MODELS_FOR_BADGE },
+  immediate: isMaintainer.value,
 });
 
 function navigationBadgeOf(path: string): string | undefined {
@@ -79,7 +82,7 @@ async function signOut(): Promise<void> {
         </button>
       </div>
       <nav class="sidebar__nav" aria-label="Primary navigation">
-        <template v-for="group in navigationGroups" :key="group.label">
+        <template v-for="group in visibleNavigationGroups" :key="group.label">
           <span class="nav-group-label">{{ group.label }}</span>
           <NuxtLink
             v-for="item in group.items"
