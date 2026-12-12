@@ -6,6 +6,7 @@ import { models } from '@/db/schemas';
 import { authenticateWithIntegrationSecret, createIntegration } from '@tests/support/integrations';
 import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 import { truncateTables } from '@tests/support/truncate';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
@@ -30,7 +31,10 @@ describe('Editing an Integration (e2e)', () => {
   });
 
   it('renames an Integration and restricts its Models, keeping its secret working', async () => {
-    const [model] = await db.insert(models).values({ name: 'smart' }).returning();
+    const [model] = await db
+      .insert(models)
+      .values({ userId: await workspaceOwnerId(app), name: 'smart' })
+      .returning();
     const created = await createIntegration(app, adaCookie);
 
     const edited = await request(app.getHttpServer())
@@ -65,7 +69,10 @@ describe('Editing an Integration (e2e)', () => {
   });
 
   it('opens an Integration to every Model with an empty list', async () => {
-    const [model] = await db.insert(models).values({ name: 'smart' }).returning();
+    const [model] = await db
+      .insert(models)
+      .values({ userId: await workspaceOwnerId(app), name: 'smart' })
+      .returning();
     const created = await createIntegration(app, adaCookie, {
       name: 'Acme SaaS',
       allowedModelIds: [model.id],

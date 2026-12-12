@@ -1,7 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { models } from '@/db/schemas';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
@@ -14,10 +14,10 @@ export class DeleteModelHandler implements ICommandHandler<DeleteModelCommand> {
     private readonly snapshot: SnapshotService,
   ) {}
 
-  async execute({ modelId }: DeleteModelCommand): Promise<void> {
+  async execute({ modelId, userId }: DeleteModelCommand): Promise<void> {
     const deleted = await this.db
       .delete(models)
-      .where(eq(models.id, modelId))
+      .where(and(eq(models.id, modelId), eq(models.userId, userId)))
       .returning({ id: models.id });
     if (deleted.length === 0) {
       throw new NotFoundException('Model not found');

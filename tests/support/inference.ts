@@ -184,7 +184,7 @@ async function insertModel(
 ): Promise<InsertedModel> {
   const [model] = await db
     .insert(models)
-    .values({ name: options.modelName, kind: options.kind })
+    .values({ userId: await workspaceOwnerId(app), name: options.modelName, kind: options.kind })
     .returning({ id: models.id });
   const route = await insertRoute(app, db, model.id, speaks, {
     ...options,
@@ -273,6 +273,7 @@ async function insertRoute(
   const [route] = await db
     .insert(routes)
     .values({
+      userId: await workspaceOwnerId(app),
       modelId,
       upstreamModelId: upstreamModel.id,
       priority: options.priority,
@@ -314,7 +315,14 @@ export async function insertApiKey(
   const { key, id: keyId, hash } = app.get(ApiKeyAuth).generate();
   const [row] = await db
     .insert(apiKeys)
-    .values({ id, name: 'client', keyId, hash, allowedModelIds })
+    .values({
+      id,
+      userId: await workspaceOwnerId(app),
+      name: 'client',
+      keyId,
+      hash,
+      allowedModelIds,
+    })
     .returning({ id: apiKeys.id });
   await app.get(SnapshotService).changed();
   return { key, id: row.id };

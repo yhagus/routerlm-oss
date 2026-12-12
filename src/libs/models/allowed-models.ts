@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { modelGroupMembers, modelGroups, models } from '@/db/schemas';
 
@@ -29,13 +29,17 @@ export function allowsModel(allowance: AllowedModels, model: GroupedModel): bool
 
 export async function assertModelsExist(
   db: Database,
+  userId: string,
   modelIds: string[],
   message = 'Unknown Model in allowedModelIds',
 ): Promise<void> {
   if (modelIds.length === 0) {
     return;
   }
-  const found = await db.select({ id: models.id }).from(models).where(inArray(models.id, modelIds));
+  const found = await db
+    .select({ id: models.id })
+    .from(models)
+    .where(and(inArray(models.id, modelIds), eq(models.userId, userId)));
   if (found.length !== modelIds.length) {
     throw new BadRequestException(message);
   }
@@ -43,6 +47,7 @@ export async function assertModelsExist(
 
 export async function assertModelGroupsExist(
   db: Database,
+  userId: string,
   modelGroupIds: string[],
   message = 'Unknown Model Group in allowedModelGroupIds',
 ): Promise<void> {
@@ -52,7 +57,7 @@ export async function assertModelGroupsExist(
   const found = await db
     .select({ id: modelGroups.id })
     .from(modelGroups)
-    .where(inArray(modelGroups.id, modelGroupIds));
+    .where(and(inArray(modelGroups.id, modelGroupIds), eq(modelGroups.userId, userId)));
   if (found.length !== modelGroupIds.length) {
     throw new BadRequestException(message);
   }

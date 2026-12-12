@@ -16,7 +16,12 @@ export class ReorderRoutesHandler implements ICommandHandler<ReorderRoutesComman
     private readonly snapshot: SnapshotService,
   ) {}
 
-  async execute({ modelId, order: { routeIds } }: ReorderRoutesCommand): Promise<ModelDetail> {
+  async execute({
+    modelId,
+    userId,
+    order: { routeIds },
+  }: ReorderRoutesCommand): Promise<ModelDetail> {
+    await findModelDetail(this.db, modelId, userId);
     await this.db.transaction(async (tx) => {
       const current = await tx
         .select({ id: routes.id })
@@ -33,6 +38,6 @@ export class ReorderRoutesHandler implements ICommandHandler<ReorderRoutesComman
       }
     });
     await this.snapshot.changed();
-    return findModelDetail(this.db, modelId);
+    return findModelDetail(this.db, modelId, userId);
   }
 }

@@ -18,9 +18,9 @@ export class UpdateRouteHandler implements ICommandHandler<UpdateRouteCommand> {
     private readonly snapshot: SnapshotService,
   ) {}
 
-  async execute({ modelId, routeId, changes }: UpdateRouteCommand): Promise<ModelDetail> {
+  async execute({ modelId, userId, routeId, changes }: UpdateRouteCommand): Promise<ModelDetail> {
     if (changes.upstreamModelId !== undefined) {
-      const model = await findModelDetail(this.db, modelId);
+      const model = await findModelDetail(this.db, modelId, userId);
       await assertRouteKindFits(this.db, model, changes.upstreamModelId);
     }
     let updated: { id: string } | undefined;
@@ -28,7 +28,7 @@ export class UpdateRouteHandler implements ICommandHandler<UpdateRouteCommand> {
       [updated] = await this.db
         .update(routes)
         .set(changes)
-        .where(and(eq(routes.id, routeId), eq(routes.modelId, modelId)))
+        .where(and(eq(routes.id, routeId), eq(routes.modelId, modelId), eq(routes.userId, userId)))
         .returning({ id: routes.id });
     } catch (error) {
       throw toRouteWriteError(error);
@@ -37,6 +37,6 @@ export class UpdateRouteHandler implements ICommandHandler<UpdateRouteCommand> {
       throw new NotFoundException('Route not found');
     }
     await this.snapshot.changed();
-    return findModelDetail(this.db, modelId);
+    return findModelDetail(this.db, modelId, userId);
   }
 }

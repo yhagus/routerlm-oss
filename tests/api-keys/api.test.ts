@@ -10,6 +10,7 @@ import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { insertModelGroup } from '@tests/support/model-groups';
 import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 import { truncateTables } from '@tests/support/truncate';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 
@@ -34,7 +35,10 @@ describe('API Keys (e2e)', () => {
 
   it('shows a new key once, and lists it without the key or its hash', async () => {
     const server = app.getHttpServer();
-    const [model] = await db.insert(models).values({ name: 'smart' }).returning();
+    const [model] = await db
+      .insert(models)
+      .values({ userId: await workspaceOwnerId(app), name: 'smart' })
+      .returning();
 
     const created = await request(server)
       .post('/api/api-keys')
@@ -72,8 +76,14 @@ describe('API Keys (e2e)', () => {
   });
 
   it('creates a key with an initial list of Model Allowances, listed with the key', async () => {
-    const [smart] = await db.insert(models).values({ name: 'smart' }).returning();
-    const [fast] = await db.insert(models).values({ name: 'fast' }).returning();
+    const [smart] = await db
+      .insert(models)
+      .values({ userId: await workspaceOwnerId(app), name: 'smart' })
+      .returning();
+    const [fast] = await db
+      .insert(models)
+      .values({ userId: await workspaceOwnerId(app), name: 'fast' })
+      .returning();
 
     const created = await request(app.getHttpServer())
       .post('/api/api-keys')
@@ -128,8 +138,14 @@ describe('API Keys (e2e)', () => {
   });
 
   it('refuses an initial Model Allowance whose Model the key does not explicitly allow', async () => {
-    const [smart] = await db.insert(models).values({ name: 'smart' }).returning();
-    const [fast] = await db.insert(models).values({ name: 'fast' }).returning();
+    const [smart] = await db
+      .insert(models)
+      .values({ userId: await workspaceOwnerId(app), name: 'smart' })
+      .returning();
+    const [fast] = await db
+      .insert(models)
+      .values({ userId: await workspaceOwnerId(app), name: 'fast' })
+      .returning();
 
     await request(app.getHttpServer())
       .post('/api/api-keys')

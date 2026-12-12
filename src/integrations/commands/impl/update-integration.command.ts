@@ -5,6 +5,7 @@ import type { IntegrationChanges } from '@/integrations/schemas/integration.sche
 export class UpdateIntegrationCommand extends Command<IntegrationSummary> {
   constructor(
     readonly id: string,
+    readonly userId: string,
     readonly changes: IntegrationChanges,
   ) {
     super();

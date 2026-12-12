@@ -5,7 +5,7 @@ import type { NewIntegration } from '@/integrations/schemas/integration.schema';
 export class CreateIntegrationCommand extends Command<CreatedIntegration> {
   constructor(
     readonly newIntegration: NewIntegration,
-    readonly createdById: string,
+    readonly userId: string,
   ) {
     super();
   }

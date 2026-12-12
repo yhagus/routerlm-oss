@@ -5,19 +5,30 @@ import { models, providerAccounts, providers, routes, upstreamModels } from '@/d
 import type { ModelDetail, RouteSummary } from './model';
 import { findModelGroups } from './model-group-memberships';
 
-export async function findModelDetail(db: Database, modelId: string): Promise<ModelDetail> {
-  const [model] = await db.select().from(models).where(eq(models.id, modelId));
+export async function findModelDetail(
+  db: Database,
+  modelId: string,
+  userId: string,
+): Promise<ModelDetail> {
+  const [model] = await db
+    .select()
+    .from(models)
+    .where(and(eq(models.id, modelId), eq(models.userId, userId)));
   if (!model) {
     throw new NotFoundException('Model not found');
   }
   return {
     ...model,
     groups: await findModelGroups(db, modelId),
-    routes: await listRouteSummaries(db, modelId),
+    routes: await listRouteSummaries(db, modelId, userId),
   };
 }
 
-function listRouteSummaries(db: Database, modelId: string): Promise<RouteSummary[]> {
+function listRouteSummaries(
+  db: Database,
+  modelId: string,
+  userId: string,
+): Promise<RouteSummary[]> {
   return db
     .select({
       id: routes.id,
@@ -41,7 +52,11 @@ function listRouteSummaries(db: Database, modelId: string): Promise<RouteSummary
       },
       enabledProviderAccountCount: db.$count(
         providerAccounts,
-        and(eq(providerAccounts.providerId, providers.id), eq(providerAccounts.isEnabled, true)),
+        and(
+          eq(providerAccounts.providerId, providers.id),
+          eq(providerAccounts.userId, userId),
+          eq(providerAccounts.isEnabled, true),
+        ),
       ),
     })
     .from(routes)

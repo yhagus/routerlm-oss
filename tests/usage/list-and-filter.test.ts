@@ -6,6 +6,7 @@ import type { Database } from '@/db/schemas/relations';
 import { apiKeys, attempts, models, usageLogs, users } from '@/db/schemas';
 import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 import { truncateTables } from '@tests/support/truncate';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 
@@ -49,15 +50,19 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
     await truncateTables(app, sql.raw('usage_logs, api_keys, models'));
     await deleteAllUsers(app);
     adaCookie = await setUpFirstUser(app, ADA);
+    const ownerId = await workspaceOwnerId(app);
     [{ id: smartId }, { id: fastId }] = await db
       .insert(models)
-      .values([{ name: 'smart' }, { name: 'fast' }])
+      .values([
+        { userId: ownerId, name: 'smart' },
+        { userId: ownerId, name: 'fast' },
+      ])
       .returning({ id: models.id });
     [{ id: ciKeyId }, { id: laptopKeyId }] = await db
       .insert(apiKeys)
       .values([
-        { name: 'CI', keyId: 'ci', hash: 'hash-ci' },
-        { name: 'Laptop', keyId: 'laptop', hash: 'hash-laptop' },
+        { userId: ownerId, name: 'CI', keyId: 'ci', hash: 'hash-ci' },
+        { userId: ownerId, name: 'Laptop', keyId: 'laptop', hash: 'hash-laptop' },
       ])
       .returning({ id: apiKeys.id });
     smart = { modelId: smartId, modelName: 'smart' };
@@ -442,7 +447,7 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
   it('matches any of several Models', async () => {
     const [{ id: cheapId }] = await db
       .insert(models)
-      .values({ name: 'cheap' })
+      .values({ userId: await workspaceOwnerId(app), name: 'cheap' })
       .returning({ id: models.id });
     const createdAt = new Date('2026-11-02T10:00:00Z');
     await db.insert(usageLogs).values([
@@ -515,9 +520,14 @@ describe('Usage API: listing and filtering Usage Logs (e2e)', () => {
   });
 
   it('matches %, _ and \\ in the search literally', async () => {
+    const ownerId = await workspaceOwnerId(app);
     const [{ id: underscoredId }, { id: percentId }, { id: backslashId }] = await db
       .insert(models)
-      .values([{ name: 'gpt_4' }, { name: '50%off' }, { name: 'a\\b' }])
+      .values([
+        { userId: ownerId, name: 'gpt_4' },
+        { userId: ownerId, name: '50%off' },
+        { userId: ownerId, name: 'a\\b' },
+      ])
       .returning({ id: models.id });
     const createdAt = new Date('2026-11-02T10:00:00Z');
     await db.insert(usageLogs).values([

@@ -9,8 +9,10 @@ import {
   Post,
   Put,
 } from '@nestjs/common';
+import { CurrentUser } from '@nestjs/authentication';
 import { CommandBus } from '@nestjs/cqrs';
 import { DashboardController } from '@/auth/decorators/dashboard-controller.decorator';
+import type { User } from '@/users/models/user';
 import { AddRouteCommand } from './commands/impl/add-route.command';
 import { RemoveRouteCommand } from './commands/impl/remove-route.command';
 import { ReorderRoutesCommand } from './commands/impl/reorder-routes.command';
@@ -31,35 +33,39 @@ export class RoutesController {
 
   @Post('routes')
   addRoute(
+    @CurrentUser() user: User,
     @Param('modelId', ParseUUIDPipe) modelId: string,
     @Body({ schema: newRouteSchema }) newRoute: NewRoute,
   ): Promise<ModelDetail> {
-    return this.commandBus.execute(new AddRouteCommand(modelId, newRoute));
+    return this.commandBus.execute(new AddRouteCommand(modelId, user.id, newRoute));
   }
 
   @Patch('routes/:routeId')
   updateRoute(
+    @CurrentUser() user: User,
     @Param('modelId', ParseUUIDPipe) modelId: string,
     @Param('routeId', ParseUUIDPipe) routeId: string,
     @Body({ schema: routeChangesSchema }) changes: RouteChanges,
   ): Promise<ModelDetail> {
-    return this.commandBus.execute(new UpdateRouteCommand(modelId, routeId, changes));
+    return this.commandBus.execute(new UpdateRouteCommand(modelId, user.id, routeId, changes));
   }
 
   @Delete('routes/:routeId')
   @HttpCode(HttpStatus.NO_CONTENT)
   removeRoute(
+    @CurrentUser() user: User,
     @Param('modelId', ParseUUIDPipe) modelId: string,
     @Param('routeId', ParseUUIDPipe) routeId: string,
   ): Promise<void> {
-    return this.commandBus.execute(new RemoveRouteCommand(modelId, routeId));
+    return this.commandBus.execute(new RemoveRouteCommand(modelId, user.id, routeId));
   }
 
   @Put('route-order')
   reorderRoutes(
+    @CurrentUser() user: User,
     @Param('modelId', ParseUUIDPipe) modelId: string,
     @Body({ schema: routeOrderSchema }) order: RouteOrder,
   ): Promise<ModelDetail> {
-    return this.commandBus.execute(new ReorderRoutesCommand(modelId, order));
+    return this.commandBus.execute(new ReorderRoutesCommand(modelId, user.id, order));
   }
 }

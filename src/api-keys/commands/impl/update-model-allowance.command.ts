@@ -5,6 +5,7 @@ import type { ModelAllowanceChanges } from '@/api-keys/schemas/model-allowance.s
 export class UpdateModelAllowanceCommand extends Command<ModelAllowanceSummary> {
   constructor(
     readonly apiKeyId: string,
+    readonly userId: string,
     readonly allowanceId: string,
     readonly changes: ModelAllowanceChanges,
     readonly addToAllowedModels: boolean,

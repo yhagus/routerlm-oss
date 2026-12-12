@@ -1,6 +1,5 @@
 import { type IQueryHandler, QueryBus, QueryHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { eq } from 'drizzle-orm';
 import {
   type ListModelsResponseJson,
   listModelsResponseJsonOf,
@@ -8,6 +7,7 @@ import {
 import { ListIntegrationModelsQuery } from '@/control-plane/queries/impl/list-integration-models.query';
 import type { Database } from '@/db/schemas/relations';
 import { integrations } from '@/db/schemas';
+import { integrationOwnedBy } from '@/integrations/models/integration-exists';
 import { integrationNotFound } from '@/integrations/models/integration-not-found';
 import { ListIntegrationOfferedModelsQuery } from '@/integrations/queries/impl/list-integration-offered-models.query';
 
@@ -20,17 +20,19 @@ export class ListIntegrationOfferedModelsHandler implements IQueryHandler<ListIn
 
   async execute({
     integrationId,
+    userId,
   }: ListIntegrationOfferedModelsQuery): Promise<ListModelsResponseJson> {
     const [integration] = await this.db
       .select({
         integrationId: integrations.id,
+        userId: integrations.userId,
         integrationName: integrations.name,
         allowedModelIds: integrations.allowedModelIds,
         allowedModelGroupIds: integrations.allowedModelGroupIds,
         hasDirectUpstreamAccess: integrations.directUpstreamAccess,
       })
       .from(integrations)
-      .where(eq(integrations.id, integrationId));
+      .where(integrationOwnedBy(integrationId, userId));
     if (!integration) {
       throw integrationNotFound();
     }

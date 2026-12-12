@@ -4,7 +4,7 @@ import type { CreatedIntegration } from '@/integrations/models/integration';
 export class RotateIntegrationSecretCommand extends Command<CreatedIntegration> {
   constructor(
     readonly id: string,
-    readonly rotatedById: string,
+    readonly userId: string,
   ) {
     super();
   }

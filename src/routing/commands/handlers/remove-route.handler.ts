@@ -14,10 +14,10 @@ export class RemoveRouteHandler implements ICommandHandler<RemoveRouteCommand> {
     private readonly snapshot: SnapshotService,
   ) {}
 
-  async execute({ modelId, routeId }: RemoveRouteCommand): Promise<void> {
+  async execute({ modelId, userId, routeId }: RemoveRouteCommand): Promise<void> {
     const removed = await this.db
       .delete(routes)
-      .where(and(eq(routes.id, routeId), eq(routes.modelId, modelId)))
+      .where(and(eq(routes.id, routeId), eq(routes.modelId, modelId), eq(routes.userId, userId)))
       .returning({ id: routes.id });
     if (removed.length === 0) {
       throw new NotFoundException('Route not found');

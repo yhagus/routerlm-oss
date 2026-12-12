@@ -15,13 +15,16 @@ export class CreateModelHandler implements ICommandHandler<CreateModelCommand> {
     private readonly snapshot: SnapshotService,
   ) {}
 
-  async execute({ newModel }: CreateModelCommand): Promise<Model> {
+  async execute({ newModel, userId }: CreateModelCommand): Promise<Model> {
     const { groupIds, ...fields } = newModel;
     let created: typeof models.$inferSelect;
     try {
       created = await this.db.transaction(async (transaction) => {
-        const [model] = await transaction.insert(models).values(fields).returning();
-        await replaceModelGroups(transaction, model.id, groupIds);
+        const [model] = await transaction
+          .insert(models)
+          .values({ ...fields, userId })
+          .returning();
+        await replaceModelGroups(transaction, model, groupIds);
         return model;
       });
     } catch (error) {

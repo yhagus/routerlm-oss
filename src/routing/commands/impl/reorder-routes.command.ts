@@ -5,6 +5,7 @@ import type { RouteOrder } from '@/routing/schemas/routing.schema';
 export class ReorderRoutesCommand extends Command<ModelDetail> {
   constructor(
     readonly modelId: string,
+    readonly userId: string,
     readonly order: RouteOrder,
   ) {
     super();

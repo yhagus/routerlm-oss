@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { apiKeys, modelGroupMembers, modelGroups } from '@/db/schemas';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
+import { workspaceOwnerId } from './workspace-owner';
 
 export async function insertModelGroup(
   app: NestNodeApplication,
@@ -12,7 +13,7 @@ export async function insertModelGroup(
 ): Promise<string> {
   const [group] = await db
     .insert(modelGroups)
-    .values({ name: `${slug} group`, slug })
+    .values({ userId: await workspaceOwnerId(app), name: `${slug} group`, slug })
     .returning({ id: modelGroups.id });
   if (modelIds.length > 0) {
     await db

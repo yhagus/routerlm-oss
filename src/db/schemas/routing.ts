@@ -6,8 +6,10 @@ import {
   pgTable,
   primaryKey,
   text,
+  unique,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { users } from './access';
 import { createdAt, id, updatedAt } from './columns';
 import type { ReasoningEffort, ServiceTier } from '@/inference/models/internal-format';
 import { MODEL_KINDS, upstreamModels } from './upstream';
@@ -36,25 +38,43 @@ export type ParameterPolicy = {
   systemPrompt?: string;
 };
 
-export const models = pgTable('models', {
-  id: id(),
-  name: text('name').notNull().unique(),
-  displayName: text('display_name'),
-  kind: text('kind', { enum: MODEL_KINDS }).notNull().default('chat'),
-  isEnabled: boolean('is_enabled').notNull().default(true),
-  parameterPolicy: jsonb('parameter_policy').$type<ParameterPolicy>().notNull().default({}),
-  hasAutomaticCacheBreakpoints: boolean('has_automatic_cache_breakpoints').notNull().default(true),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
+function ownerId() {
+  return uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' });
+}
 
-export const modelGroups = pgTable('model_groups', {
-  id: id(),
-  name: text('name').notNull(),
-  slug: text('slug').notNull().unique(),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
+export const models = pgTable(
+  'models',
+  {
+    id: id(),
+    userId: ownerId(),
+    name: text('name').notNull(),
+    displayName: text('display_name'),
+    kind: text('kind', { enum: MODEL_KINDS }).notNull().default('chat'),
+    isEnabled: boolean('is_enabled').notNull().default(true),
+    parameterPolicy: jsonb('parameter_policy').$type<ParameterPolicy>().notNull().default({}),
+    hasAutomaticCacheBreakpoints: boolean('has_automatic_cache_breakpoints')
+      .notNull()
+      .default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [unique('models_user_id_name_unique').on(table.userId, table.name)],
+);
+
+export const modelGroups = pgTable(
+  'model_groups',
+  {
+    id: id(),
+    userId: ownerId(),
+    name: text('name').notNull(),
+    slug: text('slug').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [unique('model_groups_user_id_slug_unique').on(table.userId, table.slug)],
+);
 
 export const modelGroupMembers = pgTable(
   'model_group_members',
@@ -76,6 +96,7 @@ export const routes = pgTable(
   'routes',
   {
     id: id(),
+    userId: ownerId(),
     modelId: uuid('model_id')
       .notNull()
       .references(() => models.id, { onDelete: 'cascade' }),

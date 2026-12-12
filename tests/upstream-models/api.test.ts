@@ -154,7 +154,7 @@ describe('Upstream Models (e2e)', () => {
 
     it('refuses to change the Kind of an Upstream Model a Route uses', async () => {
       const id = await createAcmeLarge();
-      await insertRouteTo(db, id, 'smart');
+      await insertRouteTo(app, db, id, 'smart');
 
       const response = await request(app.getHttpServer())
         .patch(`/api/upstream-models/${id}`)
@@ -266,7 +266,7 @@ describe('Upstream Models (e2e)', () => {
   it('refuses to delete an Upstream Model a Route uses, naming the Model', async () => {
     const server = app.getHttpServer();
     const id = await createAcmeLarge();
-    await insertRouteTo(db, id, 'smart');
+    await insertRouteTo(app, db, id, 'smart');
 
     const refused = await request(server)
       .delete(`/api/upstream-models/${id}`)

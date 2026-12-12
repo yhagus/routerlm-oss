@@ -9,7 +9,7 @@ import { GetModelQuery } from '@/routing/queries/impl/get-model.query';
 export class GetModelHandler implements IQueryHandler<GetModelQuery> {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  execute({ modelId }: GetModelQuery): Promise<ModelDetail> {
-    return findModelDetail(this.db, modelId);
+  execute({ modelId, userId }: GetModelQuery): Promise<ModelDetail> {
+    return findModelDetail(this.db, modelId, userId);
   }
 }

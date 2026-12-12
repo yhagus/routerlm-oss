@@ -5,6 +5,7 @@ import type { IntegrationCustomersQuery } from '@/integrations/schemas/integrati
 export class ListIntegrationCustomersQuery extends Query<IntegrationCustomerPage> {
   constructor(
     readonly integrationId: string,
+    readonly userId: string,
     readonly pageQuery: IntegrationCustomersQuery,
   ) {
     super();

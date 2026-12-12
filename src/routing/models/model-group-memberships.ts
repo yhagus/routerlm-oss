@@ -1,17 +1,25 @@
-import { asc, eq, type SQL } from 'drizzle-orm';
+import { NotFoundException } from '@nestjs/common';
+import { and, asc, eq, inArray, type SQL } from 'drizzle-orm';
 import type { Database, Transaction } from '@/db/schemas/relations';
 import { modelGroupMembers, modelGroups } from '@/db/schemas';
 import type { ModelGroupRef } from './model';
 
 export async function replaceModelGroups(
   transaction: Transaction,
-  modelId: string,
+  model: { id: string; userId: string },
   groupIds: string[],
 ): Promise<void> {
-  await transaction.delete(modelGroupMembers).where(eq(modelGroupMembers.modelId, modelId));
+  const ownedGroups = await transaction
+    .select({ id: modelGroups.id })
+    .from(modelGroups)
+    .where(and(inArray(modelGroups.id, groupIds), eq(modelGroups.userId, model.userId)));
+  if (ownedGroups.length !== groupIds.length) {
+    throw new NotFoundException('Model Group not found');
+  }
+  await transaction.delete(modelGroupMembers).where(eq(modelGroupMembers.modelId, model.id));
   await transaction
     .insert(modelGroupMembers)
-    .values(groupIds.map((modelGroupId) => ({ modelId, modelGroupId })));
+    .values(groupIds.map((modelGroupId) => ({ modelId: model.id, modelGroupId })));
 }
 
 export async function findModelGroups(db: Database, modelId: string): Promise<ModelGroupRef[]> {

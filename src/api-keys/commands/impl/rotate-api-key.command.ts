@@ -4,7 +4,7 @@ import type { CreatedApiKey } from '@/api-keys/models/api-key';
 export class RotateApiKeyCommand extends Command<CreatedApiKey> {
   constructor(
     readonly id: string,
-    readonly rotatedById: string,
+    readonly userId: string,
   ) {
     super();
   }

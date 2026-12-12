@@ -5,6 +5,7 @@ import type { ModelGroupChanges } from '@/model-groups/schemas/model-group.schem
 export class UpdateModelGroupCommand extends Command<ModelGroup> {
   constructor(
     readonly modelGroupId: string,
+    readonly userId: string,
     readonly changes: ModelGroupChanges,
   ) {
     super();

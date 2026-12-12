@@ -11,10 +11,11 @@ import { ListApiKeysQuery } from '@/api-keys/queries/impl/list-api-keys.query';
 export class ListApiKeysHandler implements IQueryHandler<ListApiKeysQuery> {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  execute({ filter }: ListApiKeysQuery): Promise<ApiKeySummary[]> {
+  execute({ userId, filter }: ListApiKeysQuery): Promise<ApiKeySummary[]> {
     return selectApiKeySummaries(
       this.db,
       and(
+        eq(apiKeys.userId, userId),
         filter.integrationId === undefined
           ? undefined
           : eq(apiKeys.integrationId, filter.integrationId),

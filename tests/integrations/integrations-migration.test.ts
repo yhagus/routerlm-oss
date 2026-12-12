@@ -4,7 +4,11 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 import { relations } from '@/db/schemas/relations';
 import { createEmptyDatabase, dropDatabase } from '@tests/support/isolated-database';
-import { copyMigrationsBefore, MIGRATIONS_FOLDER } from '@tests/support/migrations';
+import {
+  copyMigrationsBefore,
+  insertFixtureOwner,
+  MIGRATIONS_FOLDER,
+} from '@tests/support/migrations';
 
 const INTEGRATIONS_MIGRATION_SUFFIX = '_integrations';
 
@@ -48,6 +52,7 @@ describe('Integrations migration (e2e)', () => {
       [usageLogId],
     );
 
+    await insertFixtureOwner(pool);
     await migrate(drizzle({ client: pool, relations }), { migrationsFolder: MIGRATIONS_FOLDER });
 
     const keys = await pool.query(

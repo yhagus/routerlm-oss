@@ -1,17 +1,18 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { type ModelKind, upstreamModels } from '@/db/schemas';
+import { upstreamModelVisibleTo } from '@/upstream/models/workspace-scope';
 
 export async function assertRouteKindFits(
   db: Database,
-  model: { name: string; kind: ModelKind },
+  model: { name: string; kind: ModelKind; userId: string },
   upstreamModelRowId: string,
 ): Promise<void> {
   const [upstreamModel] = await db
     .select({ upstreamModelId: upstreamModels.upstreamModelId, kind: upstreamModels.kind })
     .from(upstreamModels)
-    .where(eq(upstreamModels.id, upstreamModelRowId));
+    .where(and(eq(upstreamModels.id, upstreamModelRowId), upstreamModelVisibleTo(model.userId)));
   if (!upstreamModel) {
     throw new NotFoundException('Upstream Model not found');
   }

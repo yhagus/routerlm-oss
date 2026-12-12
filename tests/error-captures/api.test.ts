@@ -36,11 +36,11 @@ describe('Error Captures API (e2e)', () => {
     adaCookie = await setUpFirstUser(app, ADA);
     const [{ id: modelId }] = await db
       .insert(models)
-      .values({ name: 'smart' })
+      .values({ userId: await workspaceOwnerId(app), name: 'smart' })
       .returning({ id: models.id });
     const [{ id: apiKeyId }] = await db
       .insert(apiKeys)
-      .values({ name: 'CI', keyId: 'ci', hash: 'hash-ci' })
+      .values({ userId: await workspaceOwnerId(app), name: 'CI', keyId: 'ci', hash: 'hash-ci' })
       .returning({ id: apiKeys.id });
     const [{ id: providerId }] = await db
       .insert(providers)
@@ -182,11 +182,16 @@ describe('Error Captures API (e2e)', () => {
   it('searches Model names, API Key names and error codes, alongside the Usage Log filter', async () => {
     const [{ id: fastId }] = await db
       .insert(models)
-      .values({ name: 'fast' })
+      .values({ userId: await workspaceOwnerId(app), name: 'fast' })
       .returning({ id: models.id });
     const [{ id: laptopKeyId }] = await db
       .insert(apiKeys)
-      .values({ name: 'Laptop', keyId: 'laptop', hash: 'hash-laptop' })
+      .values({
+        userId: await workspaceOwnerId(app),
+        name: 'Laptop',
+        keyId: 'laptop',
+        hash: 'hash-laptop',
+      })
       .returning({ id: apiKeys.id });
     const [{ id: timedOutLogId }] = await db
       .insert(usageLogs)

@@ -6,6 +6,7 @@ import { models } from '@/db/schemas';
 import { insertModelGroup } from '@tests/support/model-groups';
 import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 const OPERATOR = { email: 'ops@example.com', password: 'ops password' };
 
@@ -71,7 +72,7 @@ describe('Models in Model Groups (e2e)', () => {
   });
 
   it('lists a Model from before Model Groups with no groups', async () => {
-    await db.insert(models).values({ name: 'legacy' });
+    await db.insert(models).values({ userId: await workspaceOwnerId(app), name: 'legacy' });
 
     const list = await request(app.getHttpServer())
       .get('/api/models')

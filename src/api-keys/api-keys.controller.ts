@@ -32,6 +32,7 @@ import type {
 import { ListApiKeyRotationsQuery } from './queries/impl/list-api-key-rotations.query';
 import { ListApiKeysQuery } from './queries/impl/list-api-keys.query';
 import { ListModelChoicesQuery } from './queries/impl/list-model-choices.query';
+import { RequireOwnedApiKeyQuery } from './queries/impl/require-owned-api-key.query';
 import { RevealApiKeyQuery } from './queries/impl/reveal-api-key.query';
 import {
   type ApiKeyChanges,
@@ -57,58 +58,65 @@ export class ApiKeysController {
 
   @Get()
   listApiKeys(
+    @CurrentUser() user: User,
     @Query({ schema: apiKeyListQuerySchema }) filter: ApiKeyListQuery,
   ): Promise<ApiKeySummary[]> {
-    return this.queryBus.execute(new ListApiKeysQuery(filter));
+    return this.queryBus.execute(new ListApiKeysQuery(user.id, filter));
   }
 
   @Get('model-choices')
-  listModelChoices(): Promise<ModelChoice[]> {
-    return this.queryBus.execute(new ListModelChoicesQuery());
+  listModelChoices(@CurrentUser() user: User): Promise<ModelChoice[]> {
+    return this.queryBus.execute(new ListModelChoicesQuery(user.id));
   }
 
   @Post()
   createApiKey(
     @Body({ schema: newApiKeyWithModelAllowancesSchema }) newKey: NewApiKeyWithModelAllowances,
-    @CurrentUser() creator: User,
+    @CurrentUser() user: User,
   ): Promise<CreatedApiKey> {
-    return this.commandBus.execute(new CreateApiKeyCommand(newKey, creator.id));
+    return this.commandBus.execute(new CreateApiKeyCommand(newKey, user.id));
   }
 
   @Get(':id/key')
-  revealApiKey(@Param('id', ParseUUIDPipe) id: string): Promise<{ key: string }> {
-    return this.queryBus.execute(new RevealApiKeyQuery(id));
+  revealApiKey(
+    @CurrentUser() user: User,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<{ key: string }> {
+    return this.queryBus.execute(new RevealApiKeyQuery(id, user.id));
   }
 
   @Patch(':id')
   updateApiKey(
+    @CurrentUser() user: User,
     @Param('id', ParseUUIDPipe) id: string,
     @Body({ schema: apiKeyChangesSchema }) changes: ApiKeyChanges,
   ): Promise<ApiKeySummary> {
-    return this.commandBus.execute(new UpdateApiKeyCommand(id, changes));
+    return this.commandBus.execute(new UpdateApiKeyCommand(id, user.id, changes));
   }
 
   @Post(':id/rotate')
   rotateApiKey(
     @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() rotator: User,
+    @CurrentUser() user: User,
   ): Promise<CreatedApiKey> {
-    return this.commandBus.execute(new RotateApiKeyCommand(id, rotator.id));
+    return this.commandBus.execute(new RotateApiKeyCommand(id, user.id));
   }
 
   @Post(':id/allowances')
   createModelAllowance(
+    @CurrentUser() user: User,
     @Param('id', ParseUUIDPipe) id: string,
     @Body({ schema: modelAllowanceCreationSchema })
     { allowance, addToAllowedModels }: ModelAllowanceCreation,
   ): Promise<ModelAllowanceSummary> {
     return this.commandBus.execute(
-      new CreateModelAllowanceCommand(id, allowance, addToAllowedModels),
+      new CreateModelAllowanceCommand(id, user.id, allowance, addToAllowedModels),
     );
   }
 
   @Patch(':id/allowances/:allowanceId')
   updateModelAllowance(
+    @CurrentUser() user: User,
     @Param('id', ParseUUIDPipe) id: string,
     @Param('allowanceId', ParseUUIDPipe) allowanceId: string,
     @Body({ schema: modelAllowanceUpdateSchema }) {
@@ -117,33 +125,41 @@ export class ApiKeysController {
     }: ModelAllowanceUpdate,
   ): Promise<ModelAllowanceSummary> {
     return this.commandBus.execute(
-      new UpdateModelAllowanceCommand(id, allowanceId, changes, addToAllowedModels),
+      new UpdateModelAllowanceCommand(id, user.id, allowanceId, changes, addToAllowedModels),
     );
   }
 
   @Delete(':id/allowances/:allowanceId')
   @HttpCode(HttpStatus.NO_CONTENT)
   deleteModelAllowance(
+    @CurrentUser() user: User,
     @Param('id', ParseUUIDPipe) id: string,
     @Param('allowanceId', ParseUUIDPipe) allowanceId: string,
   ): Promise<void> {
-    return this.commandBus.execute(new DeleteModelAllowanceCommand(id, allowanceId));
+    return this.commandBus.execute(new DeleteModelAllowanceCommand(id, user.id, allowanceId));
   }
 
   @Get(':id/rotations')
-  listApiKeyRotations(@Param('id', ParseUUIDPipe) id: string): Promise<ApiKeyRotation[]> {
-    return this.queryBus.execute(new ListApiKeyRotationsQuery(id));
+  listApiKeyRotations(
+    @CurrentUser() user: User,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ApiKeyRotation[]> {
+    return this.queryBus.execute(new ListApiKeyRotationsQuery(id, user.id));
   }
 
   @Post(':id/revoke')
   @HttpCode(HttpStatus.NO_CONTENT)
-  revokeApiKey(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    return this.commandBus.execute(new RevokeApiKeyCommand(id));
+  revokeApiKey(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    return this.commandBus.execute(new RevokeApiKeyCommand(id, user.id));
   }
 
   @Post(':id/response-cache/clear')
   @HttpCode(HttpStatus.NO_CONTENT)
-  clearResponseCache(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    return this.commandBus.execute(new ClearResponseCacheCommand(id));
+  async clearResponseCache(
+    @CurrentUser() user: User,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    await this.queryBus.execute(new RequireOwnedApiKeyQuery(id, user.id));
+    await this.commandBus.execute(new ClearResponseCacheCommand(id));
   }
 }

@@ -46,6 +46,9 @@ export const sessions = pgTable(
 
 export const integrations = pgTable('integrations', {
   id: id(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   keyId: text('key_id').notNull().unique(),
   hash: text('hash').notNull(),
@@ -85,6 +88,9 @@ export const apiKeys = pgTable(
   'api_keys',
   {
     id: id(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     keyId: text('key_id').notNull().unique(),
     hash: text('hash').notNull(),
@@ -109,6 +115,7 @@ export const apiKeys = pgTable(
   },
   (table) => [
     index('api_keys_integration_id_customer_id_idx').on(table.integrationId, table.customerId),
+    index('api_keys_user_id_idx').on(table.userId),
   ],
 );
 

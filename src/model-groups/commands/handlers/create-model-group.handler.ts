@@ -10,9 +10,12 @@ import { CreateModelGroupCommand } from '@/model-groups/commands/impl/create-mod
 export class CreateModelGroupHandler implements ICommandHandler<CreateModelGroupCommand> {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async execute({ newModelGroup }: CreateModelGroupCommand): Promise<ModelGroup> {
+  async execute({ newModelGroup, userId }: CreateModelGroupCommand): Promise<ModelGroup> {
     try {
-      const [created] = await this.db.insert(modelGroups).values(newModelGroup).returning();
+      const [created] = await this.db
+        .insert(modelGroups)
+        .values({ ...newModelGroup, userId })
+        .returning();
       return created;
     } catch (error) {
       throw toModelGroupWriteError(error, newModelGroup.slug);
