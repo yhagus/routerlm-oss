@@ -27,6 +27,7 @@ describe('Authentication: first-run setup (e2e)', () => {
     expect(response.body).toEqual({
       id: expect.any(String),
       email: FIRST_USER.email,
+      role: 'maintainer',
       createdById: null,
       createdAt: expect.any(String),
     });
@@ -38,13 +39,14 @@ describe('Authentication: first-run setup (e2e)', () => {
       .expect(409);
   });
 
-  it('signs the first User in', async () => {
+  it('signs the first User in as a Maintainer', async () => {
     const cookie = await setUpFirstUser(app, FIRST_USER);
 
     const me = await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', cookie);
 
     expect(me.status).toBe(200);
     expect(me.body.email).toBe(FIRST_USER.email);
+    expect(me.body.role).toBe('maintainer');
   });
 
   it('rejects an invalid payload', async () => {

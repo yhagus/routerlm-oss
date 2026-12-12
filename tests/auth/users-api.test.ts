@@ -50,16 +50,63 @@ describe('Users (e2e)', () => {
       {
         id: expect.any(String),
         email: ADA.email,
+        role: 'maintainer',
         createdById: null,
         createdAt: expect.any(String),
       },
       {
         id: grace.id,
         email: GRACE.email,
+        role: 'tenant',
         createdById: list.body[0].id,
         createdAt: expect.any(String),
       },
     ]);
+  });
+
+  it('creates another Maintainer when asked to', async () => {
+    const created = await request(app.getHttpServer())
+      .post('/api/users')
+      .set('Cookie', adaCookie)
+      .send({ ...GRACE, role: 'maintainer' })
+      .expect(201);
+
+    expect(created.body.role).toBe('maintainer');
+  });
+
+  it("changes a User's role, which takes effect in their current session", async () => {
+    const server = app.getHttpServer();
+    const grace = await createGrace();
+
+    const changed = await request(server)
+      .patch(`/api/users/${grace.id}`)
+      .set('Cookie', adaCookie)
+      .send({ role: 'maintainer' })
+      .expect(200);
+
+    expect(changed.body).toMatchObject({ id: grace.id, role: 'maintainer' });
+    const me = await request(server).get('/api/auth/me').set('Cookie', grace.cookie).expect(200);
+    expect(me.body.role).toBe('maintainer');
+  });
+
+  it('refuses to demote the last Maintainer', async () => {
+    const server = app.getHttpServer();
+    await createGrace();
+    const me = await request(server).get('/api/auth/me').set('Cookie', adaCookie).expect(200);
+
+    await request(server)
+      .patch(`/api/users/${me.body.id}`)
+      .set('Cookie', adaCookie)
+      .send({ role: 'tenant' })
+      .expect(409);
+  });
+
+  it('refuses to delete the last Maintainer, even while Tenants remain', async () => {
+    const server = app.getHttpServer();
+    await createGrace();
+    const me = await request(server).get('/api/auth/me').set('Cookie', adaCookie).expect(200);
+
+    await request(server).delete(`/api/users/${me.body.id}`).set('Cookie', adaCookie).expect(409);
   });
 
   it('refuses a second User with the same email, whatever its case', async () => {

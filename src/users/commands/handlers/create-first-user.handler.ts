@@ -25,7 +25,7 @@ export class CreateFirstUserHandler implements ICommandHandler<CreateFirstUserCo
       }
       const [created] = await tx
         .insert(users)
-        .values({ email: normalizeEmail(newUser.email), passwordHash })
+        .values({ email: normalizeEmail(newUser.email), passwordHash, role: 'maintainer' })
         .returning(userColumns);
       return created;
     });

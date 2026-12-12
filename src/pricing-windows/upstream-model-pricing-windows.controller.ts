@@ -1,5 +1,6 @@
 import { Body, Get, Param, ParseUUIDPipe, Put } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
+import { MaintainerOnly } from '@/auth/decorators/maintainer-only.decorator';
 import { DashboardController } from '@/auth/decorators/dashboard-controller.decorator';
 import { ReplaceUpstreamModelPricingWindowsCommand } from './commands/impl/replace-upstream-model-pricing-windows.command';
 import type { AttachedPricingWindow } from './models/upstream-model-pricing-windows';
@@ -21,6 +22,7 @@ export class UpstreamModelPricingWindowsController {
   }
 
   @Put(':id/pricing-windows')
+  @MaintainerOnly()
   replaceUpstreamModelPricingWindows(
     @Param('id', ParseUUIDPipe) upstreamModelId: string,
     @Body({ schema: windowPricesListSchema }) entries: WindowPricesEntry[],

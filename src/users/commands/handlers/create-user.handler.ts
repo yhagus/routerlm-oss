@@ -21,7 +21,12 @@ export class CreateUserHandler implements ICommandHandler<CreateUserCommand> {
     try {
       const [created] = await this.db
         .insert(users)
-        .values({ email: normalizeEmail(newUser.email), passwordHash, createdById })
+        .values({
+          email: normalizeEmail(newUser.email),
+          passwordHash,
+          role: newUser.role,
+          createdById,
+        })
         .returning(userColumns);
       return created;
     } catch (error) {

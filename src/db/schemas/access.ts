@@ -11,10 +11,14 @@ import {
 } from 'drizzle-orm/pg-core';
 import { at, createdAt, id, updatedAt } from './columns';
 
+export const USER_ROLES = ['maintainer', 'tenant'] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
 export const users = pgTable('users', {
   id: id(),
   email: text('email').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
+  role: text('role', { enum: USER_ROLES }).notNull().default('tenant'),
   createdById: uuid('created_by_id').references((): AnyPgColumn => users.id, {
     onDelete: 'set null',
   }),

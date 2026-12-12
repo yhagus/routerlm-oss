@@ -117,6 +117,7 @@ export class SeedDemoHandler implements ICommandHandler<SeedDemoCommand> {
       .values({
         email: normalizeEmail(DEMO_USER.email),
         passwordHash: await this.passwordHasher.hash(DEMO_USER.password),
+        role: 'maintainer',
       })
       .returning({ id: users.id, email: users.email });
     return created;
