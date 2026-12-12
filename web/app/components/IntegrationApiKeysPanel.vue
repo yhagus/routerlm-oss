@@ -19,6 +19,8 @@ import { dateFormat } from '~/lib/dateFormats';
 const props = defineProps<{ integrationId: string }>();
 const emit = defineEmits<{ revoked: [] }>();
 
+const workspacePath = useWorkspacePath();
+
 const { $dashboardApi } = useNuxtApp();
 const { showToast } = useToast();
 const {
@@ -115,7 +117,10 @@ async function revoke(): Promise<void> {
     :refresh="refresh"
   >
     <template #controls>
-      <NuxtLink class="button button--quiet" :to="`/api-keys?integration=${integrationId}`">
+      <NuxtLink
+        class="button button--quiet"
+        :to="workspacePath(`/api-keys?integration=${integrationId}`)"
+      >
         View in API Keys <ArrowRight :size="14" />
       </NuxtLink>
     </template>

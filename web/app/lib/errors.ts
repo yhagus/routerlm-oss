@@ -2,7 +2,13 @@ import { createError, type NuxtError } from '#app';
 
 const NOT_FOUND = 404;
 
-export type MissingResource = 'Provider' | 'Model' | 'Error Capture' | 'Usage Log' | 'Integration';
+export type MissingResource =
+  | 'Provider'
+  | 'Model'
+  | 'Error Capture'
+  | 'Usage Log'
+  | 'Integration'
+  | 'User';
 
 const MISSING_RESOURCE_HINTS = {
   Provider: 'It may have been deleted, along with its Provider Accounts and Upstream Models.',
@@ -10,6 +16,7 @@ const MISSING_RESOURCE_HINTS = {
   'Error Capture': 'It may have passed the retention period and been removed.',
   'Usage Log': 'Check the link: no request was recorded with this id.',
   Integration: 'It may have been deleted, which revoked all its API Keys.',
+  User: 'They may have been deleted. Their Usage Logs stay in the gateway.',
 } as const satisfies Record<MissingResource, string>;
 
 interface MissingResourceData {

@@ -33,8 +33,10 @@ const themeIcon = computed(() => {
   return Monitor;
 });
 const WAITING_COUNT_INTERVAL_MS = 10_000;
-const { data: waitingCount, refresh: refreshWaitingCount } =
-  useDashboardApi<WaitingRequestCount>('/waiting-requests/count');
+const { data: waitingCount, refresh: refreshWaitingCount } = useDashboardApi<WaitingRequestCount>(
+  '/waiting-requests/count',
+  { workspaceUserId: null },
+);
 usePollWhileVisible(() => refreshWaitingCount({ dedupe: 'defer' }), WAITING_COUNT_INTERVAL_MS);
 
 const NEWEST_MODELS_FOR_BADGE = 5;
@@ -42,6 +44,7 @@ const { data: newestModels } = useDashboardApi<CatalogGapPage>(CATALOG_GAPS_PATH
   key: 'model-releases-badge',
   query: { page: 1, pageSize: NEWEST_MODELS_FOR_BADGE },
   immediate: isMaintainer.value,
+  workspaceUserId: null,
 });
 
 function navigationBadgeOf(path: string): string | undefined {

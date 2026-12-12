@@ -23,6 +23,8 @@ import { modelOptionOf } from '~/lib/routing';
 import type { ProviderAccount } from '~/lib/upstream';
 import { isTimeRange, TIME_RANGES, type TimeRange, timeRangeStart } from '~/lib/usage';
 
+const workspacePath = useWorkspacePath();
+
 useHead({ title: 'Error Captures' });
 
 const route = useRoute();
@@ -197,7 +199,7 @@ const columns: DataTableColumn<ErrorCaptureSummary>[] = [
 
     <p v-if="usageLogId" class="filter-note">
       Showing the captures of one request.
-      <NuxtLink to="/error-captures">Show all</NuxtLink>
+      <NuxtLink :to="workspacePath('/error-captures')">Show all</NuxtLink>
     </p>
 
     <DataTable
@@ -317,7 +319,9 @@ const columns: DataTableColumn<ErrorCaptureSummary>[] = [
         }}</span>
       </template>
       <template #cell-actions="{ row: capture }">
-        <NuxtLink class="row-action" :to="`/error-captures/${capture.id}`">View</NuxtLink>
+        <NuxtLink class="row-action" :to="workspacePath(`/error-captures/${capture.id}`)"
+          >View</NuxtLink
+        >
       </template>
       <template #empty>
         <EmptyState v-if="isNarrowed" :icon="SearchX">

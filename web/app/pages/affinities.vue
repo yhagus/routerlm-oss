@@ -24,6 +24,8 @@ import { type FilterOption, isUuid, missingOptions } from '~/lib/queryFilters';
 import { mainBaseUrl, type Provider, type ProviderAccount } from '~/lib/upstream';
 import { apiKeyLink, customerLabel, playgroundCallerLabel } from '~/lib/waitingRequests';
 
+const workspacePath = useWorkspacePath();
+
 useHead({ title: 'Affinities' });
 
 function isUuidOrNone(value: string): value is string {
@@ -267,7 +269,9 @@ const columns: DataTableColumn<Affinity>[] = [
         </template>
         <template #cell-apiKey="{ row: { owner } }">
           <template v-if="owner.kind === 'api-key'">
-            <NuxtLink :to="apiKeyLink(owner.apiKeyName)">{{ owner.apiKeyName }}</NuxtLink>
+            <NuxtLink :to="workspacePath(apiKeyLink(owner.apiKeyName))">{{
+              owner.apiKeyName
+            }}</NuxtLink>
             <span v-if="owner.customer" class="cell-note">{{ customerLabel(owner.customer) }}</span>
           </template>
           <template v-else>{{ playgroundCallerLabel(owner.userEmail) }}</template>

@@ -25,6 +25,8 @@ import {
 } from '~/lib/integrations';
 import { formatCount } from '~/lib/usage';
 
+const workspacePath = useWorkspacePath();
+
 const TABS = ['overview', 'api-keys', 'customers', 'usage', 'models', 'secret-history'] as const;
 type Tab = (typeof TABS)[number];
 
@@ -119,13 +121,15 @@ function handleMoreAction(id: MoreActionId): void {
 
 async function handleDeleted(deleted: IntegrationSummary): Promise<void> {
   showToast(`Deleted ${deleted.name}`);
-  await navigateTo('/integrations');
+  await navigateTo(workspacePath('/integrations'));
 }
 </script>
 
 <template>
   <div class="page-view">
-    <NuxtLink class="back-link" to="/integrations"><ArrowLeft :size="13" /> Integrations</NuxtLink>
+    <NuxtLink class="back-link" :to="workspacePath('/integrations')"
+      ><ArrowLeft :size="13" /> Integrations</NuxtLink
+    >
 
     <EmptyState
       v-if="loadError"

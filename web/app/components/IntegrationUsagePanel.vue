@@ -18,6 +18,8 @@ import {
 
 const props = defineProps<{ integrationId: string }>();
 
+const workspacePath = useWorkspacePath();
+
 const NEWEST_LOG_COUNT = 20;
 
 const {
@@ -66,7 +68,7 @@ const columns: DataTableColumn<UsageLogSummary>[] = [
     <template #controls>
       <NuxtLink
         class="button button--quiet"
-        :to="{ path: '/usage', query: { integration: integrationId, range: 'all' } }"
+        :to="{ path: workspacePath('/usage'), query: { integration: integrationId, range: 'all' } }"
       >
         View all in Usage <ArrowRight :size="14" />
       </NuxtLink>

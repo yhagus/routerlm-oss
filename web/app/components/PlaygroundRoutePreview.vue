@@ -17,6 +17,8 @@ const props = defineProps<{
   providerLogos: Map<string, string | null>;
 }>();
 
+const workspacePath = useWorkspacePath();
+
 function blockerOf(route: RouteSummary): string | null {
   if (!route.isEnabled) return 'Route disabled';
   if (!route.provider.isEnabled) return 'Provider disabled';
@@ -72,7 +74,7 @@ const hasPolicyPrompt = computed(() => Boolean(props.model?.parameterPolicy.syst
           <h2 id="route-preview-routes">Routes for {{ model.name }}</h2>
           <p v-if="routes.length === 0" class="route-preview__warn">
             <TriangleAlert :size="13" /> No Routes, so every request fails.
-            <NuxtLink :to="`/models/${model.id}`">Add one</NuxtLink>
+            <NuxtLink :to="workspacePath(`/models/${model.id}`)">Add one</NuxtLink>
           </p>
           <p v-else-if="usableCount === 0" class="route-preview__warn">
             <TriangleAlert :size="13" /> None of the {{ routes.length }} Routes can serve requests.

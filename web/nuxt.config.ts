@@ -1,6 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import type { NuxtPage } from 'nuxt/schema';
 import packageJson from './package.json';
+import { WORKSPACE_PAGE_PATHS, WORKSPACE_ROUTE_PARAM } from './app/lib/workspaceScope';
 
 const isDocsSite = process.env.ROUTERLM_WEB_TARGET === 'docs';
 
@@ -15,6 +16,21 @@ function keepOnlyDocsPages(pages: NuxtPage[]): void {
     return sitePath ? [{ ...page, path: sitePath }] : [];
   });
   pages.splice(0, pages.length, ...docsPages);
+}
+
+const WORKSPACE_PARENT_PATH = `/users/:${WORKSPACE_ROUTE_PARAM}()`;
+const workspacePagePaths: ReadonlySet<string> = new Set(WORKSPACE_PAGE_PATHS);
+
+function nestWorkspacePagesUnderUsers(pages: NuxtPage[]): void {
+  const parent = pages.find((page) => page.path === WORKSPACE_PARENT_PATH);
+  if (!parent) throw new Error(`Missing the ${WORKSPACE_PARENT_PATH} page`);
+  const workspacePages = pages.filter((page) => workspacePagePaths.has(page.path));
+  parent.name = undefined;
+  parent.children = workspacePages.map((page) => ({
+    ...page,
+    name: `workspace-${page.name ?? page.path}`,
+    path: page.path.slice(1),
+  }));
 }
 
 const themeBootScript = `(function(){try{var t=localStorage.getItem("routerlm-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}})()`;
@@ -47,6 +63,7 @@ export default defineNuxtConfig({
   hooks: {
     'pages:extend'(pages) {
       if (isDocsSite) keepOnlyDocsPages(pages);
+      else nestWorkspacePagesUnderUsers(pages);
     },
   },
   css: ['@fontsource-variable/plus-jakarta-sans', '~/assets/css/main.css'],

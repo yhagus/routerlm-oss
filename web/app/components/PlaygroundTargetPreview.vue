@@ -3,6 +3,8 @@ import { Boxes, CloudOff } from '@lucide/vue';
 
 defineProps<{ isLogEmpty: boolean }>();
 
+const workspacePath = useWorkspacePath();
+
 const {
   kindLabel,
   source,
@@ -30,8 +32,9 @@ const {
     <EmptyState v-else-if="!isLoadingModels && modelOptions.length === 0" :icon="Boxes">
       <strong>No enabled {{ kindLabel }} Model to try.</strong
       ><span
-        >Create or enable one on the <NuxtLink to="/models">Models</NuxtLink> page, or send to an
-        Upstream Model directly.</span
+        >Create or enable one on the
+        <NuxtLink :to="workspacePath('/models')">Models</NuxtLink> page, or send to an Upstream
+        Model directly.</span
       >
     </EmptyState>
     <div v-else-if="isLoadingModels" class="route-preview__loading">
@@ -54,7 +57,7 @@ const {
       <strong>No enabled {{ kindLabel }} Upstream Model to try.</strong
       ><span
         >Enable a Provider and one of its models on the
-        <NuxtLink to="/upstream-models">Upstream Models</NuxtLink> page.</span
+        <NuxtLink :to="workspacePath('/upstream-models')">Upstream Models</NuxtLink> page.</span
       >
     </EmptyState>
     <div v-else-if="isLoadingUpstream" class="route-preview__loading">

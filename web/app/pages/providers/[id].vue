@@ -30,6 +30,9 @@ import {
   officialLabHint,
   verifiedHint,
 } from '~/lib/upstream';
+import { workspaceDataKey, workspaceUserIdOf } from '~/lib/workspaceScope';
+
+const workspacePath = useWorkspacePath();
 
 const TABS = ['accounts', 'models', 'configuration'] as const;
 type Tab = (typeof TABS)[number];
@@ -43,7 +46,10 @@ const { showToast } = useToast();
 const PROVIDERS_KEY = 'provider-detail:providers';
 const ACCOUNTS_KEY = 'provider-detail:accounts';
 const MODELS_KEY = 'provider-detail:models';
-clearNuxtData([PROVIDERS_KEY, ACCOUNTS_KEY, MODELS_KEY]);
+const workspaceUserId = workspaceUserIdOf(route);
+clearNuxtData(
+  [PROVIDERS_KEY, ACCOUNTS_KEY, MODELS_KEY].map((key) => workspaceDataKey(key, workspaceUserId)),
+);
 
 const {
   data: providers,
@@ -138,7 +144,7 @@ async function deleteProvider(): Promise<void> {
     await $dashboardApi(`/providers/${providerId}`, { method: 'DELETE' });
     showToast(`Deleted ${name}`);
     isDeleteOpen.value = false;
-    await navigateTo('/providers');
+    await navigateTo(workspacePath('/providers'));
   } catch (error) {
     deleteError.value = apiErrorMessage(error, "Couldn't delete the Provider.");
   } finally {
@@ -205,7 +211,9 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
 
 <template>
   <div class="page-view">
-    <NuxtLink class="back-link" to="/providers"><ArrowLeft :size="13" /> Providers</NuxtLink>
+    <NuxtLink class="back-link" :to="workspacePath('/providers')"
+      ><ArrowLeft :size="13" /> Providers</NuxtLink
+    >
 
     <EmptyState
       v-if="loadError"
