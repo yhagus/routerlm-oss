@@ -1,3 +1,26 @@
+# v8.1.0 (2026-12-13)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do: no migrations, no new configuration – [da2f97e](https://github.com/yhagus/routerlm-oss/commit/da2f97e9018851b8c99114fbb043d4dc15d16838), [077d37d](https://github.com/yhagus/routerlm-oss/commit/077d37d646b6daf750c0a3c5d7787c0b8629bb2f)
+
+**Provider Accounts**
+* New `DELETE /api/provider-accounts/:id/exhausted` endpoint (204, scoped to the caller's workspace) ends an Exhausted state at once, so the Provider Account is routable again without waiting for its Quota Meter to reset. The Provider Account table gets a matching "Clear Exhausted" icon button on Exhausted rows – [da2f97e](https://github.com/yhagus/routerlm-oss/commit/da2f97e9018851b8c99114fbb043d4dc15d16838)
+
+**Quota Meters**
+* Kimi Code API-key accounts report no `boosterWallet` in `/usages`. A missing wallet now means the Bonus Credits balance is unknown, so such an account is no longer marked Exhausted just because its monthly limits sit at 100%, and a servable account keeps being routed. Kimi's own `exceeded_current_quota_error` still marks it Exhausted. An account already marked Exhausted stays so until the mark expires or is cleared (for example with the new Clear Exhausted action) – [077d37d](https://github.com/yhagus/routerlm-oss/commit/077d37d646b6daf750c0a3c5d7787c0b8629bb2f)
+
+#### Features
+* `upstream`
+  * [da2f97e](https://github.com/yhagus/routerlm-oss/commit/da2f97e9018851b8c99114fbb043d4dc15d16838) feat(upstream): add a clear exhausted row action
+
+#### Bug fixes
+* `quota-meters`
+  * [077d37d](https://github.com/yhagus/routerlm-oss/commit/077d37d646b6daf750c0a3c5d7787c0b8629bb2f) fix(quota-meters): keep routing Kimi Code accounts when no bonus wallet is reported
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v8.0.0...v8.1.0
+
 # v8.0.0 (2026-12-13)
 
 #### Notable changes
