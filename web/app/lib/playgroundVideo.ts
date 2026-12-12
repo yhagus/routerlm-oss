@@ -163,8 +163,12 @@ export function videoJobPath(videoId: string): string {
   return `/playground/videos/${encodeURIComponent(videoId)}`;
 }
 
+export function videoContentPath(videoId: string): string {
+  return `${videoJobPath(videoId)}/content`;
+}
+
 export function videoContentUrl(videoId: string): string {
-  return `/api${videoJobPath(videoId)}/content`;
+  return `/api${videoContentPath(videoId)}`;
 }
 
 export function waitFor(ms: number, signal: AbortSignal): Promise<void> {

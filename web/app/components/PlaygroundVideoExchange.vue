@@ -1,12 +1,6 @@
 <script setup lang="ts">
-import { Download } from '@lucide/vue';
 import { Message, MessageContent } from '@/components/ai-elements/message';
-import {
-  RUNNING_STATUS_LABELS,
-  type VideoExchange,
-  videoContentUrl,
-  videoFileName,
-} from '~/lib/playgroundVideo';
+import { RUNNING_STATUS_LABELS, type VideoExchange, videoFileName } from '~/lib/playgroundVideo';
 
 defineProps<{ exchange: VideoExchange }>();
 
@@ -49,21 +43,12 @@ const { providerNamesBySlug, providerLogosBySlug } = useInjectedPlaygroundTarget
         }}</span>
         {{ exchange.state.error.message }}
       </p>
-      <div v-else class="video-result">
-        <video
-          controls
-          preload="metadata"
-          :src="videoContentUrl(exchange.state.videoId)"
-          :aria-label="`Video for: ${exchange.prompt}`"
-        />
-        <a
-          class="button button--quiet"
-          :href="videoContentUrl(exchange.state.videoId)"
-          :download="videoFileName(exchange.id)"
-        >
-          <Download :size="14" /> Download
-        </a>
-      </div>
+      <PlaygroundVideoResult
+        v-else
+        :video-id="exchange.state.videoId"
+        :prompt="exchange.prompt"
+        :file-name="videoFileName(exchange.id)"
+      />
       <PlaygroundReceipt
         v-if="'summary' in exchange.state && exchange.state.summary"
         :summary="exchange.state.summary"
