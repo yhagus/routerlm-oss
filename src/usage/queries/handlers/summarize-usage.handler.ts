@@ -18,12 +18,12 @@ const P5 = 0.05;
 export class SummarizeUsageHandler implements IQueryHandler<SummarizeUsageQuery> {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async execute({ filter }: SummarizeUsageQuery): Promise<UsageSummary> {
-    const [summary] = await this.summarize(filter);
+  async execute({ ownerId, filter }: SummarizeUsageQuery): Promise<UsageSummary> {
+    const [summary] = await this.summarize(ownerId, filter);
     return summary;
   }
 
-  private summarize(filter: UsageFilter) {
+  private summarize(ownerId: string, filter: UsageFilter) {
     return this.db
       .select({
         requestCount: count(),
@@ -42,7 +42,7 @@ export class SummarizeUsageHandler implements IQueryHandler<SummarizeUsageQuery>
         outputSpeedP5: outputSpeedPercentile(P5),
       })
       .from(usageLogs)
-      .where(whereFilter(filter));
+      .where(whereFilter(ownerId, filter));
   }
 }
 

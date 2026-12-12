@@ -32,7 +32,7 @@ export class ProbeUpstreamModelHandler implements ICommandHandler<ProbeUpstreamM
     user,
     connection,
   }: ProbeUpstreamModelCommand): Promise<ProbeResults> {
-    const plan = probePlanFor(this.snapshot.current, upstreamModelId);
+    const plan = probePlanFor(this.snapshot.current, upstreamModelId, user.id);
     const results = await Promise.all(
       plan.providerAccounts.map((providerAccount) =>
         this.probeWith(plan, providerAccount, user, connection),

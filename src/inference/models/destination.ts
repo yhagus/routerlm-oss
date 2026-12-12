@@ -4,7 +4,9 @@ import { DIRECT_UPSTREAM_SLUG } from '@/libs/models/direct-upstream';
 import {
   isUpstreamModelReachableDirectly,
   isUpstreamModelUsable,
+  isVisibleTo,
   modelsOwnedBy,
+  providerAccountsOf,
   type Snapshot,
   type SnapshotModel,
   type SnapshotUpstreamModel,
@@ -139,9 +141,14 @@ export function upstreamModelServedHere(
   snapshot: Snapshot,
   upstreamModelRowId: string,
   endpointKind: ModelKind,
+  ownerUserId: string,
 ): SnapshotUpstreamModel {
   const upstreamModel = snapshot.upstreamModelsById.get(upstreamModelRowId);
-  if (upstreamModel === undefined || !isUpstreamModelUsable(upstreamModel)) {
+  if (
+    upstreamModel === undefined ||
+    !isVisibleTo(upstreamModel, ownerUserId) ||
+    !isUpstreamModelUsable(upstreamModel)
+  ) {
     throw new GatewayError(
       'model_not_found',
       `The Upstream Model "${upstreamModelRowId}" does not exist`,
@@ -160,11 +167,15 @@ export function probeDestination(
   snapshot: Snapshot,
   { upstreamModelId, providerAccountId, totalTimeoutMs }: ProbeTarget,
   endpointKind: ModelKind,
+  ownerUserId: string,
 ): ProbeDestination {
   const upstreamModel = snapshot.upstreamModelsById.get(upstreamModelId);
-  const providerAccount = upstreamModel?.provider.providerAccounts.find(
-    (account) => account.id === providerAccountId,
-  );
+  const providerAccount =
+    upstreamModel &&
+    isVisibleTo(upstreamModel, ownerUserId) &&
+    providerAccountsOf(upstreamModel, ownerUserId).find(
+      (account) => account.id === providerAccountId,
+    );
   if (!upstreamModel || !providerAccount) {
     throw new GatewayError(
       'model_not_found',

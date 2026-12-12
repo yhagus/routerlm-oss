@@ -6,6 +6,7 @@ import { errorCaptures, usageLogs } from '@/db/schemas';
 import { createIntegration } from '@tests/support/integrations';
 import { createTestApp, deleteAllUsers, setUpFirstUser } from '@tests/support/test-app';
 import { truncateTables } from '@tests/support/truncate';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
 
@@ -37,6 +38,7 @@ describe("A deleted Integration's records (e2e)", () => {
     const [{ id: usageLogId }] = await db
       .insert(usageLogs)
       .values({
+        userId: await workspaceOwnerId(app),
         createdAt: new Date(),
         apiKeyName: 'customer key',
         integrationId: integration.id,

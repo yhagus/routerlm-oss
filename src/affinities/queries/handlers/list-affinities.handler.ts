@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { type IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import {
   apiKeys,
   integrations,
@@ -28,12 +28,12 @@ export class ListAffinitiesHandler implements IQueryHandler<ListAffinitiesQuery>
     @InjectDrizzle() private readonly db: Database,
   ) {}
 
-  async execute({ filter }: ListAffinitiesQuery): Promise<AffinityList> {
+  async execute({ ownerId, filter }: ListAffinitiesQuery): Promise<AffinityList> {
     const stored = await this.readStoredAffinities();
     if (!stored) {
       return UNAVAILABLE;
     }
-    const directory = await this.directoryOf(stored);
+    const directory = await this.directoryOf(ownerId, stored);
     return { available: true, affinities: affinityRowsOf(stored, directory, filter) };
   }
 
@@ -46,7 +46,7 @@ export class ListAffinitiesHandler implements IQueryHandler<ListAffinitiesQuery>
     }
   }
 
-  private async directoryOf(stored: StoredAffinity[]): Promise<AffinityDirectory> {
+  private async directoryOf(ownerId: string, stored: StoredAffinity[]): Promise<AffinityDirectory> {
     const apiKeyIds = new Set<string>();
     const userIds = new Set<string>();
     const integrationIds = new Set<string>();
@@ -69,11 +69,11 @@ export class ListAffinitiesHandler implements IQueryHandler<ListAffinitiesQuery>
         this.db
           .select({ id: apiKeys.id, name: apiKeys.name })
           .from(apiKeys)
-          .where(inArray(apiKeys.id, [...apiKeyIds])),
+          .where(and(eq(apiKeys.userId, ownerId), inArray(apiKeys.id, [...apiKeyIds]))),
         this.db
           .select({ id: users.id, email: users.email })
           .from(users)
-          .where(inArray(users.id, [...userIds])),
+          .where(and(eq(users.id, ownerId), inArray(users.id, [...userIds]))),
         this.db
           .select({ id: integrations.id, name: integrations.name })
           .from(integrations)
@@ -96,7 +96,12 @@ export class ListAffinitiesHandler implements IQueryHandler<ListAffinitiesQuery>
           })
           .from(providerAccounts)
           .innerJoin(providers, eq(providers.id, providerAccounts.providerId))
-          .where(inArray(providerAccounts.id, [...providerAccountIds])),
+          .where(
+            and(
+              eq(providerAccounts.userId, ownerId),
+              inArray(providerAccounts.id, [...providerAccountIds]),
+            ),
+          ),
       ]);
     return {
       apiKeyNames: new Map(apiKeyRows.map(({ id, name }) => [id, name])),

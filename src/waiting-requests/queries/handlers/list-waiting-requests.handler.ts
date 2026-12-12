@@ -24,6 +24,7 @@ import {
   type HolderLine,
   WaitingLines,
 } from '@/waiting-requests/providers/waiting-lines';
+import { WorkspaceWaiters } from '@/waiting-requests/providers/workspace-waiters';
 import { ListWaitingRequestsQuery } from '@/waiting-requests/queries/impl/list-waiting-requests.query';
 
 interface WaitingState {
@@ -40,11 +41,12 @@ export class ListWaitingRequestsHandler implements IQueryHandler<ListWaitingRequ
 
   constructor(
     private readonly waitingLines: WaitingLines,
+    private readonly workspaceWaiters: WorkspaceWaiters,
     @InjectDrizzle() private readonly db: Database,
   ) {}
 
-  async execute(): Promise<WaitingRequestList> {
-    const state = await this.waitingState();
+  async execute({ ownerId }: ListWaitingRequestsQuery): Promise<WaitingRequestList> {
+    const state = await this.waitingState(ownerId);
     if (!state) {
       return UNAVAILABLE;
     }
@@ -57,9 +59,9 @@ export class ListWaitingRequestsHandler implements IQueryHandler<ListWaitingRequ
     };
   }
 
-  private async waitingState(): Promise<WaitingState | null> {
+  private async waitingState(ownerId: string): Promise<WaitingState | null> {
     try {
-      const waiters = await this.waitingLines.describedWaiters();
+      const waiters = await this.workspaceWaiters.of(ownerId);
       const holders = distinctHoldersOf(waiters);
       return { waiters, holders, lines: await this.waitingLines.linesOf(holders) };
     } catch (error) {

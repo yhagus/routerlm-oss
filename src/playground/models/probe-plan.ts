@@ -1,9 +1,11 @@
 import type { ModelKind } from '@/db/schemas';
 import { GatewayError } from '@/inference/models/gateway-error';
-import type {
-  Snapshot,
-  SnapshotProviderAccount,
-  SnapshotUpstreamModel,
+import {
+  isVisibleTo,
+  providerAccountsOf,
+  type Snapshot,
+  type SnapshotProviderAccount,
+  type SnapshotUpstreamModel,
 } from '@/snapshot/models/snapshot';
 
 const PROBED_KINDS = ['chat', 'image', 'speech', 'transcription'] as const;
@@ -15,9 +17,13 @@ export interface ProbePlan {
   providerAccounts: SnapshotProviderAccount[];
 }
 
-export function probePlanFor(snapshot: Snapshot, upstreamModelId: string): ProbePlan {
+export function probePlanFor(
+  snapshot: Snapshot,
+  upstreamModelId: string,
+  ownerUserId: string,
+): ProbePlan {
   const upstreamModel = snapshot.upstreamModelsById.get(upstreamModelId);
-  if (!upstreamModel) {
+  if (!upstreamModel || !isVisibleTo(upstreamModel, ownerUserId)) {
     throw new GatewayError(
       'model_not_found',
       `The Upstream Model "${upstreamModelId}" does not exist`,
@@ -39,7 +45,9 @@ export function probePlanFor(snapshot: Snapshot, upstreamModelId: string): Probe
       'client',
     );
   }
-  const providerAccounts = provider.providerAccounts.filter((account) => account.isEnabled);
+  const providerAccounts = providerAccountsOf(upstreamModel, ownerUserId).filter(
+    (account) => account.isEnabled,
+  );
   if (providerAccounts.length === 0) {
     throw new GatewayError(
       'invalid_request',

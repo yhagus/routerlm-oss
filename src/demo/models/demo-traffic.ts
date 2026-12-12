@@ -56,6 +56,7 @@ export type TrafficSource =
   | {
       kind: 'api-key';
       apiKeyId: string;
+      ownerId: string;
       apiKeyName: string;
       allowances: TrafficAllowance[];
     }
@@ -382,7 +383,12 @@ function attribution(
   source: TrafficSource,
 ): Pick<NewUsageLog, 'apiKeyId' | 'userId' | 'userEmail' | 'isPlayground'> {
   return source.kind === 'api-key'
-    ? { apiKeyId: source.apiKeyId, userId: null, userEmail: null, isPlayground: false }
+    ? {
+        apiKeyId: source.apiKeyId,
+        userId: source.ownerId,
+        userEmail: null,
+        isPlayground: false,
+      }
     : { apiKeyId: null, userId: source.userId, userEmail: source.userEmail, isPlayground: true };
 }
 

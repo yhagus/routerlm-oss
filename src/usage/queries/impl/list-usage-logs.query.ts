@@ -3,7 +3,10 @@ import type { UsageLogPage } from '@/usage/models/usage';
 import type { UsagePageQuery } from '@/usage/schemas/usage.schema';
 
 export class ListUsageLogsQuery extends Query<UsageLogPage> {
-  constructor(readonly pageQuery: UsagePageQuery) {
+  constructor(
+    readonly ownerId: string,
+    readonly pageQuery: UsagePageQuery,
+  ) {
     super();
   }
 }

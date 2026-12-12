@@ -14,12 +14,13 @@ import {
   UPSTREAM_MODEL_ID,
 } from '@tests/support/inference';
 import { forgetAffinities } from '@tests/support/redis-state';
-import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
+import { createTestApp, setUpFirstUser, signInNewTenant } from '@tests/support/test-app';
 import { truncateTables } from '@tests/support/truncate';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
 import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
 const ADA = { email: 'ada@example.com', password: "ada's password" };
+const GRACE = { email: 'grace@example.com', password: "grace's password" };
 const SECOND_KEY = 'sk-second-secret-1234567890';
 const TEXT_REQUEST = { model: 'smart', messages: [{ role: 'user', content: 'Hi' }] };
 const ANSWER: Record<string, unknown> = JSON.parse(
@@ -144,6 +145,19 @@ describe('Affinities API (e2e)', () => {
       row.owner.kind === 'api-key' ? row.owner.apiKeyId : row.owner.userId,
     );
   }
+
+  it("lists only the signed-in User's Affinities", async () => {
+    await servedApiKey();
+    const grace = await signInNewTenant(app, adaCookie, GRACE);
+
+    const response = await request(app.getHttpServer())
+      .get('/api/affinities')
+      .set('Cookie', grace.cookie)
+      .expect(200);
+
+    expect(response.body).toEqual({ available: true, affinities: [] });
+    expect((await affinities()).affinities).toHaveLength(1);
+  });
 
   it('lists each binding in use with its owner, Upstream Model, Provider Account and state, latest first', async () => {
     const first = await servedApiKey();

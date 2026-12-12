@@ -311,7 +311,12 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
           caller,
         );
       case 'probe':
-        return probeDestination(this.snapshot.current, inferenceTarget, kind);
+        return probeDestination(
+          this.snapshot.current,
+          inferenceTarget,
+          kind,
+          workspaceOwnerOf(caller),
+        );
     }
   }
 
@@ -352,7 +357,12 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
     clientRequest: InferenceRequest,
     caller: InferenceCaller,
   ): Destination {
-    const upstreamModel = upstreamModelServedHere(this.snapshot.current, upstreamModelRowId, kind);
+    const upstreamModel = upstreamModelServedHere(
+      this.snapshot.current,
+      upstreamModelRowId,
+      kind,
+      workspaceOwnerOf(caller),
+    );
     if (!canServe(upstreamModel, clientRequest)) {
       throw new GatewayError(
         'no_capable_route',

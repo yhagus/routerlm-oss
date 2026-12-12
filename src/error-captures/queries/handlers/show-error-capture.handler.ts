@@ -1,10 +1,11 @@
 import { NotFoundException } from '@nestjs/common';
 import { type IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
 import { errorCaptures } from '@/db/schemas';
 import type { ErrorCaptureDetail } from '@/error-captures/models/error-capture';
+import { ownedBy } from '@/usage/models/usage-filters';
 import { selectSummaryRows, summaryOf } from '@/error-captures/models/error-capture-summaries';
 import { ShowErrorCaptureQuery } from '@/error-captures/queries/impl/show-error-capture.query';
 
@@ -12,9 +13,9 @@ import { ShowErrorCaptureQuery } from '@/error-captures/queries/impl/show-error-
 export class ShowErrorCaptureHandler implements IQueryHandler<ShowErrorCaptureQuery> {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async execute({ id }: ShowErrorCaptureQuery): Promise<ErrorCaptureDetail> {
+  async execute({ ownerId, id }: ShowErrorCaptureQuery): Promise<ErrorCaptureDetail> {
     const [[summary], [content]] = await Promise.all([
-      selectSummaryRows(this.db).where(eq(errorCaptures.id, id)),
+      selectSummaryRows(this.db).where(and(eq(errorCaptures.id, id), ownedBy(ownerId))),
       this.db
         .select({
           requestHeaders: errorCaptures.requestHeaders,
