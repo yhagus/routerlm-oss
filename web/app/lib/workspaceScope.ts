@@ -1,26 +1,18 @@
+import { navigationGroupsFor } from './navigation';
+
 export const WORKSPACE_SCOPE_HEADER = 'X-Workspace-User-Id';
 
 export const WORKSPACE_ROUTE_PARAM = 'workspaceUserId';
 
-export const WORKSPACE_PAGE_PATHS = [
-  '/',
-  '/usage',
-  '/usage/:id()',
-  '/waiting-requests',
-  '/affinities',
-  '/error-captures',
-  '/error-captures/:id()',
-  '/playground',
-  '/models',
-  '/models/:id()',
-  '/groups',
-  '/providers',
-  '/providers/:id()',
-  '/upstream-models',
-  '/api-keys',
-  '/integrations',
-  '/integrations/:id()',
-] as const;
+const workspaceNavigationPaths = navigationGroupsFor(false).flatMap((group) =>
+  group.items.map((item) => item.path),
+);
+
+export function isWorkspacePagePath(pagePath: string): boolean {
+  return workspaceNavigationPaths.some(
+    (navigationPath) => pagePath === navigationPath || pagePath.startsWith(`${navigationPath}/`),
+  );
+}
 
 interface RouteWithParams {
   params: Record<string, unknown>;
