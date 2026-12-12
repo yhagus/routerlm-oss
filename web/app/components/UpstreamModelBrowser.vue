@@ -10,6 +10,7 @@ import {
   Images,
   Layers,
   Pencil,
+  Plug,
   Plus,
   Power,
   SkipBack,
@@ -67,6 +68,7 @@ import {
 import { priceSummary } from '~/lib/upstreamModelPrice';
 import { activePricingWindowOf } from '~/lib/pricingWindows';
 import { probeBlockReason } from '~/lib/probe';
+import type { ClientGuideTarget } from '~/lib/clientGuides';
 
 const props = defineProps<{
   providers: Provider[];
@@ -782,6 +784,114 @@ const isDetailsOpen = computed({
   },
 });
 
+const selectedRows = ref<Record<string, true>>({});
+const selectedModels = computed(() => {
+  const selected = new Set(Object.keys(selectedRows.value));
+  const models = new Map<string, UpstreamModel>();
+  for (const row of tableRows.value) {
+    const members = isUpstreamModelStack(row) ? row.members : [row];
+    for (const member of members) {
+      if (selected.has(member.id)) models.set(member.id, member);
+    }
+  }
+  return [...models.values()];
+});
+const selectedTargets = computed<ClientGuideTarget[]>(() =>
+  selectedModels.value.flatMap((upstreamModel) => {
+    const provider = providerById.value.get(upstreamModel.providerId);
+    return provider ? [{ provider, upstreamModel }] : [];
+  }),
+);
+
+function canSelectUpstreamModel(row: UpstreamModelRow): boolean {
+  return rowKind(row) === 'chat';
+}
+
+function clearSelection(): void {
+  selectedRows.value = {};
+}
+
+const clientGuideTargets = ref<ClientGuideTarget[]>([]);
+const isClientGuideOpen = computed({
+  get: () => clientGuideTargets.value.length > 0,
+  set: (open) => {
+    if (!open) clientGuideTargets.value = [];
+  },
+});
+
+function openClientGuide(targets: ClientGuideTarget[]): void {
+  if (targets.length > 0) clientGuideTargets.value = targets;
+}
+
+function openRowClientGuide(row: UpstreamModel): void {
+  const provider = providerById.value.get(row.providerId);
+  if (provider) openClientGuide([{ provider, upstreamModel: row }]);
+}
+
+function openSelectedClientGuide(): void {
+  openClientGuide(selectedTargets.value);
+}
+
+type RowActionId = 'connect' | 'probe' | 'pricing-windows' | 'edit' | 'toggle' | 'delete';
+
+interface RowActionItem {
+  id: RowActionId;
+  label: string;
+  icon: Component;
+  isDestructive?: boolean;
+  isDisabled?: boolean;
+  hint?: string;
+}
+
+function rowActionsFor(row: UpstreamModelRow): RowActionItem[] {
+  if (isUpstreamModelStack(row)) return [];
+  const probeReason = probeUnavailableReason(row);
+  const actions: RowActionItem[] = [];
+  if (row.kind === 'chat') {
+    actions.push({ id: 'connect', label: 'Connect a client', icon: Plug });
+  }
+  actions.push({
+    id: 'probe',
+    label: 'Probe',
+    icon: Stethoscope,
+    isDisabled: probeReason !== null,
+    hint: probeReason ?? undefined,
+  });
+  if (row.kind === 'chat') {
+    actions.push({ id: 'pricing-windows', label: 'Pricing Windows', icon: CalendarClock });
+  }
+  actions.push(
+    { id: 'edit', label: 'Edit', icon: Pencil },
+    { id: 'toggle', label: row.isEnabled ? 'Disable' : 'Enable', icon: Power },
+    { id: 'delete', label: 'Delete', icon: Trash2, isDestructive: true },
+  );
+  return actions;
+}
+
+function handleRowAction(id: RowActionId, row: UpstreamModelRow): void {
+  if (isUpstreamModelStack(row)) return;
+  switch (id) {
+    case 'connect':
+      openRowClientGuide(row);
+      break;
+    case 'probe':
+      handleProbeClick(row);
+      break;
+    case 'pricing-windows':
+      openDialog({ kind: 'pricing-windows', upstreamModel: row });
+      break;
+    case 'edit':
+      openDialog({ kind: 'edit', upstreamModel: row });
+      break;
+    case 'toggle':
+      void toggleUpstreamModel(row);
+      break;
+    case 'delete':
+      openDialog({ kind: 'delete', upstreamModel: row });
+      break;
+  }
+}
+
 defineExpose({ openCreate: () => openDialog({ kind: 'create' }) });
 </script>
 
@@ -793,6 +903,9 @@ defineExpose({ openCreate: () => openDialog({ kind: 'create' }) });
     :search-placeholder="provider ? 'Search models' : 'Search models or Providers'"
     :columns="columns"
     v-model:expanded="expandedStacks"
+    v-model:selected="selectedRows"
+    selectable
+    :can-select-row="canSelectUpstreamModel"
     :rows="tableRows"
     :get-row-id="rowIdOf"
     :get-sub-rows="(row) => (isUpstreamModelStack(row) ? row.members : undefined)"
@@ -872,6 +985,15 @@ defineExpose({ openCreate: () => openDialog({ kind: 'create' }) });
           placeholder="Any status"
           noun="statuses"
         />
+      </div>
+    </template>
+    <template #bulk>
+      <div v-if="selectedModels.length > 0" class="table-bulk">
+        <span class="table-bulk__count">{{ selectedModels.length }} selected</span>
+        <button class="button button--primary" type="button" @click="openSelectedClientGuide">
+          <Plug :size="14" /> Connect a client
+        </button>
+        <button class="text-button" type="button" @click="clearSelection">Clear</button>
       </div>
     </template>
     <template #cell-upstreamModel="{ row, isExpanded, toggleExpanded }">
@@ -1013,55 +1135,11 @@ defineExpose({ openCreate: () => openDialog({ kind: 'create' }) });
     </template>
     <template #cell-actions="{ row }">
       <div v-if="!isUpstreamModelStack(row)" class="row-actions provider-table__actions">
-        <button
-          class="icon-action"
-          type="button"
-          :aria-label="`Probe ${upstreamModelLabel(row)}`"
-          :aria-disabled="probeUnavailableReason(row) !== null"
-          :aria-busy="isProbing(row)"
-          :title="probeUnavailableReason(row) ?? 'Probe each Provider Account'"
-          @click="handleProbeClick(row)"
-        >
-          <span v-if="isProbing(row)" class="spinner" aria-hidden="true" />
-          <Stethoscope v-else :size="14" />
-        </button>
-        <button
-          v-if="row.kind === 'chat'"
-          class="icon-action"
-          type="button"
-          :aria-label="`Pricing Windows of ${upstreamModelLabel(row)}`"
-          title="Pricing Windows"
-          @click="openDialog({ kind: 'pricing-windows', upstreamModel: row })"
-        >
-          <CalendarClock :size="14" />
-        </button>
-        <button
-          class="icon-action"
-          type="button"
-          :aria-label="`Edit ${upstreamModelLabel(row)}`"
-          title="Edit"
-          @click="openDialog({ kind: 'edit', upstreamModel: row })"
-        >
-          <Pencil :size="14" />
-        </button>
-        <button
-          class="icon-action"
-          type="button"
-          :aria-label="`${row.isEnabled ? 'Disable' : 'Enable'} ${upstreamModelLabel(row)}`"
-          :title="row.isEnabled ? 'Disable' : 'Enable'"
-          @click="toggleUpstreamModel(row)"
-        >
-          <Power :size="14" />
-        </button>
-        <button
-          class="icon-action icon-action--danger"
-          type="button"
-          :aria-label="`Delete ${upstreamModelLabel(row)}`"
-          title="Delete"
-          @click="openDialog({ kind: 'delete', upstreamModel: row })"
-        >
-          <Trash2 :size="14" />
-        </button>
+        <RowActionsMenu
+          :label="`Actions for ${upstreamModelLabel(row)}`"
+          :actions="rowActionsFor(row)"
+          @select="(id) => handleRowAction(id, row)"
+        />
       </div>
     </template>
     <template #empty>
@@ -1422,5 +1500,12 @@ defineExpose({ openCreate: () => openDialog({ kind: 'create' }) });
     :key="shownProbe.upstreamModel.id"
     v-model:open="isProbeDialogOpen"
     :probe="shownProbe"
+  />
+
+  <ClientGuideDialog
+    v-if="clientGuideTargets.length > 0"
+    v-model:open="isClientGuideOpen"
+    :targets="clientGuideTargets"
+    :provider-accounts="providerAccounts"
   />
 </template>

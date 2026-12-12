@@ -213,6 +213,12 @@ _Avoid_: Parameter control, model config
 A ceiling in a Parameter Policy on a value the client or a default supplies. It lowers a value that is too high and never invents one: when the client omits the parameter and no default is set, the parameter stays omitted and the Provider's own default applies. A reasoning effort Cap bounds effort only; a thinking budget has its own Cap.
 _Avoid_: Limit, max, clamp
 
+### Clients
+
+**Client Guide**:
+The configuration a User copies to point an outside client at the gateway, shown from the model it targets. It carries the gateway address, a credential the client reads from its environment, and the exact model name, and it never holds a real secret.
+_Avoid_: Setup wizard, integration guide, docs page
+
 ### Records
 
 **Cost**:
