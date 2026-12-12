@@ -32,6 +32,7 @@ const WORKSPACE_ENDPOINTS: [Method, string][] = [
   ['post', `/api/provider-accounts/${ANY_ID}/quota-reading`],
   ['get', `/api/provider-accounts/sign-ins/${ANY_ID}`],
   ['get', '/api/upstream-models'],
+  ['get', `/api/upstream-models/${ANY_ID}/pricing-windows`],
   ['get', '/api/api-keys'],
   ['get', '/api/integrations'],
 ];
@@ -39,7 +40,6 @@ const WORKSPACE_ENDPOINTS: [Method, string][] = [
 const NON_WORKSPACE_ENDPOINTS: [Method, string][] = [
   ['get', '/api/auth/me'],
   ['get', '/api/time-zone'],
-  ['get', `/api/upstream-models/${ANY_ID}/pricing-windows`],
 ];
 
 describe('Workspace scope of a dashboard request (e2e)', () => {

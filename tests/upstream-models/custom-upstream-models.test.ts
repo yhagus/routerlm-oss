@@ -171,4 +171,14 @@ describe('Global and custom Upstream Models (e2e)', () => {
       .set('Cookie', grace.cookie)
       .expect(200);
   });
+
+  it("shows a Maintainer in a Tenant's workspace the Pricing Windows of the Tenant's custom Upstream Model", async () => {
+    const custom = await addUpstreamModel(grace.cookie, 'acme-private').expect(201);
+
+    await request(app.getHttpServer())
+      .get(`/api/upstream-models/${custom.body.id}/pricing-windows`)
+      .set('Cookie', maintainerCookie)
+      .set('X-Workspace-User-Id', grace.id)
+      .expect(200);
+  });
 });
