@@ -3,6 +3,8 @@ import { SavePersonaCommand } from './commands/impl/save-persona.command';
 import {
   type PersonaDraft,
   personaDraftSchema,
+  type PersonaPatch,
+  personaPatchSchema,
   type PersonaPreviewInput,
   personaPreviewSchema,
 } from './schemas/persona.schema';
@@ -87,7 +89,7 @@ export class ModelsController {
     @Param('id', ParseUUIDPipe) modelId: string,
     @Body({ schema: personaDraftSchema }) draft: PersonaDraft,
   ): Promise<Persona> {
-    return this.commandBus.execute(new SavePersonaCommand(modelId, ownerId, draft));
+    return this.commandBus.execute(new SavePersonaCommand(modelId, ownerId, { draft }));
   }
 
   @Patch(':id/personas/:personaId')
@@ -95,9 +97,9 @@ export class ModelsController {
     @WorkspaceOwnerId() ownerId: string,
     @Param('id', ParseUUIDPipe) modelId: string,
     @Param('personaId', ParseUUIDPipe) personaId: string,
-    @Body({ schema: personaDraftSchema }) draft: PersonaDraft,
+    @Body({ schema: personaPatchSchema }) patch: PersonaPatch,
   ): Promise<Persona> {
-    return this.commandBus.execute(new SavePersonaCommand(modelId, ownerId, draft, personaId));
+    return this.commandBus.execute(new SavePersonaCommand(modelId, ownerId, { patch, personaId }));
   }
 
   @Delete(':id/personas/:personaId')

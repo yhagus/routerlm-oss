@@ -1,5 +1,7 @@
 import type { NestNodeApplication } from '@nestjs/platform-node';
 import request from 'supertest';
+import { models } from '@/db/schemas';
+import { workspaceOwnerId } from '@tests/support/workspace-owner';
 import type { Database } from '@/db/schemas/relations';
 import { insertModelGroup } from '@tests/support/model-groups';
 import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
@@ -73,6 +75,28 @@ describe('Model Personas (e2e)', () => {
     );
   });
 
+  it('warns when a legacy exact Model name takes precedence over the previewed group', async () => {
+    const id = await createModel('atlas');
+    const detail = await request(app.getHttpServer())
+      .get('/api/models/' + id.toUpperCase())
+      .set('Cookie', cookie)
+      .expect(200);
+    expect(detail.body.groups).toMatchObject([{ id: groupId }]);
+    const preview = (group?: string) =>
+      request(app.getHttpServer())
+        .post('/api/models/' + id.toUpperCase() + '/personas/preview')
+        .set('Cookie', cookie)
+        .send({ instructions: draft.instructions, groupId: group })
+        .expect(200);
+    expect((await preview(groupId.toUpperCase())).body.shadowed).toBeUndefined();
+    await db.insert(models).values({ userId: await workspaceOwnerId(app), name: 'everyday/atlas' });
+    expect((await preview(groupId)).body).toMatchObject({
+      persona: 'Help atlas in everyday group (everyday)',
+      shadowed: true,
+    });
+    expect((await preview()).body.shadowed).toBeUndefined();
+  });
+
   it('creates and edits custom Personas while disabled and retains the saved ID', async () => {
     const server = app.getHttpServer();
     const path = '/api/models/' + (await createModel('atlas'));
@@ -99,6 +123,30 @@ describe('Model Personas (e2e)', () => {
       personas: [{ ...edit, id: body.id }],
     });
   });
+  it('preserves concurrent instruction edits when renaming a Persona', async () => {
+    const server = app.getHttpServer();
+    const path = '/api/models/' + (await createModel('atlas'));
+    const { body } = await request(server)
+      .post(path + '/personas')
+      .set('Cookie', cookie)
+      .send(draft)
+      .expect(201);
+    const patch = (change: object) =>
+      request(server)
+        .patch(path + '/personas/' + body.id)
+        .set('Cookie', cookie)
+        .send(change);
+    await patch({}).expect(400);
+    await Promise.all([
+      patch({ name: 'Writer' }).expect(200),
+      patch({ instructions: 'Write clearly.' }).expect(200),
+    ]);
+    const detail = await request(server).get(path).set('Cookie', cookie).expect(200);
+    expect(detail.body.personas).toMatchObject([
+      { id: body.id, name: 'Writer', instructions: 'Write clearly.' },
+    ]);
+  });
+
   it('validates names, instruction lengths and template variables on both writes', async () => {
     const server = app.getHttpServer();
     const path = '/api/models/' + (await createModel('atlas')) + '/personas';
@@ -230,7 +278,14 @@ describe('Model Personas (e2e)', () => {
       .set('Cookie', cookie)
       .send({ personaEnabled: false })
       .expect(200);
-    await remove(first).expect(204);
+    const [reads] = await Promise.all([
+      Promise.all(Array.from({ length: 8 }, detail)),
+      remove(first).expect(204),
+    ]);
+    for (const read of reads) {
+      if (read.selectedPersonaId === null) expect(read.personas).toEqual([]);
+      else expect(read).toMatchObject({ selectedPersonaId: first, personas: [{ id: first }] });
+    }
     expect(await detail()).toMatchObject({
       personaEnabled: false,
       selectedPersonaId: null,
