@@ -8,7 +8,11 @@ import {
   SPEND_LIMIT_MODES,
   UPSTREAM_PROTOCOLS,
 } from '@/db/schemas';
-import { REASONING_EFFORTS, SERVICE_TIERS } from '@/inference/models/internal-format';
+import {
+  EFFORT_REASONS,
+  REASONING_EFFORTS,
+  SERVICE_TIERS,
+} from '@/inference/models/internal-format';
 import type { UsageJob } from '@/usage/models/usage-job';
 
 const nullableNumberSchema = z.number().nullable();
@@ -132,7 +136,9 @@ export const usageJobSchema = z.object({
   sentParameters: z
     .object({
       maxOutputTokens: nullableNumberSchema,
-      reasoningEffort: z.enum(REASONING_EFFORTS).nullable(),
+      requestedReasoningEffort: z.enum(REASONING_EFFORTS).nullish(),
+      reasoningEffortReason: z.enum(EFFORT_REASONS).nullish(),
+      reasoningEffort: z.enum([...REASONING_EFFORTS, 'none', 'minimal']).nullable(),
       thinkingBudgetTokens: nullableNumberSchema,
     })
     .nullable(),

@@ -240,10 +240,32 @@ const catalogWindowPricesSchema = z
   );
 export type CatalogWindowPrices = z.infer<typeof catalogWindowPricesSchema>;
 
+const modelReasoningSchema = z
+  .strictObject({
+    efforts: z
+      .array(z.enum(REASONING_EFFORTS))
+      .min(1)
+      .refine(
+        (levels) =>
+          levels.every(
+            (level, index) =>
+              index === 0 ||
+              REASONING_EFFORTS.indexOf(levels[index - 1]) < REASONING_EFFORTS.indexOf(level),
+          ),
+        'Reasoning efforts must be unique and in ascending order',
+      ),
+    defaultEffort: z.enum(REASONING_EFFORTS).optional(),
+  })
+  .refine(
+    ({ efforts, defaultEffort }) => defaultEffort === undefined || efforts.includes(defaultEffort),
+    'Default effort must be a supported level',
+  );
+
 const upstreamModelSchema = z.strictObject({
   upstreamModelId: z.string().min(1),
   name: z.string().min(1),
   capabilities: z.array(z.enum(CAPABILITIES)),
+  reasoning: modelReasoningSchema.optional(),
   contextSize: z.int().positive().nullable(),
   maxOutputTokens: z.int().positive().nullable(),
   inputPrice: priceSchema,

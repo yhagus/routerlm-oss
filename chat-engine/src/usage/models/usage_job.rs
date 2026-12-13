@@ -6,26 +6,18 @@ use serde_json::Value;
 use crate::inference::models::attempt_failure::AttemptFailureReason;
 use crate::inference::models::gateway_error::{ErrorOrigin, GatewayErrorCode};
 use crate::inference::models::internal_format::{ReasoningEffort, TokenUsage};
+use crate::inference::models::parameter_policy::EffortReason;
 use crate::snapshot::models::snapshot::{SpendLimitMode, UpstreamModelPrices};
 use crate::upstream::models::provider_account_event::ProviderAccountEvent;
 
-#[derive(Clone, Copy, Debug, Serialize)]
+#[derive(Clone, Copy, Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SentParameters {
     pub(crate) max_output_tokens: Option<f64>,
-    #[serde(serialize_with = "serialize_effort")]
+    pub(crate) requested_reasoning_effort: Option<ReasoningEffort>,
+    pub(crate) reasoning_effort_reason: Option<EffortReason>,
     pub(crate) reasoning_effort: Option<ReasoningEffort>,
     pub(crate) thinking_budget_tokens: Option<f64>,
-}
-
-fn serialize_effort<S: serde::Serializer>(
-    effort: &Option<ReasoningEffort>,
-    serializer: S,
-) -> Result<S::Ok, S::Error> {
-    match effort {
-        Some(effort) => serializer.serialize_str(effort.as_str()),
-        None => serializer.serialize_none(),
-    }
 }
 
 #[derive(Clone, Debug, Serialize)]

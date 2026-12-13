@@ -16,12 +16,11 @@
     "reasoningContentInHistory": "tool-call-turns",
     "reasoningAsThinking": {
       "efforts": {
-        "none": "low",
-        "minimal": "low",
         "low": "low",
         "medium": "high",
         "high": "high",
-        "xhigh": "max"
+        "xhigh": "max",
+        "max": "max"
       },
       "upstreamModelsWithoutEffort": ["kimi-for-coding-highspeed"]
     },

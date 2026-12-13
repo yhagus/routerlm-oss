@@ -40,7 +40,7 @@ type ToolChoiceConfig = {
 function writeRequest(request: InferenceRequest, target: UpstreamTarget): UpstreamHttpRequest {
   const dropped = new Set(target.quirks.droppedParameters ?? []);
   const generationConfig: GenerationConfig = {};
-  const thinkingLevel = thinkingLevelOf(request.reasoning?.effort);
+  const thinkingLevel = request.reasoning?.effort;
   if (thinkingLevel !== undefined) {
     generationConfig.thinking_level = thinkingLevel;
     generationConfig.thinking_summaries = 'auto';
@@ -79,10 +79,6 @@ function writeRequest(request: InferenceRequest, target: UpstreamTarget): Upstre
     },
     ...(request.stream === null && { isAnsweredAsStream: true }),
   };
-}
-
-function thinkingLevelOf(effort: ReasoningEffort | undefined): ReasoningEffort | undefined {
-  return effort === undefined || effort === 'none' ? undefined : effort;
 }
 
 function writeToolChoice(choice: ToolChoice): GenerationConfig['tool_choice'] {

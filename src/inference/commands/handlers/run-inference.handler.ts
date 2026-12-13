@@ -1,3 +1,4 @@
+import { type EffortResolution, resolveAttemptEffort } from '@/inference/models/reasoning-effort';
 import { randomUUID } from 'node:crypto';
 import type { IncomingHttpHeaders } from 'node:http';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
@@ -94,6 +95,7 @@ import type {
 import { RunInferenceCommand } from '@/inference/commands/impl/run-inference.command';
 
 interface AttemptOptions {
+  effort: EffortResolution;
   destination: Destination;
   cacheKey: string;
   clientSignal: AbortSignal;
@@ -270,7 +272,8 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
           UPSTREAM_PROTOCOL_CONVERTERS,
           preferredProtocol,
         );
-        const request = upstreamRequestFor(clientRequest, destination.model, target, endpoint);
+        const effort = upstreamRequestFor(clientRequest, destination.model, target, endpoint);
+        const { request } = effort;
         return {
           upstreamProtocol: endpoint.protocol,
           sentServiceTier: serviceTierSentTo(
@@ -281,6 +284,7 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
           send: (credential, providerAccountSlot) =>
             this.attempt(converter, request, context, target, endpoint, credential, {
               providerAccountSlot,
+              effort,
               cacheKey,
               clientSignal: connection.signal,
               clientHeaders: connection.requestHeaders,
@@ -342,12 +346,28 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
         'client',
       );
     }
+    const eligible = routes.filter(
+      ({ upstreamModel, parameterPolicyOverride }) =>
+        !upstreamModel.reasoning ||
+        resolveAttemptEffort(
+          clientRequest,
+          effectiveParameterPolicy(model.parameterPolicy, parameterPolicyOverride),
+          upstreamModel.reasoning,
+        ) !== null,
+    );
+    if (eligible.length === 0) {
+      throw new GatewayError(
+        'no_capable_route',
+        `No Route of the Model "${model.name}" supports a reasoning effort within the configured Cap`,
+        'client',
+      );
+    }
     return {
       kind: 'fallback',
       model,
       id: model.id,
       name: model.name,
-      paths: routePathsOf(model, routes),
+      paths: routePathsOf(model, eligible),
     };
   }
 
@@ -414,7 +434,7 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
     { route, upstreamModel }: AttemptTarget,
     endpoint: AttemptEndpoint,
     credential: ProviderAccountCredential,
-    { destination, cacheKey, clientSignal, clientHeaders, meter }: AttemptOptions,
+    { destination, cacheKey, clientSignal, clientHeaders, meter, effort }: AttemptOptions,
   ): UpstreamCall {
     const { provider } = upstreamModel;
     const quirks = quirksSentThrough(endpoint.protocol, validQuirksOf(provider));
@@ -446,7 +466,16 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
         totalMs: totalTimeoutMsOf(destination, route),
       },
       clientSignal,
-      onRequestWritten: (sentParameters) => meter.parametersSent(sentParameters),
+      onRequestWritten: (sentParameters) =>
+        meter.parametersSent({
+          ...sentParameters,
+          requestedReasoningEffort: effort.requestedReasoningEffort,
+          reasoningEffortReason:
+            effort.reasoningEffortReason ??
+            (sentParameters.reasoningEffort !== effort.requestedReasoningEffort
+              ? 'provider-translation'
+              : null),
+        }),
     };
   }
 
@@ -509,15 +538,22 @@ function upstreamRequestFor(
   model: SnapshotModel | null,
   { route, upstreamModel }: AttemptTarget,
   endpoint: AttemptEndpoint,
-): InferenceRequest {
-  if (!model) {
-    return clientRequest;
+): EffortResolution {
+  const policy = model
+    ? effectiveParameterPolicy(model.parameterPolicy, route?.parameterPolicyOverride ?? null)
+    : {};
+  const resolved = resolveAttemptEffort(clientRequest, policy, upstreamModel.reasoning);
+  if (!resolved) {
+    throw new GatewayError(
+      'no_capable_route',
+      'No supported reasoning effort within the configured Cap',
+      'client',
+    );
   }
-  const policed = applyParameterPolicy(
-    clientRequest,
-    effectiveParameterPolicy(model.parameterPolicy, route?.parameterPolicyOverride ?? null),
-  );
-  return withCacheBreakpointsFor(model, upstreamModel, endpoint, policed);
+  if (model) {
+    resolved.request = withCacheBreakpointsFor(model, upstreamModel, endpoint, resolved.request);
+  }
+  return resolved;
 }
 
 function withCacheBreakpointsFor(

@@ -103,6 +103,11 @@ export function opencodeClientGuide(targets: ClientGuideTarget[]): string {
   const models = Object.fromEntries(
     keyed.map(({ target, key }) => {
       const limit = opencodeModelLimit(target.upstreamModel);
+      const efforts = target.upstreamModel.reasoning?.efforts ?? [];
+      const variants =
+        efforts.length > 1
+          ? Object.fromEntries(efforts.map((effort) => [effort, { reasoningEffort: effort }]))
+          : undefined;
       return [
         key,
         {
@@ -110,6 +115,7 @@ export function opencodeClientGuide(targets: ClientGuideTarget[]): string {
           name: target.upstreamModel.name ?? target.upstreamModel.upstreamModelId,
           modalities: opencodeModalities(target.upstreamModel),
           ...(limit === null ? {} : { limit }),
+          variants,
         },
       ];
     }),

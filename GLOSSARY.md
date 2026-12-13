@@ -143,6 +143,12 @@ _Avoid_: Missing model, new model, diff
 Something an Upstream Model can do that a request may need, such as vision, tools, reasoning or structured output.
 _Avoid_: Feature, modality
 
+**Reasoning Effort Level**:
+A named setting for how much reasoning an Upstream Model should use. The gateway's scale runs from `low` through `medium`, `high` and `xhigh` to `max`. Each Upstream Model can offer a subset of that scale, which can be unknown even when the model has the reasoning Capability.
+
+**Default Reasoning Effort**:
+The Reasoning Effort Level a Provider says it uses for an Upstream Model when it receives no explicit effort. The default can be unknown even when the available levels are known.
+
 **Model Kind**:
 What an Upstream Model or a Model does: chat (text, reasoning and tool calls), image (generates or edits images), video (generates a video), speech (reads text aloud) or transcription (turns recorded audio into text). A Model's Routes all point at Upstream Models of its Kind, and it only serves requests of its Kind.
 _Avoid_: Modality, model type, endpoint type

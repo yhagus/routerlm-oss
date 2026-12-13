@@ -54,7 +54,21 @@ export type ResponseFormat =
   | { type: 'json-object' }
   | { type: 'json-schema'; name: string; schema: Record<string, unknown>; strict?: boolean };
 
-export const REASONING_EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh'] as const;
+export const REASONING_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
+export const EFFORT_REASONS = [
+  'policy-default',
+  'policy-forced',
+  'policy-cap',
+  'unsupported',
+  'provider-translation',
+] as const;
+export type EffortReason = (typeof EFFORT_REASONS)[number];
+
+export interface ModelReasoning {
+  efforts: ReasoningEffort[];
+  defaultEffort?: ReasoningEffort;
+}
+
 export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
 
 export const SERVICE_TIERS = ['fast', 'flex'] as const;

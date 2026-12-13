@@ -1,7 +1,10 @@
 import type { NestNodeApplication } from '@nestjs/platform-node';
 import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
-import type { ParameterPolicy } from '@/db/schemas';
+import { eq } from 'drizzle-orm';
+import { SnapshotService } from '@/snapshot/providers/snapshot.service';
+import type { ModelReasoning } from '@/inference/models/internal-format';
+import { upstreamModels, type ParameterPolicy } from '@/db/schemas';
 import {
   anthropicMessagesFixture,
   type FakeReply,
@@ -209,6 +212,66 @@ describe('Parameter Policy (e2e)', () => {
         .send({ model: CHAT_MODEL, messages: [{ role: 'user', content: 'Hi' }], ...body })
         .expect(200);
     }
+
+    async function setSupport(reasoning: ModelReasoning) {
+      await db
+        .update(upstreamModels)
+        .set({ reasoning })
+        .where(eq(upstreamModels.providerId, chatModel.providerId));
+      await app.get(SnapshotService).changed();
+    }
+
+    it('preserves supported levels, falls back to the upstream default and respects a Route Cap', async () => {
+      await setSupport({ efforts: ['low', 'high', 'max'], defaultEffort: 'high' });
+      await chat({ reasoning_effort: 'max' });
+      expect(upstream.lastRequest.body).toMatchObject({ reasoning_effort: 'max' });
+      await chat({ reasoning_effort: 'medium' });
+      expect(upstream.lastRequest.body).toMatchObject({ reasoning_effort: 'high' });
+      await saveRouteOverride({ caps: { reasoningEffort: 'medium' } });
+      await chat({ reasoning_effort: 'max' });
+      expect(upstream.lastRequest.body).toMatchObject({ reasoning_effort: 'low' });
+      await chat({});
+      expect(upstream.lastRequest.body).not.toHaveProperty('reasoning_effort');
+    });
+
+    it('omits an unsupported forced level without a documented default unless the level is fixed', async () => {
+      await saveModelPolicy(chatModel.modelId, { forced: { reasoningEffort: 'max' } });
+      await setSupport({ efforts: ['low', 'high'] });
+      await chat({});
+      expect(upstream.lastRequest.body).not.toHaveProperty('reasoning_effort');
+      await setSupport({ efforts: ['medium'] });
+      await chat({});
+      expect(upstream.lastRequest.body).toMatchObject({ reasoning_effort: 'medium' });
+    });
+
+    it('refuses a Route whose only effort exceeds the Cap', async () => {
+      await setSupport({ efforts: ['medium'] });
+      await saveModelPolicy(chatModel.modelId, { caps: { reasoningEffort: 'low' } });
+      const response = await chatClient
+        .post('/v1/chat/completions')
+        .set('Authorization', `Bearer ${key}`)
+        .send({
+          model: CHAT_MODEL,
+          messages: [{ role: 'user', content: 'Hi' }],
+          reasoning_effort: 'high',
+        })
+        .expect(400);
+      expect(response.body.error.code).toBe('no_capable_route');
+    });
+
+    it.each(['none', 'minimal', 'ultra'])('rejects %s outside the gateway scale', async (level) => {
+      const response = await chatClient
+        .post('/v1/chat/completions')
+        .set('Authorization', `Bearer ${key}`)
+        .send({
+          model: CHAT_MODEL,
+          messages: [{ role: 'user', content: 'Hi' }],
+          reasoning_effort: level,
+        })
+        .expect(400);
+      expect(response.body.error.message).toContain('xhigh');
+      expect(response.body.error.message).toContain('max');
+    });
 
     async function createMessage(body: object): Promise<void> {
       upstream.reply(ANTHROPIC_MESSAGE);

@@ -1,3 +1,4 @@
+import type { ModelReasoning } from '@/inference/models/internal-format';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -356,6 +357,7 @@ export const upstreamModels = pgTable(
       .notNull()
       .default({}),
     releaseDate: date('release_date', { mode: 'string' }),
+    reasoning: jsonb('reasoning').$type<ModelReasoning>(),
     planCoverage: text('plan_coverage').array(),
     planCoverageCheckedAt: at('plan_coverage_checked_at'),
     isEnabled: boolean('is_enabled').notNull().default(true),

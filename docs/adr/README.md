@@ -64,6 +64,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0120 A Subscription Provider is named for its plan family, never one of its tiers](0120-a-subscription-provider-is-named-for-its-plan-family-never-one-tier.md)
 - [0122 Google AI Plan speaks the Interactions API, a fifth upstream Protocol, and signs in through the browser](0122-google-ai-plan-speaks-the-interactions-api-and-signs-in-through-the-browser.md)
 - [0123 The Official Lab badge marks Providers run by an AI lab](0123-the-official-lab-badge-marks-ai-lab-providers.md)
+- [0126 Reasoning effort is resolved per Attempt](0126-reasoning-effort-is-resolved-per-attempt.md)
 
 ## chat-engine
 
@@ -146,6 +147,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0116 Model Allowances layer limits per set of Models on an API Key](0116-model-allowances-layer-limits-per-set-of-models-on-an-api-key.md)
 - [0121 Overlapping Model Allowances and Spend Limit spillover](0121-overlapping-model-allowances-and-spend-limit-spillover.md)
 - [0122 Google AI Plan speaks the Interactions API, a fifth upstream Protocol, and signs in through the browser](0122-google-ai-plan-speaks-the-interactions-api-and-signs-in-through-the-browser.md)
+- [0126 Reasoning effort is resolved per Attempt](0126-reasoning-effort-is-resolved-per-attempt.md)
 
 ## integrations
 
@@ -206,6 +208,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0022 Caps bound supplied values, and thinking budgets have their own Cap](0022-caps-bound-supplied-values-and-thinking-budgets-have-their-own-cap.md)
 - [0101 A Model is published once per Model Group, and its bare name still resolves](0101-a-model-is-published-once-per-model-group-and-its-bare-name-still-resolves.md)
 - [0102 API Keys may be granted Direct Upstream Access as `upstream/<provider>/<name>`](0102-api-keys-may-be-granted-direct-upstream-access-as-upstream-provider-name.md)
+- [0126 Reasoning effort is resolved per Attempt](0126-reasoning-effort-is-resolved-per-attempt.md)
 
 ## settings
 
@@ -276,6 +279,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0115 How the Rust chat engine departs from Nest where Rust forces it](0115-how-the-rust-chat-engine-departs-from-nest-where-rust-forces-it.md)
 - [0122 Google AI Plan speaks the Interactions API, a fifth upstream Protocol, and signs in through the browser](0122-google-ai-plan-speaks-the-interactions-api-and-signs-in-through-the-browser.md)
 - [0123 The Official Lab badge marks Providers run by an AI lab](0123-the-official-lab-badge-marks-ai-lab-providers.md)
+- [0126 Reasoning effort is resolved per Attempt](0126-reasoning-effort-is-resolved-per-attempt.md)
 
 ## usage
 
@@ -290,6 +294,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0110 A Provider's own usage numbers live in one flagged Usage Metadata column](0110-a-providers-own-usage-numbers-live-in-one-flagged-usage-metadata-column.md)
 - [0116 Model Allowances layer limits per set of Models on an API Key](0116-model-allowances-layer-limits-per-set-of-models-on-an-api-key.md)
 - [0121 Overlapping Model Allowances and Spend Limit spillover](0121-overlapping-model-allowances-and-spend-limit-spillover.md)
+- [0126 Reasoning effort is resolved per Attempt](0126-reasoning-effort-is-resolved-per-attempt.md)
 
 ## users
 
@@ -319,6 +324,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0118 The edge proxy sends dashboard /api calls to admin, so the dashboard's static files can live anywhere](0118-the-edge-proxy-sends-dashboard-api-calls-to-admin-so-the-static-files-can-live-anywhere.md)
 - [0119 The client docs can be built as their own site, with clean URLs](0119-the-client-docs-can-be-built-as-their-own-site-with-clean-urls.md)
 - [0125 User-scoped multi-tenancy with Maintainer and Tenant roles](0125-user-scoped-multi-tenancy-with-maintainer-and-tenant-roles.md)
+- [0126 Reasoning effort is resolved per Attempt](0126-reasoning-effort-is-resolved-per-attempt.md)
 
 ## Superseded and deprecated
 

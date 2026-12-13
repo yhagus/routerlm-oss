@@ -1,0 +1,115 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "6ca4a4c3-6fb4-419e-9af9-f584a91609fd",
+  "prevIds": [
+    "395623cf-9273-4e93-b0dc-0a3ec086bf6a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upstream_models",
+        "reasoning"
+      ],
+      "writes": [
+        "s|col|public.upstream_models.reasoning",
+        "n|col|public.upstream_models.reasoning",
+        "e|col|public.upstream_models.reasoning"
+      ],
+      "reads": [
+        "n|tbl|public.upstream_models",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "usage_logs",
+        "requested_reasoning_effort"
+      ],
+      "writes": [
+        "s|col|public.usage_logs.requested_reasoning_effort",
+        "n|col|public.usage_logs.requested_reasoning_effort",
+        "e|col|public.usage_logs.requested_reasoning_effort"
+      ],
+      "reads": [
+        "n|tbl|public.usage_logs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "usage_logs",
+        "reasoning_effort_reason"
+      ],
+      "writes": [
+        "s|col|public.usage_logs.reasoning_effort_reason",
+        "n|col|public.usage_logs.reasoning_effort_reason",
+        "e|col|public.usage_logs.reasoning_effort_reason"
+      ],
+      "reads": [
+        "n|tbl|public.usage_logs",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upstream_models",
+        "name": "reasoning",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_logs",
+        "name": "requested_reasoning_effort",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_logs",
+        "name": "reasoning_effort_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

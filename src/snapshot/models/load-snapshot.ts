@@ -207,6 +207,7 @@ export async function loadSnapshot(
         resolutions: upstreamModel.resolutions,
         minDurationSeconds: upstreamModel.minDurationSeconds,
         maxDurationSeconds: upstreamModel.maxDurationSeconds,
+        reasoning: upstreamModel.reasoning,
         planCoverage: upstreamModel.planCoverage,
         isEnabled: upstreamModel.isEnabled,
         createdAt: upstreamModel.createdAt,

@@ -244,6 +244,8 @@ function responseColumnsOf(job: UsageJob) {
     isReasoningStreamed: job.isReasoningStreamed,
     finishReason: job.finishReason,
     maxOutputTokens: job.sentParameters?.maxOutputTokens ?? null,
+    requestedReasoningEffort: job.sentParameters?.requestedReasoningEffort ?? null,
+    reasoningEffortReason: job.sentParameters?.reasoningEffortReason ?? null,
     reasoningEffort: job.sentParameters?.reasoningEffort ?? null,
     thinkingBudgetTokens: job.sentParameters?.thinkingBudgetTokens ?? null,
     toolCount: job.toolCount,

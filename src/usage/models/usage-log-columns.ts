@@ -59,6 +59,8 @@ export const usageLogSummaryColumns = {
   isReasoningStreamed: usageLogs.isReasoningStreamed,
   finishReason: usageLogs.finishReason,
   maxOutputTokens: usageLogs.maxOutputTokens,
+  requestedReasoningEffort: usageLogs.requestedReasoningEffort,
+  reasoningEffortReason: usageLogs.reasoningEffortReason,
   reasoningEffort: usageLogs.reasoningEffort,
   thinkingBudgetTokens: usageLogs.thinkingBudgetTokens,
   toolCount: usageLogs.toolCount,

@@ -388,7 +388,7 @@ describe('Responses (e2e)', () => {
       tool_choice: { type: 'tool', name: 'get_weather', disable_parallel_tool_use: true },
       thinking: { type: 'adaptive', display: 'summarized' },
       output_config: {
-        effort: 'xhigh',
+        effort: 'max',
         format: { type: 'json_schema', schema: { type: 'object', additionalProperties: false } },
       },
       temperature: 0.5,

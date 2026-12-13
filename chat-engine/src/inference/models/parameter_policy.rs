@@ -4,6 +4,7 @@ use serde_json::Value;
 use crate::inference::models::internal_format::{
     InferenceRequest, Reasoning, ReasoningEffort, ServiceTier, TextPart,
 };
+use crate::snapshot::models::snapshot::{ModelReasoning, SnapshotRoute};
 
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -39,9 +40,79 @@ struct ParameterCaps {
     reasoning_budget_tokens: Option<f64>,
 }
 
+#[derive(Clone, Copy, Debug, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum EffortReason {
+    PolicyDefault,
+    PolicyForced,
+    PolicyCap,
+    Unsupported,
+    ProviderTranslation,
+}
+
+pub(crate) struct ResolvedEffort {
+    pub(crate) effort: Option<ReasoningEffort>,
+    pub(crate) reason: Option<EffortReason>,
+}
+
 impl ParameterPolicy {
     pub(crate) fn of(stored: &Value) -> Self {
         Self::deserialize(stored).unwrap_or_default()
+    }
+
+    pub(crate) fn for_route(&self, route: Option<&SnapshotRoute>) -> Self {
+        let route_override = route
+            .and_then(|route| route.parameter_policy_override.as_ref())
+            .map(ParameterPolicy::of);
+        effective_parameter_policy(self, route_override.as_ref())
+    }
+
+    fn effort_cap(&self) -> Option<ReasoningEffort> {
+        self.caps
+            .reasoning_effort
+            .as_deref()
+            .and_then(ReasoningEffort::of)
+    }
+
+    pub(crate) fn resolve_effort(
+        &self,
+        client: Option<Reasoning>,
+        support: Option<&ModelReasoning>,
+    ) -> Option<ResolvedEffort> {
+        let requested = client.and_then(|value| value.effort);
+        let effort = reasoning_under_policy(client, self).and_then(|value| value.effort);
+        if let (Some(level), Some(model)) = (effort, support)
+            && !model.efforts.contains(&level)
+        {
+            let fallback = match model.efforts.as_slice() {
+                [only] => Some(*only),
+                _ => model.default_effort,
+            };
+            let effort = match self.effort_cap() {
+                Some(limit) if fallback.is_none_or(|value| value > limit) => Some(
+                    model
+                        .efforts
+                        .iter()
+                        .copied()
+                        .rfind(|value| *value <= limit)?,
+                ),
+                _ => fallback,
+            };
+            return Some(ResolvedEffort {
+                effort,
+                reason: Some(EffortReason::Unsupported),
+            });
+        }
+        let reason = if requested == effort {
+            None
+        } else if reasoning_of(&self.forced).is_some() {
+            Some(EffortReason::PolicyForced)
+        } else if requested.is_some() {
+            Some(EffortReason::PolicyCap)
+        } else {
+            Some(EffortReason::PolicyDefault)
+        };
+        Some(ResolvedEffort { effort, reason })
     }
 }
 
@@ -92,7 +163,7 @@ pub(crate) fn apply_parameter_policy(
     policed
 }
 
-pub(crate) fn effective_parameter_policy(
+fn effective_parameter_policy(
     model_policy: &ParameterPolicy,
     route_override: Option<&ParameterPolicy>,
 ) -> ParameterPolicy {
@@ -180,14 +251,7 @@ fn reasoning_under_policy(
     let mut reasoning = reasoning_of(&policy.forced)
         .or(client)
         .or_else(|| reasoning_of(&policy.defaults))?;
-    if let (Some(effort), Some(cap)) = (
-        reasoning.effort,
-        policy
-            .caps
-            .reasoning_effort
-            .as_deref()
-            .and_then(ReasoningEffort::of),
-    ) {
+    if let (Some(effort), Some(cap)) = (reasoning.effort, policy.effort_cap()) {
         reasoning.effort = Some(effort.min(cap));
     }
     if let (Some(budget), Some(cap)) =

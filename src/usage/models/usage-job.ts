@@ -8,7 +8,12 @@ import type {
   SpendLimitMode,
   UpstreamProtocol,
 } from '@/db/schemas';
-import type { ReasoningEffort, ServiceTier, TokenUsage } from '@/inference/models/internal-format';
+import type {
+  EffortReason,
+  ReasoningEffort,
+  ServiceTier,
+  TokenUsage,
+} from '@/inference/models/internal-format';
 
 export interface MediaUnits {
   imagesOut?: number;
@@ -21,7 +26,9 @@ export interface MediaUnits {
 
 export interface SentParameters {
   maxOutputTokens: number | null;
-  reasoningEffort: ReasoningEffort | null;
+  requestedReasoningEffort?: ReasoningEffort | null;
+  reasoningEffortReason?: EffortReason | null;
+  reasoningEffort: ReasoningEffort | 'none' | 'minimal' | null;
   thinkingBudgetTokens: number | null;
 }
 

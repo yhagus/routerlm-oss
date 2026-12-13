@@ -39,15 +39,6 @@ const TOOL_CHOICE_MODES: [(&str, ToolChoice); 3] = [
     ("required", ToolChoice::Required),
 ];
 const FORMAT_TYPES: [&str; 3] = ["text", "json_object", "json_schema"];
-const CLIENT_EFFORTS: [(&str, ReasoningEffort); 7] = [
-    ("none", ReasoningEffort::None),
-    ("minimal", ReasoningEffort::Minimal),
-    ("low", ReasoningEffort::Low),
-    ("medium", ReasoningEffort::Medium),
-    ("high", ReasoningEffort::High),
-    ("xhigh", ReasoningEffort::Xhigh),
-    ("max", ReasoningEffort::Xhigh),
-];
 
 pub(crate) struct OpenAiResponsesClientConverter;
 
@@ -701,7 +692,7 @@ fn parse_reasoning(
     let reasoning = object(Some(value), path, issues)?;
     let effort_path = at(path, PathSegment::Key("effort"));
     nullish(reasoning.get("effort"), |value| {
-        one_of(Some(value), &CLIENT_EFFORTS, &effort_path, issues)
+        one_of(Some(value), &ReasoningEffort::ALL, &effort_path, issues)
     })
 }
 

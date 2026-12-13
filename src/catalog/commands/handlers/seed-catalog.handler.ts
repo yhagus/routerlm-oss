@@ -194,6 +194,7 @@ export class SeedCatalogHandler implements ICommandHandler<SeedCatalogCommand> {
               sizes: model.sizes ?? null,
               serviceTiers: model.serviceTiers ?? [],
               tierPrices: model.tierPrices ?? {},
+              reasoning: model.reasoning ?? null,
               planCoverage: model.planCoverage ?? null,
               releaseDate: model.releaseDate,
             })),
@@ -256,6 +257,7 @@ export class SeedCatalogHandler implements ICommandHandler<SeedCatalogCommand> {
               ),
               resolutions: fillEmpty(upstreamModels.resolutions, model.resolutions, 'text[]'),
               sizes: fillEmpty(upstreamModels.sizes, model.sizes, 'text[]'),
+              reasoning: model.reasoning ?? null,
               planCoverage: fillEmpty(upstreamModels.planCoverage, model.planCoverage, 'text[]'),
             })
             .where(
@@ -263,7 +265,10 @@ export class SeedCatalogHandler implements ICommandHandler<SeedCatalogCommand> {
                 eq(upstreamModels.providerId, provider.id),
                 eq(upstreamModels.upstreamModelId, model.upstreamModelId),
                 isNull(upstreamModels.userId),
-                or(...FILLED_WHEN_EMPTY.map((column) => isNull(column))),
+                or(
+                  ...FILLED_WHEN_EMPTY.map((column) => isNull(column)),
+                  sql`${upstreamModels.reasoning} is distinct from ${model.reasoning ? JSON.stringify(model.reasoning) : null}::jsonb`,
+                ),
               ),
             );
         }

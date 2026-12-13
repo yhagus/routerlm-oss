@@ -118,34 +118,34 @@ pub(crate) enum ResponseFormat {
     },
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
+)]
+#[serde(rename_all = "lowercase")]
 pub(crate) enum ReasoningEffort {
-    None,
-    Minimal,
     Low,
     Medium,
     High,
     Xhigh,
+    Max,
 }
 
 impl ReasoningEffort {
-    pub(crate) const ALL: [(&'static str, Self); 6] = [
-        ("none", Self::None),
-        ("minimal", Self::Minimal),
+    pub(crate) const ALL: [(&'static str, Self); 5] = [
         ("low", Self::Low),
         ("medium", Self::Medium),
         ("high", Self::High),
         ("xhigh", Self::Xhigh),
+        ("max", Self::Max),
     ];
 
     pub(crate) fn as_str(self) -> &'static str {
         match self {
-            Self::None => "none",
-            Self::Minimal => "minimal",
             Self::Low => "low",
             Self::Medium => "medium",
             Self::High => "high",
             Self::Xhigh => "xhigh",
+            Self::Max => "max",
         }
     }
 

@@ -22,7 +22,7 @@ use crate::inference::models::destination::{
 use crate::inference::models::gateway_error::{GatewayError, GatewayErrorCode};
 use crate::inference::models::internal_format::InferenceRequest;
 use crate::inference::models::parameter_policy::{
-    ParameterPolicy, apply_parameter_policy, effective_parameter_policy,
+    EffortReason, ParameterPolicy, apply_parameter_policy,
 };
 use crate::inference::models::prompt_cache_key::{conversation_fingerprint_of, prompt_cache_key};
 use crate::inference::models::route_selection::{
@@ -55,7 +55,7 @@ use crate::response_cache::providers::response_cache::ResponseCache;
 use crate::snapshot::models::snapshot::{Snapshot, SnapshotModel, SnapshotUpstreamModel};
 use crate::upstream::models::provider_account_credential::ProviderAccountCredential;
 use crate::upstream::providers::cooldown_store::CooldownStore;
-use crate::usage::models::usage_job::UsageJob;
+use crate::usage::models::usage_job::{SentParameters, UsageJob};
 
 const CHAT_KIND: &str = "chat";
 const ANTHROPIC_MESSAGES_PROTOCOL: &str = "anthropic-messages";
@@ -332,13 +332,32 @@ fn resolve_named_model<'s>(
     };
     meter.model_resolved(&model.id, &model.name);
     assert_kind_served_here(&format!("Model \"{}\"", model.name), &model.kind, CHAT_KIND)?;
-    let policed = apply_parameter_policy(request, &ParameterPolicy::of(&model.parameter_policy));
-    let paths = capable_routes(model, &policed);
+    let policy = ParameterPolicy::of(&model.parameter_policy);
+    let policed = apply_parameter_policy(request, &policy);
+    let mut paths = capable_routes(model, &policed);
     if paths.is_empty() {
         return Err(GatewayError::client(
             GatewayErrorCode::NoCapableRoute,
             format!(
                 "No Route of the Model \"{}\" supports what this request needs",
+                model.name
+            ),
+        ));
+    }
+    paths.retain(|path| {
+        let Some(support) = &path.upstream_model.reasoning else {
+            return true;
+        };
+        policy
+            .for_route(path.route)
+            .resolve_effort(request.reasoning, Some(support))
+            .is_some()
+    });
+    if paths.is_empty() {
+        return Err(GatewayError::client(
+            GatewayErrorCode::NoCapableRoute,
+            format!(
+                "No Route of the Model \"{}\" supports a reasoning effort within the configured Cap",
                 model.name
             ),
         ));
@@ -446,6 +465,7 @@ struct ChatAttempts<'a, 's> {
 
 struct ChatAttemptRequest {
     request: InferenceRequest,
+    effort_reason: Option<EffortReason>,
     converter: &'static dyn UpstreamProtocolConverter,
     base_url: String,
     service_tier_value: Option<String>,
@@ -469,7 +489,7 @@ impl AttemptSender for ChatAttempts<'_, '_> {
                 upstream_model.provider.slug, upstream_model.kind
             ));
         };
-        let request = upstream_request_for(
+        let (request, effort_reason) = upstream_request_for(
             self.client_request,
             self.model,
             target,
@@ -481,6 +501,7 @@ impl AttemptSender for ChatAttempts<'_, '_> {
             upstream_protocol: converter.protocol(),
             request: ChatAttemptRequest {
                 request,
+                effort_reason,
                 converter,
                 base_url: endpoint.base_url.clone(),
                 service_tier_value: sent_service_tier
@@ -527,13 +548,22 @@ impl AttemptSender for ChatAttempts<'_, '_> {
             timeouts: timeouts_of(target),
             allows_private_upstreams: self.snapshot.allows_private_upstreams,
         };
+        let requested = self
+            .client_request
+            .reasoning
+            .and_then(|reasoning| reasoning.effort);
+        let record_parameters = |mut sent: SentParameters| {
+            sent.requested_reasoning_effort = requested;
+            sent.reasoning_effort_reason = attempt.effort_reason.or_else(|| {
+                (requested != sent.reasoning_effort).then_some(EffortReason::ProviderTranslation)
+            });
+            meter.parameters_sent(sent);
+        };
         if attempt.request.stream.is_some() {
             let upstream = self
                 .providers
                 .upstream
-                .open_stream(call, self.command.client_gone, |sent| {
-                    meter.parameters_sent(sent);
-                })
+                .open_stream(call, self.command.client_gone, record_parameters)
                 .await?;
             meter.attempt_answered(
                 upstream.upstream_status,
@@ -550,9 +580,7 @@ impl AttemptSender for ChatAttempts<'_, '_> {
         let completed = self
             .providers
             .upstream
-            .complete(call, self.command.client_gone, |sent| {
-                meter.parameters_sent(sent)
-            })
+            .complete(call, self.command.client_gone, record_parameters)
             .await?;
         meter.attempt_answered(completed.upstream_status, completed.upstream_request_id);
         meter.response_received(&completed.response, self.snapshot);
@@ -589,20 +617,28 @@ fn upstream_request_for(
     model: Option<&SnapshotModel>,
     target: &AttemptTarget<'_>,
     upstream_protocol: &str,
-) -> Result<InferenceRequest, String> {
-    let Some(model) = model else {
-        return Ok(client_request.clone());
-    };
-    let route_override = target
-        .route
-        .and_then(|route| route.parameter_policy_override.as_ref())
-        .map(ParameterPolicy::of);
-    let policy = effective_parameter_policy(
-        &ParameterPolicy::of(&model.parameter_policy),
-        route_override.as_ref(),
-    );
-    let policed = apply_parameter_policy(client_request, &policy);
-    with_cache_breakpoints_for(model, &target.upstream_model, upstream_protocol, policed)
+) -> Result<(InferenceRequest, Option<EffortReason>), String> {
+    let policy = model.map_or_else(ParameterPolicy::default, |model| {
+        ParameterPolicy::of(&model.parameter_policy).for_route(target.route)
+    });
+    let resolved = policy
+        .resolve_effort(
+            client_request.reasoning,
+            target.upstream_model.reasoning.as_ref(),
+        )
+        .ok_or("No supported reasoning effort within the configured Cap")?;
+    let mut request = apply_parameter_policy(client_request, &policy);
+    if let Some(reasoning) = &mut request.reasoning {
+        reasoning.effort = resolved.effort;
+        if reasoning.effort.is_none() && reasoning.budget_tokens.is_none() {
+            request.reasoning = None;
+        }
+    }
+    if let Some(model) = model {
+        request =
+            with_cache_breakpoints_for(model, &target.upstream_model, upstream_protocol, request)?;
+    }
+    Ok((request, resolved.reason))
 }
 
 fn with_cache_breakpoints_for(

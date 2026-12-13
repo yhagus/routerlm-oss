@@ -81,18 +81,20 @@ impl UpstreamProtocolConverter for OpenAiChatUpstreamConverter {
             );
         }
         let requested_effort = request.reasoning.and_then(|reasoning| reasoning.effort);
-        let sent_effort = match &quirks.reasoning_as_thinking {
-            Some(as_thinking) => effort_sent_as_thinking(requested_effort, target, as_thinking),
-            None => requested_effort,
+        let sent_effort = if let Some(as_thinking) = &quirks.reasoning_as_thinking {
+            let translated = effort_sent_as_thinking(requested_effort, target, as_thinking);
+            let mut thinking = json!({"type": "enabled"});
+            if let Some(value) = translated {
+                thinking["effort"] = json!(value);
+            }
+            body.insert("thinking".to_owned(), thinking);
+            translated.and_then(ReasoningEffort::of)
+        } else {
+            if let Some(effort) = requested_effort {
+                body.insert("reasoning_effort".to_owned(), json!(effort.as_str()));
+            }
+            requested_effort
         };
-        if let Some(as_thinking) = &quirks.reasoning_as_thinking {
-            body.insert(
-                "thinking".to_owned(),
-                write_thinking(sent_effort, as_thinking),
-            );
-        } else if let Some(effort) = sent_effort {
-            body.insert("reasoning_effort".to_owned(), json!(effort.as_str()));
-        }
         if let Some(max_output_tokens) = request.max_output_tokens {
             let name = if quirks.uses_max_completion_tokens == Some(true) {
                 "max_completion_tokens"
@@ -141,6 +143,7 @@ impl UpstreamProtocolConverter for OpenAiChatUpstreamConverter {
                 max_output_tokens: request.max_output_tokens,
                 reasoning_effort: sent_effort,
                 thinking_budget_tokens: None,
+                ..SentParameters::default()
             },
             is_answered_as_stream,
         })
@@ -260,25 +263,26 @@ fn with_cache_control(
     part
 }
 
-fn effort_sent_as_thinking(
+fn effort_sent_as_thinking<'a>(
     effort: Option<ReasoningEffort>,
     target: &UpstreamTarget,
-    as_thinking: &ReasoningAsThinking,
-) -> Option<ReasoningEffort> {
-    let is_without_effort = as_thinking
+    as_thinking: &'a ReasoningAsThinking,
+) -> Option<&'a str> {
+    if as_thinking
         .upstream_models_without_effort
         .as_ref()
-        .is_some_and(|models| models.contains(&target.upstream_model_id));
-    if is_without_effort { None } else { effort }
-}
-
-fn write_thinking(effort: Option<ReasoningEffort>, as_thinking: &ReasoningAsThinking) -> Value {
-    let mut thinking = Map::new();
-    thinking.insert("type".to_owned(), json!("enabled"));
-    if let Some(value) = effort.and_then(|effort| as_thinking.efforts.get(effort.as_str())) {
-        thinking.insert("effort".to_owned(), json!(value));
+        .is_some_and(|models| models.contains(&target.upstream_model_id))
+    {
+        return None;
     }
-    Value::Object(thinking)
+    let effort = effort?;
+    let efforts = &as_thinking.efforts;
+    let key = if effort == ReasoningEffort::Max && !efforts.contains_key("max") {
+        "xhigh"
+    } else {
+        effort.as_str()
+    };
+    efforts.get(key).map(String::as_str)
 }
 
 fn write_message(message: &InferenceMessage, quirks: &StoredProviderQuirks) -> Value {

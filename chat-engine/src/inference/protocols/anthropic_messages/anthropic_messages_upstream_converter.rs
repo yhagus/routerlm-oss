@@ -92,6 +92,7 @@ impl UpstreamProtocolConverter for AnthropicMessagesUpstreamConverter {
                 thinking_budget_tokens: request
                     .reasoning
                     .and_then(|reasoning| reasoning.budget_tokens),
+                ..SentParameters::default()
             },
             is_answered_as_stream: false,
         })
@@ -262,10 +263,9 @@ fn write_thinking(reasoning: Option<Reasoning>) -> Option<Value> {
     if let Some(budget_tokens) = reasoning.budget_tokens {
         return Some(json!({ "type": "enabled", "budget_tokens": budget_tokens }));
     }
-    match reasoning.effort {
-        None | Some(ReasoningEffort::None) => None,
-        Some(_) => Some(json!({ "type": "adaptive", "display": "summarized" })),
-    }
+    reasoning
+        .effort
+        .map(|_| json!({ "type": "adaptive", "display": "summarized" }))
 }
 
 fn effort_sent_of(reasoning: Option<Reasoning>) -> Option<ReasoningEffort> {
@@ -273,13 +273,7 @@ fn effort_sent_of(reasoning: Option<Reasoning>) -> Option<ReasoningEffort> {
     if reasoning.budget_tokens.is_some() {
         return None;
     }
-    match reasoning.effort? {
-        ReasoningEffort::None => None,
-        ReasoningEffort::Minimal | ReasoningEffort::Low => Some(ReasoningEffort::Low),
-        effort @ (ReasoningEffort::Medium | ReasoningEffort::High | ReasoningEffort::Xhigh) => {
-            Some(effort)
-        }
-    }
+    reasoning.effort
 }
 
 fn write_output_config(

@@ -12,7 +12,7 @@ import type {
   TierPrices,
   UpstreamProtocol,
 } from '@/db/schemas';
-import type { ServiceTier } from '@/inference/models/internal-format';
+import type { ModelReasoning, ServiceTier } from '@/inference/models/internal-format';
 import type { WindowPricesHours } from '@/pricing-windows/models/pricing-window-activity';
 import type { UpstreamModelPrices, UpstreamModelUnitPrices } from '@/usage/models/usage-job';
 
@@ -104,6 +104,7 @@ export interface SnapshotUpstreamModel {
   resolutions: string[] | null;
   minDurationSeconds: number | null;
   maxDurationSeconds: number | null;
+  reasoning: ModelReasoning | null;
   planCoverage: string[] | null;
   isEnabled: boolean;
   createdAt: Date;

@@ -4,6 +4,14 @@ import type { ReasoningEffort, ServiceTier } from '~/lib/parameterPolicy';
 
 export type FinishReason = 'stop' | 'length' | 'tool_calls' | 'content_filter' | 'other';
 
+export const EFFORT_REASON_LABELS = {
+  'policy-default': 'Policy default',
+  'policy-forced': 'Forced by policy',
+  'policy-cap': 'Policy Cap',
+  unsupported: 'Unsupported level',
+  'provider-translation': 'Provider translation',
+} as const;
+
 export const FINISH_REASON_LABELS = {
   stop: 'Finished',
   length: 'Hit the output limit',
@@ -64,7 +72,9 @@ export interface UsageLogSummary extends RecordedIntegration {
   isReasoningStreamed: boolean;
   finishReason: FinishReason | null;
   maxOutputTokens: number | null;
-  reasoningEffort: ReasoningEffort | null;
+  requestedReasoningEffort: ReasoningEffort | null;
+  reasoningEffort: ReasoningEffort | 'none' | 'minimal' | null;
+  reasoningEffortReason: keyof typeof EFFORT_REASON_LABELS | null;
   thinkingBudgetTokens: number | null;
   toolCount: number;
   toolCallCount: number;

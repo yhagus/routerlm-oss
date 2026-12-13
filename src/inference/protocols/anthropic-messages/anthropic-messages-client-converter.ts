@@ -9,6 +9,7 @@ import {
   type InferenceResponse,
   type InferenceStreamEvent,
   type ReasoningEffort,
+  REASONING_EFFORTS,
   type StopReason,
   type TextPart,
   type TokenUsage,
@@ -74,16 +75,6 @@ const messageSchema = z.discriminatedUnion('role', [
 ]);
 type ClientMessage = z.infer<typeof messageSchema>;
 
-const CLIENT_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
-type ClientEffort = (typeof CLIENT_EFFORTS)[number];
-const CLIENT_EFFORT_LEVELS: Record<ClientEffort, ReasoningEffort> = {
-  low: 'low',
-  medium: 'medium',
-  high: 'high',
-  xhigh: 'xhigh',
-  max: 'xhigh',
-};
-
 const requestSchema = z.object({
   model: z.string().min(1),
   max_tokens: z.int().positive(),
@@ -122,7 +113,7 @@ const requestSchema = z.object({
     .optional(),
   output_config: z
     .object({
-      effort: z.enum(CLIENT_EFFORTS).optional(),
+      effort: z.enum(REASONING_EFFORTS).optional(),
       format: z
         .object({ type: z.literal('json_schema'), schema: z.record(z.string(), z.unknown()) })
         .nullish(),
@@ -399,13 +390,13 @@ function toReasoning(request: ClientRequest): InferenceRequest['reasoning'] {
     case 'enabled':
       return { budgetTokens: request.thinking.budget_tokens };
     case 'disabled':
-      return { effort: 'none' };
+      return undefined;
     case 'adaptive':
       return {
-        effort: effort === undefined ? DEFAULT_ADAPTIVE_EFFORT : CLIENT_EFFORT_LEVELS[effort],
+        effort: effort === undefined ? DEFAULT_ADAPTIVE_EFFORT : effort,
       };
     case undefined:
-      return effort === undefined ? undefined : { effort: CLIENT_EFFORT_LEVELS[effort] };
+      return effort === undefined ? undefined : { effort: effort };
   }
 }
 

@@ -11,7 +11,11 @@ import {
   text,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { REASONING_EFFORTS, SERVICE_TIERS } from '@/inference/models/internal-format';
+import {
+  EFFORT_REASONS,
+  REASONING_EFFORTS,
+  SERVICE_TIERS,
+} from '@/inference/models/internal-format';
 import type { UsageLogMetadata } from '@/usage/models/usage-metadata';
 import { at, createdAt, id } from './columns';
 import { MODEL_KINDS, type ModelKind, UPSTREAM_PROTOCOLS } from './upstream';
@@ -144,7 +148,9 @@ export const usageLogs = pgTable(
     isReasoningStreamed: boolean('is_reasoning_streamed').notNull().default(false),
     finishReason: text('finish_reason', { enum: FINISH_REASONS }),
     maxOutputTokens: integer('max_output_tokens'),
-    reasoningEffort: text('reasoning_effort', { enum: REASONING_EFFORTS }),
+    requestedReasoningEffort: text('requested_reasoning_effort', { enum: REASONING_EFFORTS }),
+    reasoningEffortReason: text('reasoning_effort_reason', { enum: EFFORT_REASONS }),
+    reasoningEffort: text('reasoning_effort', { enum: [...REASONING_EFFORTS, 'none', 'minimal'] }),
     thinkingBudgetTokens: integer('thinking_budget_tokens'),
     toolCount: integer('tool_count').notNull().default(0),
     toolCallCount: integer('tool_call_count').notNull().default(0),

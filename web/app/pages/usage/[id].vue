@@ -7,6 +7,7 @@ import { SERVICE_TIER_LABELS } from '~/lib/parameterPolicy';
 import { recordedModelLabelOf } from '~/lib/routing';
 import {
   differingServedModelName,
+  EFFORT_REASON_LABELS,
   FINISH_REASON_LABELS,
   formatCost,
   formatCount,
@@ -142,7 +143,16 @@ function timingFacts(log: UsageLogDetail): Fact[] {
       isNumeric: true,
     });
   }
-  if (log.reasoningEffort) {
+  if (log.requestedReasoningEffort || log.reasoningEffortReason) {
+    facts.push(
+      { label: 'Requested effort', value: log.requestedReasoningEffort ?? 'Omitted' },
+      {
+        label: 'Effort sent upstream',
+        value: log.reasoningEffort ?? 'Omitted',
+        note: log.reasoningEffortReason ? EFFORT_REASON_LABELS[log.reasoningEffortReason] : null,
+      },
+    );
+  } else if (log.reasoningEffort) {
     facts.push({ label: 'Reasoning effort', value: log.reasoningEffort });
   }
   if (log.thinkingBudgetTokens !== null) {

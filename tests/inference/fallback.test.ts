@@ -2,7 +2,7 @@ import type { NestNodeApplication } from '@nestjs/platform-node';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
-import { providerAccounts } from '@/db/schemas';
+import { providerAccounts, upstreamModels } from '@/db/schemas';
 import { type FakeReply, FakeUpstream, openAiChatFixture } from '@tests/support/fake-upstream';
 import {
   addOpenAiChatRoute,
@@ -90,6 +90,34 @@ describe('Fallback (e2e)', () => {
       String(received.headers.authorization).replace('Bearer ', ''),
     );
   }
+
+  it('resolves the original effort again when the next Route supports it', async () => {
+    await db
+      .update(upstreamModels)
+      .set({ reasoning: { efforts: ['low', 'high', 'max'], defaultEffort: 'high' } })
+      .where(eq(upstreamModels.providerId, providerId));
+    const second = await addOpenAiChatRoute(app, db, modelId, {
+      baseUrl: upstream.baseUrl,
+      providerSlug: 'second',
+      priority: 1,
+    });
+    await db
+      .update(upstreamModels)
+      .set({ reasoning: { efforts: ['low', 'medium', 'high'] } })
+      .where(eq(upstreamModels.providerId, second.providerId));
+    await app.get(SnapshotService).changed();
+    upstream.reply(SERVER_ERROR);
+    upstream.reply(SERVER_ERROR);
+    upstream.reply(SUCCESS);
+
+    await chat({ ...TEXT_REQUEST, reasoning_effort: 'medium' }).expect(200);
+
+    expect(upstream.requests.map((received) => received.body)).toMatchObject([
+      { reasoning_effort: 'high' },
+      { reasoning_effort: 'high' },
+      { reasoning_effort: 'medium' },
+    ]);
+  });
 
   it.each<[string, FakeReply]>([
     ['429 without Retry-After', RATE_LIMITED],

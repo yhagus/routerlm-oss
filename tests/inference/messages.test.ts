@@ -394,7 +394,7 @@ describe('Messages (e2e)', () => {
       thinking: { type: 'disabled' },
     }).expect(200);
 
-    expect(upstream.lastRequest.body).toMatchObject({ reasoning_effort: 'none' });
+    expect(upstream.lastRequest.body).not.toHaveProperty('reasoning_effort');
   });
 
   it('marks the last block of the conversation when the client asks for automatic caching', async () => {

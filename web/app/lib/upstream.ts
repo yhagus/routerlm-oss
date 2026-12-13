@@ -304,6 +304,7 @@ export interface UpstreamModel {
   kind: ModelKind;
   protocols: UpstreamProtocol[];
   capabilities: Capability[];
+  reasoning: { efforts: ReasoningEffort[]; defaultEffort?: ReasoningEffort } | null;
   contextSize: number | null;
   maxOutputTokens: number | null;
   inputPrice: number | null;

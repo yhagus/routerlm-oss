@@ -142,8 +142,7 @@ describe('Inference from Kimi Code with an API key (e2e)', () => {
   }
 
   it.each([
-    ['none', 'low'],
-    ['minimal', 'low'],
+    ['max', 'max'],
     ['low', 'low'],
     ['medium', 'high'],
     ['high', 'high'],

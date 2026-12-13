@@ -24,14 +24,6 @@ const MESSAGES_PATH = '/v1/messages';
 const ANTHROPIC_VERSION = '2023-06-01';
 const DEFAULT_MAX_OUTPUT_TOKENS = 8192;
 
-const EFFORT_LEVELS = {
-  minimal: 'low',
-  low: 'low',
-  medium: 'medium',
-  high: 'high',
-  xhigh: 'xhigh',
-} as const satisfies Record<Exclude<ReasoningEffort, 'none'>, string>;
-
 type ContentBlock = Record<string, unknown>;
 type MessageParam = { role: 'user' | 'assistant'; content: ContentBlock[] };
 
@@ -213,18 +205,14 @@ function writeThinking(reasoning: InferenceRequest['reasoning']): ContentBlock |
   if (reasoning?.budgetTokens !== undefined) {
     return { type: 'enabled', budget_tokens: reasoning.budgetTokens };
   }
-  if (reasoning?.effort === undefined || reasoning.effort === 'none') {
+  if (reasoning?.effort === undefined) {
     return undefined;
   }
   return { type: 'adaptive', display: 'summarized' };
 }
 
 function effortSentOf(reasoning: InferenceRequest['reasoning']): ReasoningEffort | undefined {
-  const effort = reasoning?.effort;
-  if (reasoning?.budgetTokens !== undefined || effort === undefined || effort === 'none') {
-    return undefined;
-  }
-  return EFFORT_LEVELS[effort];
+  return reasoning?.budgetTokens === undefined ? reasoning?.effort : undefined;
 }
 
 function writeOutputConfig(

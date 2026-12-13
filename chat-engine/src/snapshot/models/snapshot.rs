@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use thiserror::Error;
 
+use crate::inference::models::internal_format::ReasoningEffort;
+
 #[derive(Debug, Error)]
 pub(crate) enum SnapshotShapeError {
     #[error("Upstream Model {upstream_model} refers to the unknown Provider {provider}")]
@@ -189,6 +191,13 @@ pub(crate) enum ProviderErrorCode {
     Name(String),
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ModelReasoning {
+    pub(crate) efforts: Vec<ReasoningEffort>,
+    pub(crate) default_effort: Option<ReasoningEffort>,
+}
+
 #[derive(Debug)]
 pub(crate) struct SnapshotUpstreamModel {
     pub(crate) id: String,
@@ -205,6 +214,7 @@ pub(crate) struct SnapshotUpstreamModel {
     pub(crate) tier_prices: Map<String, Value>,
     pub(crate) unit_prices: Value,
     pub(crate) pricing_windows: Vec<SnapshotPricingWindow>,
+    pub(crate) reasoning: Option<ModelReasoning>,
     pub(crate) plan_coverage: Option<Vec<String>>,
     pub(crate) is_enabled: bool,
 }
@@ -397,6 +407,7 @@ struct SerializedUpstreamModel {
     tier_prices: Map<String, Value>,
     unit_prices: Value,
     pricing_windows: Vec<SnapshotPricingWindow>,
+    reasoning: Option<ModelReasoning>,
     plan_coverage: Option<Vec<String>>,
     is_enabled: bool,
 }
@@ -535,6 +546,7 @@ impl SerializedUpstreamModel {
             tier_prices: self.tier_prices,
             unit_prices: self.unit_prices,
             pricing_windows: self.pricing_windows,
+            reasoning: self.reasoning,
             plan_coverage: self.plan_coverage,
             is_enabled: self.is_enabled,
         }

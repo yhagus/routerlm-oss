@@ -72,6 +72,27 @@ describe('Seeding the Plan Coverage of the WorkBuddy Catalog (e2e)', () => {
     expect(await coverageOf('max-model')).toBeNull();
   });
 
+  it('refreshes known effort levels and clears stale ones when reseeded', async () => {
+    await seed();
+    const id = await providerId();
+    await db
+      .update(upstreamModels)
+      .set({ reasoning: { efforts: ['low'] } })
+      .where(eq(upstreamModels.providerId, id));
+    await seed();
+    const rows = await db
+      .select({ id: upstreamModels.upstreamModelId, reasoning: upstreamModels.reasoning })
+      .from(upstreamModels)
+      .where(eq(upstreamModels.providerId, id));
+    expect(rows.filter((row) => row.reasoning)).toHaveLength(17);
+    expect(rows).toContainEqual({
+      id: 'deepseek-v4.1-flash',
+      reasoning: { efforts: ['low', 'high', 'max'], defaultEffort: 'high' },
+    });
+    expect(rows).toContainEqual({ id: 'kimi-k3', reasoning: { efforts: ['medium'] } });
+    expect(rows).toContainEqual({ id: 'max-model', reasoning: null });
+  });
+
   it('keeps Plan Coverage a reader or an operator already set', async () => {
     await seed();
     await db

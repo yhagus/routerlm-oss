@@ -127,6 +127,7 @@ impl UpstreamProtocolConverter for OpenAiResponsesUpstreamConverter {
                 max_output_tokens: sent_max_output_tokens,
                 reasoning_effort: effort,
                 thinking_budget_tokens: None,
+                ..SentParameters::default()
             },
             is_answered_as_stream,
         })

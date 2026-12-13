@@ -34,11 +34,12 @@
     "urls": [
       "https://github.com/misakano7545/workbuddy2api-panel",
       "https://github.com/misakano7545/workbuddy2api-panel/releases/tag/v2026.12.3.2246",
-      "https://www.workbuddy.ai/v3/config"
+      "https://www.workbuddy.ai/v3/config",
+      "https://github.com/misakano7545/workbuddy2api-panel/blob/7ce21b8ff3e1a4e00dfcde8b0f667eb27c1344c6/internal/upstream/effort_catalog.go#L51-L96"
     ],
     "retrievedOn": "2026-12-03"
   },
-  "notes": "Tencent's WorkBuddy (CodeBuddy) global site, reached natively; the CN site is out of scope: it answers 401 not_found to the static API keys this Provider takes, so only the global Catalog is shipped and nothing here is verified against the CN site. Credentials are static API keys the CodeBuddy console issues (the ck_ prefix, also the official CLI's pt_ prefix); they are sent as Authorization: Bearer, which the upstream accepts on its own, and they do not refresh, so no OAuth login flow is offered (ADR 0099 reasoning: the endpoints are the official client's, not a documented public API, and sharing a seat breaches Tencent's terms). The upstream answers 11101 to a non-streaming chat request and 11128 to one whose first message is not a system message, hence alwaysStreams and alwaysSendsSystem. Cost is not in dollars: every response carries usage.credit, WorkBuddy's own unit, which the gateway records in the Usage Log's metadata rather than pricing it in USD. WorkBuddy sells two Individual Plans: Free, 100 credits a month and auto model routing, and Pro, 2,000 credits a month (1,000 base + 1,000 bonus) with every model. The upstream marks each model a Free account cannot call with accessMode exclusive and a \"Pro Only\" badge in /v3/config, and refuses it with business code 11158; those models ship planCoverage [\"pro\"] here, captured from the model picker on 2026-12-03. Models the picker showed without the badge, and models it did not show, keep no coverage, which the gateway reads as unknown and serves to every Plan. An exhausted account answers 429 with business code 14018 even for a 0-credit model, so that code marks the account Exhausted. The same key reads its allowance ahead of time: POST /v2/billing/meter/get-user-resource with Status [0] returns the live credit packs, each with its capacity and cycle, and the gateway sums them into one Credits Quota Meter whose reset is the earliest future CycleEndTime (times in UTC+8), and keeps one scoped meter per live pack, plus one per recently expired pack, so the dashboard can list them without inflating the account row. A Provider Account whose Plan is Pro leaves the Free Plan pack out of both the total and the list, so an account that still shows only a Free pack reads as having no Pro credits. Verified live on 2026-12-03 with a real key against the global site: a Free account answered one pack of 100 credits with 100 remaining, its cycle ending 2026-12-31 23:59:59. The enterprise usage endpoint is not used: it answers code 10001 \"uid or enterpriseID is empty\" to a static key on the global site. The live pack names the Plan (\"Free Plan Subscription\", \"Pro Plan Monthly Subscription\"), but the gateway does not read it; the Plan Choice stays the operator's. A failed reading is recorded on the Provider Account and leaves the last meters in place. Upstream /v3/config reports one created timestamp (2025-07-27) for every model, which every Release Date here copies rather than claiming a per-model date the Provider does not publish. Verified dated 2026-12-03 against the live global site with a real key for chat: hy4flash-free completed a streamed chat and reported credit 0; deepseek-v4.1-flash is listed with its 14018 behaviour recorded in its notes.",
+  "notes": "Tencent's WorkBuddy (CodeBuddy) global site, reached natively; the CN site is out of scope: it answers 401 not_found to the static API keys this Provider takes, so only the global Catalog is shipped and nothing here is verified against the CN site. Credentials are static API keys the CodeBuddy console issues (the ck_ prefix, also the official CLI's pt_ prefix); they are sent as Authorization: Bearer, which the upstream accepts on its own, and they do not refresh, so no OAuth login flow is offered (ADR 0099 reasoning: the endpoints are the official client's, not a documented public API, and sharing a seat breaches Tencent's terms). The upstream answers 11101 to a non-streaming chat request and 11128 to one whose first message is not a system message, hence alwaysStreams and alwaysSendsSystem. Cost is not in dollars: every response carries usage.credit, WorkBuddy's own unit, which the gateway records in the Usage Log's metadata rather than pricing it in USD. WorkBuddy sells two Individual Plans: Free, 100 credits a month and auto model routing, and Pro, 2,000 credits a month (1,000 base + 1,000 bonus) with every model. The upstream marks each model a Free account cannot call with accessMode exclusive and a \"Pro Only\" badge in /v3/config, and refuses it with business code 11158; those models ship planCoverage [\"pro\"] here, captured from the model picker on 2026-12-03. Models the picker showed without the badge, and models it did not show, keep no coverage, which the gateway reads as unknown and serves to every Plan. An exhausted account answers 429 with business code 14018 even for a 0-credit model, so that code marks the account Exhausted. The same key reads its allowance ahead of time: POST /v2/billing/meter/get-user-resource with Status [0] returns the live credit packs, each with its capacity and cycle, and the gateway sums them into one Credits Quota Meter whose reset is the earliest future CycleEndTime (times in UTC+8), and keeps one scoped meter per live pack, plus one per recently expired pack, so the dashboard can list them without inflating the account row. A Provider Account whose Plan is Pro leaves the Free Plan pack out of both the total and the list, so an account that still shows only a Free pack reads as having no Pro credits. Verified live on 2026-12-03 with a real key against the global site: a Free account answered one pack of 100 credits with 100 remaining, its cycle ending 2026-12-31 23:59:59. The enterprise usage endpoint is not used: it answers code 10001 \"uid or enterpriseID is empty\" to a static key on the global site. The live pack names the Plan (\"Free Plan Subscription\", \"Pro Plan Monthly Subscription\"), but the gateway does not read it; the Plan Choice stays the operator's. A failed reading is recorded on the Provider Account and leaves the last meters in place. Upstream /v3/config reports one created timestamp (2025-07-27) for every model, which every Release Date here copies rather than claiming a per-model date the Provider does not publish. Verified dated 2026-12-03 against the live global site with a real key for chat: hy4flash-free completed a streamed chat and reported credit 0; deepseek-v4.1-flash is listed with its 14018 behaviour recorded in its notes. Reasoning levels and defaults use exact model IDs from the globalEffortFallback table (2026-10-29 snapshot, retrieved 2026-12-13).",
   "upstreamModels": [
     {
       "upstreamModelId": "max-model",
@@ -118,7 +119,11 @@
         ],
         "retrievedOn": "2026-12-03"
       },
-      "notes": "WorkBuddy lists its credit multiplier as x0.00. Upstream marks it \"Free now\". Priced at 0 because the upstream currently charges no credits for it; a request still needs a funded account. Verified live on 2026-12-03: with a zero-credit API key this model answered 429 (business code 14018, Credits exhausted) while hy4flash-free completed, so the 0 multiplier means the request costs no credits, not that it runs against an exhausted balance."
+      "notes": "WorkBuddy lists its credit multiplier as x0.00. Upstream marks it \"Free now\". Priced at 0 because the upstream currently charges no credits for it; a request still needs a funded account. Verified live on 2026-12-03: with a zero-credit API key this model answered 429 (business code 14018, Credits exhausted) while hy4flash-free completed, so the 0 multiplier means the request costs no credits, not that it runs against an exhausted balance.",
+      "reasoning": {
+        "efforts": ["low", "high", "max"],
+        "defaultEffort": "high"
+      }
     },
     {
       "upstreamModelId": "gpt-6.2-astra",
@@ -160,7 +165,11 @@
         ],
         "retrievedOn": "2026-12-03"
       },
-      "notes": "WorkBuddy lists its credit multiplier as x6.67."
+      "notes": "WorkBuddy lists its credit multiplier as x6.67.",
+      "reasoning": {
+        "efforts": ["low", "medium", "high", "xhigh", "max"],
+        "defaultEffort": "high"
+      }
     },
     {
       "upstreamModelId": "gpt-6.2-sol",
@@ -202,7 +211,11 @@
         ],
         "retrievedOn": "2026-12-03"
       },
-      "notes": "WorkBuddy lists its credit multiplier as x1.33."
+      "notes": "WorkBuddy lists its credit multiplier as x1.33.",
+      "reasoning": {
+        "efforts": ["low", "medium", "high", "xhigh"],
+        "defaultEffort": "high"
+      }
     },
     {
       "upstreamModelId": "gpt-6-sol",
@@ -223,7 +236,11 @@
         ],
         "retrievedOn": "2026-12-03"
       },
-      "notes": "WorkBuddy lists its credit multiplier as x1.33."
+      "notes": "WorkBuddy lists its credit multiplier as x1.33.",
+      "reasoning": {
+        "efforts": ["low", "medium", "high", "xhigh"],
+        "defaultEffort": "high"
+      }
     },
     {
       "upstreamModelId": "gpt-6.1-terra",
@@ -265,7 +282,11 @@
         ],
         "retrievedOn": "2026-12-03"
       },
-      "notes": "WorkBuddy lists its credit multiplier as x0.07."
+      "notes": "WorkBuddy lists its credit multiplier as x0.07.",
+      "reasoning": {
+        "efforts": ["low", "medium", "high", "xhigh"],
+        "defaultEffort": "high"
+      }
     },
     {
       "upstreamModelId": "gpt-5.6-sol",
@@ -286,7 +307,11 @@
         ],
         "retrievedOn": "2026-12-03"
       },
-      "notes": "WorkBuddy lists its credit multiplier as x3.47."
+      "notes": "WorkBuddy lists its credit multiplier as x3.47.",
+      "reasoning": {
+        "efforts": ["low", "medium", "high", "xhigh", "max"],
+        "defaultEffort": "high"
+      }
     },
     {
       "upstreamModelId": "gpt-5.6-terra",
@@ -307,7 +332,11 @@
         ],
         "retrievedOn": "2026-12-03"
       },
-      "notes": "WorkBuddy lists its credit multiplier as x1.39."
+      "notes": "WorkBuddy lists its credit multiplier as x1.39.",
+      "reasoning": {
+        "efforts": ["low", "medium", "high", "xhigh", "max"],
+        "defaultEffort": "high"
+      }
     },
     {
       "upstreamModelId": "gpt-5.6-luna",
@@ -328,7 +357,11 @@
         ],
         "retrievedOn": "2026-12-03"
       },
-      "notes": "WorkBuddy lists its credit multiplier as x0.14."
+      "notes": "WorkBuddy lists its credit multiplier as x0.14.",
+      "reasoning": {
+        "efforts": ["low", "medium", "high", "xhigh", "max"],
+        "defaultEffort": "high"
+      }
     },
     {
       "upstreamModelId": "grok-4.7",
@@ -349,7 +382,11 @@
         ],
         "retrievedOn": "2026-12-03"
       },
-      "notes": "WorkBuddy lists its credit multiplier as x1.90."
+      "notes": "WorkBuddy lists its credit multiplier as x1.90.",
+      "reasoning": {
+        "efforts": ["low", "medium", "high", "xhigh"],
+        "defaultEffort": "high"
+      }
     },
     {
       "upstreamModelId": "gemini-3.8-flash",
@@ -370,7 +407,11 @@
         ],
         "retrievedOn": "2026-12-03"
       },
-      "notes": "WorkBuddy lists its credit multiplier as x0.95."
+      "notes": "WorkBuddy lists its credit multiplier as x0.95.",
+      "reasoning": {
+        "efforts": ["low", "medium", "high"],
+        "defaultEffort": "medium"
+      }
     },
     {
       "upstreamModelId": "gemini-4-hydrogen",
@@ -452,7 +493,11 @@
         ],
         "retrievedOn": "2026-12-03"
       },
-      "notes": "WorkBuddy lists its credit multiplier as x0.69."
+      "notes": "WorkBuddy lists its credit multiplier as x0.69.",
+      "reasoning": {
+        "efforts": ["low", "high", "max"],
+        "defaultEffort": "high"
+      }
     },
     {
       "upstreamModelId": "glm-5.3-flash",
@@ -472,7 +517,11 @@
         ],
         "retrievedOn": "2026-12-03"
       },
-      "notes": "WorkBuddy lists its credit multiplier as x0.08."
+      "notes": "WorkBuddy lists its credit multiplier as x0.08.",
+      "reasoning": {
+        "efforts": ["low", "high", "max"],
+        "defaultEffort": "high"
+      }
     },
     {
       "upstreamModelId": "kimi-k3.1-pro",
@@ -493,7 +542,11 @@
         ],
         "retrievedOn": "2026-12-03"
       },
-      "notes": "WorkBuddy lists its credit multiplier as x0.97."
+      "notes": "WorkBuddy lists its credit multiplier as x0.97.",
+      "reasoning": {
+        "efforts": ["low", "high", "max"],
+        "defaultEffort": "high"
+      }
     },
     {
       "upstreamModelId": "kimi-k3.1-pro-highspeed",
@@ -514,7 +567,11 @@
         ],
         "retrievedOn": "2026-12-03"
       },
-      "notes": "WorkBuddy lists its credit multiplier as x1.56."
+      "notes": "WorkBuddy lists its credit multiplier as x1.56.",
+      "reasoning": {
+        "efforts": ["low", "high", "max"],
+        "defaultEffort": "high"
+      }
     },
     {
       "upstreamModelId": "kimi-k3",
@@ -534,7 +591,10 @@
         ],
         "retrievedOn": "2026-12-03"
       },
-      "notes": "WorkBuddy lists its credit multiplier as x1.62."
+      "notes": "WorkBuddy lists its credit multiplier as x1.62.",
+      "reasoning": {
+        "efforts": ["medium"]
+      }
     },
     {
       "upstreamModelId": "step-5",
@@ -574,7 +634,11 @@
         ],
         "retrievedOn": "2026-12-03"
       },
-      "notes": "WorkBuddy lists its credit multiplier as x0.08."
+      "notes": "WorkBuddy lists its credit multiplier as x0.08.",
+      "reasoning": {
+        "efforts": ["low", "medium", "high", "xhigh", "max"],
+        "defaultEffort": "max"
+      }
     },
     {
       "upstreamModelId": "deepseek-v4.1-flash-sg",
@@ -594,7 +658,11 @@
         ],
         "retrievedOn": "2026-12-03"
       },
-      "notes": "WorkBuddy lists its credit multiplier as x0.11. Upstream lists this beside deepseek-v4.1-flash as its paid variant, billed per credit."
+      "notes": "WorkBuddy lists its credit multiplier as x0.11. Upstream lists this beside deepseek-v4.1-flash as its paid variant, billed per credit.",
+      "reasoning": {
+        "efforts": ["low", "high", "max"],
+        "defaultEffort": "high"
+      }
     },
     {
       "upstreamModelId": "hy4flash",

@@ -7,7 +7,7 @@ import {
   type InferenceRequest,
   type InferenceResponse,
   type InferenceStreamEvent,
-  type ReasoningEffort,
+  REASONING_EFFORTS,
   type ReasoningPart,
   type ResponseFormat,
   type StopReason,
@@ -88,19 +88,6 @@ const inputItemSchema = z.union([
 ]);
 type InputItem = z.infer<typeof inputItemSchema>;
 
-const CLIENT_EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
-type ClientEffort = (typeof CLIENT_EFFORTS)[number];
-
-const CLIENT_EFFORT_LEVELS = {
-  none: 'none',
-  minimal: 'minimal',
-  low: 'low',
-  medium: 'medium',
-  high: 'high',
-  xhigh: 'xhigh',
-  max: 'xhigh',
-} as const satisfies Record<ClientEffort, ReasoningEffort>;
-
 const requestSchema = z.object({
   model: z.string().min(1),
   instructions: z.string().nullish(),
@@ -139,7 +126,7 @@ const requestSchema = z.object({
         .optional(),
     })
     .optional(),
-  reasoning: z.object({ effort: z.enum(CLIENT_EFFORTS).nullish() }).nullish(),
+  reasoning: z.object({ effort: z.enum(REASONING_EFFORTS).nullish() }).nullish(),
   max_output_tokens: z.int().positive().nullish(),
   temperature: z.number().min(0).max(2).nullish(),
   top_p: z.number().min(0).max(1).nullish(),
@@ -284,7 +271,7 @@ function toInferenceRequest(request: ClientRequest): InferenceRequest {
     parsed.responseFormat = toResponseFormat(request.text.format);
   }
   if (request.reasoning?.effort != null) {
-    parsed.reasoning = { effort: CLIENT_EFFORT_LEVELS[request.reasoning.effort] };
+    parsed.reasoning = { effort: request.reasoning.effort };
   }
   if (request.max_output_tokens != null) {
     parsed.maxOutputTokens = request.max_output_tokens;

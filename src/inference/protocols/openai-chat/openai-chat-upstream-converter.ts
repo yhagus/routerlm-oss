@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { REASONING_EFFORTS } from '@/inference/models/internal-format';
 import type { CatalogProviderQuirks } from '@/catalog/schemas/catalog.schema';
 import type {
   AssistantContentPart,
@@ -96,7 +97,12 @@ function writeRequest(request: InferenceRequest, target: UpstreamTarget): Upstre
     body: JSON.stringify(body),
     sentParameters: {
       maxOutputTokens: request.maxOutputTokens ?? null,
-      reasoningEffort: sentEffort ?? null,
+      reasoningEffort:
+        sentEffort && quirks.reasoningAsThinking
+          ? (REASONING_EFFORTS.find(
+              (level) => level === quirks.reasoningAsThinking?.efforts[sentEffort],
+            ) ?? null)
+          : (sentEffort ?? null),
       thinkingBudgetTokens: null,
     },
     ...(isAnsweredAsStream && { isAnsweredAsStream }),

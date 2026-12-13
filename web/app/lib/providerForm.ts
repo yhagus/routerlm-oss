@@ -148,12 +148,11 @@ const COMBINING_MARKS = /\p{Mark}/gu;
 
 function emptyEfforts(): Record<ReasoningEffort, string> {
   return {
-    none: '',
-    minimal: '',
     low: '',
     medium: '',
     high: '',
     xhigh: '',
+    max: '',
   };
 }
 

@@ -5,8 +5,8 @@ use serde_json::{Map, Value, json};
 
 use crate::inference::models::internal_format::{
     AssistantContentPart, FunctionTool, ImageSource, InferenceMessage, InferenceRequest,
-    InferenceResponse, InferenceStreamEvent, ReasoningEffort, StopReason, TextPart, TokenUsage,
-    ToolCallPart, ToolChoice, UsageReport, UserContentPart,
+    InferenceResponse, InferenceStreamEvent, StopReason, TextPart, TokenUsage, ToolCallPart,
+    ToolChoice, UsageReport, UserContentPart,
 };
 use crate::inference::protocols::server_sent_events::ServerSentEvent;
 use crate::inference::protocols::upstream_protocol_converter::{
@@ -42,7 +42,7 @@ impl UpstreamProtocolConverter for GoogleInteractionsUpstreamConverter {
             .as_deref()
             .unwrap_or_default();
         let mut generation_config = Map::new();
-        let thinking_level = thinking_level_of(request.reasoning.and_then(|r| r.effort));
+        let thinking_level = request.reasoning.and_then(|r| r.effort);
         if let Some(level) = thinking_level {
             generation_config.insert("thinking_level".to_owned(), json!(level.as_str()));
             generation_config.insert("thinking_summaries".to_owned(), json!("auto"));
@@ -95,6 +95,7 @@ impl UpstreamProtocolConverter for GoogleInteractionsUpstreamConverter {
                 max_output_tokens,
                 reasoning_effort: thinking_level,
                 thinking_budget_tokens: None,
+                ..SentParameters::default()
             },
             is_answered_as_stream: request.stream.is_none(),
         })
@@ -121,10 +122,6 @@ impl UpstreamProtocolConverter for GoogleInteractionsUpstreamConverter {
     fn start_stream(&self) -> Box<dyn UpstreamStreamParser> {
         Box::new(InteractionStreamParser::default())
     }
-}
-
-fn thinking_level_of(effort: Option<ReasoningEffort>) -> Option<ReasoningEffort> {
-    effort.filter(|effort| *effort != ReasoningEffort::None)
 }
 
 fn write_tool_choice(choice: &ToolChoice) -> Value {

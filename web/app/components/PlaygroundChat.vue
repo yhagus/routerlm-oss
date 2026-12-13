@@ -87,7 +87,7 @@ const topP = ref('');
 const maxOutputTokens = ref('');
 const reasoningEffort = ref(MODEL_DEFAULT);
 const reasoningOptions = [
-  { value: MODEL_DEFAULT, label: 'Model default' },
+  { value: MODEL_DEFAULT, label: 'Auto' },
   ...REASONING_EFFORTS.map((effort) => ({ value: effort, label: effort })),
 ];
 const isSettingsSheetOpen = ref(false);

@@ -4,7 +4,8 @@ import { Test, type TestingModule } from '@nestjs/testing';
 import type { Queue } from 'bullmq';
 import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
-import type { FinishReason } from '@/db/schemas';
+import { eq } from 'drizzle-orm';
+import { upstreamModels, type FinishReason } from '@/db/schemas';
 import {
   anthropicMessagesFixture,
   type FakeReply,
@@ -359,6 +360,24 @@ describe('Usage Logs: finish reason, sent limits, tools and Time to First Token 
       });
     });
 
+    it('distinguishes a model fallback from a policy adjustment in the Usage Log', async () => {
+      const { modelId, providerId } = await insertChatModel();
+      await db
+        .update(upstreamModels)
+        .set({ reasoning: { efforts: ['low', 'high', 'max'], defaultEffort: 'high' } })
+        .where(eq(upstreamModels.providerId, providerId));
+      await capModel(modelId, { reasoningEffort: 'max' });
+      upstream.reply(chatCompletionFinishingWith('stop'));
+
+      await chat({ ...CHAT_REQUEST, reasoning_effort: 'medium' }).expect(200);
+
+      expect(await writtenUsageLog(db)).toMatchObject({
+        requestedReasoningEffort: 'medium',
+        reasoningEffort: 'high',
+        reasoningEffortReason: 'unsupported',
+      });
+    });
+
     it('records the output limit and reasoning effort sent upstream, not the ones the client asked for', async () => {
       const { modelId } = await insertChatModel();
       await capModel(modelId, { maxOutputTokens: 1024, reasoningEffort: 'low' });
@@ -368,6 +387,8 @@ describe('Usage Logs: finish reason, sent limits, tools and Time to First Token 
 
       expect(await writtenUsageLog(db)).toMatchObject({
         maxOutputTokens: 1024,
+        requestedReasoningEffort: 'high',
+        reasoningEffortReason: 'policy-cap',
         reasoningEffort: 'low',
         thinkingBudgetTokens: null,
       });

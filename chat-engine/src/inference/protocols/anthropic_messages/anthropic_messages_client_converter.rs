@@ -36,13 +36,6 @@ const TOOL_CHOICE_TYPES: [&str; 4] = ["auto", "any", "tool", "none"];
 const THINKING_TYPES: [&str; 3] = ["enabled", "adaptive", "disabled"];
 const CACHE_TTLS: [(&str, CacheTtl); 2] =
     [("5m", CacheTtl::FiveMinutes), ("1h", CacheTtl::OneHour)];
-const CLIENT_EFFORTS: [(&str, ReasoningEffort); 5] = [
-    ("low", ReasoningEffort::Low),
-    ("medium", ReasoningEffort::Medium),
-    ("high", ReasoningEffort::High),
-    ("xhigh", ReasoningEffort::Xhigh),
-    ("max", ReasoningEffort::Xhigh),
-];
 
 pub(crate) struct AnthropicMessagesClientConverter;
 
@@ -912,7 +905,7 @@ fn parse_output_config(value: &Value, path: &Path, issues: &mut Issues) -> Optio
     let config = object(Some(value), path, issues)?;
     let effort_path = at(path, PathSegment::Key("effort"));
     let effort = optional(config.get("effort"), |value| {
-        one_of(Some(value), &CLIENT_EFFORTS, &effort_path, issues)
+        one_of(Some(value), &ReasoningEffort::ALL, &effort_path, issues)
     });
     let format_path = at(path, PathSegment::Key("format"));
     let format = nullish(config.get("format"), |value| {
@@ -950,7 +943,7 @@ fn reasoning_of(thinking: Option<Thinking>, effort: Option<ReasoningEffort>) -> 
             effort: None,
             budget_tokens: Some(budget_tokens),
         }),
-        Some(Thinking::Disabled) => Some(with_effort(ReasoningEffort::None)),
+        Some(Thinking::Disabled) => None,
         Some(Thinking::Adaptive) => Some(with_effort(effort.unwrap_or(DEFAULT_ADAPTIVE_EFFORT))),
         None => effort.map(with_effort),
     }

@@ -6,7 +6,11 @@ import type {
   RecordedAttemptFailure,
   UpstreamProtocol,
 } from '@/db/schemas';
-import type { ReasoningEffort, ServiceTier } from '@/inference/models/internal-format';
+import type {
+  EffortReason,
+  ReasoningEffort,
+  ServiceTier,
+} from '@/inference/models/internal-format';
 import type { UsageLogMetadata } from '@/usage/models/usage-metadata';
 
 export interface UsageLogSummary {
@@ -53,7 +57,9 @@ export interface UsageLogSummary {
   isReasoningStreamed: boolean;
   finishReason: FinishReason | null;
   maxOutputTokens: number | null;
-  reasoningEffort: ReasoningEffort | null;
+  requestedReasoningEffort: ReasoningEffort | null;
+  reasoningEffortReason: EffortReason | null;
+  reasoningEffort: ReasoningEffort | 'none' | 'minimal' | null;
   thinkingBudgetTokens: number | null;
   toolCount: number;
   toolCallCount: number;
