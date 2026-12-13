@@ -5,13 +5,13 @@ colors:
   ink: "#1d1d1f"
   ink-secondary: "#424245"
   muted: "#6e6e73"
-  paper: "#f5f5f7"
+  paper: "#f2f2f5"
   panel: "#ffffff"
   panel-secondary: "#fafafc"
   line: "#e3e3e8"
   line-soft: "#ededf0"
   chip: "#f2f2f7"
-  faint: "#76767b"
+  faint: "#6e6e73"
   accent-success: "#248a3d"
   accent-warning: "#b25000"
   accent-danger: "#ff3b30"
@@ -268,7 +268,7 @@ The palette is predominantly Apple-style neutral gray, with one semantic accent 
 - **System Red** (`#ff3b30`): Destructive or failed states when they are introduced.
 
 ### Neutral
-- **Paper Gray** (`#f5f5f7`): Application canvas.
+- **Paper Gray** (`#f2f2f5`): Application canvas.
 - **Panel White** (`#ffffff`): Primary cards, controls, and table bodies.
 - **Secondary Panel** (`#fafafc`): Lead metric surfaces and quiet table headers.
 - **Secondary Ink** (`#424245`): Supporting data and navigation labels.

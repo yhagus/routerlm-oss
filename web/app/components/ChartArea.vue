@@ -114,8 +114,14 @@ function runsOf(values: (number | null)[]): PlottedValue[][] {
   return runs;
 }
 
-function linePath(run: PlottedValue[]): string {
-  return run.map(({ index, value }, step) => `${step ? 'L' : 'M'}${x(index)},${y(value)}`).join('');
+function linePath(run: PlottedValue[], base?: (number | null)[]): string {
+  return run
+    .map(({ index, value }, step) => {
+      const previous = run[step - 1];
+      const overlapsBase = base && value === base[index] && previous?.value === base[index - 1];
+      return `${previous && !overlapsBase ? 'L' : 'M'}${x(index)},${y(value)}`;
+    })
+    .join('');
 }
 
 function areaPath(run: PlottedValue[], base: (number | null)[] | undefined): string {
@@ -135,9 +141,12 @@ const shapes = computed(() =>
       key: series.key,
       color: series.color,
       tops: seriesTops,
-      line: runs.map(linePath).join(''),
+      base,
+      line: runs.map((run) => linePath(run, base)).join(''),
       area: runs.map((run) => areaPath(run, base)).join(''),
-      isolated: runs.flatMap((run) => (run.length === 1 ? run : [])),
+      isolated: runs
+        .flatMap((run) => (run.length === 1 ? run : []))
+        .filter(({ index, value }) => value !== base?.[index]),
     };
   }),
 );
@@ -147,7 +156,7 @@ const activeDots = computed(() => {
   if (index === null) return [];
   return shapes.value.flatMap((shape) => {
     const value = shape.tops[index];
-    return value === null || value === undefined
+    return value === null || value === undefined || value === shape.base?.[index]
       ? []
       : [{ key: shape.key, color: shape.color, value }];
   });
@@ -157,12 +166,15 @@ function formatOrNoData(value: number | null | undefined): string {
   return value === null || value === undefined ? NO_DATA : props.formatValue(value);
 }
 
-const xTicks = computed(() =>
-  tickIndices(props.points.length, width.value < 480 ? 4 : 7).flatMap((index) => {
+const xTicks = computed(() => {
+  let target = 7;
+  if (width.value < 300) target = 3;
+  else if (width.value < 480) target = 4;
+  return tickIndices(props.points.length, target).flatMap((index) => {
     const point = props.points[index];
     return point ? [{ index, x: x(index), label: point.tick }] : [];
-  }),
-);
+  });
+});
 
 const activePoint = computed(() => (active.value === null ? null : props.points[active.value]));
 const tooltipRows = computed(() => {

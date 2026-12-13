@@ -3,11 +3,11 @@
   --ink: #1d1d1f;
   --ink-2: #424245;
   --muted: #6e6e73;
-  --faint: #76767b;
+  --faint: var(--muted);
   --placeholder: #8e8e93;
   --line: #e3e3e8;
   --line-soft: #ededf0;
-  --paper: #f5f5f7;
+  --paper: #f2f2f5;
   --panel: #ffffff;
   --panel-2: #fafafc;
   --row-hover: #f7f7f9;
@@ -34,7 +34,7 @@
   --warning-surface: #f2f2f7;
   --warning-ink: #b25000;
   --danger-ink: #d70015;
-  --focus: rgba(0, 0, 0, 0.22);
+  --focus: rgba(0, 0, 0, 0.48);
   --focus-border: rgba(0, 0, 0, 0.3);
   --focus-ring: rgba(0, 0, 0, 0.06);
   --scrim: rgba(0, 0, 0, 0.34);
@@ -44,7 +44,7 @@
   --glass-strong: rgba(255, 255, 255, 0.8);
   --glass-edge: rgba(255, 255, 255, 0.7);
   --glass-line: rgba(0, 0, 0, 0.07);
-  --topbar-bg: rgba(245, 245, 247, 0.72);
+  --topbar-bg: rgba(242, 242, 245, 0.72);
   --nav-ink: #3a3a3c;
   --mark-bg: #e5e5ea;
   --mark-ink: #1d1d1f;
@@ -5086,6 +5086,54 @@ tbody tr:hover {
   }
 }
 
+.executive-band--overview .executive-band__stat {
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.executive-band--overview a:focus-visible {
+  outline-offset: -4px;
+}
+.overview-origin {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.overview-origin svg {
+  flex: none;
+}
+@media (max-width: 1280px) {
+  .executive-band--overview {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .executive-band--overview .executive-band__stat {
+    grid-column: span 3;
+    padding: 14px 16px;
+  }
+  .executive-band--overview a.executive-band__stat {
+    grid-column: span 4;
+    border-top: 1px solid var(--line-soft);
+  }
+}
+@media (max-width: 600px) {
+  .executive-band--overview .executive-band__stat {
+    grid-column: span 6;
+    gap: 4px;
+    padding: 12px 14px;
+  }
+  .executive-band--overview a.executive-band__stat {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    min-height: 44px;
+  }
+  .executive-band--overview a strong {
+    font-size: 16px;
+  }
+  .executive-band--overview a span.tabular {
+    text-align: right;
+  }
+}
 .overview-charts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

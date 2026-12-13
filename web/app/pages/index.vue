@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CloudOff, RefreshCw } from '@lucide/vue';
+import { ArrowRight, CloudOff, RefreshCw } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { compactNumber, percent, type ChartPoint, type ChartSeries } from '~/lib/chart';
 import { ERROR_ORIGIN_LABELS, ERROR_ORIGINS, type ErrorOrigin } from '~/lib/errorOrigins';
@@ -191,7 +191,7 @@ const rangeLabel = computed(() => OVERVIEW_RANGES[range.value].toLowerCase());
 
     <template v-else>
       <div
-        class="executive-band"
+        class="executive-band executive-band--overview"
         role="group"
         :aria-label="`Totals, ${rangeLabel}`"
         :aria-busy="!overview"
@@ -209,7 +209,8 @@ const rangeLabel = computed(() => OVERVIEW_RANGES[range.value].toLowerCase());
           :to="tile.to"
           class="executive-band__stat"
         >
-          <span>{{ tile.label }}</span
+          <span class="overview-origin"
+            >{{ tile.label }} <ArrowRight :size="13" aria-hidden="true" /></span
           ><strong class="tabular"
             ><template v-if="tile.rate !== null">{{ tile.rate }}</template
             ><AppSpinner v-else label=""
