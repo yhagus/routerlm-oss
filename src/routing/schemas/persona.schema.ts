@@ -20,3 +20,9 @@ export const personaDraftSchema = z.strictObject({
   instructions: personaInstructionsSchema,
 });
 export type PersonaDraft = z.infer<typeof personaDraftSchema>;
+
+export const personaPreviewSchema = z.strictObject({
+  instructions: personaInstructionsSchema,
+  groupId: z.uuid().optional(),
+});
+export type PersonaPreviewInput = z.infer<typeof personaPreviewSchema>;

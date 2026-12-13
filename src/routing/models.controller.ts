@@ -1,6 +1,11 @@
 import { DeletePersonaCommand } from './commands/impl/delete-persona.command';
 import { SavePersonaCommand } from './commands/impl/save-persona.command';
-import { type PersonaDraft, personaDraftSchema } from './schemas/persona.schema';
+import {
+  type PersonaDraft,
+  personaDraftSchema,
+  type PersonaPreviewInput,
+  personaPreviewSchema,
+} from './schemas/persona.schema';
 import {
   Body,
   Delete,
@@ -19,6 +24,7 @@ import { CreateModelCommand } from './commands/impl/create-model.command';
 import { DeleteModelCommand } from './commands/impl/delete-model.command';
 import { UpdateModelCommand } from './commands/impl/update-model.command';
 import type { Model, ModelDetail, ModelSummary, Persona } from './models/model';
+import { type PersonaPreview, PreviewPersonaQuery } from './queries/impl/preview-persona.query';
 import { GetModelQuery } from './queries/impl/get-model.query';
 import { ListModelsQuery } from './queries/impl/list-models.query';
 import {
@@ -63,6 +69,16 @@ export class ModelsController {
     @Body({ schema: modelChangesSchema }) changes: ModelChanges,
   ): Promise<Model> {
     return this.commandBus.execute(new UpdateModelCommand(modelId, ownerId, changes));
+  }
+
+  @Post(':id/personas/preview')
+  @HttpCode(HttpStatus.OK)
+  previewPersona(
+    @WorkspaceOwnerId() ownerId: string,
+    @Param('id', ParseUUIDPipe) modelId: string,
+    @Body({ schema: personaPreviewSchema }) input: PersonaPreviewInput,
+  ): Promise<PersonaPreview> {
+    return this.queryBus.execute(new PreviewPersonaQuery(modelId, ownerId, input));
   }
 
   @Post(':id/personas')

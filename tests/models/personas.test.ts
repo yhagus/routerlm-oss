@@ -40,6 +40,39 @@ describe('Model Personas (e2e)', () => {
     name: 'Guide',
     instructions: 'Help {{model_name}} in {{group_name}} ({{group_slug}})',
   };
+  it('previews only current memberships and supported variables on chat Models', async () => {
+    const server = app.getHttpServer();
+    const path = '/api/models/' + (await createModel('atlas'));
+    const preview = path + '/personas/preview';
+    const nextGroup = await insertModelGroup(app, db, 'premium');
+    const render = (id: string) =>
+      request(server)
+        .post(preview)
+        .set('Cookie', cookie)
+        .send({ instructions: draft.instructions, groupId: id });
+    await request(server).post(preview).send({ instructions: draft.instructions }).expect(401);
+    await request(server)
+      .post(preview)
+      .set('Cookie', cookie)
+      .send({ instructions: '{{provider}}' })
+      .expect(400);
+    await request(server)
+      .post('/api/models/' + (await createModel('paint', 'image')) + '/personas/preview')
+      .set('Cookie', cookie)
+      .send({ instructions: draft.instructions })
+      .expect(400);
+    await render(nextGroup).expect(404);
+    await request(server)
+      .patch(path)
+      .set('Cookie', cookie)
+      .send({ groupIds: [nextGroup], name: 'nova', displayName: 'Internal', personaEnabled: false })
+      .expect(200);
+    await render(groupId).expect(404);
+    expect((await render(nextGroup).expect(200)).body.persona).toBe(
+      'Help nova in premium group (premium)',
+    );
+  });
+
   it('creates and edits custom Personas while disabled and retains the saved ID', async () => {
     const server = app.getHttpServer();
     const path = '/api/models/' + (await createModel('atlas'));

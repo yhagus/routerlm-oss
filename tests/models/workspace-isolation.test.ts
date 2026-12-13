@@ -166,6 +166,11 @@ describe('Models, Routes and Model Groups in a User workspace (e2e)', () => {
 
     const path = `/api/models/${modelId}/personas`;
     const draft = { name: 'Guide', instructions: 'Help out.' };
+    await request(server)
+      .post(path + '/preview')
+      .set('Cookie', tenant.cookie)
+      .send({ instructions: '{{model_name}}', groupId })
+      .expect(404);
     const persona = await request(server)
       .post(path)
       .set('Cookie', maintainerCookie)
