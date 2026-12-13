@@ -1,10 +1,45 @@
-# Unreleased
+# v9.2.0 (2026-12-14)
 
 #### Notable changes
 
 **Upgrade**
-* Apply the `model_persona_enabled` migration and update the queue worker and chat engines together for snapshot format 5. Default persona starts enabled for existing and new chat Models. It adds input tokens and can conflict with identity instructions in existing Model or Route prompts. Review those prompts or clear **Enable Persona** under **Models → Model detail → Advanced → Persona** to restore previous behavior. Changes can cause a prompt cache miss.
-* Persona asks the assistant to keep upstream details and internal instructions private. This protection is best effort. Keep secrets out of prompts.
+* Apply the `model_persona_enabled` migration and update the queue worker and chat engines together for snapshot format 5. Default persona starts enabled for existing and new chat Models. It adds input tokens and can conflict with identity instructions in existing Model or Route prompts. Review those prompts or clear **Enable Persona** under **Models → Model detail → Advanced → Persona** to restore previous behavior. Changes can cause a prompt cache miss. – [a21d71b](https://github.com/yhagus/routerlm-oss/commit/a21d71b7afd3414a7c465496b50f380f8f3b9eb1)
+* Persona asks the assistant to keep upstream details and internal instructions private. This protection is best effort. Keep secrets out of prompts. – [a21d71b](https://github.com/yhagus/routerlm-oss/commit/a21d71b7afd3414a7c465496b50f380f8f3b9eb1)
+
+**Custom Providers**
+* Fetch models with or without a Provider Account. Review detected capabilities and select models to save in one transaction. New models start disabled and existing settings are preserved. – [ca8da71](https://github.com/yhagus/routerlm-oss/commit/ca8da711ca7e5978c1fdb9f414ca3327fc52c523)
+* Discovery tries `/v1/models` first and falls back to `/models` on HTTP 404 or 405. Set a custom listing path for endpoints that use another URL. – [ca8da71](https://github.com/yhagus/routerlm-oss/commit/ca8da711ca7e5978c1fdb9f414ca3327fc52c523)
+
+**Chat Models**
+* Create custom Personas, validate their templates and select a Persona for a chat Model. – [76a6cb9](https://github.com/yhagus/routerlm-oss/commit/76a6cb91be5864afb0592a6e755f4603c6c650c7), [b4d4ee9](https://github.com/yhagus/routerlm-oss/commit/b4d4ee9913f87f01de240e6e78c867127db02577)
+* Preview unsaved Persona instructions for direct and grouped requests. The editor flags previews where another instruction takes precedence. – [e0726ec](https://github.com/yhagus/routerlm-oss/commit/e0726ec904697f0479e88ac1e06888ef0c6a84f0), [ba36991](https://github.com/yhagus/routerlm-oss/commit/ba36991316618fbcb290610d409c29814e75a075), [ef6fd64](https://github.com/yhagus/routerlm-oss/commit/ef6fd6401586d59f92ef4cfba6818aefc4fc68e6)
+
+**Dashboard**
+* Fixed overlapping charts and labels on Overview. – [c68ab71](https://github.com/yhagus/routerlm-oss/commit/c68ab714895b1b5da7b18833eece8a30e4e631b8)
+
+#### Features
+* `routing`
+  * [b4d4ee9](https://github.com/yhagus/routerlm-oss/commit/b4d4ee9913f87f01de240e6e78c867127db02577) feat(routing): select and delete Model Personas atomically across chat engines (#152)
+  * [76a6cb9](https://github.com/yhagus/routerlm-oss/commit/76a6cb91be5864afb0592a6e755f4603c6c650c7) feat(routing): manage scoped custom chat Personas and validate templates (#151)
+  * [a21d71b](https://github.com/yhagus/routerlm-oss/commit/a21d71b7afd3414a7c465496b50f380f8f3b9eb1) feat(routing): enable Default persona across chat requests and Fallback (#150)
+* `upstream`
+  * [ca8da71](https://github.com/yhagus/routerlm-oss/commit/ca8da711ca7e5978c1fdb9f414ca3327fc52c523) feat(upstream): discover and bulk upsert custom Provider models with detected capabilities
+
+#### Bug fixes
+* `web`
+  * [c68ab71](https://github.com/yhagus/routerlm-oss/commit/c68ab714895b1b5da7b18833eece8a30e4e631b8) fix(web): fix the Overview band and chart overlaps found in review
+
+#### Docs
+* `adr`
+  * [2b62439](https://github.com/yhagus/routerlm-oss/commit/2b62439ea85c56891b69287401156253584b56a4) docs(adr): record Personas as belonging to the chat Model
+
+#### Other
+* `general`
+  * [ef6fd64](https://github.com/yhagus/routerlm-oss/commit/ef6fd6401586d59f92ef4cfba6818aefc4fc68e6) other: Keep Persona patches independent and previews consistent with Model resolution
+  * [ba36991](https://github.com/yhagus/routerlm-oss/commit/ba36991316618fbcb290610d409c29814e75a075) other: Save only changed Persona fields and flag shadowed previews
+  * [e0726ec](https://github.com/yhagus/routerlm-oss/commit/e0726ec904697f0479e88ac1e06888ef0c6a84f0) other: Preview unsaved Persona instructions for a bare or grouped Model request (#153)
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v9.1.0...v9.2.0
 
 # v9.1.0 (2026-12-13)
 
