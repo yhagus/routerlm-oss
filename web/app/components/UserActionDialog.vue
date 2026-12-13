@@ -22,10 +22,16 @@ const resetPasswordValue = ref('');
 const changedRole = ref<UserRole>(props.action.user.role);
 const isActing = ref(false);
 const actionError = ref('');
+const isSelf = computed(() => props.action.user.id === currentUser.value?.id);
+const resetDescription = computed(() =>
+  isSelf.value
+    ? `Reset your password for ${props.action.user.email}. You'll stay signed in here and be signed out everywhere else.`
+    : `Reset the password for ${props.action.user.email}. They'll be signed out everywhere. Share the new password with them directly.`,
+);
 const isOpen = computed({
   get: () => true,
   set: (isStillOpen) => {
-    if (!isStillOpen) emit('close');
+    if (!isStillOpen && !isActing.value) emit('close');
   },
 });
 
@@ -90,16 +96,21 @@ async function leaveWhenAccessLost(): Promise<void> {
     v-if="action.kind === 'change-role'"
     v-model:open="isOpen"
     title="Change role"
-    :description="`Choose what ${action.user.email} can manage. Maintainers manage the whole gateway; Tenants work in their own workspace.`"
+    :description="`Choose what ${action.user.email} can manage. Maintainers manage the whole gateway. Tenants work in their own workspace.`"
   >
-    <form class="form" @submit.prevent="handleSubmit">
+    <form class="form form--full-width-selects" @submit.prevent="handleSubmit">
       <div class="field">
         <span class="field__label">Role</span>
         <AppSelect v-model="changedRole" :options="userRoleOptions" label="Role" />
       </div>
+      <p v-if="isSelf && changedRole === 'tenant'" class="dialog__description">
+        You'll lose access to Users and gateway settings and return to your workspace.
+      </p>
       <p v-if="actionError" class="form__error" role="alert">{{ actionError }}</p>
       <div class="dialog__actions">
-        <button class="button" type="button" @click="emit('close')">Cancel</button>
+        <button class="button" type="button" :disabled="isActing" @click="emit('close')">
+          Cancel
+        </button>
         <button
           class="button button--primary"
           type="submit"
@@ -113,25 +124,30 @@ async function leaveWhenAccessLost(): Promise<void> {
 
   <AppDialog
     v-else-if="action.kind === 'reset-password'"
-    hide-description
     v-model:open="isOpen"
     title="Reset password"
-    :description="`Set a new password for ${action.user.email}. They are signed out everywhere and sign in again with it.`"
+    :description="resetDescription"
   >
-    <form class="form" @submit.prevent="handleSubmit">
+    <form class="form form--full-width-selects" @submit.prevent="handleSubmit">
       <label class="field"
         ><span class="field__label">New password</span
         ><input
           v-model="resetPasswordValue"
+          aria-describedby="reset-password-hint"
           class="text-input"
           type="password"
           autocomplete="new-password"
           :minlength="MIN_PASSWORD_LENGTH"
           required
       /></label>
+      <small id="reset-password-hint" class="user-hint"
+        >At least {{ MIN_PASSWORD_LENGTH }} characters.</small
+      >
       <p v-if="actionError" class="form__error" role="alert">{{ actionError }}</p>
       <div class="dialog__actions">
-        <button class="button" type="button" @click="emit('close')">Cancel</button>
+        <button class="button" type="button" :disabled="isActing" @click="emit('close')">
+          Cancel
+        </button>
         <button class="button button--primary" type="submit" :disabled="isActing">
           Reset password
         </button>
@@ -143,11 +159,18 @@ async function leaveWhenAccessLost(): Promise<void> {
     v-else
     v-model:open="isOpen"
     title="Delete User"
-    :description="`${action.user.email} loses access to the dashboard at once. This can't be undone.`"
+    :description="`Deleting ${action.user.email} permanently removes ${isSelf ? 'your' : 'their'} workspace, including API keys, integrations, models and provider accounts. Applications using those resources may stop working.`"
   >
+    <p class="dialog__description">
+      Usage logs, attempts and error captures are kept.
+      {{ isSelf ? "You'll lose access immediately." : 'The user loses access immediately.' }} This
+      can't be undone.
+    </p>
     <p v-if="actionError" class="form__error" role="alert">{{ actionError }}</p>
     <div class="dialog__actions">
-      <button class="button" type="button" @click="emit('close')">Cancel</button>
+      <button class="button" type="button" :disabled="isActing" @click="emit('close')">
+        Cancel
+      </button>
       <button
         class="button button--danger"
         type="button"

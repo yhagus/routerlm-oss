@@ -14,7 +14,3 @@ export const USER_ACTIONS: RowAction<UserActionKind>[] = [
   { id: 'reset-password', label: 'Reset password', icon: KeyRound },
   { id: 'delete', label: 'Delete', icon: Trash2, isDestructive: true },
 ];
-
-export function userActionKey(action: UserAction): string {
-  return `${action.kind}:${action.user.id}`;
-}

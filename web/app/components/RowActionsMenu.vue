@@ -35,7 +35,7 @@ const firstDestructiveId = computed(
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
       <button class="icon-button row-actions-trigger" type="button" :aria-label="label">
-        <Ellipsis :size="16" aria-hidden="true" />
+        <slot name="trigger"><Ellipsis :size="16" aria-hidden="true" /></slot>
       </button>
     </DropdownMenuTrigger>
     <DropdownMenuContent

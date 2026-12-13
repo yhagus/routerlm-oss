@@ -222,7 +222,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
       tone="error"
     >
       <strong>Couldn't load this Provider.</strong
-      ><span>Check that the backend is running, then reload the page.</span>
+      ><button class="button data-table__retry" type="button" @click="refresh()">Retry</button>
     </EmptyState>
 
     <template v-else-if="!provider">

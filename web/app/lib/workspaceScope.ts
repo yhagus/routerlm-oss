@@ -1,4 +1,8 @@
-import { navigationGroupsFor } from './navigation';
+import type { InjectionKey, Ref } from 'vue';
+import { findNavigationItem, navigationGroupsFor, type NavigationItem } from './navigation';
+
+export const WORKSPACE_SWITCHER_TARGET: InjectionKey<Readonly<Ref<HTMLElement | null>>> =
+  Symbol('workspace-switcher');
 
 export const WORKSPACE_SCOPE_HEADER = 'X-Workspace-User-Id';
 
@@ -27,6 +31,14 @@ export function workspaceUserIdOf(route: RouteWithParams): string | undefined {
 
 export function workspaceRootPath(workspaceUserId: string): string {
   return `/users/${encodeURIComponent(workspaceUserId)}`;
+}
+
+export function navigationItemOf(
+  route: RouteWithParams & { path: string },
+): NavigationItem | undefined {
+  const userId = workspaceUserIdOf(route);
+  const path = userId ? route.path.slice(workspaceRootPath(userId).length) : route.path;
+  return findNavigationItem(path || '/');
 }
 
 export function pathInWorkspace(workspaceUserId: string | undefined, path: string): string {

@@ -449,7 +449,7 @@ const cachingSummary = computed(
   <div class="page-view">
     <EmptyState v-if="loadError" class="panel" :icon="CloudOff" tone="error">
       <strong>Couldn't load this Model.</strong
-      ><span>Check that the backend is running, then reload the page.</span>
+      ><button class="button data-table__retry" type="button" @click="refresh()">Retry</button>
     </EmptyState>
 
     <template v-else-if="!model">

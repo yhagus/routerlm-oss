@@ -13,9 +13,11 @@ import { isPageAt } from '~/lib/navigation';
 
 const workspacePath = useWorkspacePath();
 
-const { data: capture, error: loadError } = useDashboardApi<ErrorCaptureDetail>(
-  `/error-captures/${String(useRoute().params.id)}`,
-);
+const {
+  data: capture,
+  error: loadError,
+  refresh,
+} = useDashboardApi<ErrorCaptureDetail>(`/error-captures/${String(useRoute().params.id)}`);
 useMissingResource(() => isNotFound(loadError.value), 'Error Capture');
 
 useHead({ title: 'Error Capture' });
@@ -96,7 +98,7 @@ const factGroups = computed<FactGroup[]>(() => {
 
     <EmptyState v-if="loadError" class="panel" :icon="CloudOff" tone="error">
       <strong>Couldn't load this Error Capture.</strong
-      ><span>Check that the backend is running, then reload the page.</span>
+      ><button class="button data-table__retry" type="button" @click="refresh()">Retry</button>
     </EmptyState>
 
     <template v-else>

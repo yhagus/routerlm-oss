@@ -22,9 +22,11 @@ import { isPageAt } from '~/lib/navigation';
 
 const workspacePath = useWorkspacePath();
 
-const { data: usageLog, error: loadError } = useDashboardApi<UsageLogDetail>(
-  `/usage/${String(useRoute().params.id)}`,
-);
+const {
+  data: usageLog,
+  error: loadError,
+  refresh,
+} = useDashboardApi<UsageLogDetail>(`/usage/${String(useRoute().params.id)}`);
 useMissingResource(() => isNotFound(loadError.value), 'Usage Log');
 const { data: modelChoices } = useDashboardApi<ModelChoice[]>('/api-keys/model-choices');
 const modelHeading = computed(() => {
@@ -212,7 +214,7 @@ const factGroups = computed<FactGroup[]>(() => {
 
     <EmptyState v-if="loadError" class="panel" :icon="CloudOff" tone="error">
       <strong>Couldn't load this Usage Log.</strong
-      ><span>Check that the backend is running, then reload the page.</span>
+      ><button class="button data-table__retry" type="button" @click="refresh()">Retry</button>
     </EmptyState>
 
     <template v-else>

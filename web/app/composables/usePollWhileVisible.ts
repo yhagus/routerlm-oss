@@ -1,14 +1,19 @@
 import { useDocumentVisibility, useIntervalFn } from '@vueuse/core';
-import { watch } from 'vue';
+import { computed, watch, type Ref } from 'vue';
 
-export function usePollWhileVisible(poll: () => unknown, intervalMs: number): void {
+export function usePollWhileVisible(
+  poll: () => unknown,
+  intervalMs: number,
+  enabled?: Ref<boolean>,
+): void {
   const visibility = useDocumentVisibility();
+  const shouldPoll = computed(() => visibility.value === 'visible' && (enabled?.value ?? true));
   const { pause, resume } = useIntervalFn(poll, intervalMs, {
-    immediate: visibility.value === 'visible',
+    immediate: shouldPoll.value,
   });
 
-  watch(visibility, (state) => {
-    if (state !== 'visible') {
+  watch(shouldPoll, (active) => {
+    if (!active) {
       pause();
       return;
     }

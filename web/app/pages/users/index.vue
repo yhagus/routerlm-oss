@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { UserRound } from '@lucide/vue';
+import { Plus, UserRound } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { apiErrorMessage } from '~/lib/api';
 import { actionsColumn, type DataTableColumn } from '~/lib/dataTable';
 import { dateFormat } from '~/lib/dateFormats';
-import { USER_ACTIONS, userActionKey, type UserAction } from '~/lib/userActions';
+import type { UserAction } from '~/lib/userActions';
 import {
   DEFAULT_NEW_USER_ROLE,
   MIN_PASSWORD_LENGTH,
@@ -38,17 +38,30 @@ function addedByLabel(user: User): string {
 
 const columns: DataTableColumn<User>[] = [
   { id: 'user', header: 'User', enableHiding: false, accessorFn: (user) => user.email },
-  { id: 'role', header: 'Role', accessorFn: (user) => userRoleLabels[user.role] },
+  { id: 'role', header: 'Role' },
   { id: 'added', header: 'Added' },
-  { id: 'addedBy', header: 'Added by', accessorFn: addedByLabel },
+  { id: 'addedBy', header: 'Added by' },
   actionsColumn(),
 ];
 
+const addButton = useTemplateRef<HTMLButtonElement>('addButton');
+const directory = useTemplateRef<HTMLElement>('directory');
+const isAdding = ref(false);
 const newEmail = ref('');
 const newPassword = ref('');
 const newRole = ref<UserRole>(DEFAULT_NEW_USER_ROLE);
 const isCreating = ref(false);
 const createError = ref('');
+
+async function closeCreate(): Promise<void> {
+  isAdding.value = false;
+  newEmail.value = '';
+  newPassword.value = '';
+  newRole.value = DEFAULT_NEW_USER_ROLE;
+  createError.value = '';
+  await nextTick();
+  addButton.value?.focus();
+}
 
 async function createUser(): Promise<void> {
   isCreating.value = true;
@@ -58,9 +71,7 @@ async function createUser(): Promise<void> {
       method: 'POST',
       body: { email: newEmail.value, password: newPassword.value, role: newRole.value },
     });
-    newEmail.value = '';
-    newPassword.value = '';
-    newRole.value = DEFAULT_NEW_USER_ROLE;
+    await closeCreate();
     showToast(`Created ${created.email}`);
     await refresh();
   } catch (error) {
@@ -70,29 +81,33 @@ async function createUser(): Promise<void> {
   }
 }
 
-const action = ref<UserAction | null>(null);
-
-async function handleActionDone(): Promise<void> {
-  action.value = null;
+async function handleActionDone(action: UserAction): Promise<void> {
+  if (action.kind === 'delete') {
+    directory.value?.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
+  }
   await refresh();
 }
 </script>
 
 <template>
-  <div class="page-view">
+  <div ref="directory" class="page-view">
     <PageHeading
       title="Users"
-      description="People who can sign in to the dashboard. Maintainers manage the whole gateway; Tenants work in their own workspace."
-    />
+      description="Select an email to manage that user's workspace. Maintainers manage the whole gateway. Tenants manage only their own workspace."
+    >
+      <button ref="addButton" type="button" class="button button--primary" @click="isAdding = true">
+        <Plus :size="14" /> Add User
+      </button>
+    </PageHeading>
 
-    <section class="panel">
-      <div class="panel-heading">
-        <div>
-          <h2>Add a User</h2>
-          <p>Share the email and password with them yourself; RouterLM sends no email.</p>
-        </div>
-      </div>
-      <form class="form form--inline" @submit.prevent="createUser">
+    <AppDialog
+      v-if="isAdding"
+      :open="isAdding"
+      title="Add User"
+      description="Share the email and password with the user yourself. RouterLM doesn't send an email."
+      @update:open="!$event && !isCreating && closeCreate()"
+    >
+      <form class="form form--full-width-selects" @submit.prevent="createUser">
         <label class="field"
           ><span class="field__label">Email</span
           ><input v-model="newEmail" class="text-input" type="email" autocomplete="off" required
@@ -101,24 +116,35 @@ async function handleActionDone(): Promise<void> {
           ><span class="field__label">Password</span
           ><input
             v-model="newPassword"
+            aria-describedby="create-password-hint"
             class="text-input"
             type="password"
             autocomplete="new-password"
             :minlength="MIN_PASSWORD_LENGTH"
             required
         /></label>
+        <small id="create-password-hint" class="user-hint"
+          >At least {{ MIN_PASSWORD_LENGTH }} characters.</small
+        >
         <div class="field">
           <span class="field__label">Role</span>
           <AppSelect v-model="newRole" :options="userRoleOptions" label="Role" />
         </div>
-        <button class="button button--primary" type="submit" :disabled="isCreating">
-          Add User
-        </button>
         <p v-if="createError" class="form__error" role="alert">{{ createError }}</p>
+        <div class="dialog__actions">
+          <button type="button" class="button" :disabled="isCreating" @click="closeCreate">
+            Cancel
+          </button>
+          <button class="button button--primary" type="submit" :disabled="isCreating">
+            {{ isCreating ? 'Adding…' : 'Add User' }}
+          </button>
+        </div>
       </form>
-    </section>
+    </AppDialog>
 
     <DataTable
+      class="users-table"
+      :column-class="(id) => `users-table__${id}`"
       table-id="users"
       label="Users"
       search-placeholder="Search email"
@@ -132,33 +158,22 @@ async function handleActionDone(): Promise<void> {
       <template #cell-user="{ row: user }">
         <NuxtLink class="table-entity" :to="workspaceRootPath(user.id)">
           <span class="key-icon"><UserRound :size="15" /></span><strong>{{ user.email }}</strong
-          ><span v-if="user.id === currentUser?.id" class="status-badge status-badge--small"
+          ><span v-if="user.id === currentUser?.id" class="status-badge users-table__self"
             >You</span
           >
         </NuxtLink>
       </template>
       <template #cell-added="{ row: user }">
-        <span class="tabular">{{ dateFormat.format(new Date(user.createdAt)) }}</span>
+        <span class="users-table__meta">Added </span
+        ><span class="tabular">{{ dateFormat.format(new Date(user.createdAt)) }}</span>
       </template>
       <template #cell-role="{ row: user }">{{ userRoleLabels[user.role] }}</template>
-      <template #cell-addedBy="{ row: user }">{{ addedByLabel(user) }}</template>
+      <template #cell-addedBy="{ row: user }"
+        ><span class="users-table__meta">Added by </span>{{ addedByLabel(user) }}</template
+      >
       <template #cell-actions="{ row: user }">
-        <div class="row-actions">
-          <RowActionsMenu
-            :label="`Actions for ${user.email}`"
-            :actions="USER_ACTIONS"
-            @select="(kind) => (action = { kind, user })"
-          />
-        </div>
+        <UserActions :user="user" @done="handleActionDone" />
       </template>
     </DataTable>
-
-    <UserActionDialog
-      v-if="action"
-      :key="userActionKey(action)"
-      :action="action"
-      @close="action = null"
-      @done="handleActionDone"
-    />
   </div>
 </template>

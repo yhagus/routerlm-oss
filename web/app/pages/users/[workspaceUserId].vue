@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import { ArrowLeft, CloudOff, UserRound } from '@lucide/vue';
-import { computed, ref } from 'vue';
-import { findNavigationItem, navigationGroupsFor } from '~/lib/navigation';
-import {
-  USER_ACTIONS,
-  userActionKey,
-  type UserAction,
-  type UserActionKind,
-} from '~/lib/userActions';
+import { ChevronsUpDown, CloudOff } from '@lucide/vue';
+import { computed, inject } from 'vue';
+import type { UserAction } from '~/lib/userActions';
 import { userRoleLabels, type User } from '~/lib/users';
-import { pathInWorkspace, workspaceRootPath, workspaceUserIdOf } from '~/lib/workspaceScope';
+import {
+  navigationItemOf,
+  pathInWorkspace,
+  WORKSPACE_SWITCHER_TARGET,
+  workspaceUserIdOf,
+} from '~/lib/workspaceScope';
 
 definePageMeta({ middleware: 'maintainer-only' });
 
 const route = useRoute();
+const switcher = inject(WORKSPACE_SWITCHER_TARGET);
 const currentUser = useCurrentUser();
 const workspaceUserId = computed(() => workspaceUserIdOf(route) ?? '');
 const {
@@ -27,27 +27,24 @@ const workspaceUser = computed(() =>
 );
 useMissingResource(() => users.value !== undefined && !workspaceUser.value, 'User');
 
-const workspaceNavigation = navigationGroupsFor(false).flatMap((group) => group.items);
-const activeSection = computed(() => {
-  const pathInsideWorkspace = route.path.slice(workspaceRootPath(workspaceUserId.value).length);
-  return findNavigationItem(pathInsideWorkspace || '/');
+const emailParts = computed(() => {
+  const email = workspaceUser.value?.email ?? '';
+  const suffixStart = Math.max(email.lastIndexOf('@'), email.length - 11);
+  return { prefix: email.slice(0, suffixStart), suffix: email.slice(suffixStart) };
 });
-const userOptions = computed(() =>
-  (users.value ?? []).map((user) => ({ label: user.email, value: user.id })),
-);
+
+const userOptions = computed(() => {
+  const selected = workspaceUser.value;
+  if (!selected) return [];
+  const others = (users.value ?? []).filter((user) => user.id !== selected.id);
+  return [selected, ...others].map((user) => ({ label: user.email, value: user.id }));
+});
 
 async function handleSwitchUser(nextUserId: string): Promise<void> {
-  await navigateTo(pathInWorkspace(nextUserId, activeSection.value?.path ?? '/'));
-}
-
-const action = ref<UserAction | null>(null);
-
-function handleSelectAction(kind: UserActionKind): void {
-  if (workspaceUser.value) action.value = { kind, user: workspaceUser.value };
+  await navigateTo(pathInWorkspace(nextUserId, navigationItemOf(route)?.path ?? '/'));
 }
 
 async function handleActionDone(done: UserAction): Promise<void> {
-  action.value = null;
   if (done.kind === 'delete') {
     await navigateTo('/users');
     return;
@@ -58,7 +55,50 @@ async function handleActionDone(done: UserAction): Promise<void> {
 
 <template>
   <div class="page-view workspace-view">
-    <NuxtLink class="back-link" to="/users"><ArrowLeft :size="13" /> Users</NuxtLink>
+    <Teleport v-if="switcher" :to="switcher">
+      <AppSelect
+        v-if="workspaceUser"
+        :model-value="workspaceUserId"
+        :options="userOptions"
+        :label="`Switch workspace, currently ${workspaceUser.email}`"
+        searchable
+        trigger-class="workspace-picker"
+        menu-class="workspace-switcher"
+        @update:model-value="handleSwitchUser"
+      >
+        <template #trigger>
+          <span class="workspace-picker__avatar" aria-hidden="true">{{
+            workspaceUser.email.charAt(0).toUpperCase()
+          }}</span>
+          <span class="workspace-picker__text" :title="workspaceUser.email">
+            <strong
+              ><span>{{ emailParts.prefix }}</span><span>{{ emailParts.suffix }}</span></strong
+            >
+            <small>{{
+              workspaceUser.id === currentUser?.id
+                ? 'Your workspace'
+                : userRoleLabels[workspaceUser.role] + ' workspace'
+            }}</small>
+          </span>
+          <ChevronsUpDown :size="15" aria-hidden="true" />
+        </template>
+      </AppSelect>
+      <span v-else class="workspace-picker__status" role="status">{{
+        loadError ? 'Workspace unavailable' : 'Loading workspace…'
+      }}</span>
+    </Teleport>
+    <Teleport to="#workspace-identity">
+      <span :title="workspaceUser?.email">{{ workspaceUser?.email ?? 'Workspace' }}</span>
+    </Teleport>
+    <Teleport to="#workspace-actions">
+      <UserActions
+        v-if="workspaceUser"
+        :key="workspaceUser.id"
+        workspace
+        :user="workspaceUser"
+        @done="handleActionDone"
+      />
+    </Teleport>
 
     <EmptyState
       v-if="loadError"
@@ -67,66 +107,9 @@ async function handleActionDone(done: UserAction): Promise<void> {
       tone="error"
     >
       <strong>Couldn't load this User.</strong
-      ><span>Check that the backend is running, then reload the page.</span>
+      ><button class="button data-table__retry" type="button" @click="refreshUsers()">Retry</button>
     </EmptyState>
 
-    <template v-else>
-      <section class="workspace-hero" :aria-busy="!workspaceUser">
-        <span class="key-icon"><UserRound :size="15" /></span>
-        <div class="workspace-hero__title">
-          <h2>{{ workspaceUser?.email ?? 'User' }}</h2>
-          <p>
-            <span v-if="workspaceUser" class="status-badge">{{
-              userRoleLabels[workspaceUser.role]
-            }}</span
-            ><span v-if="workspaceUser?.id === currentUser?.id" class="status-badge">You</span
-            ><span
-              >Changes here apply to this User's workspace. You stay signed in as yourself.</span
-            >
-          </p>
-        </div>
-        <div class="workspace-hero__actions">
-          <AppSelect
-            :model-value="workspaceUserId"
-            :options="userOptions"
-            label="Switch User"
-            searchable
-            menu-align="end"
-            @update:model-value="handleSwitchUser"
-          />
-          <RowActionsMenu
-            v-if="workspaceUser"
-            :label="`Actions for ${workspaceUser.email}`"
-            :actions="USER_ACTIONS"
-            @select="handleSelectAction"
-          />
-        </div>
-      </section>
-
-      <nav class="tabs__list workspace-nav" aria-label="Workspace">
-        <NuxtLink
-          v-for="item in workspaceNavigation"
-          :key="item.path"
-          class="tabs__trigger"
-          :to="pathInWorkspace(workspaceUserId, item.path)"
-          :data-state="activeSection?.path === item.path ? 'active' : undefined"
-          :aria-current="activeSection?.path === item.path ? 'page' : undefined"
-          active-class=""
-          exact-active-class=""
-        >
-          {{ item.label }}
-        </NuxtLink>
-      </nav>
-
-      <NuxtPage />
-    </template>
-
-    <UserActionDialog
-      v-if="action"
-      :key="userActionKey(action)"
-      :action="action"
-      @close="action = null"
-      @done="handleActionDone"
-    />
+    <NuxtPage v-else />
   </div>
 </template>

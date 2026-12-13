@@ -138,7 +138,7 @@ async function handleDeleted(deleted: IntegrationSummary): Promise<void> {
       tone="error"
     >
       <strong>Couldn't load this Integration.</strong
-      ><span>Check that the backend is running, then reload the page.</span>
+      ><button class="button data-table__retry" type="button" @click="refresh()">Retry</button>
     </EmptyState>
 
     <template v-else-if="!integration || !status">
