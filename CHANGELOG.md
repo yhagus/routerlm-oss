@@ -1,3 +1,25 @@
+# v9.1.0 (2026-12-13)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do. This release requires no migrations or configuration changes. – [ee99b9b](https://github.com/yhagus/routerlm-oss/commit/ee99b9bcbcedfa65849399a4a6ff940c213cbace)
+
+**Users and workspaces**
+* Maintainers can switch Users from the sidebar and stay in the same section. The sidebar keeps links in the selected workspace and shows the signed-in account separately. Choose All users to return to the directory. – [ee99b9b](https://github.com/yhagus/routerlm-oss/commit/ee99b9bcbcedfa65849399a4a6ff940c213cbace)
+* Search now matches the User's own email. The directory marks your account, keeps actions visible on phones and opens Add User in a dialog. – [ee99b9b](https://github.com/yhagus/routerlm-oss/commit/ee99b9bcbcedfa65849399a4a6ff940c213cbace)
+* Password resets show the target account and explain who will be signed out. Deletion confirmations explain which workspace resources will be removed and which historical records will remain. – [ee99b9b](https://github.com/yhagus/routerlm-oss/commit/ee99b9bcbcedfa65849399a4a6ff940c213cbace)
+
+**Dashboard**
+* The mobile navigation drawer keeps the current section in view and returns keyboard focus when closed. Playground controls wrap on narrow screens. – [ee99b9b](https://github.com/yhagus/routerlm-oss/commit/ee99b9bcbcedfa65849399a4a6ff940c213cbace)
+* Retry failed requests directly from Usage Log, Error Capture, Model, Provider and Integration details. – [ee99b9b](https://github.com/yhagus/routerlm-oss/commit/ee99b9bcbcedfa65849399a4a6ff940c213cbace)
+
+#### Features
+* `web`
+  * [ee99b9b](https://github.com/yhagus/routerlm-oss/commit/ee99b9bcbcedfa65849399a4a6ff940c213cbace) feat(web): manage users and switch workspaces from the dashboard sidebar
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v9.0.0...v9.1.0
+
 # v9.0.0 (2026-12-13)
 
 #### Notable changes
