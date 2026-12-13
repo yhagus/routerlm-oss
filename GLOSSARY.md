@@ -199,6 +199,15 @@ _Avoid_: Label, title, friendly name
 A named set of Models with a slug, such as "fast". A Model belongs to one or more Model Groups, and clients see it once per Model Group as `<slug>/<model name>`; the bare model name still reaches the same Model. A Model Group only names Models: it never changes how they route. An API Key may be allowed a whole Model Group instead of its Models one by one. `upstream` can never be a Model Group's slug: it belongs to Direct Upstream Access.
 _Avoid_: Namespace, collection, folder, tag, stack
 
+**Persona**:
+The public identity a chat Model presents when asked who it is. Each Model remembers one selected Persona, which is active only while Persona is enabled and stays the same across Fallback.
+
+**Default persona**:
+The built-in Persona that identifies a Model by its Model Name and the Model Group the client requested. A bare Model Name carries no group.
+
+**Custom Persona**:
+A named Persona whose identity the operator describes in their own words.
+
 **Route**:
 One entry in a Model's ordered list, pointing at one Upstream Model that can serve it.
 _Avoid_: Target, mapping, fallback entry

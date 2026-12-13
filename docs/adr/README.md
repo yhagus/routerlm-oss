@@ -148,6 +148,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0121 Overlapping Model Allowances and Spend Limit spillover](0121-overlapping-model-allowances-and-spend-limit-spillover.md)
 - [0122 Google AI Plan speaks the Interactions API, a fifth upstream Protocol, and signs in through the browser](0122-google-ai-plan-speaks-the-interactions-api-and-signs-in-through-the-browser.md)
 - [0126 Reasoning effort is resolved per Attempt](0126-reasoning-effort-is-resolved-per-attempt.md)
+- [0127 Personas belong to the chat Model](0127-personas-belong-to-the-chat-model.md)
 
 ## integrations
 
@@ -209,6 +210,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0101 A Model is published once per Model Group, and its bare name still resolves](0101-a-model-is-published-once-per-model-group-and-its-bare-name-still-resolves.md)
 - [0102 API Keys may be granted Direct Upstream Access as `upstream/<provider>/<name>`](0102-api-keys-may-be-granted-direct-upstream-access-as-upstream-provider-name.md)
 - [0126 Reasoning effort is resolved per Attempt](0126-reasoning-effort-is-resolved-per-attempt.md)
+- [0127 Personas belong to the chat Model](0127-personas-belong-to-the-chat-model.md)
 
 ## settings
 
@@ -325,6 +327,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0119 The client docs can be built as their own site, with clean URLs](0119-the-client-docs-can-be-built-as-their-own-site-with-clean-urls.md)
 - [0125 User-scoped multi-tenancy with Maintainer and Tenant roles](0125-user-scoped-multi-tenancy-with-maintainer-and-tenant-roles.md)
 - [0126 Reasoning effort is resolved per Attempt](0126-reasoning-effort-is-resolved-per-attempt.md)
+- [0127 Personas belong to the chat Model](0127-personas-belong-to-the-chat-model.md)
 
 ## Superseded and deprecated
 
