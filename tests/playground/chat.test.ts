@@ -34,6 +34,7 @@ describe('Playground (e2e)', () => {
   let upstream: FakeUpstream;
   let adaCookie: string;
   let adaId: string;
+  let modelId: string;
   let routeId: string;
   let providerAccountId: string;
 
@@ -49,7 +50,7 @@ describe('Playground (e2e)', () => {
     adaCookie = await setUpFirstUser(app, ADA);
     const me = await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', adaCookie);
     adaId = me.body.id;
-    ({ routeId, providerAccountId } = await insertOpenAiChatModel(app, db, {
+    ({ modelId, routeId, providerAccountId } = await insertOpenAiChatModel(app, db, {
       modelName: 'smart',
       baseUrl: upstream.baseUrl,
     }));
@@ -70,6 +71,30 @@ describe('Playground (e2e)', () => {
       .set('Cookie', adaCookie)
       .send(body);
   }
+
+  it('uses the selected Persona for Playground streaming', async () => {
+    const server = app.getHttpServer();
+    const path = '/api/models/' + modelId;
+    const { body } = await request(server)
+      .post(path + '/personas')
+      .set('Cookie', adaCookie)
+      .send({ name: 'Guide', instructions: 'Guide {{model_name}}' })
+      .expect(201);
+    await request(server)
+      .patch(path)
+      .set('Cookie', adaCookie)
+      .send({ selectedPersonaId: body.id })
+      .expect(200);
+    upstream.reply({ kind: 'stream', events: openAiChatFixture('upstream-stream-tool-call.sse') });
+    await sendToPlayground(PLAYGROUND_REQUEST).expect(200);
+    expect(upstream.lastRequest.body).toMatchObject({
+      messages: [
+        { role: 'system', content: expect.stringContaining('reconstruct') },
+        { role: 'system', content: 'Guide smart' },
+        { role: 'user' },
+      ],
+    });
+  });
 
   it('streams the answer, then a summary of tokens, Cost, Route, Upstream Model and Provider Account', async () => {
     upstream.reply({ kind: 'stream', events: openAiChatFixture('upstream-stream-tool-call.sse') });

@@ -27,7 +27,11 @@ export class UpdateModelHandler implements ICommandHandler<UpdateModelCommand> {
           .set({ ...fields, updatedAt: new Date() })
           .where(ownedBy(models, modelId, userId))
           .returning();
-        if (model && model.kind !== 'chat' && fields.personaEnabled !== undefined) {
+        if (
+          model &&
+          model.kind !== 'chat' &&
+          (fields.personaEnabled !== undefined || fields.selectedPersonaId !== undefined)
+        ) {
           throw new BadRequestException('Persona is available only for chat Models');
         }
         if (model && groupIds) {

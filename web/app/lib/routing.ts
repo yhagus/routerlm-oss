@@ -43,6 +43,7 @@ export interface ModelDetail {
   kind: ModelKind;
   isEnabled: boolean;
   personaEnabled: boolean;
+  selectedPersonaId: string | null;
   personas: Persona[];
   parameterPolicy: ParameterPolicy;
   hasAutomaticCacheBreakpoints: boolean;

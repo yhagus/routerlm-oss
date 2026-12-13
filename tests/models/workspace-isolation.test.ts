@@ -173,6 +173,15 @@ describe('Models, Routes and Model Groups in a User workspace (e2e)', () => {
       .expect(201);
     await request(server).post(path).set('Cookie', tenant.cookie).send(draft).expect(404);
     await request(server)
+      .delete(path + '/' + persona.body.id)
+      .set('Cookie', tenant.cookie)
+      .expect(404);
+    await request(server)
+      .patch('/api/models/' + modelId)
+      .set('Cookie', tenant.cookie)
+      .send({ selectedPersonaId: persona.body.id })
+      .expect(404);
+    await request(server)
       .patch(path + '/' + persona.body.id)
       .set('Cookie', tenant.cookie)
       .send(draft)

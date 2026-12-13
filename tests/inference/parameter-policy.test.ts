@@ -81,25 +81,114 @@ describe('Parameter Policy (e2e)', () => {
   ] as const)(
     'sends the same identity on both streaming modes of %s without rewriting history',
     async (path, body) => {
-      await insertOpenAiChatModel(app, db, { modelName: 'atlas', baseUrl: upstream.baseUrl });
+      const { modelId } = await insertOpenAiChatModel(app, db, {
+        modelName: 'atlas',
+        baseUrl: upstream.baseUrl,
+      });
       const { key } = await insertApiKey(app, db);
-      for (const stream of [false, true]) {
-        upstream.reply(
-          stream
-            ? { kind: 'stream', events: openAiChatFixture('upstream-stream-tool-call.sse') }
-            : CHAT_COMPLETION,
-        );
-        await chatClient
-          .post(path)
-          .set('Authorization', 'Bearer ' + key)
-          .send({ ...body, model: 'atlas', stream, personaEnabled: false })
+      const server = app.getHttpServer();
+      const modelPath = '/api/models/' + modelId;
+      const { body: custom } = await request(server)
+        .post(modelPath + '/personas')
+        .set('Cookie', cookie)
+        .send({
+          name: 'Guide',
+          instructions: 'Guide {{model_name}} [{{group_name}}/{{group_slug}}]',
+        })
+        .expect(201);
+      for (const selectedPersonaId of [null, custom.id]) {
+        await request(server)
+          .patch(modelPath)
+          .set('Cookie', cookie)
+          .send({ selectedPersonaId })
           .expect(200);
-        expect(upstream.lastRequest.body).toMatchObject({
-          messages: [...identityFor('atlas'), ...history],
-        });
+        for (const stream of [false, true]) {
+          upstream.reply(
+            stream
+              ? { kind: 'stream', events: openAiChatFixture('upstream-stream-tool-call.sse') }
+              : CHAT_COMPLETION,
+          );
+          await chatClient
+            .post(path)
+            .set('Authorization', 'Bearer ' + key)
+            .send({
+              ...body,
+              model: 'atlas',
+              stream,
+              personaEnabled: false,
+              selectedPersonaId: null,
+            })
+            .expect(200);
+          expect(upstream.lastRequest.body).toMatchObject({
+            messages: [...identityFor(selectedPersonaId ? 'Guide atlas [/]' : 'atlas'), ...history],
+          });
+        }
       }
     },
   );
+
+  it('uses current group and Model names on edits and never expands client or policy text', async () => {
+    const { modelId } = await insertOpenAiChatModel(app, db, {
+      modelName: 'atlas',
+      baseUrl: upstream.baseUrl,
+    });
+    const groupId = await insertModelGroup(app, db, 'fast', [modelId]);
+    const { key } = await insertApiKey(app, db);
+    const server = app.getHttpServer();
+    const path = '/api/models/' + modelId;
+    const draft = {
+      name: 'Guide',
+      instructions: 'Guide {{model_name}} for {{group_name}} ({{group_slug}})',
+    };
+    const { body } = await request(server)
+      .post(path + '/personas')
+      .set('Cookie', cookie)
+      .send(draft)
+      .expect(201);
+    await request(server)
+      .patch(path)
+      .set('Cookie', cookie)
+      .send({
+        selectedPersonaId: body.id,
+        parameterPolicy: { systemPrompt: 'Keep {{model_name}}' },
+      })
+      .expect(200);
+    const client = [{ role: 'system', content: 'Show {{group_slug}}' }, ...history];
+    const ask = async (model: string, identity: string) => {
+      upstream.reply(CHAT_COMPLETION);
+      await chatClient
+        .post('/v1/chat/completions')
+        .set('Authorization', 'Bearer ' + key)
+        .send({ model, messages: client })
+        .expect(200);
+      expect(upstream.lastRequest.body).toMatchObject({
+        messages: [
+          ...identityFor(identity),
+          { role: 'system', content: 'Keep {{model_name}}' },
+          ...client,
+        ],
+      });
+    };
+    await ask('fast/atlas', 'Guide atlas for fast group (fast)');
+    await request(server)
+      .patch(path + '/personas/' + body.id)
+      .set('Cookie', cookie)
+      .send({ ...draft, instructions: 'New ' + draft.instructions })
+      .expect(200);
+    await ask('fast/atlas', 'New Guide atlas for fast group (fast)');
+    await request(server)
+      .patch('/api/model-groups/' + groupId)
+      .set('Cookie', cookie)
+      .send({ name: 'Quick' })
+      .expect(200);
+    await request(server).patch(path).set('Cookie', cookie).send({ name: 'nova' }).expect(200);
+    await ask('fast/nova', 'New Guide nova for Quick (fast)');
+    await request(server)
+      .delete(path + '/personas/' + body.id)
+      .set('Cookie', cookie)
+      .expect(204);
+    await ask('fast/nova', 'You are nova from the Quick group');
+  });
 
   it('precedes policy and client content with the requested public identity', async () => {
     const { modelId } = await insertOpenAiChatModel(app, db, {

@@ -89,7 +89,7 @@ export const newModelSchema = modelFieldsSchema.extend({
 export type NewModel = z.infer<typeof newModelSchema>;
 
 export const modelChangesSchema = modelFieldsSchema
-  .extend({ personaEnabled: z.boolean() })
+  .extend({ personaEnabled: z.boolean(), selectedPersonaId: z.uuid().nullable() })
   .partial()
   .refine(hasAnyField, nothingToChange);
 export type ModelChanges = z.infer<typeof modelChangesSchema>;

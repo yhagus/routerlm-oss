@@ -131,4 +131,85 @@ describe('Model Personas (e2e)', () => {
       .send({ ...draft, name: 'Other' })
       .expect(404);
   });
+
+  it('remembers the selection while disabled and rolls back invalid switches', async () => {
+    const server = app.getHttpServer();
+    const path = '/api/models/' + (await createModel('atlas'));
+    const other = '/api/models/' + (await createModel('nova'));
+    const { body } = await request(server)
+      .post(path + '/personas')
+      .set('Cookie', cookie)
+      .send(draft)
+      .expect(201);
+    const patch = (changes: object) =>
+      request(server).patch(path).set('Cookie', cookie).send(changes);
+    const detail = async () =>
+      (await request(server).get(path).set('Cookie', cookie).expect(200)).body;
+    expect((await detail()).selectedPersonaId).toBeNull();
+    await patch({ selectedPersonaId: body.id }).expect(200);
+    await patch({ personaEnabled: false }).expect(200);
+    expect(await detail()).toMatchObject({ selectedPersonaId: body.id, personaEnabled: false });
+    await patch({ personaEnabled: true, selectedPersonaId: crypto.randomUUID() }).expect(404);
+    await request(server)
+      .patch(other)
+      .set('Cookie', cookie)
+      .send({ selectedPersonaId: body.id })
+      .expect(404);
+    expect(await detail()).toMatchObject({ selectedPersonaId: body.id, personaEnabled: false });
+    await patch({ personaEnabled: true }).expect(200);
+    expect((await detail()).selectedPersonaId).toBe(body.id);
+    await patch({ selectedPersonaId: null }).expect(200);
+    expect((await detail()).selectedPersonaId).toBeNull();
+  });
+
+  it('serializes switches with deletion and replaces only the selected Persona', async () => {
+    const server = app.getHttpServer();
+    const path = '/api/models/' + (await createModel('atlas'));
+    const other = '/api/models/' + (await createModel('nova'));
+    const create = async (name: string): Promise<string> =>
+      (
+        await request(server)
+          .post(path + '/personas')
+          .set('Cookie', cookie)
+          .send({ ...draft, name })
+          .expect(201)
+      ).body.id;
+    const remove = (id: string) =>
+      request(server)
+        .delete(path + '/personas/' + id)
+        .set('Cookie', cookie);
+    const switchTo = (selectedPersonaId: string) =>
+      request(server).patch(path).set('Cookie', cookie).send({ selectedPersonaId });
+    const detail = async () =>
+      (await request(server).get(path).set('Cookie', cookie).expect(200)).body;
+    const first = await create('First');
+    const second = await create('Second');
+    await switchTo(first).expect(200);
+    await request(server)
+      .delete(other + '/personas/' + first)
+      .set('Cookie', cookie)
+      .expect(404);
+    await remove('default').expect(400);
+    await remove(second).expect(204);
+    expect((await detail()).selectedPersonaId).toBe(first);
+    await request(server)
+      .patch(path)
+      .set('Cookie', cookie)
+      .send({ personaEnabled: false })
+      .expect(200);
+    await remove(first).expect(204);
+    expect(await detail()).toMatchObject({
+      personaEnabled: false,
+      selectedPersonaId: null,
+      personas: [],
+    });
+    const third = await create('Third');
+    const [selection] = await Promise.all([switchTo(third), remove(third).expect(204)]);
+    expect([200, 404]).toContain(selection.status);
+    expect(await detail()).toMatchObject({
+      personaEnabled: false,
+      selectedPersonaId: null,
+      personas: [],
+    });
+  });
 });

@@ -625,7 +625,7 @@ const cachingSummary = computed(
             <span class="model-advanced__state">{{ policySummary }} · {{ cachingSummary }}</span>
           </summary>
 
-          <ModelPersona v-if="model.kind === 'chat'" :model="model" @refresh="refresh()" />
+          <ModelPersona v-if="model.kind === 'chat'" :model="model" :refresh="refresh" />
 
           <section class="model-advanced__section" aria-labelledby="model-policy-heading">
             <h3 id="model-policy-heading">Parameter Policy</h3>

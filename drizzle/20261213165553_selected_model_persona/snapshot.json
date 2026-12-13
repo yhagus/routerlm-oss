@@ -1,0 +1,130 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "4b3a6628-4532-4b94-a061-ba702cfdabda",
+  "prevIds": [
+    "7c69136f-e105-4657-9557-4a1d57688f97"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "models",
+        "selected_persona_id"
+      ],
+      "writes": [
+        "s|col|public.models.selected_persona_id",
+        "n|col|public.models.selected_persona_id",
+        "e|col|public.models.selected_persona_id"
+      ],
+      "reads": [
+        "n|tbl|public.models",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "model_personas"
+      ],
+      "writes": [
+        "s|uq|public.model_personas.model_personas_owner_id_unique",
+        "n|uq|public.model_personas.model_personas_owner_id_unique",
+        "e|uq|public.model_personas.model_personas_owner_id_unique",
+        "n|con|public.model_personas.model_personas_owner_id_unique",
+        "n|rel|public.model_personas_owner_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.model_personas",
+        "n|sch|public",
+        "n|col|public.model_personas.model_id",
+        "n|col|public.model_personas.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "models"
+      ],
+      "writes": [
+        "s|fk|public.models.models_selected_persona_fk",
+        "n|fk|public.models.models_selected_persona_fk",
+        "e|fk|public.models.models_selected_persona_fk",
+        "n|con|public.models.models_selected_persona_fk"
+      ],
+      "reads": [
+        "n|tbl|public.models",
+        "n|sch|public",
+        "n|tbl|public.model_personas",
+        "n|sch|public",
+        "n|col|public.models.id",
+        "n|col|public.models.selected_persona_id",
+        "n|col|public.model_personas.model_id",
+        "n|col|public.model_personas.id",
+        "e|uniqueness|public.model_personas.id.model_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "models",
+        "name": "selected_persona_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "models",
+        "name": "models_selected_persona_fk",
+        "nameExplicit": true,
+        "columns": [
+          "id",
+          "selected_persona_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "model_personas",
+        "columnsTo": [
+          "model_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "model_personas",
+        "name": "model_personas_owner_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          "model_id",
+          "id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}
