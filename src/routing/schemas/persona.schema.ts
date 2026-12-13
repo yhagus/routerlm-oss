@@ -21,8 +21,16 @@ export const personaDraftSchema = z.strictObject({
 });
 export type PersonaDraft = z.infer<typeof personaDraftSchema>;
 
+export const personaPatchSchema = personaDraftSchema
+  .partial()
+  .refine(
+    (patch) => patch.name !== undefined || patch.instructions !== undefined,
+    'Enter a Persona name or instructions',
+  );
+export type PersonaPatch = z.infer<typeof personaPatchSchema>;
+
 export const personaPreviewSchema = z.strictObject({
   instructions: personaInstructionsSchema,
-  groupId: z.uuid().optional(),
+  groupId: z.uuid().toLowerCase().optional(),
 });
 export type PersonaPreviewInput = z.infer<typeof personaPreviewSchema>;

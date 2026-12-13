@@ -1,9 +1,10 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq, sql } from 'drizzle-orm';
 import { models, modelPersonas } from '@/db/schemas';
 import type { Database } from '@/db/schemas/relations';
+import { requireChatModel } from '@/routing/models/require-chat-model';
 import { ownedBy } from '@/libs/models/workspace-ownership';
 import { DeletePersonaCommand } from '@/routing/commands/impl/delete-persona.command';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
@@ -25,9 +26,7 @@ export class DeletePersonaHandler implements ICommandHandler<DeletePersonaComman
         })
         .where(ownedBy(models, modelId, userId))
         .returning({ kind: models.kind });
-      if (!model) throw new NotFoundException('Model not found');
-      if (model.kind !== 'chat')
-        throw new BadRequestException('Persona is available only for chat Models');
+      requireChatModel(model);
       const [deleted] = await tx
         .delete(modelPersonas)
         .where(and(eq(modelPersonas.modelId, modelId), eq(modelPersonas.id, personaId)))

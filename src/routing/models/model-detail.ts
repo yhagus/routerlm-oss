@@ -18,24 +18,20 @@ export async function findModelDetail(
   modelId: string,
   userId: string,
 ): Promise<ModelDetail> {
-  const [model] = await db
-    .select()
+  const rows = await db
+    .select({ model: models, persona: modelPersonas })
     .from(models)
-    .where(ownedBy(models, modelId, userId));
+    .leftJoin(modelPersonas, and(eq(models.kind, 'chat'), eq(modelPersonas.modelId, models.id)))
+    .where(ownedBy(models, modelId, userId))
+    .orderBy(asc(modelPersonas.name));
+  const model = rows[0]?.model;
   if (!model) {
     throw new NotFoundException('Model not found');
   }
   return {
     ...model,
-    personas:
-      model.kind === 'chat'
-        ? await db
-            .select()
-            .from(modelPersonas)
-            .where(eq(modelPersonas.modelId, modelId))
-            .orderBy(asc(modelPersonas.name))
-        : [],
-    groups: await findModelGroups(db, modelId),
+    personas: rows.flatMap(({ persona }) => (persona ? [persona] : [])),
+    groups: await findModelGroups(db, model.id),
     routes: await listRouteSummaries(db, modelId, userId),
   };
 }

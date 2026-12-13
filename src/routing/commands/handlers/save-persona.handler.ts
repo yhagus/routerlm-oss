@@ -1,10 +1,11 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq } from 'drizzle-orm';
 import { models, modelPersonas } from '@/db/schemas';
 import type { Database } from '@/db/schemas/relations';
 import { hasPostgresErrorCode, UNIQUE_VIOLATION } from '@/libs/models/postgres-errors';
+import { requireChatModel } from '@/routing/models/require-chat-model';
 import { ownedBy } from '@/libs/models/workspace-ownership';
 import { SavePersonaCommand } from '@/routing/commands/impl/save-persona.command';
 import type { Persona } from '@/routing/models/model';
@@ -17,7 +18,7 @@ export class SavePersonaHandler implements ICommandHandler<SavePersonaCommand> {
     private readonly snapshot: SnapshotService,
   ) {}
 
-  async execute({ modelId, userId, draft, personaId }: SavePersonaCommand): Promise<Persona> {
+  async execute({ modelId, userId, change }: SavePersonaCommand): Promise<Persona> {
     let saved: Persona;
     try {
       saved = await this.db.transaction(async (tx) => {
@@ -26,15 +27,13 @@ export class SavePersonaHandler implements ICommandHandler<SavePersonaCommand> {
           .from(models)
           .where(ownedBy(models, modelId, userId))
           .for('update');
-        if (!model) throw new NotFoundException('Model not found');
-        if (model.kind !== 'chat')
-          throw new BadRequestException('Persona is available only for chat Models');
+        requireChatModel(model);
         const belongsToModel = eq(modelPersonas.modelId, modelId);
-        if (personaId) {
+        if ('personaId' in change) {
           const [updated] = await tx
             .update(modelPersonas)
-            .set(draft)
-            .where(and(belongsToModel, eq(modelPersonas.id, personaId)))
+            .set(change.patch)
+            .where(and(belongsToModel, eq(modelPersonas.id, change.personaId)))
             .returning();
           if (!updated) throw new NotFoundException('Persona not found');
           return updated;
@@ -44,7 +43,7 @@ export class SavePersonaHandler implements ICommandHandler<SavePersonaCommand> {
         }
         const [created] = await tx
           .insert(modelPersonas)
-          .values({ ...draft, modelId })
+          .values({ ...change.draft, modelId })
           .returning();
         return created;
       });
@@ -53,7 +52,7 @@ export class SavePersonaHandler implements ICommandHandler<SavePersonaCommand> {
         throw new ConflictException('A Persona with this name already exists');
       throw error;
     }
-    if (personaId) await this.snapshot.changed();
+    if ('personaId' in change) await this.snapshot.changed();
     return saved;
   }
 }
