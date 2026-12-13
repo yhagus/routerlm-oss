@@ -1,4 +1,11 @@
-import type { modelGroups, models, providers, routes, upstreamModels } from '@/db/schemas';
+import type {
+  modelGroups,
+  modelPersonas,
+  models,
+  providers,
+  routes,
+  upstreamModels,
+} from '@/db/schemas';
 
 export type ModelGroupRef = Pick<typeof modelGroups.$inferSelect, 'id' | 'name' | 'slug'>;
 
@@ -29,4 +36,5 @@ export type RouteSummary = Pick<
   enabledProviderAccountCount: number;
 };
 
-export type ModelDetail = Model & { routes: RouteSummary[] };
+export type Persona = typeof modelPersonas.$inferSelect;
+export type ModelDetail = Model & { personas: Persona[]; routes: RouteSummary[] };

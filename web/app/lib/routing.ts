@@ -28,6 +28,13 @@ export interface RouteSummary {
   enabledProviderAccountCount: number;
 }
 
+export interface Persona {
+  id: string;
+  modelId: string;
+  name: string;
+  instructions: string;
+}
+
 export interface ModelDetail {
   id: string;
   userId: string;
@@ -36,6 +43,7 @@ export interface ModelDetail {
   kind: ModelKind;
   isEnabled: boolean;
   personaEnabled: boolean;
+  personas: Persona[];
   parameterPolicy: ParameterPolicy;
   hasAutomaticCacheBreakpoints: boolean;
   createdAt: string;

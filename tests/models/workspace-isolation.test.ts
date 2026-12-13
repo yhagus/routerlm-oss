@@ -164,6 +164,19 @@ describe('Models, Routes and Model Groups in a User workspace (e2e)', () => {
     );
     const server = app.getHttpServer();
 
+    const path = `/api/models/${modelId}/personas`;
+    const draft = { name: 'Guide', instructions: 'Help out.' };
+    const persona = await request(server)
+      .post(path)
+      .set('Cookie', maintainerCookie)
+      .send(draft)
+      .expect(201);
+    await request(server).post(path).set('Cookie', tenant.cookie).send(draft).expect(404);
+    await request(server)
+      .patch(path + '/' + persona.body.id)
+      .set('Cookie', tenant.cookie)
+      .send(draft)
+      .expect(404);
     await request(server).get(`/api/models/${modelId}`).set('Cookie', tenant.cookie).expect(404);
     await request(server)
       .patch(`/api/models/${modelId}`)

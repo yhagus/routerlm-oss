@@ -1,7 +1,14 @@
 import { NotFoundException } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
-import { models, providerAccounts, providers, routes, upstreamModels } from '@/db/schemas';
+import {
+  modelPersonas,
+  models,
+  providerAccounts,
+  providers,
+  routes,
+  upstreamModels,
+} from '@/db/schemas';
 import type { ModelDetail, RouteSummary } from './model';
 import { findModelGroups } from './model-group-memberships';
 import { ownedBy } from '@/libs/models/workspace-ownership';
@@ -20,6 +27,14 @@ export async function findModelDetail(
   }
   return {
     ...model,
+    personas:
+      model.kind === 'chat'
+        ? await db
+            .select()
+            .from(modelPersonas)
+            .where(eq(modelPersonas.modelId, modelId))
+            .orderBy(asc(modelPersonas.name))
+        : [],
     groups: await findModelGroups(db, modelId),
     routes: await listRouteSummaries(db, modelId, userId),
   };
