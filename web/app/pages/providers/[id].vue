@@ -370,6 +370,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
             :error="modelsError"
           >
             <template #actions="{ openCreate }">
+              <ModelDiscovery :providers="[provider]" :accounts="accounts" :refresh="refresh" />
               <button class="button button--primary" type="button" @click="openCreate">
                 <Plus :size="14" /> Add Model
               </button>

@@ -65,6 +65,7 @@ export const ENDPOINT_KIND_OPTIONS = MODEL_KIND_OPTIONS.filter(
 );
 
 export interface ProviderEndpoint {
+  discoveryPath?: string;
   kind: ModelKind;
   protocol: UpstreamProtocol;
   baseUrl: string;

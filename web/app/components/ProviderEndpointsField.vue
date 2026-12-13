@@ -10,6 +10,7 @@ import {
   UPSTREAM_PROTOCOLS,
 } from '~/lib/upstream';
 
+defineProps<{ custom: boolean }>();
 const endpoints = defineModel<EndpointForm[]>({ required: true });
 
 const addableKinds = computed(() =>
@@ -116,5 +117,13 @@ function handleRemove(endpoint: EndpointForm): void {
     >
       <Plus :size="14" /> Add endpoint
     </button>
+    <details v-if="custom">
+      <summary>Advanced model discovery paths</summary>
+      <p>Leave blank to try /v1/models, then /models. Overrides start at the host root.</p>
+      <label v-for="endpoint in endpoints" :key="endpoint.key" class="field">
+        <span class="field__label">{{ endpointLabel(endpoint) }} listing path</span>
+        <input v-model="endpoint.discoveryPath" class="text-input" placeholder="/models" />
+      </label>
+    </details>
   </fieldset>
 </template>

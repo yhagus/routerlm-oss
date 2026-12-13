@@ -1,3 +1,12 @@
+import { DiscoverModelsQuery } from './queries/impl/discover-models.query';
+import { UpsertModelsCommand, type ImportCounts } from './commands/impl/upsert-models.command';
+import type { Preview } from './models/model-discovery';
+import {
+  discoverySchema,
+  bulkSchema,
+  type Discovery,
+  type BulkSelection,
+} from './schemas/model-discovery.schema';
 import {
   Body,
   Delete,
@@ -43,6 +52,24 @@ export class UpstreamModelsController {
     @Query({ schema: upstreamModelListQuerySchema }) filter: UpstreamModelListQuery,
   ): Promise<ListedUpstreamModel[]> {
     return this.queryBus.execute(new ListUpstreamModelsQuery(ownerId, filter));
+  }
+
+  @Post('discover')
+  @HttpCode(HttpStatus.OK)
+  discover(
+    @WorkspaceOwnerId() ownerId: string,
+    @Body({ schema: discoverySchema }) input: Discovery,
+  ): Promise<Preview> {
+    return this.queryBus.execute(new DiscoverModelsQuery(ownerId, input));
+  }
+
+  @Post('bulk-upsert')
+  @HttpCode(HttpStatus.OK)
+  upsert(
+    @WorkspaceOwnerId() ownerId: string,
+    @Body({ schema: bulkSchema }) input: BulkSelection,
+  ): Promise<ImportCounts> {
+    return this.commandBus.execute(new UpsertModelsCommand(ownerId, input));
   }
 
   @Post()

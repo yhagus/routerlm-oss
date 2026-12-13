@@ -311,6 +311,10 @@ const providerEndpointSchema = z
     kind: z.enum(MODEL_KINDS),
     protocol: z.enum(UPSTREAM_PROTOCOLS),
     baseUrl: providerUrlSchema,
+    discoveryPath: z
+      .string()
+      .regex(/^\/(?!\/)[^\\?#\s]+$/, 'Use a path like /models without a host, query or fragment')
+      .optional(),
   })
   .refine(({ kind, protocol }) => PROTOCOL_KINDS[protocol] === kind, {
     error: "The Protocol doesn't serve the endpoint's Kind",

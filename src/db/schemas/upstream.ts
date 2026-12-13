@@ -46,6 +46,7 @@ export const PROTOCOL_KINDS = {
 } as const satisfies Record<UpstreamProtocol, ModelKind>;
 
 export interface ProviderEndpoint {
+  discoveryPath?: string;
   kind: ModelKind;
   protocol: UpstreamProtocol;
   baseUrl: string;

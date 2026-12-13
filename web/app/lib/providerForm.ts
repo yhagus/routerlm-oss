@@ -29,6 +29,7 @@ export interface EndpointForm {
   kind: string;
   protocol: string;
   baseUrl: string;
+  discoveryPath?: string;
 }
 
 export type EndpointFields = Omit<EndpointForm, 'key'>;
@@ -55,6 +56,7 @@ export function endpointFormFor(endpoint?: ProviderEndpoint): EndpointForm {
     kind: endpoint?.kind ?? '',
     protocol: endpoint?.protocol ?? '',
     baseUrl: endpoint?.baseUrl ?? '',
+    discoveryPath: endpoint?.discoveryPath,
   };
 }
 
@@ -217,7 +219,12 @@ export function providerFieldsFromForm(form: ProviderForm): ProviderFields {
     name: form.name,
     logo: form.logo === '' ? null : form.logo,
     termsRisk: form.termsRisk,
-    endpoints: form.endpoints.map(({ kind, protocol, baseUrl }) => ({ kind, protocol, baseUrl })),
+    endpoints: form.endpoints.map(({ kind, protocol, baseUrl, discoveryPath }) => ({
+      kind,
+      protocol,
+      baseUrl,
+      discoveryPath: discoveryPath?.trim() || undefined,
+    })),
     authStyle: form.authStyle,
     quirks: quirksFromForm(form),
     quotaReader: QUOTA_READERS.find((reader) => reader === form.quotaReader) ?? null,

@@ -38,6 +38,11 @@ const browser = useTemplateRef<{ openCreate: () => void }>('browser');
       title="Upstream Models"
       description="Models as each Provider names and sells them, with their Capabilities, limits and prices per million tokens."
     >
+      <ModelDiscovery
+        :providers="providers ?? []"
+        :accounts="providerAccounts"
+        :refresh="refresh"
+      />
       <button
         class="button button--primary"
         type="button"

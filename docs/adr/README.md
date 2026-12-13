@@ -282,6 +282,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0122 Google AI Plan speaks the Interactions API, a fifth upstream Protocol, and signs in through the browser](0122-google-ai-plan-speaks-the-interactions-api-and-signs-in-through-the-browser.md)
 - [0123 The Official Lab badge marks Providers run by an AI lab](0123-the-official-lab-badge-marks-ai-lab-providers.md)
 - [0126 Reasoning effort is resolved per Attempt](0126-reasoning-effort-is-resolved-per-attempt.md)
+- [0128 Model Discovery preserves Provider configuration](0128-model-discovery-preserves-provider-configuration.md)
 
 ## usage
 
@@ -328,6 +329,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0125 User-scoped multi-tenancy with Maintainer and Tenant roles](0125-user-scoped-multi-tenancy-with-maintainer-and-tenant-roles.md)
 - [0126 Reasoning effort is resolved per Attempt](0126-reasoning-effort-is-resolved-per-attempt.md)
 - [0127 Personas belong to the chat Model](0127-personas-belong-to-the-chat-model.md)
+- [0128 Model Discovery preserves Provider configuration](0128-model-discovery-preserves-provider-configuration.md)
 
 ## Superseded and deprecated
 

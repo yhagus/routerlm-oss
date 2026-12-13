@@ -32,6 +32,17 @@ import { UpstreamModelsController } from './upstream-models.controller';
     RedisModule,
     BullModule.registerQueue({ name: OAUTH_SIGN_INS_QUEUE }),
     HttpClientModule.registerAsync({
+      name: 'model-discovery',
+      inject: [OutboundFetch],
+      useFactory: (outbound: OutboundFetch) => ({
+        timeout: 15000,
+        retry: false,
+        redirect: 'error',
+        throwOnHttpError: false,
+        fetch: outbound.fetch,
+      }),
+    }),
+    HttpClientModule.registerAsync({
       name: OAUTH_LOGIN_HTTP_CLIENT,
       inject: [OutboundFetch],
       useFactory: (outbound: OutboundFetch) => ({

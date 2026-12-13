@@ -9,6 +9,7 @@ import {
   slugFromName,
 } from '~/lib/providerForm';
 import {
+  isGlobal,
   type AuthStyle,
   CREDENTIAL_KIND_LABELS,
   CREDENTIAL_KINDS,
@@ -181,7 +182,10 @@ async function save(): Promise<void> {
             @input="handleSlugInput"
         /></label>
       </div>
-      <ProviderEndpointsField v-model="form.endpoints" />
+      <ProviderEndpointsField
+        v-model="form.endpoints"
+        :custom="provider ? !isGlobal(provider) : !isMaintainer"
+      />
       <div class="field">
         <span class="field__label">Authentication</span>
         <AppSelect v-model="form.authStyle" :options="authStyleOptions" label="Authentication" />
