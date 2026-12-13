@@ -2,7 +2,7 @@
 import { apiErrorMessage } from '~/lib/api';
 import type { ModelDetail } from '~/lib/routing';
 
-type Preview = { concealment: string; persona: string };
+type Preview = { concealment: string; persona: string; shadowed?: boolean };
 
 const props = defineProps<{ model: ModelDetail; instructions: string }>();
 const { $dashboardApi } = useNuxtApp();
@@ -54,6 +54,10 @@ watchEffect((onCleanup) => {
     </div>
     <p v-if="errorMessage" role="alert" class="form__error">{{ errorMessage }}</p>
     <template v-else-if="preview">
+      <p v-if="preview.shadowed" role="alert" class="form__error">
+        Another Model has this exact request name. Requests go to that Model and won’t use the
+        Persona shown here.
+      </p>
       <div class="field">
         <span class="field__label">Concealment instructions</span>
         <p>{{ preview.concealment }}</p>

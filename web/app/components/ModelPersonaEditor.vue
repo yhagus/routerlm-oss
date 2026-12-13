@@ -13,15 +13,23 @@ const instructions = ref(props.persona?.instructions ?? '');
 const saving = ref(false);
 const errorMessage = ref('');
 
+const changes = computed(() => {
+  const fields: { name?: string; instructions?: string } = {};
+  if (name.value.trim() !== props.persona?.name) fields.name = name.value.trim();
+  if (instructions.value !== props.persona?.instructions) fields.instructions = instructions.value;
+  return fields;
+});
+const hasChanges = computed(() => Object.keys(changes.value).length > 0);
+
 async function save() {
-  if (saving.value) return;
+  if (saving.value || !hasChanges.value) return;
   saving.value = true;
   errorMessage.value = '';
   const path = `/models/${props.model.id}/personas`;
   try {
     await $dashboardApi(props.persona ? `${path}/${props.persona.id}` : path, {
       method: props.persona ? 'PATCH' : 'POST',
-      body: { name: name.value, instructions: instructions.value },
+      body: changes.value,
     });
     showToast(props.persona ? 'Saved Persona' : 'Added Persona');
     emit('saved');
@@ -74,7 +82,7 @@ async function save() {
         <button
           type="submit"
           class="button button--primary"
-          :disabled="saving || !name.trim() || !instructions.trim()"
+          :disabled="saving || !hasChanges || !name.trim() || !instructions.trim()"
         >
           Save
         </button>

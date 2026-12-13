@@ -429,7 +429,7 @@ function overriddenParameterCount(policy: ParameterPolicy): number {
 
 const policySummary = computed(() => {
   const policy = model.value?.parameterPolicy;
-  const notSet = 'Parameter Policy not set: requests pass through unchanged';
+  const notSet = 'Parameter Policy not set';
   if (!policy || isEmptyPolicy(policy)) return notSet;
   const parameterCount = overriddenParameterCount(policy);
   const parts: string[] = [];
@@ -622,7 +622,12 @@ const cachingSummary = computed(
           <summary class="model-advanced__summary">
             <ChevronRight :size="14" class="model-advanced__chevron" aria-hidden="true" />
             <span class="model-advanced__label">Advanced</span>
-            <span class="model-advanced__state">{{ policySummary }} · {{ cachingSummary }}</span>
+            <span class="model-advanced__state">
+              <template v-if="model.kind === 'chat'">
+                Persona {{ model.personaEnabled ? 'on' : 'off' }} ·
+              </template>
+              {{ policySummary }} · {{ cachingSummary }}
+            </span>
           </summary>
 
           <ModelPersona v-if="model.kind === 'chat'" :model="model" :refresh="refresh" />
