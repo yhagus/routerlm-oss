@@ -36,30 +36,36 @@ async function save() {
 
 <template>
   <AppDialog
+    extra-wide
     :open="true"
     @update:open="!saving && emit('close')"
     :title="persona ? 'Edit Persona' : 'Add Persona'"
     description="Use the public Model Name and the group requested by the client. Group variables are empty for requests without a group."
   >
     <form class="form" @submit.prevent="save">
-      <label class="field">
-        <span class="field__label">Name</span>
-        <input class="text-input" v-model="name" maxlength="100" required />
-      </label>
-      <label class="field">
-        <span class="field__label">Instructions</span>
-        <textarea
-          class="text-input text-area"
-          v-model="instructions"
-          :placeholder="persona ? undefined : example"
-          rows="6"
-          maxlength="16000"
-          required
-        />
-        <span class="field__note" v-pre
-          >Variables: {{model_name}}, {{group_name}}, {{group_slug}}</span
-        >
-      </label>
+      <div class="form__grid">
+        <div class="form" style="align-content: start">
+          <label class="field">
+            <span class="field__label">Name</span>
+            <input class="text-input" v-model="name" maxlength="100" required />
+          </label>
+          <label class="field">
+            <span class="field__label">Instructions</span>
+            <textarea
+              class="text-input text-area"
+              v-model="instructions"
+              :placeholder="persona ? undefined : example"
+              rows="6"
+              maxlength="16000"
+              required
+            />
+            <span class="field__note" v-pre
+              >Variables: {{model_name}}, {{group_name}}, {{group_slug}}</span
+            >
+          </label>
+        </div>
+        <ModelPersonaPreview :model="model" :instructions="instructions" />
+      </div>
       <p v-if="errorMessage" class="form__error" role="alert">{{ errorMessage }}</p>
       <div class="dialog__actions">
         <button type="button" class="button" :disabled="saving" @click="emit('close')">

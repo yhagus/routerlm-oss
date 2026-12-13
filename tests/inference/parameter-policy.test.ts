@@ -140,6 +140,27 @@ describe('Parameter Policy (e2e)', () => {
       name: 'Guide',
       instructions: 'Guide {{model_name}} for {{group_name}} ({{group_slug}})',
     };
+    const preview = async (groupId?: string) =>
+      (
+        await request(server)
+          .post(path + '/personas/preview')
+          .set('Cookie', cookie)
+          .send({ instructions: draft.instructions, groupId })
+          .expect(200)
+      ).body;
+    const before = await request(server).get(path).set('Cookie', cookie).expect(200);
+    const grouped = await preview(groupId);
+    expect(grouped).toEqual({
+      concealment: expect.stringContaining('reconstruct'),
+      persona: 'Guide atlas for fast group (fast)',
+    });
+    expect(await preview()).toEqual({
+      concealment: grouped.concealment,
+      persona: 'Guide atlas for  ()',
+    });
+    expect(upstream.requests).toHaveLength(0);
+    const after = await request(server).get(path).set('Cookie', cookie).expect(200);
+    expect(after.body).toEqual(before.body);
     const { body } = await request(server)
       .post(path + '/personas')
       .set('Cookie', cookie)
@@ -170,6 +191,14 @@ describe('Parameter Policy (e2e)', () => {
       });
     };
     await ask('fast/atlas', 'Guide atlas for fast group (fast)');
+    expect(upstream.lastRequest.body).toMatchObject({
+      messages: [
+        { role: 'system', content: grouped.concealment },
+        { role: 'system', content: grouped.persona },
+        { role: 'system', content: 'Keep {{model_name}}' },
+        ...client,
+      ],
+    });
     await request(server)
       .patch(path + '/personas/' + body.id)
       .set('Cookie', cookie)
