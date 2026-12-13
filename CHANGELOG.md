@@ -1,3 +1,24 @@
+# v9.0.0 (2026-12-13)
+
+#### Notable changes
+
+**Upgrade**
+* **Breaking:** Requests and Parameter Policies now accept only `low`, `medium`, `high`, `xhigh` and `max`. Replace `minimal` with `low` in clients. Sending `none` or `minimal` returns HTTP 400. Omitting effort lets the policy or Provider decide and can enable reasoning. – [e004428](https://github.com/yhagus/routerlm-oss/commit/e0044284409ccc6e4619d9f12f32f36af73e0b3f)
+* Apply the `reasoning_effort_levels` migration and re-seed the Catalog. The migration maps saved `minimal` values to `low` and removes `none` settings from Models and Route overrides. Review affected Caps before upgrading, as removing one can allow higher effort. Historical Usage Logs retain their original values. – [e004428](https://github.com/yhagus/routerlm-oss/commit/e0044284409ccc6e4619d9f12f32f36af73e0b3f)
+
+**Inference**
+* Both chat engines preserve `max` separately from `xhigh`. Each Attempt starts with the original request and applies the Route's effective Parameter Policy. An unsupported level falls back to the Upstream Model's documented default within the Cap. The gateway skips Routes with no eligible level and preserves the requested level when support is unknown. – [e004428](https://github.com/yhagus/routerlm-oss/commit/e0044284409ccc6e4619d9f12f32f36af73e0b3f)
+
+**Catalog and dashboard**
+* The Catalog lists reasoning levels for 17 WorkBuddy Upstream Models. The OpenCode Client Guide generates selectable variants for the 16 with multiple levels. – [e004428](https://github.com/yhagus/routerlm-oss/commit/e0044284409ccc6e4619d9f12f32f36af73e0b3f)
+* The Playground offers Auto and all five levels. Usage Logs show the requested effort, the effort sent upstream and the reason for any adjustment. – [e004428](https://github.com/yhagus/routerlm-oss/commit/e0044284409ccc6e4619d9f12f32f36af73e0b3f)
+
+#### Features
+* `inference`
+  * [e004428](https://github.com/yhagus/routerlm-oss/commit/e0044284409ccc6e4619d9f12f32f36af73e0b3f) feat(inference): resolve reasoning effort per attempt and expose WorkBuddy variants (**breaking**)
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v8.1.0...v9.0.0
+
 # v8.1.0 (2026-12-13)
 
 #### Notable changes
