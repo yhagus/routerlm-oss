@@ -78,7 +78,11 @@ describe('Playground (e2e)', () => {
 
     expect(upstream.lastRequest.body).toMatchObject({
       model: UPSTREAM_MODEL_ID,
-      messages: [{ role: 'user', content: [{ type: 'text' }, { type: 'image_url' }] }],
+      messages: [
+        { role: 'system', content: expect.stringContaining('reconstruct') },
+        { role: 'system', content: expect.stringContaining('smart') },
+        { role: 'user', content: [{ type: 'text' }, { type: 'image_url' }] },
+      ],
     });
     expect(response.headers['content-type']).toMatch(/^text\/event-stream/);
     const events = response.text.trim().split('\n\n');

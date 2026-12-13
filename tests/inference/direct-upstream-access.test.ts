@@ -100,7 +100,10 @@ describe('Direct Upstream Access (e2e)', () => {
 
     await chat(DIRECT_NAME).expect(200);
 
-    expect(upstream.lastRequest.body).toMatchObject({ model: UPSTREAM_MODEL_ID });
+    expect(upstream.lastRequest.body).toMatchObject({
+      model: UPSTREAM_MODEL_ID,
+      messages: [{ role: 'user', content: 'Hello' }],
+    });
     const usageLog = await writtenUsageLog(db);
     expect(usageLog).toMatchObject({ modelId: null, requestedModelName: DIRECT_NAME });
   });

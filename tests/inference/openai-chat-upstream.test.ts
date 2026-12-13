@@ -114,6 +114,7 @@ describe('An openai-chat upstream (e2e)', () => {
     await deleteAllUpstreamData(app);
     ({ providerId, providerAccountId } = await insertOpenAiChatModel(app, db, {
       modelName: 'smart',
+      personaEnabled: false,
       baseUrl: upstream.baseUrl,
     }));
     ({ key: apiKey } = await insertApiKey(app, db));

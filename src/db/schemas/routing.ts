@@ -53,6 +53,7 @@ export const models = pgTable(
     displayName: text('display_name'),
     kind: text('kind', { enum: MODEL_KINDS }).notNull().default('chat'),
     isEnabled: boolean('is_enabled').notNull().default(true),
+    personaEnabled: boolean('persona_enabled').notNull().default(true),
     parameterPolicy: jsonb('parameter_policy').$type<ParameterPolicy>().notNull().default({}),
     hasAutomaticCacheBreakpoints: boolean('has_automatic_cache_breakpoints')
       .notNull()

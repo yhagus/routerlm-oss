@@ -35,6 +35,7 @@ export interface ModelDetail {
   displayName: string | null;
   kind: ModelKind;
   isEnabled: boolean;
+  personaEnabled: boolean;
   parameterPolicy: ParameterPolicy;
   hasAutomaticCacheBreakpoints: boolean;
   createdAt: string;

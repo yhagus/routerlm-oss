@@ -59,6 +59,7 @@ export interface CustomOwnership {
 
 export interface ModelOptions extends RouteTimeouts, UpstreamModelLimits, CustomOwnership {
   modelName: string;
+  personaEnabled?: boolean;
   baseUrl: string;
 }
 
@@ -191,6 +192,7 @@ async function insertModel(
     .values({
       userId: options.customOwnerId ?? (await workspaceOwnerId(app)),
       name: options.modelName,
+      personaEnabled: options.personaEnabled,
       kind: options.kind,
     })
     .returning({ id: models.id });

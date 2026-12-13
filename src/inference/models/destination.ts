@@ -28,6 +28,7 @@ export type ClientModelTarget =
   | { kind: 'upstream-model'; upstreamModel: SnapshotUpstreamModel };
 
 interface ResolvedNames {
+  persona?: string[];
   model: SnapshotModel | null;
   id: string;
   name: string;

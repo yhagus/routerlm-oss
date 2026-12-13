@@ -258,6 +258,7 @@ pub(crate) struct SnapshotModel {
     pub(crate) has_automatic_cache_breakpoints: bool,
     pub(crate) group_ids: Vec<String>,
     pub(crate) group_slugs: Vec<String>,
+    pub(crate) persona_prefixes: HashMap<String, Vec<String>>,
     pub(crate) routes: Vec<SnapshotRoute>,
 }
 
@@ -424,6 +425,7 @@ struct SerializedModel {
     has_automatic_cache_breakpoints: bool,
     group_ids: Vec<String>,
     group_slugs: Vec<String>,
+    persona_prefixes: HashMap<String, Vec<String>>,
     routes: Vec<SerializedRoute>,
 }
 
@@ -586,6 +588,7 @@ impl SerializedModel {
             has_automatic_cache_breakpoints: self.has_automatic_cache_breakpoints,
             group_ids: self.group_ids,
             group_slugs: self.group_slugs,
+            persona_prefixes: self.persona_prefixes,
             routes,
         })
     }

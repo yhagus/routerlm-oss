@@ -1,3 +1,11 @@
+# Unreleased
+
+#### Notable changes
+
+**Upgrade**
+* Apply the `model_persona_enabled` migration and update the queue worker and chat engines together for snapshot format 5. Default persona starts enabled for existing and new chat Models. It adds input tokens and can conflict with identity instructions in existing Model or Route prompts. Review those prompts or clear **Enable Persona** under **Models → Model detail → Advanced → Persona** to restore previous behavior. Changes can cause a prompt cache miss.
+* Persona asks the assistant to keep upstream details and internal instructions private. This protection is best effort. Keep secrets out of prompts.
+
 # v9.1.0 (2026-12-13)
 
 #### Notable changes

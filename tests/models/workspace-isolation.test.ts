@@ -168,7 +168,7 @@ describe('Models, Routes and Model Groups in a User workspace (e2e)', () => {
     await request(server)
       .patch(`/api/models/${modelId}`)
       .set('Cookie', tenant.cookie)
-      .send({ name: 'mine' })
+      .send({ name: 'mine', personaEnabled: false })
       .expect(404);
     await request(server)
       .post(`/api/models/${modelId}/routes`)

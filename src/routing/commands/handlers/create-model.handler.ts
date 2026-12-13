@@ -22,7 +22,7 @@ export class CreateModelHandler implements ICommandHandler<CreateModelCommand> {
       created = await this.db.transaction(async (transaction) => {
         const [model] = await transaction
           .insert(models)
-          .values({ ...fields, userId })
+          .values({ ...fields, userId, personaEnabled: (fields.kind ?? 'chat') === 'chat' })
           .returning();
         await replaceModelGroups(transaction, model, groupIds);
         return model;

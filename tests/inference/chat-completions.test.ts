@@ -74,6 +74,7 @@ describe('Chat Completions (e2e)', () => {
     await deleteAllUpstreamData(app);
     ({ providerId } = await insertOpenAiChatModel(app, db, {
       modelName: 'smart',
+      personaEnabled: false,
       baseUrl: upstream.baseUrl,
     }));
     ({ key: apiKey } = await insertApiKey(app, db));

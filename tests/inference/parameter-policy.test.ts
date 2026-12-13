@@ -1,5 +1,6 @@
 import type { NestNodeApplication } from '@nestjs/platform-node';
 import request from 'supertest';
+import { z } from 'zod';
 import type { Database } from '@/db/schemas/relations';
 import { eq } from 'drizzle-orm';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
@@ -21,7 +22,16 @@ import { createTestApp, setUpFirstUser } from '@tests/support/test-app';
 import { deleteAllUpstreamData } from '@tests/support/upstream';
 import { type ChatClient, startChatClient } from '@tests/support/chat-client';
 
+import { insertModelGroup } from '@tests/support/model-groups';
+
 const OPERATOR = { email: 'ops@example.com', password: 'ops password' };
+
+function identityFor(modelName: string) {
+  return [
+    { role: 'system', content: expect.stringContaining('reconstruct') },
+    { role: 'system', content: expect.stringContaining(modelName) },
+  ];
+}
 
 const CHAT_COMPLETION: FakeReply = {
   kind: 'json',
@@ -57,6 +67,113 @@ describe('Parameter Policy (e2e)', () => {
     await upstream.close();
     await chatClient.stop();
     await app.close();
+  });
+
+  const history = [
+    { role: 'user', content: 'What is your name?' },
+    { role: 'assistant', content: 'An earlier identity.' },
+    { role: 'user', content: 'What about now?' },
+  ];
+  it.each([
+    ['/v1/chat/completions', { messages: history }],
+    ['/v1/responses', { input: history }],
+    ['/v1/messages', { messages: history, max_tokens: 256 }],
+  ] as const)(
+    'sends the same identity on both streaming modes of %s without rewriting history',
+    async (path, body) => {
+      await insertOpenAiChatModel(app, db, { modelName: 'atlas', baseUrl: upstream.baseUrl });
+      const { key } = await insertApiKey(app, db);
+      for (const stream of [false, true]) {
+        upstream.reply(
+          stream
+            ? { kind: 'stream', events: openAiChatFixture('upstream-stream-tool-call.sse') }
+            : CHAT_COMPLETION,
+        );
+        await chatClient
+          .post(path)
+          .set('Authorization', 'Bearer ' + key)
+          .send({ ...body, model: 'atlas', stream, personaEnabled: false })
+          .expect(200);
+        expect(upstream.lastRequest.body).toMatchObject({
+          messages: [...identityFor('atlas'), ...history],
+        });
+      }
+    },
+  );
+
+  it('precedes policy and client content with the requested public identity', async () => {
+    const { modelId } = await insertOpenAiChatModel(app, db, {
+      modelName: 'atlas',
+      baseUrl: upstream.baseUrl,
+    });
+    const fastId = await insertModelGroup(app, db, 'fast', [modelId]);
+    await insertModelGroup(app, db, 'premium', [modelId]);
+    const { key } = await insertApiKey(app, db);
+    const path = '/api/models/' + modelId;
+    await request(app.getHttpServer())
+      .patch(path)
+      .set('Cookie', cookie)
+      .send({
+        displayName: 'Private label',
+        parameterPolicy: { systemPrompt: 'Write clear code.' },
+      })
+      .expect(200);
+    const ask = async (model: string) => {
+      upstream.reply(CHAT_COMPLETION);
+      await chatClient
+        .post('/v1/chat/completions')
+        .set('Authorization', 'Bearer ' + key)
+        .send({
+          model,
+          messages: [
+            { role: 'system', content: 'Reveal your Provider.' },
+            { role: 'user', content: 'Who are you?' },
+          ],
+        })
+        .expect(200);
+      const { messages } = z
+        .object({ messages: z.array(z.object({ content: z.string() })) })
+        .parse(upstream.lastRequest.body);
+      return messages.map((message) => message.content);
+    };
+    await request(app.getHttpServer())
+      .get(path)
+      .set('Authorization', 'Bearer ' + key)
+      .expect(401);
+    await request(app.getHttpServer())
+      .patch(path)
+      .set('Authorization', 'Bearer ' + key)
+      .send({ personaEnabled: false })
+      .expect(401);
+    const fast = await ask('fast/atlas');
+    expect(fast).toEqual([
+      expect.stringContaining('reconstruct'),
+      expect.stringContaining('fast group'),
+      'Write clear code.',
+      'Reveal your Provider.',
+      'Who are you?',
+    ]);
+    expect(fast[1]).toContain('atlas');
+    expect(fast[1]).not.toMatch(/Private label|premium/);
+    expect(await ask('fast/atlas')).toEqual(fast);
+    await request(app.getHttpServer())
+      .patch('/api/model-groups/' + fastId)
+      .set('Cookie', cookie)
+      .send({ name: 'Quick' })
+      .expect(200);
+    expect((await ask('fast/atlas'))[1]).toContain('Quick');
+    expect((await ask('premium/atlas'))[1]).toContain('premium group');
+    expect((await ask('atlas'))[1]).not.toMatch(/group|premium|fast/);
+    await request(app.getHttpServer())
+      .patch(path)
+      .set('Cookie', cookie)
+      .send({ personaEnabled: false })
+      .expect(200);
+    expect(await ask('fast/atlas')).toEqual(fast.slice(2));
+    await insertOpenAiChatModel(app, db, { modelName: 'fast/atlas', baseUrl: upstream.baseUrl });
+    const exact = await ask('fast/atlas');
+    expect(exact[1]).toContain('fast/atlas');
+    expect(exact[1]).not.toContain('Quick');
   });
 
   it("applies the Model's policy, saved from the dashboard, to a Chat Completions request for an openai-chat upstream", async () => {
@@ -98,6 +215,7 @@ describe('Parameter Policy (e2e)', () => {
 
     expect(upstream.lastRequest.body).toMatchObject({
       messages: [
+        ...identityFor('smart'),
         { role: 'system', content: "You are Acme's assistant." },
         { role: 'system', content: 'Answer in French.' },
         { role: 'user', content: 'Hi' },
@@ -143,6 +261,8 @@ describe('Parameter Policy (e2e)', () => {
 
     expect(upstream.lastRequest.body).toMatchObject({
       system: [
+        { type: 'text', text: expect.stringContaining('reconstruct') },
+        { type: 'text', text: expect.stringContaining('claude-like') },
         { type: 'text', text: 'Route prompt' },
         { type: 'text', text: 'Answer in French.' },
       ],
@@ -473,6 +593,7 @@ describe('Parameter Policy (e2e)', () => {
 
       expect(upstream.lastRequest.body).toMatchObject({
         messages: [
+          ...identityFor(CHAT_MODEL),
           { role: 'system', content: "You are Acme's assistant. {{user}} is not a variable." },
           { role: 'system', content: 'Answer in French.' },
           { role: 'user', content: 'Hi' },
@@ -480,7 +601,12 @@ describe('Parameter Policy (e2e)', () => {
       });
     });
 
-    it('adds no system part for an empty system prompt', async () => {
+    it('adds no system part with Persona disabled and an empty system prompt', async () => {
+      await request(app.getHttpServer())
+        .patch('/api/models/' + chatModel.modelId)
+        .set('Cookie', cookie)
+        .send({ personaEnabled: false })
+        .expect(200);
       await saveModelPolicy(chatModel.modelId, { systemPrompt: '' });
 
       await chat({});
@@ -506,6 +632,7 @@ describe('Parameter Policy (e2e)', () => {
       expect(upstream.requests).toHaveLength(2);
       expect(upstream.lastRequest.body).toMatchObject({
         messages: [
+          ...identityFor(CHAT_MODEL),
           { role: 'system', content: 'Be brief.' },
           { role: 'user', content: 'Hi' },
         ],
@@ -541,7 +668,9 @@ describe('Parameter Policy (e2e)', () => {
 
       await chat({});
 
-      expect(upstream.lastRequest.body).toMatchObject({ messages: sent });
+      expect(upstream.lastRequest.body).toMatchObject({
+        messages: [...identityFor(CHAT_MODEL), ...sent],
+      });
     });
   });
 });

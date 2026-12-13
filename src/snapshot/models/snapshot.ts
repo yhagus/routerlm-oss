@@ -170,6 +170,7 @@ export interface SnapshotModel {
   createdAt: Date;
   groupIds: string[];
   groupSlugs: string[];
+  personaPrefixes: Record<string, string[]>;
   routes: SnapshotRoute[];
 }
 

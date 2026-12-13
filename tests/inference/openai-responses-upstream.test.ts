@@ -109,6 +109,7 @@ describe('An openai-responses upstream (e2e)', () => {
     await deleteAllUpstreamData(app);
     ({ providerId } = await insertOpenAiResponsesModel(app, db, {
       modelName: 'smart',
+      personaEnabled: false,
       baseUrl: upstream.baseUrl,
     }));
     ({ key: apiKey } = await insertApiKey(app, db));
