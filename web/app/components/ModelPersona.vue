@@ -1,11 +1,18 @@
 <script setup lang="ts">
 import { apiErrorMessage } from '~/lib/api';
-import type { ModelDetail } from '~/lib/routing';
+import type { ModelDetail, Persona } from '~/lib/routing';
 
 const props = defineProps<{ model: ModelDetail }>();
 const emit = defineEmits<{ refresh: [] }>();
 const { $dashboardApi } = useNuxtApp();
 const { showToast } = useToast();
+
+const editorOpen = ref(false);
+const editing = ref<Persona>();
+function openEditor(persona?: Persona) {
+  editing.value = persona;
+  editorOpen.value = true;
+}
 
 const enabled = ref(props.model.personaEnabled);
 const saving = ref(false);
@@ -56,5 +63,37 @@ async function togglePersona(): Promise<void> {
       When asked, the assistant introduces itself as {{ model.name }} in the user's language and
       includes the group only if the request names one.
     </p>
+    <div v-for="persona in model.personas" :key="persona.id" class="persona-row">
+      <label class="check-field">
+        <input type="radio" name="persona" disabled />
+        {{ persona.name }}
+      </label>
+      <button
+        class="button"
+        type="button"
+        :aria-label="`Edit ${persona.name}`"
+        @click="openEditor(persona)"
+      >
+        Edit
+      </button>
+    </div>
+    <div><button class="button" type="button" @click="openEditor()">Add Persona</button></div>
+    <ModelPersonaEditor
+      v-if="editorOpen"
+      :model="model"
+      :persona="editing"
+      @close="editorOpen = false"
+      @saved="emit('refresh')"
+    />
   </section>
 </template>
+
+<style scoped>
+.persona-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+}
+</style>

@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   index,
@@ -7,6 +8,7 @@ import {
   primaryKey,
   text,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { users } from './access';
@@ -62,6 +64,21 @@ export const models = pgTable(
     updatedAt: updatedAt(),
   },
   (table) => [unique('models_user_id_name_unique').on(table.userId, table.name)],
+);
+
+export const modelPersonas = pgTable(
+  'model_personas',
+  {
+    id: id(),
+    modelId: uuid('model_id')
+      .notNull()
+      .references(() => models.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    instructions: text('instructions').notNull(),
+  },
+  (table) => [
+    uniqueIndex('model_personas_model_name_unique').on(table.modelId, sql`lower(${table.name})`),
+  ],
 );
 
 export const modelGroups = pgTable(

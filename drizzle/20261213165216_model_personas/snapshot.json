@@ -1,0 +1,212 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "7c69136f-e105-4657-9557-4a1d57688f97",
+  "prevIds": [
+    "b501620b-65d5-47e8-9e0d-d64268ab4d0c"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "model_personas"
+      ],
+      "writes": [
+        "s|tbl|public.model_personas",
+        "n|tbl|public.model_personas",
+        "e|tbl|public.model_personas",
+        "n|rel|public.model_personas",
+        "n|type|public.model_personas",
+        "n|rel|public.model_personas_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "model_personas",
+        "model_personas_model_name_unique"
+      ],
+      "writes": [
+        "s|idx|public.model_personas_model_name_unique",
+        "n|idx|public.model_personas_model_name_unique",
+        "e|idx|public.model_personas_model_name_unique",
+        "n|rel|public.model_personas_model_name_unique"
+      ],
+      "reads": [
+        "n|tbl|public.model_personas",
+        "n|sch|public",
+        "n|col|public.model_personas.model_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "model_personas"
+      ],
+      "writes": [
+        "s|fk|public.model_personas.model_personas_model_id_models_id_fkey",
+        "n|fk|public.model_personas.model_personas_model_id_models_id_fkey",
+        "e|fk|public.model_personas.model_personas_model_id_models_id_fkey",
+        "n|con|public.model_personas.model_personas_model_id_models_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.model_personas",
+        "n|sch|public",
+        "n|tbl|public.models",
+        "n|sch|public",
+        "n|col|public.model_personas.model_id",
+        "n|col|public.models.id",
+        "e|uniqueness|public.models.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "model_personas",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "model_personas",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "model_personas",
+        "name": "model_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "model_personas",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "model_personas",
+        "name": "instructions",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "model_personas",
+        "name": "model_personas_model_name_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "model_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"name\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "model_personas",
+        "name": "model_personas_model_id_models_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "model_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "models",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "model_personas",
+        "name": "model_personas_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

@@ -1,3 +1,5 @@
+import { SavePersonaCommand } from './commands/impl/save-persona.command';
+import { type PersonaDraft, personaDraftSchema } from './schemas/persona.schema';
 import {
   Body,
   Delete,
@@ -15,7 +17,7 @@ import { DashboardController } from '@/auth/decorators/dashboard-controller.deco
 import { CreateModelCommand } from './commands/impl/create-model.command';
 import { DeleteModelCommand } from './commands/impl/delete-model.command';
 import { UpdateModelCommand } from './commands/impl/update-model.command';
-import type { Model, ModelDetail, ModelSummary } from './models/model';
+import type { Model, ModelDetail, ModelSummary, Persona } from './models/model';
 import { GetModelQuery } from './queries/impl/get-model.query';
 import { ListModelsQuery } from './queries/impl/list-models.query';
 import {
@@ -60,6 +62,25 @@ export class ModelsController {
     @Body({ schema: modelChangesSchema }) changes: ModelChanges,
   ): Promise<Model> {
     return this.commandBus.execute(new UpdateModelCommand(modelId, ownerId, changes));
+  }
+
+  @Post(':id/personas')
+  createPersona(
+    @WorkspaceOwnerId() ownerId: string,
+    @Param('id', ParseUUIDPipe) modelId: string,
+    @Body({ schema: personaDraftSchema }) draft: PersonaDraft,
+  ): Promise<Persona> {
+    return this.commandBus.execute(new SavePersonaCommand(modelId, ownerId, draft));
+  }
+
+  @Patch(':id/personas/:personaId')
+  editPersona(
+    @WorkspaceOwnerId() ownerId: string,
+    @Param('id', ParseUUIDPipe) modelId: string,
+    @Param('personaId', ParseUUIDPipe) personaId: string,
+    @Body({ schema: personaDraftSchema }) draft: PersonaDraft,
+  ): Promise<Persona> {
+    return this.commandBus.execute(new SavePersonaCommand(modelId, ownerId, draft, personaId));
   }
 
   @Delete(':id')
