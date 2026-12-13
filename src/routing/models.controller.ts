@@ -1,3 +1,4 @@
+import { DeletePersonaCommand } from './commands/impl/delete-persona.command';
 import { SavePersonaCommand } from './commands/impl/save-persona.command';
 import { type PersonaDraft, personaDraftSchema } from './schemas/persona.schema';
 import {
@@ -81,6 +82,16 @@ export class ModelsController {
     @Body({ schema: personaDraftSchema }) draft: PersonaDraft,
   ): Promise<Persona> {
     return this.commandBus.execute(new SavePersonaCommand(modelId, ownerId, draft, personaId));
+  }
+
+  @Delete(':id/personas/:personaId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  deletePersona(
+    @WorkspaceOwnerId() ownerId: string,
+    @Param('id', ParseUUIDPipe) modelId: string,
+    @Param('personaId', ParseUUIDPipe) personaId: string,
+  ): Promise<void> {
+    return this.commandBus.execute(new DeletePersonaCommand(modelId, ownerId, personaId));
   }
 
   @Delete(':id')

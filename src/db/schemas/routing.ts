@@ -1,5 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
+  foreignKey,
   boolean,
   index,
   integer,
@@ -55,6 +57,7 @@ export const models = pgTable(
     displayName: text('display_name'),
     kind: text('kind', { enum: MODEL_KINDS }).notNull().default('chat'),
     isEnabled: boolean('is_enabled').notNull().default(true),
+    selectedPersonaId: uuid('selected_persona_id'),
     personaEnabled: boolean('persona_enabled').notNull().default(true),
     parameterPolicy: jsonb('parameter_policy').$type<ParameterPolicy>().notNull().default({}),
     hasAutomaticCacheBreakpoints: boolean('has_automatic_cache_breakpoints')
@@ -63,7 +66,14 @@ export const models = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (table) => [unique('models_user_id_name_unique').on(table.userId, table.name)],
+  (table) => [
+    foreignKey({
+      name: 'models_selected_persona_fk',
+      columns: [table.id, table.selectedPersonaId],
+      foreignColumns: [modelPersonas.modelId, modelPersonas.id],
+    }),
+    unique('models_user_id_name_unique').on(table.userId, table.name),
+  ],
 );
 
 export const modelPersonas = pgTable(
@@ -72,11 +82,12 @@ export const modelPersonas = pgTable(
     id: id(),
     modelId: uuid('model_id')
       .notNull()
-      .references(() => models.id, { onDelete: 'cascade' }),
+      .references((): AnyPgColumn => models.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     instructions: text('instructions').notNull(),
   },
   (table) => [
+    unique('model_personas_owner_id_unique').on(table.modelId, table.id),
     uniqueIndex('model_personas_model_name_unique').on(table.modelId, sql`lower(${table.name})`),
   ],
 );

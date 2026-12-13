@@ -14,6 +14,7 @@ import {
   integrations,
   modelGroupMembers,
   modelGroups,
+  modelPersonas,
   models,
   pricingWindows,
   providerAccounts,
@@ -119,7 +120,10 @@ export async function loadSnapshot(
       .orderBy(asc(providerAccounts.priority), asc(providerAccounts.createdAt)),
     db.select().from(upstreamModels),
     selectAttachedPricingWindows(db, eq(pricingWindows.isEnabled, true)),
-    db.select().from(models),
+    db
+      .select({ model: models, instructions: modelPersonas.instructions })
+      .from(models)
+      .leftJoin(modelPersonas, eq(models.selectedPersonaId, modelPersonas.id)),
     db
       .select({ id: modelGroups.id, name: modelGroups.name, slug: modelGroups.slug })
       .from(modelGroups),
@@ -229,7 +233,7 @@ export async function loadSnapshot(
   const groupsById = new Map(modelGroupRows.map((group) => [group.id, group]));
   const membershipsByModelId = groupBy(membershipRows, (membership) => membership.modelId);
   const modelsByOwnerId = new Map<string, Map<string, SnapshotModel>>();
-  for (const model of modelRows) {
+  for (const { model, instructions } of modelRows) {
     const modelRoutes = (routesByModelId.get(model.id) ?? []).flatMap((route) => {
       const upstreamModel = upstreamModelsById.get(route.upstreamModelId);
       if (!upstreamModel || upstreamModel.kind !== model.kind) {
@@ -266,7 +270,9 @@ export async function loadSnapshot(
       groupIds,
       groupSlugs: groups.map((group) => group.slug).sort(),
       personaPrefixes:
-        model.kind === 'chat' && model.personaEnabled ? personaPrefixes(model.name, groups) : {},
+        model.kind === 'chat' && model.personaEnabled
+          ? personaPrefixes(model.name, groups, instructions ?? undefined)
+          : {},
       routes: modelRoutes,
     });
   }

@@ -1,3 +1,4 @@
+import { DeletePersonaHandler } from './delete-persona.handler';
 import { SavePersonaHandler } from './save-persona.handler';
 import { AddRouteHandler } from './add-route.handler';
 import { CreateModelHandler } from './create-model.handler';
@@ -10,6 +11,7 @@ import { UpdateRouteHandler } from './update-route.handler';
 export const CommandHandlers = [
   CreateModelHandler,
   SavePersonaHandler,
+  DeletePersonaHandler,
   UpdateModelHandler,
   DeleteModelHandler,
   AddRouteHandler,

@@ -10,6 +10,13 @@ export function toModelWriteError(error: unknown, modelName: string | undefined)
     return new ConflictException(`A Model named "${modelName ?? ''}" already exists`);
   }
   if (hasPostgresErrorCode(error, FOREIGN_KEY_VIOLATION)) {
+    if (
+      error instanceof Error &&
+      error.cause instanceof Error &&
+      'constraint' in error.cause &&
+      error.cause.constraint === 'models_selected_persona_fk'
+    )
+      return new NotFoundException('Persona not found');
     return new NotFoundException('Model Group not found');
   }
   return error;
