@@ -12,6 +12,7 @@ const DIRECT_UPSTREAM_PREFIX: &str = "upstream/";
 #[derive(Debug)]
 pub(crate) struct Destination<'s> {
     pub(crate) model: Option<&'s SnapshotModel>,
+    pub(crate) persona: &'s [String],
     pub(crate) id: String,
     pub(crate) name: String,
     pub(crate) paths: Vec<AttemptPath<'s>>,

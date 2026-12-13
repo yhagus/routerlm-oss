@@ -91,6 +91,45 @@ describe('Fallback (e2e)', () => {
     );
   }
 
+  it('keeps the identity on retry and Fallback when the next Route clears the prompt', async () => {
+    const second = await addOpenAiChatRoute(app, db, modelId, {
+      baseUrl: upstream.baseUrl,
+      providerSlug: 'second',
+      priority: 1,
+    });
+    const cookie = await setUpFirstUser(app, {
+      email: 'ops@example.com',
+      password: 'ops password',
+    });
+    const path = '/api/models/' + modelId;
+    await request(app.getHttpServer())
+      .patch(path)
+      .set('Cookie', cookie)
+      .send({ parameterPolicy: { systemPrompt: 'Primary' } })
+      .expect(200);
+    await request(app.getHttpServer())
+      .patch(path + '/routes/' + second.routeId)
+      .set('Cookie', cookie)
+      .send({ parameterPolicyOverride: { systemPrompt: '' } })
+      .expect(200);
+    upstream.reply(SERVER_ERROR);
+    upstream.reply(SERVER_ERROR);
+    upstream.reply(SUCCESS);
+    await chat().expect(200);
+    const identity = [
+      { role: 'system', content: expect.stringContaining('reconstruct') },
+      { role: 'system', content: expect.stringContaining('smart') },
+    ];
+    const primary = {
+      messages: [...identity, { role: 'system', content: 'Primary' }, ...TEXT_REQUEST.messages],
+    };
+    expect(upstream.requests.map(({ body }) => body)).toMatchObject([
+      primary,
+      primary,
+      { messages: [...identity, ...TEXT_REQUEST.messages] },
+    ]);
+  });
+
   it('resolves the original effort again when the next Route supports it', async () => {
     await db
       .update(upstreamModels)

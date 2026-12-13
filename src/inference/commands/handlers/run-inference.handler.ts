@@ -272,7 +272,7 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
           UPSTREAM_PROTOCOL_CONVERTERS,
           preferredProtocol,
         );
-        const effort = upstreamRequestFor(clientRequest, destination.model, target, endpoint);
+        const effort = upstreamRequestFor(clientRequest, destination, target, endpoint);
         const { request } = effort;
         return {
           upstreamProtocol: endpoint.protocol,
@@ -367,6 +367,9 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
       model,
       id: model.id,
       name: model.name,
+      persona: Object.hasOwn(model.personaPrefixes, clientRequest.model)
+        ? model.personaPrefixes[clientRequest.model]
+        : [],
       paths: routePathsOf(model, eligible),
     };
   }
@@ -535,7 +538,7 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
 
 function upstreamRequestFor(
   clientRequest: InferenceRequest,
-  model: SnapshotModel | null,
+  { model, persona }: Destination,
   { route, upstreamModel }: AttemptTarget,
   endpoint: AttemptEndpoint,
 ): EffortResolution {
@@ -551,9 +554,22 @@ function upstreamRequestFor(
     );
   }
   if (model) {
-    resolved.request = withCacheBreakpointsFor(model, upstreamModel, endpoint, resolved.request);
+    resolved.request = withCacheBreakpointsFor(
+      model,
+      upstreamModel,
+      endpoint,
+      withPersona(resolved.request, persona),
+    );
   }
   return resolved;
+}
+
+function withPersona(request: InferenceRequest, persona?: string[]): InferenceRequest {
+  if (!persona?.length) return request;
+  return {
+    ...request,
+    system: [...persona.map((text) => ({ type: 'text' as const, text })), ...request.system],
+  };
 }
 
 function withCacheBreakpointsFor(
@@ -592,7 +608,10 @@ function responseCacheUseOf(
     modelId: destination.id,
     modelName: destination.name,
     request: destination.model
-      ? applyParameterPolicy(clientRequest, destination.model.parameterPolicy)
+      ? withPersona(
+          applyParameterPolicy(clientRequest, destination.model.parameterPolicy),
+          destination.persona,
+        )
       : clientRequest,
   });
   return {

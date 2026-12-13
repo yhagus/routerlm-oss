@@ -5,6 +5,7 @@ import {
   type AttachedPricingWindowRow,
   selectAttachedPricingWindows,
 } from '@/pricing-windows/models/upstream-model-pricing-windows';
+import { personaPrefixes } from '@/routing/models/persona';
 import { planOf } from '@/upstream/models/plan-choice';
 import {
   apiKeyAllowances,
@@ -119,7 +120,9 @@ export async function loadSnapshot(
     db.select().from(upstreamModels),
     selectAttachedPricingWindows(db, eq(pricingWindows.isEnabled, true)),
     db.select().from(models),
-    db.select({ id: modelGroups.id, slug: modelGroups.slug }).from(modelGroups),
+    db
+      .select({ id: modelGroups.id, name: modelGroups.name, slug: modelGroups.slug })
+      .from(modelGroups),
     db.select().from(modelGroupMembers),
     db.select().from(routes).orderBy(asc(routes.priority), asc(routes.createdAt)),
   ]);
@@ -223,7 +226,7 @@ export async function loadSnapshot(
   const providersBySlug = groupBy([...providersById.values()], (provider) => provider.slug);
 
   const routesByModelId = groupBy(routeRows, (route) => route.modelId);
-  const slugsByGroupId = new Map(modelGroupRows.map((group) => [group.id, group.slug]));
+  const groupsById = new Map(modelGroupRows.map((group) => [group.id, group]));
   const membershipsByModelId = groupBy(membershipRows, (membership) => membership.modelId);
   const modelsByOwnerId = new Map<string, Map<string, SnapshotModel>>();
   for (const model of modelRows) {
@@ -247,6 +250,10 @@ export async function loadSnapshot(
     });
     const ownersModels = modelsByOwnerId.get(model.userId) ?? new Map<string, SnapshotModel>();
     modelsByOwnerId.set(model.userId, ownersModels);
+    const groupIds = (membershipsByModelId.get(model.id) ?? []).map(
+      ({ modelGroupId }) => modelGroupId,
+    );
+    const groups = groupIds.flatMap((id) => groupsById.get(id) ?? []);
     ownersModels.set(model.name, {
       id: model.id,
       userId: model.userId,
@@ -256,12 +263,10 @@ export async function loadSnapshot(
       parameterPolicy: model.parameterPolicy,
       hasAutomaticCacheBreakpoints: model.hasAutomaticCacheBreakpoints,
       createdAt: model.createdAt,
-      groupIds: (membershipsByModelId.get(model.id) ?? []).map(
-        (membership) => membership.modelGroupId,
-      ),
-      groupSlugs: (membershipsByModelId.get(model.id) ?? [])
-        .flatMap((membership) => slugsByGroupId.get(membership.modelGroupId) ?? [])
-        .sort(),
+      groupIds,
+      groupSlugs: groups.map((group) => group.slug).sort(),
+      personaPrefixes:
+        model.kind === 'chat' && model.personaEnabled ? personaPrefixes(model.name, groups) : {},
       routes: modelRoutes,
     });
   }

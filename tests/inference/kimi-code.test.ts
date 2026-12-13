@@ -99,6 +99,7 @@ describe('Inference from Kimi Code with an API key (e2e)', () => {
     cookie = await setUpFirstUser(app, OPERATOR);
     const inserted = await insertOpenAiChatModel(app, db, {
       modelName: 'smart',
+      personaEnabled: false,
       baseUrl: upstream.baseUrl,
     });
     ({ providerId, providerAccountId: primaryAccountId } = inserted);

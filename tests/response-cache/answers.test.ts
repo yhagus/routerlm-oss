@@ -253,15 +253,15 @@ describe('Response Cache (e2e)', () => {
     expect(graceAnswer.text).toContain(SECOND_ANSWER);
   });
 
-  it('starts fresh entries once the Parameter Policy of the Model changes', async () => {
+  it.each([
+    ['Parameter Policy', { parameterPolicy: { systemPrompt: 'Answer in one sentence.' } }],
+    ['Persona', { personaEnabled: false }],
+  ] as const)('starts fresh entries once the %s of the Model changes', async (_name, changes) => {
     upstreamAnswers(FIRST_ANSWER);
     upstreamAnswers(SECOND_ANSWER);
     await chat().expect(200);
     await storedEntries();
-    await db
-      .update(models)
-      .set({ parameterPolicy: { systemPrompt: 'Answer in one sentence.' } })
-      .where(eq(models.id, modelId));
+    await db.update(models).set(changes).where(eq(models.id, modelId));
     await app.get(SnapshotService).changed();
 
     const afterChange = await chat().expect(200);

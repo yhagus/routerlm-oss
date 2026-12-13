@@ -159,6 +159,7 @@ describe('An anthropic-messages upstream (e2e)', () => {
     await deleteAllUpstreamData(app);
     await insertAnthropicMessagesModel(app, db, {
       modelName: 'smart',
+      personaEnabled: false,
       baseUrl: new URL(upstream.baseUrl).origin,
     });
     ({ key: apiKey } = await insertApiKey(app, db));

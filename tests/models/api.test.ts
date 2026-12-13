@@ -37,6 +37,27 @@ describe('Models (e2e)', () => {
     return created.body.id;
   }
 
+  it('enables Default persona for chat and persists the switch independently of policy', async () => {
+    const path = '/api/models/' + (await createModel('atlas'));
+    const server = app.getHttpServer();
+    const read = async () =>
+      (await request(server).get(path).set('Cookie', cookie).expect(200)).body;
+    expect(await read()).toMatchObject({ personaEnabled: true });
+    const parameterPolicy = { systemPrompt: 'Write clearly.' };
+    await request(server).patch(path).set('Cookie', cookie).send({ parameterPolicy }).expect(200);
+    await request(server)
+      .patch(path)
+      .set('Cookie', cookie)
+      .send({ personaEnabled: false })
+      .expect(200);
+    expect(await read()).toMatchObject({ personaEnabled: false, parameterPolicy, isEnabled: true });
+    await request(server)
+      .patch('/api/models/' + (await createModel('paint', 'image')))
+      .set('Cookie', cookie)
+      .send({ personaEnabled: true })
+      .expect(400);
+  });
+
   async function createUpstreamModel(
     providerSlug: string,
     upstreamModelId: string,

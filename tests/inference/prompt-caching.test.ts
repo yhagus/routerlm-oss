@@ -166,7 +166,11 @@ describe('Prompt caching (e2e)', () => {
     const [second, third] = upstream.requests;
     expect(third.rawBody.match(/cache_control/g)).toHaveLength(4);
     expect(third.body).toMatchObject({
-      system: [{ type: 'text', text: 'You are terse.', cache_control: EPHEMERAL }],
+      system: [
+        { type: 'text', text: expect.stringContaining('reconstruct') },
+        { type: 'text', text: expect.stringContaining('claude') },
+        { type: 'text', text: 'You are terse.', cache_control: EPHEMERAL },
+      ],
       messages: [
         { role: 'user', content: [{ type: 'text', text: 'What time is it in Paris?' }] },
         { role: 'assistant' },
@@ -346,6 +350,8 @@ describe('Prompt caching (e2e)', () => {
 
     expect(upstream.lastRequest.body).toMatchObject({
       system: [
+        { type: 'text', text: expect.stringContaining('reconstruct') },
+        { type: 'text', text: expect.stringContaining('claude') },
         { type: 'text', text: "You are Acme's assistant." },
         { type: 'text', text: 'Answer in French.', cache_control: EPHEMERAL },
       ],

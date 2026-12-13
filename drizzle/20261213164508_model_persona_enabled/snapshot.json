@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "b501620b-65d5-47e8-9e0d-d64268ab4d0c",
+  "prevIds": [
+    "6ca4a4c3-6fb4-419e-9af9-f584a91609fd"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "models",
+        "persona_enabled"
+      ],
+      "writes": [
+        "s|col|public.models.persona_enabled",
+        "n|col|public.models.persona_enabled",
+        "e|col|public.models.persona_enabled"
+      ],
+      "reads": [
+        "n|tbl|public.models",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "models",
+        "name": "persona_enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

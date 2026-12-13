@@ -20,7 +20,7 @@ use crate::inference::models::destination::{
     ClientModelTarget, Destination, assert_kind_served_here, client_model_target_of,
 };
 use crate::inference::models::gateway_error::{GatewayError, GatewayErrorCode};
-use crate::inference::models::internal_format::InferenceRequest;
+use crate::inference::models::internal_format::{InferenceRequest, TextPart};
 use crate::inference::models::parameter_policy::{
     EffortReason, ParameterPolicy, apply_parameter_policy,
 };
@@ -301,7 +301,10 @@ fn response_cache_use_of(
         return ResponseCacheUse::Ineligible;
     }
     let policed = destination.model.map(|model| {
-        apply_parameter_policy(request, &ParameterPolicy::of(&model.parameter_policy))
+        with_persona(
+            apply_parameter_policy(request, &ParameterPolicy::of(&model.parameter_policy)),
+            destination.persona,
+        )
     });
     let question = response_cache_question_of(&AskedRequest {
         client_protocol: command.converter.protocol(),
@@ -364,6 +367,10 @@ fn resolve_named_model<'s>(
     }
     Ok(Destination {
         model: Some(model),
+        persona: model
+            .persona_prefixes
+            .get(&request.model)
+            .map_or(&[], Vec::as_slice),
         id: model.id.clone(),
         name: model.name.clone(),
         paths,
@@ -400,6 +407,7 @@ fn resolve_upstream_model<'s>(
     }
     Ok(Destination {
         model: None,
+        persona: &[],
         id: upstream_model.id.clone(),
         name: upstream_model.upstream_model_id.clone(),
         paths: vec![AttemptPath {
@@ -430,7 +438,7 @@ async fn serve<'s>(
         snapshot,
         command,
         client_request,
-        model: destination.model,
+        destination,
         context,
         prompt_cache_key: prompt_cache_key(
             &command.principal.api_key_id,
@@ -458,7 +466,7 @@ struct ChatAttempts<'a, 's> {
     snapshot: &'s Snapshot,
     command: &'a RunInference<'a>,
     client_request: &'a InferenceRequest,
-    model: Option<&'s SnapshotModel>,
+    destination: &'a Destination<'s>,
     context: ResponseContext,
     prompt_cache_key: String,
 }
@@ -491,7 +499,7 @@ impl AttemptSender for ChatAttempts<'_, '_> {
         };
         let (request, effort_reason) = upstream_request_for(
             self.client_request,
-            self.model,
+            self.destination,
             target,
             converter.protocol(),
         )?;
@@ -612,12 +620,20 @@ fn timeouts_of(target: &AttemptTarget<'_>) -> AttemptTimeouts {
     }
 }
 
+fn with_persona(mut request: InferenceRequest, persona: &[String]) -> InferenceRequest {
+    request
+        .system
+        .splice(0..0, persona.iter().cloned().map(TextPart::new));
+    request
+}
+
 fn upstream_request_for(
     client_request: &InferenceRequest,
-    model: Option<&SnapshotModel>,
+    destination: &Destination<'_>,
     target: &AttemptTarget<'_>,
     upstream_protocol: &str,
 ) -> Result<(InferenceRequest, Option<EffortReason>), String> {
+    let model = destination.model;
     let policy = model.map_or_else(ParameterPolicy::default, |model| {
         ParameterPolicy::of(&model.parameter_policy).for_route(target.route)
     });
@@ -627,7 +643,10 @@ fn upstream_request_for(
             target.upstream_model.reasoning.as_ref(),
         )
         .ok_or("No supported reasoning effort within the configured Cap")?;
-    let mut request = apply_parameter_policy(client_request, &policy);
+    let mut request = with_persona(
+        apply_parameter_policy(client_request, &policy),
+        destination.persona,
+    );
     if let Some(reasoning) = &mut request.reasoning {
         reasoning.effort = resolved.effort;
         if reasoning.effort.is_none() && reasoning.budget_tokens.is_none() {

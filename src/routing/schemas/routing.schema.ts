@@ -88,7 +88,10 @@ export const newModelSchema = modelFieldsSchema.extend({
 });
 export type NewModel = z.infer<typeof newModelSchema>;
 
-export const modelChangesSchema = modelFieldsSchema.partial().refine(hasAnyField, nothingToChange);
+export const modelChangesSchema = modelFieldsSchema
+  .extend({ personaEnabled: z.boolean() })
+  .partial()
+  .refine(hasAnyField, nothingToChange);
 export type ModelChanges = z.infer<typeof modelChangesSchema>;
 
 const routeTimeoutMsSchema = z.int().positive().nullable();

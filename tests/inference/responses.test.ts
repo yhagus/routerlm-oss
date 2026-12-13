@@ -144,9 +144,14 @@ describe('Responses (e2e)', () => {
   beforeEach(async () => {
     upstream.reset();
     await deleteAllUpstreamData(app);
-    await insertOpenAiChatModel(app, db, { modelName: CHAT_MODEL, baseUrl: upstream.baseUrl });
+    await insertOpenAiChatModel(app, db, {
+      modelName: CHAT_MODEL,
+      personaEnabled: false,
+      baseUrl: upstream.baseUrl,
+    });
     await insertAnthropicMessagesModel(app, db, {
       modelName: MESSAGES_MODEL,
+      personaEnabled: false,
       baseUrl: new URL(upstream.baseUrl).origin,
     });
     ({ key: apiKey } = await insertApiKey(app, db));
@@ -161,6 +166,7 @@ describe('Responses (e2e)', () => {
   async function insertFixtureModel(): Promise<void> {
     await insertAnthropicMessagesModel(app, db, {
       modelName: FIXTURE_MODEL,
+      personaEnabled: false,
       baseUrl: new URL(upstream.baseUrl).origin,
     });
   }

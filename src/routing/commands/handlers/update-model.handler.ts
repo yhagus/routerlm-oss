@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import type { Database } from '@/db/schemas/relations';
@@ -27,6 +27,9 @@ export class UpdateModelHandler implements ICommandHandler<UpdateModelCommand> {
           .set({ ...fields, updatedAt: new Date() })
           .where(ownedBy(models, modelId, userId))
           .returning();
+        if (model && model.kind !== 'chat' && fields.personaEnabled !== undefined) {
+          throw new BadRequestException('Persona is available only for chat Models');
+        }
         if (model && groupIds) {
           await replaceModelGroups(transaction, model, groupIds);
         }
