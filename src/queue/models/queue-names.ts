@@ -10,7 +10,10 @@ export const PLANS_QUEUE = 'plans';
 
 export const OAUTH_SIGN_INS_QUEUE = 'oauth-sign-ins';
 
+export const MAIL_QUEUE = 'mail';
+
 export const QUEUE_NAMES = [
+  MAIL_QUEUE,
   PING_QUEUE,
   USAGE_QUEUE,
   ERROR_CAPTURES_QUEUE,

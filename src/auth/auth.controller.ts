@@ -1,3 +1,14 @@
+import { BrandLogoUpload } from '@/users/decorators/brand-logo.decorator';
+import { DeliveryService } from '@/mail/providers/delivery.service';
+import { InvitationsService } from '@/users/providers/invitations.service';
+import { ResetPasswordCommand } from '@/users/commands/impl/reset-password.command';
+import {
+  acceptanceSchema,
+  passwordResetSchema,
+  type Acceptance,
+  type PasswordReset,
+} from '@/users/schemas/password-reset.schema';
+import { DuringOnboarding } from './providers/onboarding.guard';
 import { CurrentUser, Public, SignInService } from '@nestjs/authentication';
 import {
   Body,
@@ -5,11 +16,12 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Query,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { z } from 'zod';
 import { CreateFirstUserCommand } from '@/users/commands/impl/create-first-user.command';
 import type { User } from '@/users/models/user';
@@ -29,21 +41,28 @@ type Login = z.infer<typeof loginSchema>;
 const INVALID_CREDENTIALS = 'Invalid email or password';
 
 @DashboardController('auth')
+@DuringOnboarding()
 export class AuthController {
   constructor(
     private readonly commandBus: CommandBus,
     private readonly queryBus: QueryBus,
+    private readonly invitations: InvitationsService,
+    private readonly delivery: DeliveryService,
     private readonly signIn: SignInService,
   ) {}
 
   @Public()
   @Get('setup')
-  async getSetupStatus(): Promise<{ isSetupRequired: boolean }> {
-    return { isSetupRequired: await this.queryBus.execute(new IsSetupRequiredQuery()) };
+  async getSetupStatus(): Promise<{ isSetupRequired: boolean; emailEnabled: boolean }> {
+    return {
+      emailEnabled: await this.delivery.enabled(),
+      isSetupRequired: await this.queryBus.execute(new IsSetupRequiredQuery()),
+    };
   }
 
   @Public()
   @Post('setup')
+  @BrandLogoUpload()
   async completeSetup(@Body({ schema: newUserSchema }) newUser: NewUser): Promise<User> {
     const user = await this.commandBus.execute(new CreateFirstUserCommand(newUser));
     await this.signIn.signIn(user.id, { method: 'password' });
@@ -74,5 +93,41 @@ export class AuthController {
   @Get('me')
   getCurrentUser(@CurrentUser() user: User): User {
     return user;
+  }
+
+  @Public()
+  @Get('invitation')
+  preview(@Query('token') token: string) {
+    return this.invitations.preview(typeof token === 'string' ? token : '');
+  }
+  @Public()
+  @UseGuards(ThrottlerGuard)
+  @Post('accept-invitation')
+  @BrandLogoUpload()
+  async accept(@Body({ schema: acceptanceSchema }) input: Acceptance) {
+    const user = await this.invitations.accept(input);
+    await this.signIn.signIn(user.id, { method: 'password' });
+    return user;
+  }
+  @Public()
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 20, ttl: 3600000 } })
+  @Post('forgot-password')
+  @HttpCode(204)
+  forgot(
+    @Body({ schema: z.object({ email: z.string().trim().max(254).pipe(z.email()) }) }) input: {
+      email: string;
+    },
+  ) {
+    return this.commandBus.execute(
+      new ResetPasswordCommand({ kind: 'forgot', email: input.email }),
+    );
+  }
+  @Public()
+  @UseGuards(ThrottlerGuard)
+  @Post('reset-password')
+  @HttpCode(204)
+  reset(@Body({ schema: passwordResetSchema }) input: PasswordReset) {
+    return this.commandBus.execute(new ResetPasswordCommand({ ...input, kind: 'reset' }));
   }
 }

@@ -6936,6 +6936,21 @@ svg.lucide {
   border-radius: 14px;
   background: var(--panel-2);
 }
+.setup-panel.account-panel {
+  height: auto;
+  gap: 14px;
+}
+.account-panel > h2.field__label {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  text-transform: none;
+  color: var(--ink);
+}
+.field .user-hint {
+  margin-top: 0;
+}
 .setup-panel .text-input {
   height: 38px;
 }

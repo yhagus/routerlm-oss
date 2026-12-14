@@ -1,4 +1,7 @@
-import { CurrentSession, CurrentUser, type SessionRecord } from '@nestjs/authentication';
+import { BrandLogoUpload } from '@/users/decorators/brand-logo.decorator';
+import { UpdateProfileCommand } from './commands/impl/update-profile.command';
+import { companySchema, type CompanyInput } from './schemas/profile.schema';
+import { CurrentUser } from '@nestjs/authentication';
 import {
   Body,
   Delete,
@@ -18,11 +21,10 @@ import { ChangeUserRoleCommand } from './commands/impl/change-user-role.command'
 import { CreateUserCommand } from './commands/impl/create-user.command';
 import { DeleteUserCommand } from './commands/impl/delete-user.command';
 import { ResetPasswordCommand } from './commands/impl/reset-password.command';
-import type { User } from './models/user';
+import type { User, DirectoryUser } from './models/user';
 import { ListUsersQuery } from './queries/impl/list-users.query';
 import { type NewUserWithRole, newUserWithRoleSchema } from './schemas/new-user.schema';
 import { type RoleChange, roleChangeSchema } from './schemas/role-change.schema';
-import { type PasswordReset, passwordResetSchema } from './schemas/password-reset.schema';
 
 @DashboardController('users')
 @MaintainerOnly()
@@ -33,11 +35,12 @@ export class UsersController {
   ) {}
 
   @Get()
-  listUsers(): Promise<User[]> {
+  listUsers(): Promise<DirectoryUser[]> {
     return this.queryBus.execute(new ListUsersQuery());
   }
 
   @Post()
+  @BrandLogoUpload()
   createUser(
     @Body({ schema: newUserWithRoleSchema }) newUser: NewUserWithRole,
     @CurrentUser() creator: User,
@@ -55,12 +58,17 @@ export class UsersController {
 
   @Put(':id/password')
   @HttpCode(HttpStatus.NO_CONTENT)
-  resetPassword(
+  resetPassword(@Param('id', ParseUUIDPipe) userId: string): Promise<void> {
+    return this.commandBus.execute(new ResetPasswordCommand({ kind: 'request', userId }));
+  }
+  @Put(':id/company')
+  @BrandLogoUpload()
+  @HttpCode(204)
+  async company(
     @Param('id', ParseUUIDPipe) userId: string,
-    @Body({ schema: passwordResetSchema }) reset: PasswordReset,
-    @CurrentSession() session: SessionRecord,
-  ): Promise<void> {
-    return this.commandBus.execute(new ResetPasswordCommand(userId, reset.password, session.id));
+    @Body({ schema: companySchema }) input: CompanyInput,
+  ) {
+    await this.commandBus.execute(new UpdateProfileCommand(userId, input));
   }
 
   @Delete(':id')

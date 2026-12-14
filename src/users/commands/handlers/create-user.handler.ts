@@ -1,3 +1,6 @@
+import { createProfile } from '@/users/models/profile';
+import { lockUsers } from '@/users/models/lock-users';
+import { InvitationsService } from '@/users/providers/invitations.service';
 import { PasswordHasher } from '@nestjs/authentication';
 import { ConflictException } from '@nestjs/common';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
@@ -13,22 +16,32 @@ const UNIQUE_VIOLATION = '23505';
 export class CreateUserHandler implements ICommandHandler<CreateUserCommand> {
   constructor(
     @InjectDrizzle() private readonly db: Database,
+    private readonly invitations: InvitationsService,
     private readonly passwordHasher: PasswordHasher,
   ) {}
 
   async execute({ newUser, createdById }: CreateUserCommand): Promise<User> {
     const passwordHash = await this.passwordHasher.hash(newUser.password);
     try {
-      const [created] = await this.db
-        .insert(users)
-        .values({
-          email: normalizeEmail(newUser.email),
-          passwordHash,
-          role: newUser.role,
-          createdById,
-        })
-        .returning(userColumns);
-      return created;
+      return await this.db.transaction(async (tx) => {
+        await lockUsers(tx);
+        await this.invitations.cancelForCreation(
+          tx,
+          normalizeEmail(newUser.email),
+          !!newUser.cancelInvitation,
+        );
+        const [created] = await tx
+          .insert(users)
+          .values({
+            email: normalizeEmail(newUser.email),
+            passwordHash,
+            role: newUser.role,
+            createdById,
+          })
+          .returning(userColumns);
+        await createProfile(tx, created.id, newUser, true);
+        return created;
+      });
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw new ConflictException('A User with this email already exists');

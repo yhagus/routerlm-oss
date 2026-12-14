@@ -2,7 +2,7 @@
 import { ChevronsUpDown, CloudOff } from '@lucide/vue';
 import { computed, inject } from 'vue';
 import type { UserAction } from '~/lib/userActions';
-import { userRoleLabels, type User } from '~/lib/users';
+import { userRoleLabels, type DirectoryUser, type SetupStatus } from '~/lib/users';
 import {
   navigationItemOf,
   pathInWorkspace,
@@ -20,8 +20,9 @@ const {
   data: users,
   error: loadError,
   refresh: refreshUsers,
-} = useDashboardApi<User[]>('/users', { workspaceUserId: null });
+} = useDashboardApi<DirectoryUser[]>('/users', { workspaceUserId: null });
 
+const { data: setup } = useDashboardApi<SetupStatus>('/auth/setup', { workspaceUserId: null });
 const workspaceUser = computed(() =>
   users.value?.find((user) => user.id === workspaceUserId.value),
 );
@@ -37,7 +38,10 @@ const userOptions = computed(() => {
   const selected = workspaceUser.value;
   if (!selected) return [];
   const others = (users.value ?? []).filter((user) => user.id !== selected.id);
-  return [selected, ...others].map((user) => ({ label: user.email, value: user.id }));
+  return [selected, ...others].map((user) => ({
+    label: user.brandName + ' · ' + user.email,
+    value: user.id,
+  }));
 });
 
 async function handleSwitchUser(nextUserId: string): Promise<void> {
@@ -67,9 +71,7 @@ async function handleActionDone(done: UserAction): Promise<void> {
         @update:model-value="handleSwitchUser"
       >
         <template #trigger>
-          <span class="workspace-picker__avatar" aria-hidden="true">{{
-            workspaceUser.email.charAt(0).toUpperCase()
-          }}</span>
+          <BrandAvatar :brand="workspaceUser" />
           <span class="workspace-picker__text" :title="workspaceUser.email">
             <strong
               ><span>{{ emailParts.prefix }}</span><span>{{ emailParts.suffix }}</span></strong
@@ -88,7 +90,9 @@ async function handleActionDone(done: UserAction): Promise<void> {
       }}</span>
     </Teleport>
     <Teleport to="#workspace-identity">
-      <span :title="workspaceUser?.email">{{ workspaceUser?.email ?? 'Workspace' }}</span>
+      <span v-if="workspaceUser" class="workspace-identity" :title="workspaceUser.email">
+        <BrandAvatar :brand="workspaceUser" /><span>{{ workspaceUser.brandName }}</span>
+      </span>
     </Teleport>
     <Teleport to="#workspace-actions">
       <UserActions
@@ -96,6 +100,7 @@ async function handleActionDone(done: UserAction): Promise<void> {
         :key="workspaceUser.id"
         workspace
         :user="workspaceUser"
+        :email-enabled="!!setup?.emailEnabled"
         @done="handleActionDone"
       />
     </Teleport>
@@ -113,3 +118,16 @@ async function handleActionDone(done: UserAction): Promise<void> {
     <NuxtPage v-else />
   </div>
 </template>
+
+<style scoped>
+.workspace-identity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  --avatar-size: 22px;
+}
+.workspace-identity > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+</style>

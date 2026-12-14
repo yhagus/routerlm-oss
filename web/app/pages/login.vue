@@ -8,6 +8,7 @@ definePageMeta({ layout: 'auth' });
 useHead({ title: 'Sign in' });
 
 const route = useRoute();
+const emailEnabled = useState<boolean>('email-enabled');
 const currentUser = useCurrentUser();
 const { $dashboardApi } = useNuxtApp();
 const isSubmitting = ref(false);
@@ -44,7 +45,7 @@ async function signIn(credentials: Credentials): Promise<void> {
   <div class="page-view">
     <div class="auth-card__heading">
       <h1>Sign in</h1>
-      <p>Use the email and password another User gave you.</p>
+      <p>Enter your email and password to open your workspace.</p>
     </div>
     <CredentialsForm
       submit-label="Sign in"
@@ -53,5 +54,6 @@ async function signIn(credentials: Credentials): Promise<void> {
       :error-message="errorMessage"
       @submit="signIn"
     />
+    <NuxtLink v-if="emailEnabled" to="/forgot-password" class="button">Forgot password?</NuxtLink>
   </div>
 </template>

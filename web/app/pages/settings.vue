@@ -427,6 +427,8 @@ async function confirmShortening(): Promise<void> {
       </section>
     </div>
 
+    <EmailSettings />
+
     <AppDialog
       v-model:open="isPrivateConfirmOpen"
       title="Allow private upstreams?"

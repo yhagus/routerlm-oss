@@ -58,7 +58,7 @@ export async function setUpFirstUser(
   }
   const response = await request(app.getHttpServer())
     .post('/api/auth/setup')
-    .send(credentials)
+    .send({ ...credentials, brandName: credentials.email.split('@')[0] })
     .expect(201);
   return sessionCookieOf(response);
 }
@@ -77,9 +77,19 @@ export async function signInNewTenant(
   const created = await request(server)
     .post('/api/users')
     .set('Cookie', maintainerCookie)
-    .send(credentials)
+    .send({
+      ...credentials,
+      password: 'initial password',
+      brandName: credentials.email.split('@')[0],
+    })
     .expect(201);
-  return { id: created.body.id, cookie: await sessionCookieFor(app, created.body.id) };
+  const cookie = await sessionCookieFor(app, created.body.id);
+  await request(server)
+    .post('/api/profile/password')
+    .set('Cookie', cookie)
+    .send({ currentPassword: 'initial password', password: credentials.password })
+    .expect(204);
+  return { id: created.body.id, cookie };
 }
 
 export async function sessionCookieFor(app: NestNodeApplication, userId: string): Promise<string> {

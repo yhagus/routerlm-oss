@@ -31,6 +31,8 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 
 - [0021 Login is throttled per IP, on a native Redis storage for `@nestjs/throttler`](0021-login-is-throttled-per-ip-on-a-native-redis-throttler-storage.md)
 - [0056 Sign-in answers the same whether or not the email exists](0056-sign-in-answers-the-same-whether-or-not-the-email-exists.md)
+- [0133 A Company is one User's business profile](0133-a-company-is-one-users-business-profile.md)
+- [0134 Users choose their own reset password](0134-users-choose-their-own-reset-password.md)
 
 ## backend
 
@@ -94,6 +96,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0110 A Provider's own usage numbers live in one flagged Usage Metadata column](0110-a-providers-own-usage-numbers-live-in-one-flagged-usage-metadata-column.md)
 - [0124 A migration is named for what it changes](0124-a-migration-is-named-for-what-it-changes.md)
 - [0125 User-scoped multi-tenancy with Maintainer and Tenant roles](0125-user-scoped-multi-tenancy-with-maintainer-and-tenant-roles.md)
+- [0133 A Company is one User's business profile](0133-a-company-is-one-users-business-profile.md)
 
 ## error-captures
 
@@ -303,6 +306,8 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 
 - [0056 Sign-in answers the same whether or not the email exists](0056-sign-in-answers-the-same-whether-or-not-the-email-exists.md)
 - [0062 Writes that count Users take a table lock](0062-writes-that-count-users-take-a-table-lock.md)
+- [0133 A Company is one User's business profile](0133-a-company-is-one-users-business-profile.md)
+- [0134 Users choose their own reset password](0134-users-choose-their-own-reset-password.md)
 
 ## web
 
@@ -330,6 +335,8 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0126 Reasoning effort is resolved per Attempt](0126-reasoning-effort-is-resolved-per-attempt.md)
 - [0127 Personas belong to the chat Model](0127-personas-belong-to-the-chat-model.md)
 - [0128 Model Discovery preserves Provider configuration](0128-model-discovery-preserves-provider-configuration.md)
+- [0133 A Company is one User's business profile](0133-a-company-is-one-users-business-profile.md)
+- [0134 Users choose their own reset password](0134-users-choose-their-own-reset-password.md)
 
 ## Superseded and deprecated
 

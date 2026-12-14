@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { companyBody } from '~/lib/companyBody';
 import { nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 import type { Credentials } from '~/components/CredentialsForm.vue';
 import { apiErrorMessage } from '~/lib/api';
 import type { ApiKeySummary, CreatedApiKey } from '~/lib/api-keys';
 import { type ConnectedProvider, firstCallModel, resumeStep, type SetupStepKey } from '~/lib/setup';
 import type { Provider, ProviderAccount, UpstreamModel } from '~/lib/upstream';
-import type { User } from '~/lib/users';
+import type { User, Brand } from '~/lib/users';
 
 definePageMeta({ layout: 'auth', wideAuthCard: true });
 useHead({ title: 'Set up RouterLM' });
@@ -58,13 +59,13 @@ onMounted(() => {
   if (step.value === null) void resume();
 });
 
-async function createFirstUser(credentials: Credentials): Promise<void> {
+async function createFirstUser(credentials: Credentials & Brand): Promise<void> {
   isSubmitting.value = true;
   errorMessage.value = '';
   try {
     currentUser.value = await $dashboardApi<User>('/auth/setup', {
       method: 'POST',
-      body: credentials,
+      body: companyBody(credentials),
     });
     await resume();
   } catch (error) {

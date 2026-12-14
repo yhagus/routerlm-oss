@@ -15,6 +15,15 @@ type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 const MAINTAINER_ONLY_ENDPOINTS: [Method, string][] = [
   ['get', '/api/users'],
+  ['get', '/api/invitations'],
+  ['post', '/api/invitations'],
+  ['delete', `/api/invitations/${ANY_ID}`],
+  ['post', `/api/invitations/${ANY_ID}/resend`],
+  ['put', `/api/users/${ANY_ID}/company`],
+  ['get', '/api/mail/settings'],
+  ['put', '/api/mail/settings'],
+  ['post', '/api/mail/test'],
+  ['get', '/api/mail/logs'],
   ['post', '/api/users'],
   ['patch', `/api/users/${ANY_ID}`],
   ['put', `/api/users/${ANY_ID}/password`],

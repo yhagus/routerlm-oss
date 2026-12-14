@@ -1,3 +1,4 @@
+import { incompleteProfile } from './onboarding.guard';
 import {
   AuthenticationStorage,
   type SessionRecord,
@@ -7,7 +8,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq, lt } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
-import { sessions, users } from '@/db/schemas';
+import { sessions, users, companies, userPreferences } from '@/db/schemas';
 import { userColumns } from '@/users/models/user';
 
 type SessionRow = typeof sessions.$inferSelect;
@@ -23,13 +24,32 @@ export class DrizzleSessionStore implements SessionStore {
 
   async getSession(id: string): Promise<SessionRecord | undefined> {
     const [row] = await this.db
-      .select({ session: sessions, user: userColumns })
+      .select({
+        session: sessions,
+        user: userColumns,
+        slug: companies.brandSlug,
+        companyId: companies.userId,
+        mustChange: userPreferences.mustChangePassword,
+      })
       .from(sessions)
       .innerJoin(users, eq(sessions.userId, users.id))
+      .leftJoin(companies, eq(companies.userId, users.id))
+      .leftJoin(userPreferences, eq(userPreferences.userId, users.id))
       .where(eq(sessions.id, id));
     if (!row) {
       return undefined;
     }
+    if (!row.companyId || row.mustChange === null) {
+      await this.db.transaction(async (tx) => {
+        await tx
+          .insert(companies)
+          .values({ userId: row.user.id, brandName: row.user.email.split('@')[0] })
+          .onConflictDoNothing();
+        await tx.insert(userPreferences).values({ userId: row.user.id }).onConflictDoNothing();
+      });
+    }
+    if (row.mustChange || !row.slug)
+      Object.defineProperty(row.user, incompleteProfile, { value: true });
     return { ...toSessionRecord(row.session), extra: { user: row.user } };
   }
 

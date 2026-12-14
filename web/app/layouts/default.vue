@@ -17,6 +17,7 @@ import type { WaitingRequestCount } from '~/lib/waitingRequests';
 const route = useRoute();
 const theme = useTheme();
 const currentUser = useCurrentUser();
+const profile = useUserProfile();
 const isMaintainer = useIsMaintainer();
 const workspaceId = computed(() => workspaceUserIdOf(route));
 const visibleNavigationGroups = computed(() =>
@@ -41,6 +42,7 @@ watch([() => route.path, isMobile], () => (isMobileNavOpen.value = false));
 const activeItem = computed(() => navigationItemOf(route));
 const pageError = useError();
 const pageTitle = computed(() => {
+  if (route.path === '/profile') return 'Profile';
   if (activeItem.value) return activeItem.value.label;
   if (!pageError.value) return '';
   return pageError.value.statusCode === 404 ? 'Not found' : 'Error';
@@ -95,6 +97,7 @@ const userInitial = computed(() => currentUser.value?.email.charAt(0).toUpperCas
 async function signOut(): Promise<void> {
   await $dashboardApi('/auth/logout', { method: 'POST' });
   currentUser.value = null;
+  profile.value = null;
   await navigateTo('/login');
 }
 </script>
@@ -158,10 +161,20 @@ async function signOut(): Promise<void> {
         </nav>
         <div class="sidebar__footer">
           <div class="profile">
-            <span class="profile__avatar" aria-hidden="true">{{ userInitial }}</span
+            <BrandAvatar v-if="profile" :brand="profile" /><span
+              v-else
+              class="profile__avatar"
+              aria-hidden="true"
+              >{{ userInitial }}</span
             ><span
-              ><strong :title="currentUser?.email">{{ currentUser?.email }}</strong
-              ><small>Signed in</small></span
+              ><NuxtLink
+                to="/profile"
+                aria-label="Open profile"
+                title="Profile"
+                class="account-link"
+                ><strong>{{ profile?.brandName ?? 'Profile' }}</strong
+                ><small>{{ currentUser?.email }}</small></NuxtLink
+              ></span
             ><button class="icon-button" aria-label="Sign out" title="Sign out" @click="signOut">
               <LogOut :size="15" />
             </button>
@@ -178,7 +191,7 @@ async function signOut(): Promise<void> {
             <Menu :size="20" />
           </DialogTrigger>
           <div class="breadcrumbs" :class="{ 'breadcrumbs--workspace': workspaceId }">
-            <span v-show="workspaceId && isMobile" id="workspace-identity"></span>
+            <span v-show="workspaceId" id="workspace-identity"></span>
             <span v-if="!workspaceId">RouterLM</span><span v-if="!workspaceId">/</span
             ><strong>{{ pageTitle }}</strong>
           </div>
@@ -216,3 +229,21 @@ async function signOut(): Promise<void> {
     >
   </div>
 </template>
+
+<style scoped>
+.account-link {
+  color: var(--ink);
+  text-decoration: none;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.account-link:hover strong {
+  text-decoration: underline;
+}
+.account-link small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+</style>

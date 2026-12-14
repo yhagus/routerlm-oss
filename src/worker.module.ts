@@ -4,6 +4,7 @@ import { type DynamicModule, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CqrsModule } from '@nestjs/cqrs';
 import { DrizzleModule } from '@nestjs/drizzle';
+import { MailEvents } from '@nestjs/mail';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { ChatEngineModule } from '@/chat-engine/chat-engine.module';
 import { type Env, envSchema } from '@/config/schemas/env.schema';
@@ -14,6 +15,9 @@ import {
   ErrorCaptureRetentionProcessor,
 } from '@/error-captures/jobs/error-capture-retention';
 import { LibsModule } from '@/libs/libs.module';
+import { MailDispatch } from '@/mail/jobs/mail-dispatch';
+import { EmailSettingsStore } from '@/mail/providers/email-settings-store';
+import { SmtpSender } from '@/mail/providers/smtp-sender';
 import {
   PlanReadingSchedule,
   PlanReadingScheduleProcessor,
@@ -32,6 +36,7 @@ import { SnapshotPublisher } from '@/snapshot/providers/snapshot-publisher';
 import { SnapshotModule } from '@/snapshot/snapshot.module';
 import { SpendLimitsModule } from '@/spend-limits/spend-limits.module';
 import { OauthSignInPollingProcessor } from '@/upstream/jobs/oauth-sign-in-polling';
+import { providerKeyCipherProvider } from '@/upstream/providers/provider-key-cipher';
 import { UpstreamModule } from '@/upstream/upstream.module';
 import { UsageModule } from '@/usage/usage.module';
 import { UsageProcessor } from '@/usage/jobs/usage.processor';
@@ -67,6 +72,11 @@ import { UsageProcessor } from '@/usage/jobs/usage.processor';
     UsageModule.inWorker(),
   ],
   providers: [
+    MailDispatch,
+    EmailSettingsStore,
+    providerKeyCipherProvider,
+    MailEvents,
+    SmtpSender,
     PingProcessor,
     UsageProcessor,
     ErrorCaptureRetention,

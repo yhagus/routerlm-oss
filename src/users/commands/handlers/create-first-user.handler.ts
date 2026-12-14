@@ -1,3 +1,4 @@
+import { createProfile } from '@/users/models/profile';
 import { PasswordHasher } from '@nestjs/authentication';
 import { ConflictException } from '@nestjs/common';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
@@ -27,6 +28,7 @@ export class CreateFirstUserHandler implements ICommandHandler<CreateFirstUserCo
         .insert(users)
         .values({ email: normalizeEmail(newUser.email), passwordHash, role: 'maintainer' })
         .returning(userColumns);
+      await createProfile(tx, created.id, newUser);
       return created;
     });
   }

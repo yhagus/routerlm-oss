@@ -52,7 +52,9 @@ curl -L https://github.com/yhagus/routerlm-oss/releases/latest/download/env.exam
 docker compose up -d
 ```
 
-The dashboard opens at http://localhost:3001. Create the first user there.
+The dashboard opens at http://localhost:3001. Enter your email, password and Brand Name to create the first Maintainer. You can upload a logo later in **Profile**.
+
+To invite a Tenant, configure **Settings → Email settings**, send a test email, then choose **Users → Invite User**. Without SMTP, choose **Add User** and provide a temporary password. See [Company profiles, invitations and password recovery](docs/user-onboarding.md) for upgrade instructions and operator recovery.
 
 **2. Set up a route in the dashboard:**
 
@@ -79,7 +81,7 @@ export ANTHROPIC_AUTH_TOKEN=$RLM_API_KEY
 
 The web app serves the full client docs at http://localhost:3001/docs.
 
-> **Back up `ENCRYPTION_KEY`.** RouterLM encrypts Provider Account keys and API Keys with it (AES-256-GCM). Without it, nobody can read the Provider Account keys, and the dashboard can no longer copy the API Keys. The API Keys still work, because RouterLM checks them against a hash.
+> **Back up `ENCRYPTION_KEY`.** RouterLM encrypts Provider Account keys, API Keys and the SMTP password with it (AES-256-GCM). Without it, nobody can read the Provider Account keys, and the dashboard can no longer copy the API Keys. The API Keys still work, because RouterLM checks them against a hash.
 
 > **Going to production:** by default the stack serves the gateway on port 3000 and the dashboard on 3001, over plain HTTP. Set `ROUTERLM_API_ADDRESS` and `ROUTERLM_DASHBOARD_ADDRESS` in `.env` to two hostnames whose DNS points at the machine, open ports 80 and 443, and set `WEB_ORIGIN` and `NUXT_PUBLIC_GATEWAY_URL` to the new URLs. The bundled Caddy then serves both over HTTPS and gets the certificates itself.
 >

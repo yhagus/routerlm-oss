@@ -59,7 +59,7 @@ function servesHttp(app: INestApplicationContext): app is NestNodeApplication {
 async function setUpFixtureOwner(app: NestNodeApplication, db: Database): Promise<string> {
   const response = await request(app.getHttpServer())
     .post('/api/auth/setup')
-    .send({ email: FIXTURE_OWNER_EMAIL, password: FIXTURE_OWNER_PASSWORD });
+    .send({ brandName: 'Fixture', email: FIXTURE_OWNER_EMAIL, password: FIXTURE_OWNER_PASSWORD });
   if (response.status === HttpStatus.NOT_FOUND) {
     return insertFixtureOwner(db);
   }

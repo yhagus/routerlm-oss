@@ -1,3 +1,4 @@
+import { OnboardingGuard } from '@/auth/providers/onboarding.guard';
 import { Authenticate } from '@nestjs/authentication';
 import { applyDecorators, Controller, UseGuards } from '@nestjs/common';
 import { SessionAuth } from '@/auth/providers/session-auth';
@@ -9,6 +10,6 @@ export function DashboardController(path: string): ClassDecorator {
   return applyDecorators(
     Controller(`${DASHBOARD_API_PREFIX}/${path}`),
     Authenticate({ providers: [SessionAuth] }),
-    UseGuards(OnlyMaintainerNamesWorkspaceGuard),
+    UseGuards(OnlyMaintainerNamesWorkspaceGuard, OnboardingGuard),
   );
 }

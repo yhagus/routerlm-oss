@@ -60,6 +60,15 @@ describe('Provider Account credential kinds on an upgraded install (e2e)', () =>
       .where(eq(users.email, FIXTURE_OWNER_EMAIL));
     const cookie = await sessionCookieFor(app, operator.id);
 
+    await request(app.getHttpServer())
+      .get('/api/provider-accounts')
+      .set('Cookie', cookie)
+      .expect(403);
+    await request(app.getHttpServer())
+      .put('/api/profile')
+      .set('Cookie', cookie)
+      .send({ brandName: 'Acme' })
+      .expect(200);
     const list = await request(app.getHttpServer())
       .get('/api/provider-accounts')
       .set('Cookie', cookie)

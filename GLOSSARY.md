@@ -22,6 +22,27 @@ _Avoid_: Member, sub-account, workspace user
 The resources and records one User owns: their Provider Accounts, custom Providers and Upstream Models, Models, Model Groups, Routes, API Keys, Integrations and the Usage Logs and Error Captures of their traffic. Every request runs in exactly one Workspace, the one of the API Key's User or, in the dashboard, of the signed-in User; a Maintainer may open another User's Workspace without signing in as them. "The Workspace's owner" means that User, not a Maintainer.
 _Avoid_: tenant (for the resources), account, organization, team
 
+**Company**:
+The business profile of exactly one User. Each Company has a Brand Name, an optional Brand Logo and, once its name is confirmed, a Brand Slug.
+
+**Brand Name**:
+The Company's display name. Multiple Companies may share the same Brand Name.
+
+**Brand Logo**:
+The optional image representing a Company. The initials of the Brand Name stand in for a missing logo.
+
+**Brand Slug**:
+The permanent identifier RouterLM assigns to a Company, unique across the gateway even when Brand Names coincide. It survives renaming and remains reserved after deletion.
+
+**User Invitation**:
+An offer from a Maintainer to create a Tenant by completing onboarding. A Pending Invitation represents an email address awaiting acceptance and has no User or Workspace yet.
+
+**Password Reset**:
+A request from a Maintainer or the User for an email link that lets the User choose a new dashboard password.
+
+**Email Log**:
+A record of an outgoing gateway email and its delivery attempts. Delivery status is independent of whether a User Invitation is pending, accepted, expired or revoked.
+
 **API Key**:
 A credential the gateway issues to a client application so it can call the inference endpoints.
 _Avoid_: Token, client key, app key

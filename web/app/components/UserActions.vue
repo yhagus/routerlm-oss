@@ -1,9 +1,16 @@
 <script setup lang="ts">
 import { UserCog } from '@lucide/vue';
 import { USER_ACTIONS, type UserAction, type UserActionKind } from '~/lib/userActions';
-import type { User } from '~/lib/users';
+import { emailSetupHint, type DirectoryUser } from '~/lib/users';
 
-const props = defineProps<{ user: User; workspace?: boolean }>();
+const props = defineProps<{ user: DirectoryUser; emailEnabled: boolean; workspace?: boolean }>();
+const actions = computed(() =>
+  USER_ACTIONS.map((action) =>
+    action.id === 'reset-password' && !props.emailEnabled
+      ? { ...action, isDisabled: true, hint: emailSetupHint }
+      : action,
+  ),
+);
 const emit = defineEmits<{ done: [action: UserAction] }>();
 const menu = useTemplateRef<HTMLElement>('menu');
 const action = ref<UserAction | null>(null);
@@ -28,7 +35,7 @@ async function done(completed: UserAction): Promise<void> {
   <div ref="menu" class="row-actions">
     <RowActionsMenu
       :label="workspace ? `Manage user ${user.email}` : `Actions for ${user.email}`"
-      :actions="USER_ACTIONS"
+      :actions="actions"
       @select="select"
     >
       <template v-if="workspace" #trigger>

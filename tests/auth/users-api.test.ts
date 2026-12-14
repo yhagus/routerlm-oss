@@ -42,6 +42,9 @@ describe('Users (e2e)', () => {
     expect(list.body).toEqual([
       {
         id: expect.any(String),
+        brandName: 'ada',
+        brandLogo: null,
+        brandSlug: expect.any(String),
         email: ADA.email,
         role: 'maintainer',
         createdById: null,
@@ -49,6 +52,9 @@ describe('Users (e2e)', () => {
       },
       {
         id: grace.id,
+        brandName: 'grace',
+        brandLogo: null,
+        brandSlug: expect.any(String),
         email: GRACE.email,
         role: 'tenant',
         createdById: list.body[0].id,
@@ -61,7 +67,7 @@ describe('Users (e2e)', () => {
     const created = await request(app.getHttpServer())
       .post('/api/users')
       .set('Cookie', adaCookie)
-      .send({ ...GRACE, role: 'maintainer' })
+      .send({ ...GRACE, brandName: 'Grace', role: 'maintainer' })
       .expect(201);
 
     expect(created.body.role).toBe('maintainer');
@@ -106,26 +112,20 @@ describe('Users (e2e)', () => {
     await request(app.getHttpServer())
       .post('/api/users')
       .set('Cookie', adaCookie)
-      .send({ email: 'ADA@example.com', password: 'another password' })
+      .send({ brandName: 'Another', email: 'ADA@example.com', password: 'another password' })
       .expect(409);
   });
 
-  it("resets another User's password and signs them out", async () => {
+  it('refuses direct password replacement when email is disabled', async () => {
     const server = app.getHttpServer();
     const grace = await createGrace();
-
     await request(server)
       .put(`/api/users/${grace.id}/password`)
       .set('Cookie', adaCookie)
       .send({ password: 'a new password' })
-      .expect(204);
-
-    await request(server).get('/api/auth/me').set('Cookie', grace.cookie).expect(401);
-    await request(server).post('/api/auth/login').send(GRACE).expect(401);
-    await request(server)
-      .post('/api/auth/login')
-      .send({ email: GRACE.email, password: 'a new password' })
-      .expect(200);
+      .expect(503);
+    await request(server).get('/api/auth/me').set('Cookie', grace.cookie).expect(200);
+    await request(server).post('/api/auth/login').send(GRACE).expect(200);
   });
 
   it('deletes another User and ends their session', async () => {

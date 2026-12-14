@@ -1,3 +1,4 @@
+import { DeliveryService } from '@/mail/providers/delivery.service';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
@@ -13,6 +14,7 @@ import { DeleteUserCommand } from '@/users/commands/impl/delete-user.command';
 export class DeleteUserHandler implements ICommandHandler<DeleteUserCommand> {
   constructor(
     @InjectDrizzle() private readonly db: Database,
+    private readonly delivery: DeliveryService,
     private readonly snapshot: SnapshotService,
   ) {}
 
@@ -29,6 +31,7 @@ export class DeleteUserHandler implements ICommandHandler<DeleteUserCommand> {
       if (await isLastMaintainer(tx, target)) {
         throw new ConflictException("The last Maintainer can't be deleted");
       }
+      await this.delivery.invalidate(tx, 'reset', userId);
       await tx.delete(users).where(eq(users.id, userId));
     });
     await this.snapshot.changed();

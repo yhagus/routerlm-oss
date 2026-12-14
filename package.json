@@ -45,6 +45,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
+    "user:recover": "bun src/recover-password.ts",
     "db:seed": "bun run src/seed.ts",
     "db:seed:demo": "bun run src/seed-demo.ts",
     "prepare": "simple-git-hooks"
@@ -61,6 +62,7 @@
     "@nestjs/drizzle": "^0.0.2",
     "@nestjs/http-client": "0.0.3",
     "@nestjs/locks": "0.0.6",
+    "@nestjs/mail": "1.0.0",
     "@nestjs/microservices": "12.6.3",
     "@nestjs/platform-node": "^12.6.3",
     "@nestjs/schedule": "12.0.4",

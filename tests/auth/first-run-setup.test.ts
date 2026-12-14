@@ -21,9 +21,14 @@ describe('Authentication: first-run setup (e2e)', () => {
 
   it('is required while no User exists, and refused once one does', async () => {
     const server = app.getHttpServer();
-    await request(server).get('/api/auth/setup').expect(200, { isSetupRequired: true });
+    await request(server)
+      .get('/api/auth/setup')
+      .expect(200, { emailEnabled: false, isSetupRequired: true });
 
-    const response = await request(server).post('/api/auth/setup').send(FIRST_USER).expect(201);
+    const response = await request(server)
+      .post('/api/auth/setup')
+      .send({ ...FIRST_USER, brandName: 'Ada' })
+      .expect(201);
     expect(response.body).toEqual({
       id: expect.any(String),
       email: FIRST_USER.email,
@@ -32,10 +37,12 @@ describe('Authentication: first-run setup (e2e)', () => {
       createdAt: expect.any(String),
     });
 
-    await request(server).get('/api/auth/setup').expect(200, { isSetupRequired: false });
+    await request(server)
+      .get('/api/auth/setup')
+      .expect(200, { emailEnabled: false, isSetupRequired: false });
     await request(server)
       .post('/api/auth/setup')
-      .send({ email: 'mallory@example.com', password: 'another password' })
+      .send({ brandName: 'Mallory', email: 'mallory@example.com', password: 'another password' })
       .expect(409);
   });
 

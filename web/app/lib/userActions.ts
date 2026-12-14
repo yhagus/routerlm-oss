@@ -1,15 +1,16 @@
-import { KeyRound, Trash2, UserCog } from '@lucide/vue';
+import { Building2, KeyRound, Trash2, UserCog } from '@lucide/vue';
 import type { RowAction } from '~/components/RowActionsMenu.vue';
-import type { User } from '~/lib/users';
+import type { DirectoryUser } from '~/lib/users';
 
-export type UserActionKind = 'change-role' | 'reset-password' | 'delete';
+export type UserActionKind = 'company' | 'change-role' | 'reset-password' | 'delete';
 
 export interface UserAction {
   kind: UserActionKind;
-  user: User;
+  user: DirectoryUser;
 }
 
 export const USER_ACTIONS: RowAction<UserActionKind>[] = [
+  { id: 'company', label: 'Edit company', icon: Building2 },
   { id: 'change-role', label: 'Change role', icon: UserCog },
   { id: 'reset-password', label: 'Reset password', icon: KeyRound },
   { id: 'delete', label: 'Delete', icon: Trash2, isDestructive: true },

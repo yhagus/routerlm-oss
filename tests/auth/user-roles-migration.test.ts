@@ -37,6 +37,17 @@ describe('User roles migration (e2e)', () => {
 
     await migrate(drizzle({ client: pool, relations }), { migrationsFolder: MIGRATIONS_FOLDER });
 
+    const profiles = await pool.query(
+      'select brand_name,brand_slug,language,must_change_password from companies join user_preferences using(user_id) order by brand_name',
+    );
+    expect(profiles.rows).toEqual(
+      ['ada', 'grace', 'linus'].map((brand_name) => ({
+        brand_name,
+        brand_slug: null,
+        language: 'en',
+        must_change_password: false,
+      })),
+    );
     const roles = await pool.query('select email, role from users order by email');
     expect(roles.rows).toEqual([
       { email: 'ada@example.com', role: 'maintainer' },

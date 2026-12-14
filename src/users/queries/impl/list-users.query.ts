@@ -1,4 +1,4 @@
 import { Query } from '@nestjs/cqrs';
-import type { User } from '@/users/models/user';
+import type { DirectoryUser } from '@/users/models/user';
 
-export class ListUsersQuery extends Query<User[]> {}
+export class ListUsersQuery extends Query<DirectoryUser[]> {}

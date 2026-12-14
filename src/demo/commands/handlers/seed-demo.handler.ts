@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { createProfile } from '@/users/models/profile';
 import { PasswordHasher } from '@nestjs/authentication';
 import { CommandBus, CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
@@ -112,15 +113,18 @@ export class SeedDemoHandler implements ICommandHandler<SeedDemoCommand> {
   }
 
   private async createUser(): Promise<DemoUser> {
-    const [created] = await this.db
-      .insert(users)
-      .values({
-        email: normalizeEmail(DEMO_USER.email),
-        passwordHash: await this.passwordHasher.hash(DEMO_USER.password),
-        role: 'maintainer',
-      })
-      .returning({ id: users.id, email: users.email });
-    return created;
+    return this.db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(users)
+        .values({
+          email: normalizeEmail(DEMO_USER.email),
+          passwordHash: await this.passwordHasher.hash(DEMO_USER.password),
+          role: 'maintainer',
+        })
+        .returning({ id: users.id, email: users.email });
+      await createProfile(tx, created.id, { brandName: 'RouterLM Demo' });
+      return created;
+    });
   }
 
   private async createProviderAccounts(owner: DemoUser, now: Date): Promise<AccountsBySlug> {
