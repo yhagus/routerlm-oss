@@ -1,3 +1,7 @@
+import { MaintainerOnly } from '@/auth/decorators/maintainer-only.decorator';
+import { ListCatalogProvidersQuery } from './queries/impl/list-catalog-providers.query';
+import { AddCatalogProvidersCommand } from './commands/impl/add-catalog-providers.command';
+import { catalogSelectionSchema, type CatalogSelection } from './schemas/catalog-selection.schema';
 import {
   Body,
   Delete,
@@ -35,6 +39,18 @@ export class ProvidersController {
   @Get()
   listProviders(@WorkspaceOwnerId() ownerId: string): Promise<Provider[]> {
     return this.queryBus.execute(new ListProvidersQuery(ownerId));
+  }
+
+  @Get('catalog')
+  @MaintainerOnly()
+  listCatalogProviders() {
+    return this.queryBus.execute(new ListCatalogProvidersQuery());
+  }
+
+  @Post('catalog')
+  @MaintainerOnly()
+  addCatalogProviders(@Body({ schema: catalogSelectionSchema }) selection: CatalogSelection) {
+    return this.commandBus.execute(new AddCatalogProvidersCommand(selection.slugs));
   }
 
   @Post()

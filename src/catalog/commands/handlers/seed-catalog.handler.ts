@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { ConflictException, Logger } from '@nestjs/common';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { type AnyColumn, and, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
@@ -70,21 +70,13 @@ const FILLED_WHEN_EMPTY: AnyColumn[] = [
   upstreamModels.planCoverage,
 ];
 
-async function isSlugHeldOnlyByCustomProviders(tx: Transaction, slug: string): Promise<boolean> {
-  const holders = await tx
-    .select({ userId: providers.userId })
-    .from(providers)
-    .where(eq(providers.slug, slug));
-  return holders.length > 0 && holders.every((holder) => holder.userId !== null);
-}
-
 @CommandHandler(SeedCatalogCommand)
 export class SeedCatalogHandler implements ICommandHandler<SeedCatalogCommand> {
   private readonly logger = new Logger(SeedCatalogHandler.name);
 
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async execute({ catalog }: SeedCatalogCommand): Promise<SeedResult> {
+  async execute({ catalog, mode }: SeedCatalogCommand): Promise<SeedResult> {
     const result: SeedResult = {
       createdProviders: 0,
       skippedProviders: 0,
@@ -96,7 +88,16 @@ export class SeedCatalogHandler implements ICommandHandler<SeedCatalogCommand> {
 
     await this.db.transaction(async (tx) => {
       for (const entry of catalog) {
-        if (await isSlugHeldOnlyByCustomProviders(tx, entry.slug)) {
+        const holders = await tx
+          .select({ userId: providers.userId, isFromCatalog: providers.isFromCatalog })
+          .from(providers)
+          .where(eq(providers.slug, entry.slug));
+        const global = holders.find((holder) => holder.userId === null);
+        if (mode === 'add-selected' && holders.length > 0) {
+          throw new ConflictException(`Provider "${entry.slug}" already exists`);
+        }
+        if (mode === 'seed' && entry.seedByDefault === false && !global?.isFromCatalog) continue;
+        if (!global && holders.length > 0) {
           this.logger.warn(
             `Skipped the Catalog Provider "${entry.slug}": a custom Provider already holds its slug`,
           );
@@ -128,6 +129,9 @@ export class SeedCatalogHandler implements ICommandHandler<SeedCatalogCommand> {
           })
           .onConflictDoNothing({ target: providers.slug, where: isNull(providers.userId) })
           .returning({ id: providers.id });
+        if (mode === 'add-selected' && created.length === 0) {
+          throw new ConflictException(`Provider "${entry.slug}" already exists`);
+        }
         result.createdProviders += created.length;
 
         const [provider] = await tx

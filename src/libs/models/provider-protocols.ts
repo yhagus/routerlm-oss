@@ -29,9 +29,11 @@ const QUIRKS_OF_ONE_PROTOCOL = {
     'alwaysStreams',
     'alwaysSendsSystem',
     'usesMaxCompletionTokens',
+    'droppedParameters',
     'forwardedClientHeaders',
     'fixedHeaders',
   ],
+  perch: ['fixedHeaders'],
   'anthropic-messages': ['cacheMarkerLimit'],
   'openai-responses': [
     'forwardsClientPromptCacheKey',

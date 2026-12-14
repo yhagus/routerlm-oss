@@ -36,6 +36,8 @@ const MAINTAINER_ONLY_ENDPOINTS: [Method, string][] = [
   ['patch', `/api/pricing-windows/${ANY_ID}`],
   ['delete', `/api/pricing-windows/${ANY_ID}`],
   ['put', `/api/upstream-models/${ANY_ID}/pricing-windows`],
+  ['get', '/api/providers/catalog'],
+  ['post', '/api/providers/catalog'],
   ['get', '/api/catalog/gaps'],
 ];
 

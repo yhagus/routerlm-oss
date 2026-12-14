@@ -86,6 +86,7 @@ import {
 } from '@/inference/providers/upstream-client';
 import { serviceTierSentTo } from '@/inference/models/service-tier';
 import { forwardedClientHeadersOf } from '@/inference/providers/forwarded-client-headers';
+import { GATEWAY_USER_AGENT } from '@/libs/models/gateway-version';
 import { UsageMeter } from '@/inference/models/usage-meter';
 import type {
   InferenceCaller,
@@ -457,6 +458,7 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
         promptCacheKey: cacheKey,
         ...(sentServiceTier && { serviceTierValue: sentServiceTier.wireValue }),
       },
+      gatewayUserAgent: this.snapshot.current.identifiesGatewayUpstream ? GATEWAY_USER_AGENT : '',
       authHeaders: {
         ...credential.identityHeaders,
         ...promptCacheKeyHeadersOf(credential, cacheKey),

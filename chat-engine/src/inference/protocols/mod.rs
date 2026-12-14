@@ -5,5 +5,6 @@ pub(crate) mod gather_stream;
 pub(crate) mod google_interactions;
 pub(crate) mod openai_chat;
 pub(crate) mod openai_responses;
+pub(crate) mod perch;
 pub(crate) mod server_sent_events;
 pub(crate) mod upstream_protocol_converter;

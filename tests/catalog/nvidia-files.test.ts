@@ -45,9 +45,11 @@ describe('The NVIDIA Catalog file', () => {
     const { upstreamModels } = await shipped();
     const ids = upstreamModels.map((model) => model.upstreamModelId);
 
-    expect(upstreamModels.every((model) => /^\d{4}-\d{2}-\d{2}$/.test(model.releaseDate))).toBe(
-      true,
-    );
+    expect(
+      upstreamModels.every(
+        (model) => model.releaseDate !== null && /^\d{4}-\d{2}-\d{2}$/.test(model.releaseDate),
+      ),
+    ).toBe(true);
     expect(ids).not.toContain('google/google-paligemma');
     expect(ids).not.toContain('nvidia/llama-3.1-nemoguard-8b-topic-control');
   });

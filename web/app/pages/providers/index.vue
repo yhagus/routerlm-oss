@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   BadgeCheck,
+  BookOpen,
   ChevronRight,
   CircleAlert,
   Pencil,
@@ -9,6 +10,7 @@ import {
   Power,
   Trash2,
 } from '@lucide/vue';
+import { workspaceUserIdOf } from '~/lib/workspaceScope';
 import { apiErrorMessage } from '~/lib/api';
 import { computed, ref } from 'vue';
 import {
@@ -33,6 +35,10 @@ import { choiceFilterTokens, type ActiveFilter, listFilterTokens } from '~/lib/a
 import { actionsColumn, type DataTableColumn } from '~/lib/dataTable';
 
 const workspacePath = useWorkspacePath();
+const route = useRoute();
+const isMaintainer = useIsMaintainer();
+const canAddFromCatalog = computed(() => isMaintainer.value && !workspaceUserIdOf(route));
+const catalogOpen = ref(false);
 
 useHead({ title: 'Providers' });
 
@@ -259,6 +265,9 @@ async function toggleVerified(provider: Provider): Promise<void> {
       title="Providers"
       description="The upstream services the gateway calls, from the Catalog or added by hand. Any Provider that speaks a known Protocol can be added here."
     >
+      <button v-if="canAddFromCatalog" class="button" type="button" @click="catalogOpen = true">
+        <BookOpen :size="14" /> Add from Catalog
+      </button>
       <button class="button button--primary" type="button" @click="showDialog({ kind: 'create' })">
         <Plus :size="14" /> Add Provider
       </button>
@@ -498,6 +507,11 @@ async function toggleVerified(provider: Provider): Promise<void> {
       </template>
     </DataTable>
 
+    <ProviderCatalogDialog
+      v-if="canAddFromCatalog && catalogOpen"
+      v-model:open="catalogOpen"
+      @saved="refresh"
+    />
     <ProviderFormDialog v-model:open="isFormOpen" :provider="editedProvider" @saved="refresh" />
 
     <AppDialog

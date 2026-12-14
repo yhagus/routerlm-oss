@@ -51,8 +51,24 @@ export function codeBlocksOf(page: DocsPage): CodeBlock[] {
   }));
 }
 
-export function proseOf(page: DocsPage): string {
+function proseOf(page: DocsPage): string {
   return page.markdown.replace(FENCED_BLOCK, '').replace(/`[^`\n]*`/g, '');
+}
+
+export const SDK_OWNERS = ['OpenAI', 'Anthropic'];
+
+export function groupOf(page: DocsPage): string | undefined {
+  return /^group:\s*(.+?)\s*$/m.exec(page.markdown)?.[1];
+}
+
+export function titleOf(page: DocsPage): string | undefined {
+  return /^title:\s*(.+?)\s*$/m.exec(page.markdown)?.[1];
+}
+
+export function unexpectedProviderNames(page: DocsPage, providerNames: string[]): string[] {
+  const own = groupOf(page) === 'Providers' ? titleOf(page) : undefined;
+  const prose = proseOf(page).toLowerCase();
+  return providerNames.filter((name) => name !== own && prose.includes(name.toLowerCase()));
 }
 
 export function parseCurl(command: string, variables: Record<string, string>): CurlRequest {

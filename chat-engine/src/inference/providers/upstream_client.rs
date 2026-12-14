@@ -49,6 +49,7 @@ pub(crate) struct UpstreamCall<'a> {
     pub(crate) forwarded_headers: Vec<(String, String)>,
     pub(crate) timeouts: AttemptTimeouts,
     pub(crate) allows_private_upstreams: bool,
+    pub(crate) identifies_gateway_upstream: bool,
 }
 
 pub(crate) struct CompletedAttempt {
@@ -361,7 +362,12 @@ impl UpstreamClient {
         call: &UpstreamCall<'_>,
         written: UpstreamHttpRequest,
     ) -> Result<reqwest::Response, AttemptFailedError> {
-        let mut headers = vec![("user-agent".to_owned(), GATEWAY_USER_AGENT.to_owned())];
+        let agent = if call.identifies_gateway_upstream {
+            GATEWAY_USER_AGENT
+        } else {
+            ""
+        };
+        let mut headers = vec![("user-agent".to_owned(), agent.to_owned())];
         let fixed_headers = call
             .target
             .quirks

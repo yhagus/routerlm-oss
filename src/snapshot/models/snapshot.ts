@@ -181,6 +181,7 @@ export interface Snapshot {
   upstreamModelsByProviderId: ReadonlyMap<string, readonly SnapshotUpstreamModel[]>;
   providersBySlug: ReadonlyMap<string, readonly SnapshotProvider[]>;
   allowsPrivateUpstreams: boolean;
+  identifiesGatewayUpstream: boolean;
   capturesPrompts: boolean;
   affinityIdleMinutes: number;
   affinityGraceSeconds: number;
@@ -195,6 +196,7 @@ export const EMPTY_SNAPSHOT: Snapshot = {
   upstreamModelsByProviderId: new Map(),
   providersBySlug: new Map(),
   allowsPrivateUpstreams: false,
+  identifiesGatewayUpstream: SETTING_DEFINITIONS.identifyGatewayUpstream.default,
   capturesPrompts: SETTING_DEFINITIONS.captureRequestPrompts.default,
   affinityIdleMinutes: SETTING_DEFINITIONS.affinityIdleMinutes.default,
   affinityGraceSeconds: SETTING_DEFINITIONS.affinityGraceSeconds.default,

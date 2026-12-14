@@ -172,3 +172,8 @@ function readUpstreamModelId(json: unknown, index: number): string | undefined {
     return undefined;
   return typeof model.upstreamModelId === 'string' ? model.upstreamModelId : undefined;
 }
+
+export async function loadOptionalProviders(): Promise<CatalogProvider[]> {
+  const catalog = await loadCatalog(CATALOG_DIRECTORY);
+  return catalog.filter((entry) => entry.seedByDefault === false);
+}

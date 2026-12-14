@@ -67,6 +67,10 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0122 Google AI Plan speaks the Interactions API, a fifth upstream Protocol, and signs in through the browser](0122-google-ai-plan-speaks-the-interactions-api-and-signs-in-through-the-browser.md)
 - [0123 The Official Lab badge marks Providers run by an AI lab](0123-the-official-lab-badge-marks-ai-lab-providers.md)
 - [0126 Reasoning effort is resolved per Attempt](0126-reasoning-effort-is-resolved-per-attempt.md)
+- [0129 A Catalog Provider may be optional, and a Release Date may be unknown](0129-a-catalog-provider-may-be-optional-and-a-release-date-may-be-unknown.md)
+- [0130 `droppedParameters` works on `openai-chat` too](0130-dropped-parameters-works-on-openai-chat-too.md)
+- [0131 A Setting decides whether the gateway names itself upstream, and a Provider may name itself instead](0131-a-setting-decides-whether-the-gateway-names-itself-upstream.md)
+- [0132 A `perch` upstream Protocol talks to Perch directly, and the operator supplies the surface gate](0132-a-perch-upstream-protocol-talks-to-perch-directly.md)
 
 ## chat-engine
 
@@ -152,6 +156,9 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0122 Google AI Plan speaks the Interactions API, a fifth upstream Protocol, and signs in through the browser](0122-google-ai-plan-speaks-the-interactions-api-and-signs-in-through-the-browser.md)
 - [0126 Reasoning effort is resolved per Attempt](0126-reasoning-effort-is-resolved-per-attempt.md)
 - [0127 Personas belong to the chat Model](0127-personas-belong-to-the-chat-model.md)
+- [0130 `droppedParameters` works on `openai-chat` too](0130-dropped-parameters-works-on-openai-chat-too.md)
+- [0131 A Setting decides whether the gateway names itself upstream, and a Provider may name itself instead](0131-a-setting-decides-whether-the-gateway-names-itself-upstream.md)
+- [0132 A `perch` upstream Protocol talks to Perch directly, and the operator supplies the surface gate](0132-a-perch-upstream-protocol-talks-to-perch-directly.md)
 
 ## integrations
 
@@ -223,6 +230,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0104 Equal-priority Provider Accounts share clients by Affinity](0104-equal-priority-provider-accounts-share-clients-by-affinity.md)
 - [0106 A Conversation waits briefly for its Affinity account before spilling](0106-a-conversation-waits-briefly-for-its-affinity-account-before-spilling.md)
 - [0113 Error Captures can be stored without their prompts](0113-error-captures-can-be-stored-without-their-prompts.md)
+- [0131 A Setting decides whether the gateway names itself upstream, and a Provider may name itself instead](0131-a-setting-decides-whether-the-gateway-names-itself-upstream.md)
 
 ## snapshot
 
@@ -286,6 +294,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0123 The Official Lab badge marks Providers run by an AI lab](0123-the-official-lab-badge-marks-ai-lab-providers.md)
 - [0126 Reasoning effort is resolved per Attempt](0126-reasoning-effort-is-resolved-per-attempt.md)
 - [0128 Model Discovery preserves Provider configuration](0128-model-discovery-preserves-provider-configuration.md)
+- [0132 A `perch` upstream Protocol talks to Perch directly, and the operator supplies the surface gate](0132-a-perch-upstream-protocol-talks-to-perch-directly.md)
 
 ## usage
 

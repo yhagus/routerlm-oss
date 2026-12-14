@@ -3,8 +3,10 @@ import {
   codeBlocksOf,
   type DocsPage,
   DOCS_ID_DIRECTORY,
-  proseOf,
+  groupOf,
+  unexpectedProviderNames,
   readDocsPages,
+  titleOf,
 } from '@tests/support/docs-examples';
 
 const englishPages = readDocsPages();
@@ -52,14 +54,31 @@ describe('Indonesian client documentation', () => {
     },
   );
 
-  it('names no Provider in prose', async () => {
+  it('names no Provider in prose, beyond the one a Providers page is about', async () => {
     const providerNames = (await loadCatalog(CATALOG_DIRECTORY)).map((provider) => provider.name);
     const named = indonesianPages.flatMap((page) => {
-      const prose = proseOf(page).toLowerCase();
-      return providerNames
-        .filter((name) => prose.includes(name.toLowerCase()))
-        .map((name) => `${page.fileName}: ${name}`);
+      return unexpectedProviderNames(page, providerNames).map(
+        (name) => `${page.fileName}: ${name}`,
+      );
     });
     expect(named).toEqual([]);
+  });
+
+  it('gives every Provider page the same group and its own Provider in both languages', () => {
+    const providerPages = englishPages.filter(
+      (page, index) =>
+        groupOf(page) === 'Providers' || groupOf(indonesianPages[index] ?? page) === 'Providers',
+    );
+
+    const mismatched = providerPages.flatMap((page) => {
+      const indonesian = indonesianPages.find(({ fileName }) => fileName === page.fileName);
+      const indonesianGroup = indonesian === undefined ? undefined : groupOf(indonesian);
+      const sameTitle = indonesian !== undefined && titleOf(indonesian) === titleOf(page);
+      return groupOf(page) === 'Providers' && indonesianGroup === 'Providers' && sameTitle
+        ? []
+        : [`${page.fileName}: ${indonesianGroup} / ${titleOf(page)}`];
+    });
+
+    expect(mismatched).toEqual([]);
   });
 });

@@ -7,6 +7,7 @@ import { openAiChatClientConverter } from './openai-chat/openai-chat-client-conv
 import { openAiChatUpstreamConverter } from './openai-chat/openai-chat-upstream-converter';
 import { openAiResponsesClientConverter } from './openai-responses/openai-responses-client-converter';
 import { openAiResponsesUpstreamConverter } from './openai-responses/openai-responses-upstream-converter';
+import { perchUpstreamConverter } from './perch/perch-upstream-converter';
 import type { UpstreamProtocolConverter } from './upstream-protocol-converter';
 
 export const CLIENT_PROTOCOL_CONVERTERS: Partial<Record<ClientProtocol, ClientProtocolConverter>> =
@@ -23,6 +24,7 @@ export const UPSTREAM_PROTOCOL_CONVERTERS: Partial<
   'anthropic-messages': anthropicMessagesUpstreamConverter,
   'openai-responses': openAiResponsesUpstreamConverter,
   'google-interactions': googleInteractionsUpstreamConverter,
+  perch: perchUpstreamConverter,
 };
 
 export function upstreamAuthHeaders(
@@ -31,6 +33,7 @@ export function upstreamAuthHeaders(
 ): Record<string, string> {
   switch (authStyle) {
     case 'bearer':
+    case 'perch-session':
       return { authorization: `Bearer ${providerAccountKey}` };
     case 'x-api-key':
       return { 'x-api-key': providerAccountKey };

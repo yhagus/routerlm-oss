@@ -9,11 +9,12 @@ use crate::snapshot::models::snapshot::{
 
 const CHARACTERS_PER_TOKEN: usize = 4;
 
-const CHAT_UPSTREAM_PROTOCOLS: [&str; 4] = [
+const CHAT_UPSTREAM_PROTOCOLS: [&str; 5] = [
     "openai-chat",
     "anthropic-messages",
     "openai-responses",
     "google-interactions",
+    "perch",
 ];
 
 #[derive(Clone, Debug)]

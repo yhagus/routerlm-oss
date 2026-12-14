@@ -42,6 +42,7 @@ import { AttemptRunner } from '@/inference/providers/attempt-runner';
 import { CallerLimits } from '@/inference/providers/caller-limits';
 import { MediaUpstreamClient } from '@/inference/providers/media-upstream-client';
 import { DEFAULT_TIMEOUTS, totalTimeoutMsOf } from '@/inference/providers/upstream-client';
+import { GATEWAY_USER_AGENT } from '@/libs/models/gateway-version';
 import { RunMediaInferenceCommand } from '@/inference/commands/impl/run-media-inference.command';
 
 const HTTP_OK = 200;
@@ -259,6 +260,7 @@ export class RunMediaInferenceHandler implements ICommandHandler<RunMediaInferen
         ...credential.identityHeaders,
         ...upstreamAuthHeaders(provider.authStyle, credential.secret),
       },
+      gatewayUserAgent: this.snapshot.current.identifiesGatewayUpstream ? GATEWAY_USER_AGENT : '',
       timeouts: {
         ...DEFAULT_TIMEOUTS,
         totalMs: totalTimeoutMsOf(destination, route),

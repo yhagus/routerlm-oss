@@ -157,7 +157,7 @@ One Protocol at one address that a Provider serves, for one Model Kind. Every Pr
 _Avoid_: Endpoint, channel, route, base URL
 
 **Release Date**:
-The day a Provider made an Upstream Model available, written YYYY-MM-DD. For a Provider that resells models made by others, it is the day the model was first released by any Provider, since a reseller does not publish when it started serving a model.
+The day a Provider made an Upstream Model available, written YYYY-MM-DD, or none when the Provider does not say. For a Provider that resells models made by others, it is the day the model was first released by any Provider, since a reseller does not publish when it started serving a model. A router name has none, because it is not a model.
 _Avoid_: Launch date, published date, last updated
 
 **Catalog Gap**:
@@ -199,7 +199,7 @@ A period during which a Provider Account is skipped because it recently failed.
 _Avoid_: Ban, circuit break, backoff
 
 **Catalog**:
-The Providers and Upstream Models, with their Capabilities and prices, and the Pricing Windows they use, that ship with the gateway. A Catalog Gap is only reported, never added automatically.
+The Providers and Upstream Models, with their Capabilities and prices, and the Pricing Windows they use, that ship with the gateway. A Catalog Gap is only reported, never added automatically. A Maintainer adds optional Catalog Providers from the Providers page. Subsequent seeds update them and preserve their enabled status.
 _Avoid_: Master data, seed data
 
 **Protocol**:

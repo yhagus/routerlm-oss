@@ -7,6 +7,7 @@ import { endpointOf } from '@/inference/models/route-selection';
 import type { VideoTaskState } from '@/inference/models/video-generation';
 import { upstreamAuthHeaders } from '@/inference/protocols/converters';
 import { VIDEO_UPSTREAM_PROTOCOLS } from '@/inference/protocols/openai-videos/openai-videos-client-contract';
+import { GATEWAY_USER_AGENT } from '@/libs/models/gateway-version';
 import { AttemptRunner } from './attempt-runner';
 import { MediaUpstreamClient } from './media-upstream-client';
 import { DEFAULT_TIMEOUTS } from './upstream-client';
@@ -52,6 +53,9 @@ export class VideoTaskReader {
             ...credential.identityHeaders,
             ...upstreamAuthHeaders(upstreamModel.provider.authStyle, credential.secret),
           },
+          gatewayUserAgent: this.snapshot.current.identifiesGatewayUpstream
+            ? GATEWAY_USER_AGENT
+            : '',
           timeouts: DEFAULT_TIMEOUTS,
           clientSignal,
           failureReasonOf: (status, body) => protocol.failureReasonOf(status, body),

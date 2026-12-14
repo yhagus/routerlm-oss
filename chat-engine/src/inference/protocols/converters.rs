@@ -2,6 +2,7 @@ use crate::inference::protocols::anthropic_messages::anthropic_messages_upstream
 use crate::inference::protocols::google_interactions::google_interactions_upstream_converter::GOOGLE_INTERACTIONS_UPSTREAM_CONVERTER;
 use crate::inference::protocols::openai_chat::openai_chat_upstream_converter::OPENAI_CHAT_UPSTREAM_CONVERTER;
 use crate::inference::protocols::openai_responses::openai_responses_upstream_converter::OPENAI_RESPONSES_UPSTREAM_CONVERTER;
+use crate::inference::protocols::perch::perch_upstream_converter::PERCH_UPSTREAM_CONVERTER;
 use crate::inference::protocols::upstream_protocol_converter::UpstreamProtocolConverter;
 use crate::snapshot::models::snapshot::{AuthStyle, StoredProviderQuirks};
 
@@ -13,6 +14,7 @@ pub(crate) fn upstream_protocol_converter(
         "anthropic-messages" => Some(&ANTHROPIC_MESSAGES_UPSTREAM_CONVERTER),
         "openai-responses" => Some(&OPENAI_RESPONSES_UPSTREAM_CONVERTER),
         "google-interactions" => Some(&GOOGLE_INTERACTIONS_UPSTREAM_CONVERTER),
+        "perch" => Some(&PERCH_UPSTREAM_CONVERTER),
         _ => None,
     }
 }
@@ -27,6 +29,10 @@ pub(crate) fn upstream_auth_headers(
             format!("Bearer {provider_account_key}"),
         ),
         AuthStyle::XApiKey => ("x-api-key".to_owned(), provider_account_key.to_owned()),
+        AuthStyle::PerchSession => (
+            "authorization".to_owned(),
+            format!("Bearer {provider_account_key}"),
+        ),
     }
 }
 
@@ -41,6 +47,7 @@ pub(crate) fn quirks_sent_through(
     };
     match protocol {
         "openai-chat" => StoredProviderQuirks {
+            dropped_parameters: quirks.dropped_parameters.clone(),
             reasoning_content_in_history: quirks.reasoning_content_in_history,
             accepts_cache_control: quirks.accepts_cache_control,
             reasoning_as_thinking: quirks.reasoning_as_thinking.clone(),
@@ -68,6 +75,10 @@ pub(crate) fn quirks_sent_through(
         },
         "google-interactions" => StoredProviderQuirks {
             dropped_parameters: quirks.dropped_parameters.clone(),
+            ..of_every_protocol
+        },
+        "perch" => StoredProviderQuirks {
+            fixed_headers: quirks.fixed_headers.clone(),
             ..of_every_protocol
         },
         _ => of_every_protocol,

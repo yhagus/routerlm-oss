@@ -6,6 +6,7 @@ import { ChangeAffinityGraceCommand } from './commands/impl/change-affinity-grac
 import { ChangeAffinityIdleTimeCommand } from './commands/impl/change-affinity-idle-time.command';
 import { ChangeConcurrencyWaitCommand } from './commands/impl/change-concurrency-wait.command';
 import { ChangeErrorCaptureRetentionCommand } from './commands/impl/change-error-capture-retention.command';
+import { ChangeGatewayUserAgentCommand } from './commands/impl/change-gateway-user-agent.command';
 import { ChangePrivateUpstreamsCommand } from './commands/impl/change-private-upstreams.command';
 import { ChangePromptCaptureCommand } from './commands/impl/change-prompt-capture.command';
 import { ChangeTermsRiskProvidersCommand } from './commands/impl/change-terms-risk-providers.command';
@@ -15,6 +16,7 @@ import { ResetResponseCacheTtlCommand } from './commands/impl/reset-response-cac
 import { ResetAffinityIdleTimeCommand } from './commands/impl/reset-affinity-idle-time.command';
 import { ResetConcurrencyWaitCommand } from './commands/impl/reset-concurrency-wait.command';
 import { ResetErrorCaptureRetentionCommand } from './commands/impl/reset-error-capture-retention.command';
+import { ResetGatewayUserAgentCommand } from './commands/impl/reset-gateway-user-agent.command';
 import { ResetPrivateUpstreamsCommand } from './commands/impl/reset-private-upstreams.command';
 import { ResetPromptCaptureCommand } from './commands/impl/reset-prompt-capture.command';
 import { ResetTermsRiskProvidersCommand } from './commands/impl/reset-terms-risk-providers.command';
@@ -27,6 +29,7 @@ import type {
   ErrorCaptureRetentionImpact,
 } from './models/error-capture-retention';
 import type { PrivateUpstreamsSetting } from './models/private-upstreams';
+import type { GatewayUserAgentSetting } from './models/gateway-user-agent';
 import type { PromptCaptureSetting } from './models/prompt-capture';
 import type { TermsRiskProvidersSetting } from './models/terms-risk-providers';
 import { ShowAffinityGraceQuery } from './queries/impl/show-affinity-grace.query';
@@ -36,6 +39,7 @@ import { CountCapturesExpiredByQuery } from './queries/impl/count-captures-expir
 import { ShowConcurrencyWaitQuery } from './queries/impl/show-concurrency-wait.query';
 import { ShowErrorCaptureRetentionQuery } from './queries/impl/show-error-capture-retention.query';
 import { ShowPrivateUpstreamsQuery } from './queries/impl/show-private-upstreams.query';
+import { ShowGatewayUserAgentQuery } from './queries/impl/show-gateway-user-agent.query';
 import { ShowPromptCaptureQuery } from './queries/impl/show-prompt-capture.query';
 import { ShowTermsRiskProvidersQuery } from './queries/impl/show-terms-risk-providers.query';
 import { type NewAffinityGrace, newAffinityGraceSchema } from './schemas/affinity-grace.schema';
@@ -66,6 +70,10 @@ import {
   type NewTermsRiskProviders,
   newTermsRiskProvidersSchema,
 } from './schemas/terms-risk-providers.schema';
+import {
+  type NewGatewayUserAgent,
+  newGatewayUserAgentSchema,
+} from './schemas/gateway-user-agent.schema';
 
 @DashboardController('settings')
 @MaintainerOnly()
@@ -131,6 +139,23 @@ export class SettingsController {
   @Delete('private-upstreams')
   resetPrivateUpstreams(): Promise<PrivateUpstreamsSetting> {
     return this.commandBus.execute(new ResetPrivateUpstreamsCommand());
+  }
+
+  @Get('gateway-user-agent')
+  showGatewayUserAgent(): Promise<GatewayUserAgentSetting> {
+    return this.queryBus.execute(new ShowGatewayUserAgentQuery());
+  }
+
+  @Put('gateway-user-agent')
+  changeGatewayUserAgent(
+    @Body({ schema: newGatewayUserAgentSchema }) { identifiesGateway }: NewGatewayUserAgent,
+  ): Promise<GatewayUserAgentSetting> {
+    return this.commandBus.execute(new ChangeGatewayUserAgentCommand(identifiesGateway));
+  }
+
+  @Delete('gateway-user-agent')
+  resetGatewayUserAgent(): Promise<GatewayUserAgentSetting> {
+    return this.commandBus.execute(new ResetGatewayUserAgentCommand());
   }
 
   @Get('capture-request-prompts')

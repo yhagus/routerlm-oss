@@ -46,9 +46,11 @@ describe('The Nous Research Catalog file', () => {
     const { upstreamModels } = await shipped();
 
     expect(upstreamModels.length).toBeGreaterThan(250);
-    expect(upstreamModels.every((model) => /^\d{4}-\d{2}-\d{2}$/.test(model.releaseDate))).toBe(
-      true,
-    );
+    expect(
+      upstreamModels.every(
+        (model) => model.releaseDate !== null && /^\d{4}-\d{2}-\d{2}$/.test(model.releaseDate),
+      ),
+    ).toBe(true);
     expect(upstreamModels.every((model) => model.inputPrice !== null)).toBe(true);
     expect(upstreamModels.every((model) => model.outputPrice !== null)).toBe(true);
   });

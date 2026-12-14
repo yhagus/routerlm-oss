@@ -1,0 +1,1056 @@
+{
+  "slug": "perch",
+  "name": "Perch AI",
+  "logo": "perch",
+  "verified": false,
+  "seedByDefault": false,
+  "endpoints": [
+    {
+      "kind": "chat",
+      "protocol": "perch",
+      "baseUrl": "https://app.perchai.app"
+    }
+  ],
+  "authStyle": "perch-session",
+  "credentialKinds": ["oauth-login"],
+  "quirks": {
+    "fixedHeaders": {
+      "accept": "text/event-stream",
+      "user-agent": "perchai-cli/2.4.149",
+      "x-perch-locale": "en"
+    }
+  },
+  "source": {
+    "urls": [
+      "https://www.perchai.app/docs/concepts/models",
+      "https://www.perchai.app/faq",
+      "https://www.perchai.app/roost",
+      "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/models.mjs",
+      "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+    ],
+    "retrievedOn": "2026-12-14"
+  },
+  "notes": "Talks to Perch directly through the perch Protocol, with no proxy in between. The Perch app has no published inference API, so this Protocol reproduces the one Perch's own client uses: POST {appUrl}/api/perch-terminal/model-call with a nested request envelope, answered as an SSE stream of reasoning_delta, answer_delta, tool_call_delta, tool_use_end and done (ADR 0132). Perch is flagged Terms Risk (ADR 0099): the Protocol presents Perch's client identity, User-Agent perchai-cli/<version> and clientSurface cli, and Perch's FAQ says its internal endpoints are not a public API, that direct calls may be blocked or rate limited, and that repeated attempts may suspend the account. The surface gate is not reproduced. Perch answers 403 perch_surface_required to a turn that does not carry its operator prompt, and that prompt is Perch's own text under a licence that forbids copying it. An operator who needs the gate pastes it into the Model's Parameter Policy system prompt; RouterLM sends whatever system prompt the Model carries and adds nothing. A Provider Account requires a Perch session. RouterLM cannot sign in or import a session yet. For an existing session the gateway refreshes the access token through the Supabase auth endpoint Perch advertises at /api/perch-terminal/cli-auth/config, persisting the rotated refresh token on the Provider Account. Refreshes are serialised, because two concurrent ones invalidate each other's new token. Model addressing follows the client: the four Roost IDs travel as roostModelChoice (standard, standard_max, pro, pro_max) and every other ID travels as manualModelOptionId. A pin may be substituted when the Plan cannot serve it, so the model that answers can differ from the one requested; the gateway records the answer as the Served Model. x-perch-call-delta and x-perch-turn-ticket are deliberately unsent: both need run state the gateway does not keep, and a request carrying either without that state is a shape no Perch client produces. reasoning_effort is not forwarded, because the client sends it as a top-level effort object that only appears when its CLI was invoked with an effort flag. Error codes from the shipped CLI: a 403 whose message says Upgrade to Pro is starter_model_blocked and one that says Upgrade to Ultra is plan_model_blocked, so both are notInPlanErrorCodes. usage_limit_reached, which the CLI raises for usage limit, pilot capacity and monthly allowance, is an exhaustedErrorCodes member. turn_rate_limited and too_many_concurrent are deliberately absent: both are transient and belong in an ordinary Cooldown. Prices are Perch's published per-model rates, in USD per million tokens, metered at 1,000 PT = $1 with no markup. There is no cache-write rate because Perch meters only cached input. Claude Haiku 5.5 bills more above 100K input tokens, which the Catalog cannot hold. The four Roost IDs route to a model Perch picks, so they carry no price and no release date, and the Max variants use a 1M window. No model carries an output ceiling, because Perch publishes none. Every pin is declared at a 200K context window, the window the client advertises for pins. Nothing here is verified live: the reference gateway's own test account is banned and its last passing live run was 2026-10-26.",
+  "upstreamModels": [
+    {
+      "upstreamModelId": "perch",
+      "name": "Perch Roost · Standard",
+      "releaseDate": null,
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/perch-roost",
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/models.mjs"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "notes": "A Roost routing slot, not a model: Perch picks the model that serves the turn, so it carries no price and no release date. Standard and Pro use a 200K window; the Max variants use 1M. Starter reaches the Standard and Standard Max tiers only.",
+      "planCoverage": ["starter", "pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "perch-standard-max",
+      "name": "Perch Roost · Standard Max",
+      "releaseDate": null,
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": null,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/perch-roost",
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/models.mjs"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "notes": "A Roost routing slot, not a model: Perch picks the model that serves the turn, so it carries no price and no release date. Standard and Pro use a 200K window; the Max variants use 1M. Starter reaches the Standard and Standard Max tiers only.",
+      "planCoverage": ["starter", "pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "perch-pro",
+      "name": "Perch Roost · Pro",
+      "releaseDate": null,
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/perch-roost",
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/models.mjs"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "notes": "A Roost routing slot, not a model: Perch picks the model that serves the turn, so it carries no price and no release date. Standard and Pro use a 200K window; the Max variants use 1M. Starter reaches the Standard and Standard Max tiers only.",
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "perch-pro-max",
+      "name": "Perch Roost · Pro Max",
+      "releaseDate": null,
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": null,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/perch-roost",
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/models.mjs"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "notes": "A Roost routing slot, not a model: Perch picks the model that serves the turn, so it carries no price and no release date. Standard and Pro use a 200K window; the Max variants use 1M. Starter reaches the Standard and Standard Max tiers only.",
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "gemini-4-argon",
+      "name": "Gemini 4 Argon",
+      "releaseDate": "2026-10-13",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 4,
+      "outputPrice": 20,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "claude-opus-5.5",
+      "name": "Claude Opus 5.5",
+      "releaseDate": "2026-09-22",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 4,
+      "outputPrice": 20,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "gpt-6.1-sol",
+      "name": "GPT-6.1 Sol",
+      "releaseDate": "2026-09-29",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "kimi-3.1-pro",
+      "name": "Kimi K3.1 Pro",
+      "releaseDate": "2026-10-23",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "deepseek-v4.1-flash-1017",
+      "name": "DeepSeek V4.1 Flash (1017)",
+      "releaseDate": "2026-10-17",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 0.3,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.006,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "gpt-6-luna",
+      "name": "GPT-6 Luna",
+      "releaseDate": "2026-09-22",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 0.1,
+      "outputPrice": 0.5,
+      "cacheReadPrice": 0.01,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "claude-sonnet-5.5",
+      "name": "Claude Sonnet 5.5",
+      "releaseDate": "2026-09-28",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "claude-haiku-5.5",
+      "name": "Claude Haiku 5.5",
+      "releaseDate": "2026-10-07",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 0.1,
+      "outputPrice": 0.5,
+      "cacheReadPrice": 0.01,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "kimi-3",
+      "name": "Kimi K3",
+      "releaseDate": "2026-07-16",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 3.3,
+      "outputPrice": 16.5,
+      "cacheReadPrice": 0.33,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "grok-4.7",
+      "name": "Grok 4.7",
+      "releaseDate": "2026-09-02",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 2,
+      "outputPrice": 6,
+      "cacheReadPrice": 0.5,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "grok-4.6",
+      "name": "Grok 4.6",
+      "releaseDate": "2026-08-06",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 2.2,
+      "outputPrice": 6.6,
+      "cacheReadPrice": 0.55,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "glm-5.3",
+      "name": "GLM 5.3",
+      "releaseDate": "2026-08-14",
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 1.75,
+      "outputPrice": 5.5,
+      "cacheReadPrice": 0.325,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "glm-5.3-flash",
+      "name": "GLM 5.3 Flash",
+      "releaseDate": "2026-08-26",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 0.15,
+      "outputPrice": 0.5,
+      "cacheReadPrice": 0.05,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "deepseek-v4.1-flash",
+      "name": "DeepSeek V4.1 Flash",
+      "releaseDate": "2026-09-10",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 0.3,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.006,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "qwen-3.8-flash",
+      "name": "Qwen 3.8 Flash",
+      "releaseDate": "2026-08-26",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 0.15,
+      "outputPrice": 0.47,
+      "cacheReadPrice": 0.016,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "qwen-3.8-max",
+      "name": "Qwen 3.8 Max",
+      "releaseDate": "2026-08-03",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 2,
+      "outputPrice": 6,
+      "cacheReadPrice": 0.25,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "qwen-3.8",
+      "name": "Qwen 3.8 27B",
+      "releaseDate": "2026-08-14",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 0.4,
+      "outputPrice": 3,
+      "cacheReadPrice": 0.15,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "minimax-m3",
+      "name": "MiniMax M3",
+      "releaseDate": "2026-05-31",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 0.29,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.06,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "nemotron-ultra",
+      "name": "Nemotron Ultra",
+      "releaseDate": null,
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 0.75,
+      "outputPrice": 2.75,
+      "cacheReadPrice": 0.15,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "notes": "Perch lists this pin without a release date, so it is left unknown.",
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "nemotron-lightning",
+      "name": "Nemotron 3.5 Lightning",
+      "releaseDate": "2026-08-11",
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 0.1,
+      "outputPrice": 0.25,
+      "cacheReadPrice": 0.05,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "deepseek-v4",
+      "name": "DeepSeek V4 Pro 0813",
+      "releaseDate": "2026-08-12",
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 1.74,
+      "outputPrice": 3.48,
+      "cacheReadPrice": 0.14,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "deepseek-v4-flash-0731-262k",
+      "name": "DeepSeek V4 Flash 0731",
+      "releaseDate": "2026-07-31",
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 0.14,
+      "outputPrice": 0.28,
+      "cacheReadPrice": 0.007,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "qwen-3.7-plus",
+      "name": "Qwen 3.7 Plus",
+      "releaseDate": "2026-06-02",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 0.4,
+      "outputPrice": 1.6,
+      "cacheReadPrice": 0.08,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "inkling",
+      "name": "inkling",
+      "releaseDate": "2026-07-17",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 1,
+      "outputPrice": 4.05,
+      "cacheReadPrice": 0.17,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "beam-1.0",
+      "name": "Beam 1.0",
+      "releaseDate": "2026-10-16",
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 1,
+      "outputPrice": 3,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "kimi-2.7",
+      "name": "Kimi K2.7 Code",
+      "releaseDate": "2026-06-12",
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 0.94,
+      "outputPrice": 4,
+      "cacheReadPrice": 0.19,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "glm-5.2",
+      "name": "GLM 5.2",
+      "releaseDate": "2026-06-13",
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 1.4,
+      "outputPrice": 4.4,
+      "cacheReadPrice": 0.26,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "gpt-6-sol",
+      "name": "GPT-6 Sol",
+      "releaseDate": "2026-09-22",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "gpt-5.6-sol",
+      "name": "GPT-5.6 Sol",
+      "releaseDate": "2026-07-09",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 4,
+      "outputPrice": 20,
+      "cacheReadPrice": 0.4,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "gpt-5.6-terra",
+      "name": "GPT-5.6 Terra",
+      "releaseDate": "2026-07-09",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 2,
+      "outputPrice": 12,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "gpt-5.6-luna",
+      "name": "GPT-5.6 Luna",
+      "releaseDate": "2026-07-09",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 0.2,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.02,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "laguna-s",
+      "name": "Laguna S 2.1",
+      "releaseDate": null,
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "notes": "Perch lists this pin without a release date, so it is left unknown.",
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "deepseek-flash-starter",
+      "name": "DeepSeek V4.1 Flash 1017 (Starter)",
+      "releaseDate": "2026-10-17",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 0.3,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.006,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["starter", "pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "glm-5.3-flash-starter",
+      "name": "GLM 5.3 Flash (Starter)",
+      "releaseDate": "2026-08-26",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 0.15,
+      "outputPrice": 0.5,
+      "cacheReadPrice": 0.05,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["starter", "pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "beam-1.0-starter",
+      "name": "Beam 1.0 (Starter)",
+      "releaseDate": "2026-10-16",
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": 1,
+      "outputPrice": 3,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "deepseek-v4-flash-0731-1m",
+      "name": "deepseek-v4-flash-0731-1m",
+      "releaseDate": "2026-07-31",
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "notes": "A registry pin Perch serves but does not price on its Models guide, so no Cost can be recorded.",
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "grok-4.5",
+      "name": "grok-4.5",
+      "releaseDate": "2026-06-29",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "notes": "A registry pin Perch serves but does not price on its Models guide, so no Cost can be recorded.",
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "muse-spark-1.1",
+      "name": "muse-spark-1.1",
+      "releaseDate": "2026-04-08",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "notes": "A registry pin Perch serves but does not price on its Models guide, so no Cost can be recorded.",
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "muse-spark-1.2",
+      "name": "muse-spark-1.2",
+      "releaseDate": "2026-08-05",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "notes": "A registry pin Perch serves but does not price on its Models guide, so no Cost can be recorded.",
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "muse-spark-1.2-contributor",
+      "name": "muse-spark-1.2-contributor",
+      "releaseDate": "2026-08-21",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "notes": "A registry pin Perch serves but does not price on its Models guide, so no Cost can be recorded.",
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "opus-4.8",
+      "name": "opus-4.8",
+      "releaseDate": "2026-05-27",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "notes": "A registry pin Perch serves but does not price on its Models guide, so no Cost can be recorded.",
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "gpt-5.5",
+      "name": "gpt-5.5",
+      "releaseDate": "2026-04-23",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "notes": "A registry pin Perch serves but does not price on its Models guide, so no Cost can be recorded.",
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "grok-4.3",
+      "name": "grok-4.3",
+      "releaseDate": "2026-04-17",
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "notes": "A registry pin Perch serves but does not price on its Models guide, so no Cost can be recorded.",
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "grok-build",
+      "name": "grok-build",
+      "releaseDate": null,
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "notes": "Perch lists this pin without a release date, so it is left unknown.",
+      "planCoverage": ["pro", "ultra"]
+    },
+    {
+      "upstreamModelId": "grok-build-4.6",
+      "name": "grok-build-4.6",
+      "releaseDate": null,
+      "capabilities": ["tools", "reasoning"],
+      "contextSize": 200000,
+      "maxOutputTokens": null,
+      "inputPrice": null,
+      "outputPrice": null,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://www.perchai.app/docs/concepts/models",
+          "https://github.com/240xu/perch2api-canary/blob/a84fd21e9f0723311b9aac747fc103505bf981ec/src/model-aliases.json"
+        ],
+        "retrievedOn": "2026-12-14"
+      },
+      "notes": "Perch lists this pin without a release date, so it is left unknown.",
+      "planCoverage": ["pro", "ultra"]
+    }
+  ],
+  "termsRisk": true,
+  "plans": [
+    {
+      "value": "starter",
+      "name": "Starter"
+    },
+    {
+      "value": "pro",
+      "name": "Pro"
+    },
+    {
+      "value": "ultra",
+      "name": "Ultra"
+    }
+  ],
+  "allowsNoPlan": true,
+  "oauthLogin": {
+    "flow": "perch",
+    "appUrl": "https://app.perchai.app"
+  }
+}

@@ -79,6 +79,24 @@ export function insertAnthropicMessagesModel(
   return insertModel(app, db, { protocol: 'anthropic-messages', authStyle: 'x-api-key' }, options);
 }
 
+export function insertPerchModel(
+  app: NestNodeApplication,
+  db: Database,
+  options: ModelOptions & { upstreamModelId?: string; quirks?: CatalogProviderQuirks },
+): Promise<InsertedModel> {
+  return insertModel(
+    app,
+    db,
+    {
+      protocol: 'perch',
+      authStyle: 'perch-session',
+      upstreamModelId: options.upstreamModelId,
+      quirks: options.quirks,
+    },
+    options,
+  );
+}
+
 export function insertDashScopeImageModel(
   app: NestNodeApplication,
   db: Database,
@@ -184,7 +202,12 @@ export function insertGoogleInteractionsModel(
 async function insertModel(
   app: NestNodeApplication,
   db: Database,
-  speaks: { protocol: UpstreamProtocol; authStyle: AuthStyle },
+  speaks: {
+    protocol: UpstreamProtocol;
+    authStyle: AuthStyle;
+    upstreamModelId?: string;
+    quirks?: CatalogProviderQuirks;
+  },
   options: ModelOptions,
 ): Promise<InsertedModel> {
   const [model] = await db
@@ -232,7 +255,12 @@ async function insertRoute(
   app: NestNodeApplication,
   db: Database,
   modelId: string,
-  speaks: { protocol: UpstreamProtocol; authStyle: AuthStyle },
+  speaks: {
+    protocol: UpstreamProtocol;
+    authStyle: AuthStyle;
+    upstreamModelId?: string;
+    quirks?: CatalogProviderQuirks;
+  },
   options: RouteOptions,
 ): Promise<Omit<InsertedModel, 'modelId'>> {
   const ownerId = options.customOwnerId ?? (await workspaceOwnerId(app));
@@ -246,6 +274,7 @@ async function insertRoute(
         { kind: options.kind ?? 'chat', protocol: speaks.protocol, baseUrl: options.baseUrl },
       ],
       authStyle: speaks.authStyle,
+      ...(speaks.quirks === undefined ? {} : { quirks: speaks.quirks }),
     })
     .returning({ id: providers.id });
   const [providerAccount] = await db
@@ -263,7 +292,7 @@ async function insertRoute(
     .values({
       userId: options.customOwnerId,
       providerId: provider.id,
-      upstreamModelId: UPSTREAM_MODEL_ID,
+      upstreamModelId: speaks.upstreamModelId ?? UPSTREAM_MODEL_ID,
       kind: options.kind,
       capabilities: options.capabilities ?? ALL_CAPABILITIES,
       contextSize:

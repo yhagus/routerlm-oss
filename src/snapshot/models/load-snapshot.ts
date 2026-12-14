@@ -37,6 +37,7 @@ import { providerIsUsable } from './provider-usability';
 export interface SnapshotSettings {
   allowsTermsRiskProviders: boolean;
   allowsPrivateUpstreams: boolean;
+  identifiesGatewayUpstream: boolean;
   capturesPrompts: boolean;
   affinityIdleMinutes: number;
   affinityGraceSeconds: number;
@@ -49,6 +50,7 @@ export async function loadSnapshot(
   {
     allowsTermsRiskProviders,
     allowsPrivateUpstreams,
+    identifiesGatewayUpstream,
     capturesPrompts,
     affinityIdleMinutes,
     affinityGraceSeconds,
@@ -284,6 +286,7 @@ export async function loadSnapshot(
     upstreamModelsByProviderId,
     providersBySlug,
     allowsPrivateUpstreams,
+    identifiesGatewayUpstream,
     capturesPrompts,
     affinityIdleMinutes,
     affinityGraceSeconds,

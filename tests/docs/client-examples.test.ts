@@ -17,8 +17,9 @@ import {
   DOCS_INTEGRATION_SECRET_VARIABLE,
   DOCS_MODEL_NAME,
   parseCurl,
-  proseOf,
+  unexpectedProviderNames,
   readDocsPages,
+  SDK_OWNERS,
 } from '@tests/support/docs-examples';
 import { httpControlPlaneClient } from '@tests/support/control-plane-client';
 import { FakeUpstream, openAiChatFixture } from '@tests/support/fake-upstream';
@@ -37,7 +38,6 @@ const inferenceCurlExamples = curlExamples.filter((block) => !isControlPlaneExam
 const controlPlaneCurlExamples = curlExamples.filter(isControlPlaneExample);
 const sdkExamples = codeBlocks.filter((block) => block.language === 'ts');
 
-const SDK_OWNERS = ['OpenAI', 'Anthropic'];
 const UNKNOWN_MODEL_NAME = 'unknown-model';
 const OPERATOR = { email: 'operator@example.com', password: "operator's password" };
 
@@ -208,20 +208,18 @@ describe('Client documentation (e2e)', () => {
     expect(await messagesResponse.json()).toEqual(messagesEnvelope);
   });
 
-  it('names no Provider', async () => {
+  it('names no Provider, beyond the one a Providers page is about', async () => {
     const providerNames = (await loadCatalog(CATALOG_DIRECTORY)).map((provider) => provider.name);
     const namesInCode = providerNames.filter((name) => !SDK_OWNERS.includes(name));
 
     const named = pages.flatMap((page) => {
-      const prose = proseOf(page).toLowerCase();
       const code = codeBlocksOf(page)
         .map((block) => block.code)
         .join('\n')
         .toLowerCase();
-      return [
-        ...providerNames.filter((name) => prose.includes(name.toLowerCase())),
-        ...namesInCode.filter((name) => code.includes(name.toLowerCase())),
-      ].map((name) => `${page.fileName}: ${name}`);
+      const namedInProse = unexpectedProviderNames(page, providerNames);
+      const namedInCode = namesInCode.filter((name) => code.includes(name.toLowerCase()));
+      return [...namedInProse, ...namedInCode].map((name) => `${page.fileName}: ${name}`);
     });
 
     expect(named).toEqual([]);

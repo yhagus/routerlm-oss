@@ -25,6 +25,7 @@ export interface SerializedSnapshot {
   upstreamModels: SerializedUpstreamModel[];
   models: SerializedModel[];
   allowsPrivateUpstreams: boolean;
+  identifiesGatewayUpstream: boolean;
   capturesPrompts: boolean;
   affinityIdleMinutes: number;
   affinityGraceSeconds: number;
@@ -83,6 +84,7 @@ function serializedSnapshotOf(snapshot: Snapshot): SerializedSnapshot {
     upstreamModels: upstreamModels.map(serializedUpstreamModelOf),
     models: allModelsOf(snapshot).map(serializedModelOf),
     allowsPrivateUpstreams: snapshot.allowsPrivateUpstreams,
+    identifiesGatewayUpstream: snapshot.identifiesGatewayUpstream,
     capturesPrompts: snapshot.capturesPrompts,
     affinityIdleMinutes: snapshot.affinityIdleMinutes,
     affinityGraceSeconds: snapshot.affinityGraceSeconds,

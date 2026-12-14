@@ -6,6 +6,8 @@ import {
   type ErrorCaptureImpact,
   type ErrorCaptureRetention,
   formatDays,
+  GATEWAY_USER_AGENT_PATH,
+  type GatewayUserAgentSetting,
   PRIVATE_UPSTREAMS_PATH,
   type PrivateUpstreamsSetting,
   PROMPT_CAPTURE_PATH,
@@ -132,6 +134,43 @@ function handlePrivateUpstreamsToggle(event: Event): void {
   event.target.checked = privateUpstreams.value.allowed;
   if (allowed) isPrivateConfirmOpen.value = true;
   else void putPrivateUpstreamsAllowed(false);
+}
+
+const {
+  data: gatewayUserAgent,
+  error: gatewayUserAgentLoadError,
+  status: gatewayUserAgentStatus,
+  refresh: refreshGatewayUserAgent,
+} = useDashboardApi<GatewayUserAgentSetting>(GATEWAY_USER_AGENT_PATH, {
+  key: GATEWAY_USER_AGENT_PATH,
+});
+const isGatewayUserAgentLoading = computed(
+  () => gatewayUserAgentStatus.value === 'pending' && !gatewayUserAgent.value,
+);
+const isGatewayUserAgentBusy = ref(false);
+const gatewayUserAgentError = ref('');
+
+async function putIdentifiesGateway(identifiesGateway: boolean): Promise<void> {
+  isGatewayUserAgentBusy.value = true;
+  gatewayUserAgentError.value = '';
+  try {
+    gatewayUserAgent.value = await $dashboardApi<GatewayUserAgentSetting>(GATEWAY_USER_AGENT_PATH, {
+      method: 'PUT',
+      body: { identifiesGateway },
+    });
+    showToast(
+      identifiesGateway ? 'The gateway identifies itself' : 'The gateway sends no User-Agent',
+    );
+  } catch (error) {
+    gatewayUserAgentError.value = apiErrorMessage(error, "Couldn't update the setting.");
+  } finally {
+    isGatewayUserAgentBusy.value = false;
+  }
+}
+
+function handleGatewayUserAgentToggle(event: Event): void {
+  if (!(event.target instanceof HTMLInputElement)) return;
+  void putIdentifiesGateway(event.target.checked);
 }
 
 const {
@@ -421,6 +460,49 @@ async function confirmShortening(): Promise<void> {
                 @change="handlePrivateUpstreamsToggle"
               />
               Allow private upstreams
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel settings-panel" aria-labelledby="gateway-user-agent-heading">
+        <div class="panel-heading">
+          <div>
+            <h2 id="gateway-user-agent-heading">Gateway identification</h2>
+            <p>Whether requests to a Provider say they came from RouterLM.</p>
+          </div>
+        </div>
+
+        <AppSpinner v-if="isGatewayUserAgentLoading" label="Loading setting" />
+        <div
+          v-else-if="gatewayUserAgentLoadError || !gatewayUserAgent"
+          class="settings-panel__body"
+        >
+          <p class="form__error" role="alert">Couldn't load the setting.</p>
+          <button class="button" type="button" @click="() => refreshGatewayUserAgent()">
+            Try again
+          </button>
+        </div>
+        <div v-else class="settings-panel__form">
+          <div class="settings-panel__body">
+            <p class="settings-panel__meta">
+              {{ gatewayUserAgent.defaultIdentifiesGateway ? 'Identified' : 'Anonymous' }} by
+              default
+            </p>
+            <p v-if="gatewayUserAgentError" class="form__error" role="alert">
+              {{ gatewayUserAgentError }}
+            </p>
+          </div>
+          <div class="settings-panel__footer settings-panel__footer--start">
+            <label class="check-field">
+              <input
+                type="checkbox"
+                role="switch"
+                :checked="gatewayUserAgent.identifiesGateway"
+                :disabled="isGatewayUserAgentBusy"
+                @change="handleGatewayUserAgentToggle"
+              />
+              Send a RouterLM User-Agent
             </label>
           </div>
         </div>

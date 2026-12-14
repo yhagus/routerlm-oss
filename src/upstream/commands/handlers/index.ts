@@ -1,3 +1,4 @@
+import { AddCatalogProvidersHandler } from './add-catalog-providers.handler';
 import { UpsertModelsHandler } from './upsert-models.handler';
 import { CreateProviderAccountHandler } from './create-provider-account.handler';
 import { CreateProviderHandler } from './create-provider.handler';
@@ -15,6 +16,7 @@ import { UpdateProviderHandler } from './update-provider.handler';
 import { UpdateUpstreamModelHandler } from './update-upstream-model.handler';
 
 export const CommandHandlers = [
+  AddCatalogProvidersHandler,
   UpsertModelsHandler,
   CreateProviderHandler,
   UpdateProviderHandler,

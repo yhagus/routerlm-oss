@@ -10,6 +10,7 @@ import {
   MODEL_KINDS,
   type ModelKind,
   type OpenAiCodexOauthLogin,
+  type PerchOauthLogin,
   type PricesByTier,
   PROTOCOL_KINDS,
   type ProviderEndpoint,
@@ -167,11 +168,17 @@ const googleAiPlanOauthLoginSchema = z.strictObject({
   clientSecret: z.string().trim().max(256),
 }) satisfies z.ZodType<GoogleAiPlanOauthLogin>;
 
+const perchOauthLoginSchema = z.strictObject({
+  flow: z.literal('perch'),
+  appUrl: providerUrlSchema,
+}) satisfies z.ZodType<PerchOauthLogin>;
+
 export const providerOauthLoginSchema = z.discriminatedUnion('flow', [
   kimiCodeOauthLoginSchema,
   openAiCodexOauthLoginSchema,
   freePiOauthLoginSchema,
   googleAiPlanOauthLoginSchema,
+  perchOauthLoginSchema,
 ]);
 
 const sourceSchema = z.strictObject({
@@ -300,7 +307,7 @@ const upstreamModelSchema = z.strictObject({
       error: 'List each Plan once',
     })
     .optional(),
-  releaseDate: z.iso.date(),
+  releaseDate: z.iso.date().nullable(),
   source: sourceSchema,
   notes: z.string().optional(),
 });
@@ -355,6 +362,7 @@ export const catalogProviderSchema = z.strictObject({
   logo: providerLogoSchema.optional(),
   termsRisk: z.boolean().optional(),
   verified: z.boolean().optional(),
+  seedByDefault: z.boolean().optional(),
   officialLab: z.boolean().optional(),
   endpoints: providerEndpointsSchema,
   authStyle: z.enum(AUTH_STYLES),

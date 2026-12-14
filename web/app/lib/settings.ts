@@ -84,6 +84,14 @@ export interface PrivateUpstreamsSetting {
 
 export const PRIVATE_UPSTREAMS_PATH = '/settings/private-upstreams';
 
+export interface GatewayUserAgentSetting {
+  identifiesGateway: boolean;
+  defaultIdentifiesGateway: boolean;
+  isDefault: boolean;
+}
+
+export const GATEWAY_USER_AGENT_PATH = '/settings/gateway-user-agent';
+
 export interface PromptCaptureSetting {
   capture: boolean;
   defaultCapture: boolean;

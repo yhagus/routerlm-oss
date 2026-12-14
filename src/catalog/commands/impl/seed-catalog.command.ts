@@ -11,7 +11,10 @@ export type SeedResult = {
 };
 
 export class SeedCatalogCommand extends Command<SeedResult> {
-  constructor(readonly catalog: CatalogProvider[]) {
+  constructor(
+    readonly catalog: CatalogProvider[],
+    readonly mode: 'seed' | 'add-selected' = 'seed',
+  ) {
     super();
   }
 }

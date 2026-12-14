@@ -34,6 +34,7 @@ const DEFAULT_SYSTEM_PROMPT = 'You are a helpful assistant.';
 
 function writeRequest(request: InferenceRequest, target: UpstreamTarget): UpstreamHttpRequest {
   const { quirks } = target;
+  const dropped = new Set(quirks.droppedParameters ?? []);
   const systemParts = systemPartsOf(request, quirks);
   const body: Record<string, unknown> = {
     model: target.upstreamModelId,
@@ -65,14 +66,14 @@ function writeRequest(request: InferenceRequest, target: UpstreamTarget): Upstre
   } else if (sentEffort) {
     body.reasoning_effort = sentEffort;
   }
-  if (request.maxOutputTokens !== undefined) {
-    body[quirks.usesMaxCompletionTokens ? 'max_completion_tokens' : 'max_tokens'] =
-      request.maxOutputTokens;
+  const maxOutputTokens = dropped.has('max_output_tokens') ? undefined : request.maxOutputTokens;
+  if (maxOutputTokens !== undefined) {
+    body[quirks.usesMaxCompletionTokens ? 'max_completion_tokens' : 'max_tokens'] = maxOutputTokens;
   }
-  if (request.temperature !== undefined) {
+  if (request.temperature !== undefined && !dropped.has('temperature')) {
     body.temperature = request.temperature;
   }
-  if (request.topP !== undefined) {
+  if (request.topP !== undefined && !dropped.has('top_p')) {
     body.top_p = request.topP;
   }
   if (request.stopSequences) {
@@ -96,7 +97,7 @@ function writeRequest(request: InferenceRequest, target: UpstreamTarget): Upstre
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
     sentParameters: {
-      maxOutputTokens: request.maxOutputTokens ?? null,
+      maxOutputTokens: maxOutputTokens ?? null,
       reasoningEffort:
         sentEffort && quirks.reasoningAsThinking
           ? (REASONING_EFFORTS.find(

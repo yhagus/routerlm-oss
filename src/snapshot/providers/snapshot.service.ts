@@ -21,6 +21,7 @@ import { ShowAffinityGraceQuery } from '@/settings/queries/impl/show-affinity-gr
 import { ShowResponseCacheTtlQuery } from '@/settings/queries/impl/show-response-cache-ttl.query';
 import { ShowAffinityIdleTimeQuery } from '@/settings/queries/impl/show-affinity-idle-time.query';
 import { ShowPrivateUpstreamsQuery } from '@/settings/queries/impl/show-private-upstreams.query';
+import { ShowGatewayUserAgentQuery } from '@/settings/queries/impl/show-gateway-user-agent.query';
 import { ShowPromptCaptureQuery } from '@/settings/queries/impl/show-prompt-capture.query';
 import { ShowTermsRiskProvidersQuery } from '@/settings/queries/impl/show-terms-risk-providers.query';
 import { loadSnapshot, type SnapshotSettings } from '@/snapshot/models/load-snapshot';
@@ -134,6 +135,7 @@ export class SnapshotService implements OnApplicationBootstrap, OnApplicationShu
     const [
       termsRiskProviders,
       privateUpstreams,
+      gatewayUserAgent,
       promptCapture,
       affinityIdleTime,
       affinityGrace,
@@ -142,6 +144,7 @@ export class SnapshotService implements OnApplicationBootstrap, OnApplicationShu
     ] = await Promise.all([
       this.queryBus.execute(new ShowTermsRiskProvidersQuery()),
       this.queryBus.execute(new ShowPrivateUpstreamsQuery()),
+      this.queryBus.execute(new ShowGatewayUserAgentQuery()),
       this.queryBus.execute(new ShowPromptCaptureQuery()),
       this.queryBus.execute(new ShowAffinityIdleTimeQuery()),
       this.queryBus.execute(new ShowAffinityGraceQuery()),
@@ -151,6 +154,7 @@ export class SnapshotService implements OnApplicationBootstrap, OnApplicationShu
     return {
       allowsTermsRiskProviders: termsRiskProviders.allowed,
       allowsPrivateUpstreams: privateUpstreams.allowed,
+      identifiesGatewayUpstream: gatewayUserAgent.identifiesGateway,
       capturesPrompts: promptCapture.capture,
       affinityIdleMinutes: affinityIdleTime.minutes,
       affinityGraceSeconds: affinityGrace.seconds,

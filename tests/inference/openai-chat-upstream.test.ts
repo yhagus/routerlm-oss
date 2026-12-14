@@ -298,6 +298,41 @@ describe('An openai-chat upstream (e2e)', () => {
     });
   });
 
+  it('omits the output limit even when a Provider uses max_completion_tokens', async () => {
+    await setProviderQuirks(app, db, providerId, {
+      usesMaxCompletionTokens: true,
+      droppedParameters: ['max_output_tokens'],
+    });
+    replyWithCompletion();
+
+    await chat({ ...FIXTURE_CLIENT_REQUEST, stream: false }).expect(200);
+
+    expect(upstream.lastRequest.body).not.toHaveProperty('max_tokens');
+    expect(upstream.lastRequest.body).not.toHaveProperty('max_completion_tokens');
+  });
+
+  it('drops the parameters a Provider declares it cannot take', async () => {
+    await setProviderQuirks(app, db, providerId, {
+      droppedParameters: ['temperature', 'top_p'],
+    });
+    replyWithCompletion();
+
+    await chat({ ...FIXTURE_CLIENT_REQUEST, stream: false, top_p: 0.9 }).expect(200);
+
+    expect(upstream.lastRequest.body).not.toHaveProperty('temperature');
+    expect(upstream.lastRequest.body).not.toHaveProperty('top_p');
+    expect(upstream.lastRequest.body).toHaveProperty('max_tokens', 512);
+  });
+
+  it('sends the parameters a Provider declares it takes', async () => {
+    replyWithCompletion();
+
+    await chat({ ...FIXTURE_CLIENT_REQUEST, stream: false, top_p: 0.9 }).expect(200);
+
+    expect(upstream.lastRequest.body).toHaveProperty('temperature', 0.2);
+    expect(upstream.lastRequest.body).toHaveProperty('top_p', 0.9);
+  });
+
   it("answers 502 upstream_error when the upstream's body is not a chat completion", async () => {
     upstream.reply({ kind: 'json', status: 200, body: { result: 'ok' } });
 

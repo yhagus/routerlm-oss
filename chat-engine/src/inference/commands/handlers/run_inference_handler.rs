@@ -555,6 +555,7 @@ impl AttemptSender for ChatAttempts<'_, '_> {
             forwarded_headers,
             timeouts: timeouts_of(target),
             allows_private_upstreams: self.snapshot.allows_private_upstreams,
+            identifies_gateway_upstream: self.snapshot.identifies_gateway_upstream,
         };
         let requested = self
             .client_request

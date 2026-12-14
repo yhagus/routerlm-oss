@@ -7,7 +7,8 @@ export type OauthLoginEndpoint =
   | { flow: 'kimi-code'; authHost: string; clientId: string; identity: CliIdentity }
   | { flow: 'openai-codex'; issuer: string; clientId: string; cliVersion: string }
   | { flow: 'freepi'; authHost: string; consentVersion: string }
-  | { flow: 'google-ai-plan'; clientId: string; clientSecret: string };
+  | { flow: 'google-ai-plan'; clientId: string; clientSecret: string }
+  | { flow: 'perch'; appUrl: string };
 
 export function oauthLoginEndpointOf(
   oauthLogin: ProviderOauthLogin,
@@ -44,6 +45,8 @@ export function oauthLoginEndpointOf(
         clientId: oauthLogin.clientId,
         clientSecret: oauthLogin.clientSecret,
       };
+    case 'perch':
+      return { flow: 'perch', appUrl: oauthLogin.appUrl };
   }
 }
 

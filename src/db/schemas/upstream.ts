@@ -24,6 +24,7 @@ export const UPSTREAM_PROTOCOLS = [
   'anthropic-messages',
   'openai-responses',
   'google-interactions',
+  'perch',
   'dashscope-image',
   'dashscope-video',
   'dashscope-speech',
@@ -39,6 +40,7 @@ export const PROTOCOL_KINDS = {
   'anthropic-messages': 'chat',
   'openai-responses': 'chat',
   'google-interactions': 'chat',
+  perch: 'chat',
   'dashscope-image': 'image',
   'dashscope-video': 'video',
   'dashscope-speech': 'speech',
@@ -52,7 +54,7 @@ export interface ProviderEndpoint {
   baseUrl: string;
 }
 
-export const AUTH_STYLES = ['bearer', 'x-api-key'] as const;
+export const AUTH_STYLES = ['bearer', 'x-api-key', 'perch-session'] as const;
 export type AuthStyle = (typeof AUTH_STYLES)[number];
 
 export const CAPABILITIES = [
@@ -84,7 +86,13 @@ export type CredentialKind = (typeof CREDENTIAL_KINDS)[number];
 export const OAUTH_REGIONS = ['global', 'china'] as const;
 export type OauthRegion = (typeof OAUTH_REGIONS)[number];
 
-export const OAUTH_LOGIN_FLOWS = ['kimi-code', 'openai-codex', 'freepi', 'google-ai-plan'] as const;
+export const OAUTH_LOGIN_FLOWS = [
+  'kimi-code',
+  'openai-codex',
+  'freepi',
+  'google-ai-plan',
+  'perch',
+] as const;
 export type OauthLoginFlow = (typeof OAUTH_LOGIN_FLOWS)[number];
 
 export interface KimiCodeOauthLogin {
@@ -113,11 +121,17 @@ export interface GoogleAiPlanOauthLogin {
   clientSecret: string;
 }
 
+export interface PerchOauthLogin {
+  flow: 'perch';
+  appUrl: string;
+}
+
 export type ProviderOauthLogin =
   | KimiCodeOauthLogin
   | OpenAiCodexOauthLogin
   | FreePiOauthLogin
-  | GoogleAiPlanOauthLogin;
+  | GoogleAiPlanOauthLogin
+  | PerchOauthLogin;
 
 export interface ProviderPlan {
   value: string;

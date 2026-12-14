@@ -1,3 +1,4 @@
+import { CatalogModule } from '@/catalog/catalog.module';
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { HttpClientModule } from '@nestjs/http-client';
@@ -12,6 +13,7 @@ import { CooldownStore } from './providers/cooldown-store';
 import { FreePiLoginClient } from './providers/freepi-login-client';
 import { GoogleAiPlanLoginClient } from './providers/google-ai-plan-login-client';
 import { KimiCodeLoginClient } from './providers/kimi-code-login-client';
+import { PerchLoginClient } from './providers/perch-login-client';
 import { OauthLoginClient } from './providers/oauth-login-client';
 import { OAUTH_LOGIN_HTTP_CLIENT, OAUTH_LOGIN_TIMEOUT_MS } from './providers/oauth-login-http';
 import { OpenAiCodexLoginClient } from './providers/openai-codex-login-client';
@@ -28,6 +30,7 @@ import { UpstreamModelsController } from './upstream-models.controller';
 
 @Module({
   imports: [
+    CatalogModule,
     SnapshotModule,
     RedisModule,
     BullModule.registerQueue({ name: OAUTH_SIGN_INS_QUEUE }),
@@ -65,6 +68,7 @@ import { UpstreamModelsController } from './upstream-models.controller';
     OpenAiCodexLoginClient,
     FreePiLoginClient,
     GoogleAiPlanLoginClient,
+    PerchLoginClient,
     OauthLoginClient,
     OauthRefreshLock,
     OauthSignInKeeper,

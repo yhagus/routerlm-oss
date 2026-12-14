@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { HttpClient } from '@nestjs/http-client';
-import { GATEWAY_USER_AGENT } from '@/libs/models/gateway-version';
 import { AttemptFailedError } from '@/inference/models/attempt-failure';
 import type { AttemptFailureReason } from '@/db/schemas';
 import type {
@@ -16,6 +15,7 @@ import { MediaFetcher } from './media-fetcher';
 
 export interface MediaConnection {
   authHeaders: Record<string, string>;
+  gatewayUserAgent: string;
   timeouts: AttemptTimeouts;
   clientSignal: AbortSignal;
   failureReasonOf(status: number, body: string): AttemptFailureReason;
@@ -41,6 +41,7 @@ interface MediaHttpRequest {
   method: 'GET' | 'POST';
   body?: string;
   headers: Record<string, string>;
+  gatewayUserAgent: string;
 }
 
 @Injectable()
@@ -95,8 +96,14 @@ export class MediaUpstreamClient {
             method: 'POST',
             body: JSON.stringify(body),
             headers: { 'content-type': 'application/json', ...headers },
+            gatewayUserAgent: connection.gatewayUserAgent,
           }),
-        getJson: (url) => sendCapturingFirstReply(url, { method: 'GET', headers: {} }),
+        getJson: (url) =>
+          sendCapturingFirstReply(url, {
+            method: 'GET',
+            headers: {},
+            gatewayUserAgent: connection.gatewayUserAgent,
+          }),
         fetchMedia: (url) => this.fetcher.fetch(url, deadlines.signal),
       });
       return { answer, firstReply };
@@ -117,7 +124,7 @@ export class MediaUpstreamClient {
       method: request.method,
       body: request.body,
       headers: {
-        'user-agent': GATEWAY_USER_AGENT,
+        'user-agent': request.gatewayUserAgent,
         ...request.headers,
         ...connection.authHeaders,
       },

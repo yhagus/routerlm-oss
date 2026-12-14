@@ -274,6 +274,8 @@ function promptCacheKeyHeaderNamesOf(endpoint: OauthLoginEndpoint): readonly str
       return [];
     case 'google-ai-plan':
       return [];
+    case 'perch':
+      return [];
   }
 }
 
@@ -289,6 +291,8 @@ function identityHeadersOf(
     case 'freepi':
       return {};
     case 'google-ai-plan':
+      return {};
+    case 'perch':
       return {};
   }
 }

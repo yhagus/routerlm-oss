@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { CommandBus } from '@nestjs/cqrs';
 import { Test, TestingModule } from '@nestjs/testing';
-import { and, asc, count, eq, isNull } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
@@ -174,6 +174,32 @@ describe('Seed Catalog command (e2e)', () => {
     await pool?.end();
     process.env.DATABASE_URL = originalDatabaseUrl;
     if (databaseUrl) await dropDatabase(serverUrl, databaseUrl);
+  });
+
+  it('updates optional Providers after bulk addition and preserves disabled status', async () => {
+    const optional = ['optional-one', 'optional-two'].map((slug) => ({
+      ...catalog[0],
+      slug,
+      seedByDefault: false,
+    }));
+    await commandBus.execute(new SeedCatalogCommand(optional, 'add-selected'));
+    const where = eq(schema.providers.slug, 'optional-one');
+    await db.update(schema.providers).set({ isEnabled: false }).where(where);
+    const updated = optional.map((entry) => ({
+      ...entry,
+      upstreamModels: [{ ...entry.upstreamModels[0], upstreamModelId: 'new-model' }],
+    }));
+    const result = await commandBus.execute(new SeedCatalogCommand(updated));
+    expect(result.createdUpstreamModels).toBe(2);
+    expect(
+      await db.select({ enabled: schema.providers.isEnabled }).from(schema.providers).where(where),
+    ).toEqual([{ enabled: false }]);
+    await db.delete(schema.providers).where(
+      inArray(
+        schema.providers.slug,
+        optional.map((entry) => entry.slug),
+      ),
+    );
   });
 
   it('creates the Providers and Upstream Models on an empty database', async () => {

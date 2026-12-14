@@ -95,7 +95,12 @@ impl UpstreamProtocolConverter for OpenAiChatUpstreamConverter {
             }
             requested_effort
         };
-        if let Some(max_output_tokens) = request.max_output_tokens {
+        let dropped = quirks.dropped_parameters.as_deref().unwrap_or_default();
+        let is_dropped = |name: &str| dropped.iter().any(|parameter| parameter == name);
+        let max_output_tokens = request
+            .max_output_tokens
+            .filter(|_| !is_dropped("max_output_tokens"));
+        if let Some(max_output_tokens) = max_output_tokens {
             let name = if quirks.uses_max_completion_tokens == Some(true) {
                 "max_completion_tokens"
             } else {
@@ -103,10 +108,14 @@ impl UpstreamProtocolConverter for OpenAiChatUpstreamConverter {
             };
             body.insert(name.to_owned(), json!(max_output_tokens));
         }
-        if let Some(temperature) = request.temperature {
+        if let Some(temperature) = request.temperature
+            && !is_dropped("temperature")
+        {
             body.insert("temperature".to_owned(), json!(temperature));
         }
-        if let Some(top_p) = request.top_p {
+        if let Some(top_p) = request.top_p
+            && !is_dropped("top_p")
+        {
             body.insert("top_p".to_owned(), json!(top_p));
         }
         if let Some(stop_sequences) = &request.stop_sequences {
@@ -140,7 +149,7 @@ impl UpstreamProtocolConverter for OpenAiChatUpstreamConverter {
             headers: vec![("content-type".to_owned(), "application/json".to_owned())],
             body: to_js_json(&Value::Object(body)),
             sent_parameters: SentParameters {
-                max_output_tokens: request.max_output_tokens,
+                max_output_tokens,
                 reasoning_effort: sent_effort,
                 thinking_budget_tokens: None,
                 ..SentParameters::default()

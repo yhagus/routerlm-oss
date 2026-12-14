@@ -15,6 +15,7 @@ import { GoogleAiPlanLoginClient } from './google-ai-plan-login-client';
 import { KimiCodeLoginClient } from './kimi-code-login-client';
 import type { OauthFlowLoginClient } from './oauth-flow-login-client';
 import { OpenAiCodexLoginClient } from './openai-codex-login-client';
+import { PerchLoginClient } from './perch-login-client';
 
 type OauthLoginFlow = OauthLoginEndpoint['flow'];
 type EndpointOf<Flow extends OauthLoginFlow> = Extract<OauthLoginEndpoint, { flow: Flow }>;
@@ -34,12 +35,14 @@ export class OauthLoginClient {
     openAiCodex: OpenAiCodexLoginClient,
     private readonly freePi: FreePiLoginClient,
     private readonly googleAiPlan: GoogleAiPlanLoginClient,
+    private readonly perch: PerchLoginClient,
   ) {
     this.flowClients = {
       'kimi-code': kimiCode,
       'openai-codex': openAiCodex,
       freepi: freePi,
       'google-ai-plan': googleAiPlan,
+      perch,
     };
   }
 

@@ -8,7 +8,7 @@ import { createEmptyDatabase, dropDatabase } from '@tests/support/isolated-datab
 
 const runFile = promisify(execFile);
 const MIGRATE_TIMEOUT_MS = 60_000;
-const SHIPPED_PROVIDER_COUNT = 49;
+const DEFAULT_PROVIDER_COUNT = 49;
 
 describe('production migrate entrypoint (e2e)', () => {
   const serverUrl = process.env.DATABASE_URL ?? '';
@@ -39,7 +39,7 @@ describe('production migrate entrypoint (e2e)', () => {
       await runMigrate();
 
       const seeded = await db.select({ slug: providers.slug }).from(providers);
-      expect(seeded).toHaveLength(SHIPPED_PROVIDER_COUNT);
+      expect(seeded).toHaveLength(DEFAULT_PROVIDER_COUNT);
     },
     MIGRATE_TIMEOUT_MS,
   );
@@ -50,7 +50,7 @@ describe('production migrate entrypoint (e2e)', () => {
       await runMigrate();
 
       const seeded = await db.select({ slug: providers.slug }).from(providers);
-      expect(seeded).toHaveLength(SHIPPED_PROVIDER_COUNT);
+      expect(seeded).toHaveLength(DEFAULT_PROVIDER_COUNT);
     },
     MIGRATE_TIMEOUT_MS,
   );

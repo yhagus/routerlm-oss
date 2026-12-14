@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { HttpClient, type HttpResponse } from '@nestjs/http-client';
 import type { AttemptFailureReason } from '@/db/schemas';
-import { GATEWAY_USER_AGENT } from '@/libs/models/gateway-version';
 import { AttemptFailedError, ClientCancelledError } from '@/inference/models/attempt-failure';
 import { carriesProviderErrorCode } from '@/inference/models/quota-exhausted-error';
 import type {
@@ -52,6 +51,7 @@ export interface UpstreamCall {
   target: UpstreamTarget;
   authHeaders: Record<string, string>;
   forwardedHeaders: Record<string, string>;
+  gatewayUserAgent: string;
   timeouts: AttemptTimeouts;
   clientSignal: AbortSignal;
   onRequestWritten: (sentParameters: SentParameters) => void;
@@ -318,7 +318,7 @@ export class UpstreamClient {
     const response = await this.http.post<Response>(written.url, {
       body: written.body,
       headers: {
-        'user-agent': GATEWAY_USER_AGENT,
+        'user-agent': call.gatewayUserAgent,
         ...call.forwardedHeaders,
         ...written.headers,
         ...call.target.quirks.fixedHeaders,

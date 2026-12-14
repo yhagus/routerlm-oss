@@ -30,7 +30,7 @@ describe('db:seed script (e2e)', () => {
   });
 
   it(
-    'seeds a Provider for every Catalog file shipped with the gateway',
+    'seeds a Provider for every default Catalog file',
     async () => {
       await runFile('bun', ['src/seed.ts'], {
         env: { ...process.env, DATABASE_URL: databaseUrl },

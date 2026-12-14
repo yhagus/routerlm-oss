@@ -41,6 +41,33 @@ describe('Providers (e2e)', () => {
     return created.body.id;
   }
 
+  it('adds only selected optional Providers once and lists them as added', async () => {
+    const server = app.getHttpServer();
+    const path = '/api/providers/catalog';
+    const list = () => request(server).get(path).set('Cookie', cookie).expect(200);
+    const add = (slugs: string[]) =>
+      request(server).post(path).set('Cookie', cookie).send({ slugs });
+    const perch = { slug: 'perch', name: 'Perch AI', termsRisk: true };
+    expect((await list()).body).toEqual([{ ...perch, status: 'available' }]);
+    await add([]).expect(400);
+    await add(['perch', 'openai']).expect(400);
+    await add(['perch', 'perch']).expect(400);
+    await add(['perch']).expect(201, { createdProviders: 1 });
+    expect((await list()).body).toEqual([{ ...perch, status: 'added' }]);
+    await add(['perch']).expect(409);
+    const provider = await db.query.providers.findFirst({
+      where: { slug: 'perch' },
+      with: { upstreamModels: true },
+    });
+    expect(provider).toMatchObject({
+      isEnabled: true,
+      isFromCatalog: true,
+      termsRisk: true,
+      verified: false,
+    });
+    expect(provider?.upstreamModels).toHaveLength(49);
+  });
+
   it('adds a Provider that speaks a known Protocol and lists it', async () => {
     await createAcme();
 
