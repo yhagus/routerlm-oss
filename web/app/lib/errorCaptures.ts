@@ -19,6 +19,7 @@ export interface ErrorCaptureSummary extends RecordedIntegration {
   usageLogId: string;
   modelName: string | null;
   apiKeyName: string | null;
+  isQuotaWarmUp: boolean;
   isPlayground: boolean;
   clientProtocol: string;
   upstreamProtocol: string | null;

@@ -159,6 +159,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0130 `droppedParameters` works on `openai-chat` too](0130-dropped-parameters-works-on-openai-chat-too.md)
 - [0131 A Setting decides whether the gateway names itself upstream, and a Provider may name itself instead](0131-a-setting-decides-whether-the-gateway-names-itself-upstream.md)
 - [0132 A `perch` upstream Protocol talks to Perch directly, and the operator supplies the surface gate](0132-a-perch-upstream-protocol-talks-to-perch-directly.md)
+- [0136 Quota Warm-up tracks use per Provider Account across restarts](0136-quota-warm-up-tracks-use-per-provider-account.md)
 
 ## integrations
 
@@ -207,6 +208,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0067 Reads from third-party hosts fail on a redirect and are not retried](0067-reads-from-third-party-hosts-fail-on-a-redirect-and-are-not.md)
 - [0070 A Provider Account is Exhausted from its unscoped Quota Meters, set when a reading is made](0070-a-provider-account-is-exhausted-from-its-unscoped-quota-meters-set-when.md)
 - [0111 WorkBuddy's Plan Coverage ships in the Catalog, and an operator sets its Plan](0111-workbuddys-plan-coverage-ships-in-the-catalog-and-an-operator-sets-its-plan.md)
+- [0136 Quota Warm-up tracks use per Provider Account across restarts](0136-quota-warm-up-tracks-use-per-provider-account.md)
 
 ## redis
 
@@ -295,6 +297,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0126 Reasoning effort is resolved per Attempt](0126-reasoning-effort-is-resolved-per-attempt.md)
 - [0128 Model Discovery preserves Provider configuration](0128-model-discovery-preserves-provider-configuration.md)
 - [0132 A `perch` upstream Protocol talks to Perch directly, and the operator supplies the surface gate](0132-a-perch-upstream-protocol-talks-to-perch-directly.md)
+- [0136 Quota Warm-up tracks use per Provider Account across restarts](0136-quota-warm-up-tracks-use-per-provider-account.md)
 
 ## usage
 
@@ -310,6 +313,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0116 Model Allowances layer limits per set of Models on an API Key](0116-model-allowances-layer-limits-per-set-of-models-on-an-api-key.md)
 - [0121 Overlapping Model Allowances and Spend Limit spillover](0121-overlapping-model-allowances-and-spend-limit-spillover.md)
 - [0126 Reasoning effort is resolved per Attempt](0126-reasoning-effort-is-resolved-per-attempt.md)
+- [0136 Quota Warm-up tracks use per Provider Account across restarts](0136-quota-warm-up-tracks-use-per-provider-account.md)
 
 ## users
 
@@ -346,6 +350,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0128 Model Discovery preserves Provider configuration](0128-model-discovery-preserves-provider-configuration.md)
 - [0133 A Company is one User's business profile](0133-a-company-is-one-users-business-profile.md)
 - [0134 Users choose their own reset password](0134-users-choose-their-own-reset-password.md)
+- [0136 Quota Warm-up tracks use per Provider Account across restarts](0136-quota-warm-up-tracks-use-per-provider-account.md)
 
 ## Superseded and deprecated
 

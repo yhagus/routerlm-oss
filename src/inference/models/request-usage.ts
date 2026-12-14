@@ -11,6 +11,7 @@ const CLIENT_CLOSED_REQUEST = 499;
 const encoder = new TextEncoder();
 
 export function requestOwnerOf(caller: InferenceCaller): PromptCacheKeyOwner {
+  if (caller.kind === 'quota-warm-up') return caller;
   if (caller.kind !== 'api-key') {
     return { kind: 'playground', userId: caller.userId, userEmail: caller.userEmail };
   }

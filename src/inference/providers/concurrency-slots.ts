@@ -129,6 +129,13 @@ export class ConcurrencySlots implements OnApplicationBootstrap {
     });
   }
 
+  async takeOnlyIfIdle(holder: SlotHolder, wait: SlotWait): Promise<HeldSlot | null> {
+    const ticket = randomUUID();
+    const result = await this.take(holder, ticket, 1, false);
+    if (result === 'unavailable') this.backgroundWork.run(this.withdraw([holder], ticket));
+    return result === 'taken' ? this.leased(holder, ticket, wait) : null;
+  }
+
   async takeIfFree(holder: SlotHolder, wait: SlotWait): Promise<HeldSlot | null> {
     const limit = holder.currentLimit();
     if (limit === null) {

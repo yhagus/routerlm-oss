@@ -42,7 +42,7 @@ export function promptCacheReadingOf(usage: TokenUsage | null): PromptCacheReadi
 }
 
 export function affinityOwnerOf(owner: PromptCacheKeyOwner): AffinityOwner {
-  if (owner.kind === 'playground') {
+  if (owner.kind !== 'api-key') {
     return { kind: 'playground', userId: owner.userId };
   }
   return {

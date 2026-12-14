@@ -262,6 +262,8 @@ function callerColumnsOf(caller: UsageCaller) {
         integrationId: caller.customer?.integrationId ?? null,
         isPlayground: false,
       };
+    case 'quota-warm-up':
+      return { userId: caller.userId, isPlayground: false, isQuotaWarmUp: true };
     case 'playground':
       return { userId: caller.userId, userEmail: caller.userEmail, isPlayground: true };
     case 'unidentified':

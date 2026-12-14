@@ -8,6 +8,7 @@ export type InferenceResult =
 
 export type InferenceCaller =
   | { kind: 'api-key'; principal: ApiKeyPrincipal }
+  | { kind: 'quota-warm-up'; userId: string }
   | { kind: 'playground'; userId: string; userEmail: string };
 
 export type InferenceTarget =

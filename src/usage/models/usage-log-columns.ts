@@ -27,6 +27,7 @@ export const usageLogSummaryColumns = {
   integrationId: usageLogs.integrationId,
   integrationName: usageLogs.integrationName,
   customerId: usageLogs.customerId,
+  isQuotaWarmUp: usageLogs.isQuotaWarmUp,
   isPlayground: usageLogs.isPlayground,
   userId: usageLogs.userId,
   userEmail: usageLogs.userEmail,

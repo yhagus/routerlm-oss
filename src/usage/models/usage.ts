@@ -25,6 +25,7 @@ export interface UsageLogSummary {
   integrationId: string | null;
   integrationName: string | null;
   customerId: string | null;
+  isQuotaWarmUp: boolean;
   isPlayground: boolean;
   userId: string | null;
   userEmail: string | null;

@@ -1,5 +1,8 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
-import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
+import { validateWarmUp } from '@/quota-meters/models/warm-up';
+import { WarmUpCommand } from '@/quota-meters/commands/impl/warm-up.command';
+import { BackgroundWork } from '@/libs/providers/background-work';
+import { CommandBus, CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { eq } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
@@ -21,6 +24,8 @@ export class UpdateProviderAccountHandler implements ICommandHandler<UpdateProvi
     @InjectDrizzle() private readonly db: Database,
     private readonly keyCipher: ProviderKeyCipher,
     private readonly snapshot: SnapshotService,
+    private readonly commands: CommandBus,
+    private readonly background: BackgroundWork,
   ) {}
 
   async execute({
@@ -30,6 +35,15 @@ export class UpdateProviderAccountHandler implements ICommandHandler<UpdateProvi
   }: UpdateProviderAccountCommand): Promise<ProviderAccount> {
     const { key, ...fields } = changes;
     const values: Partial<typeof providerAccounts.$inferInsert> = { ...fields };
+    if (changes.warmUp !== undefined)
+      await validateWarmUp(
+        this.db,
+        this.snapshot.current,
+        userId,
+        [providerAccountId],
+        changes.warmUp,
+        changes.planChoice,
+      );
     if (key !== undefined) {
       await this.requireApiKeyAccount(providerAccountId, userId);
       Object.assign(values, storedKey(this.keyCipher, key));
@@ -49,6 +63,8 @@ export class UpdateProviderAccountHandler implements ICommandHandler<UpdateProvi
       throw new NotFoundException('Provider Account not found');
     }
     await this.snapshot.changed();
+    if (changes.warmUp?.mode === 'recovery')
+      this.background.run(this.commands.execute(new WarmUpCommand(providerAccountId, 'recovery')));
     return updated;
   }
 

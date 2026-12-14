@@ -15,16 +15,20 @@ import {
   planChoiceOptions,
   type Provider,
   type ProviderAccount,
+  type UpstreamModel,
+  type WarmUp,
 } from '~/lib/upstream';
 
 const props = defineProps<{
   provider: Provider;
   accounts: ProviderAccount[];
+  models: UpstreamModel[];
   refresh: () => Promise<unknown>;
   isLoading?: boolean;
 }>();
 
 type ProviderAccountDialog =
+  | { kind: 'bulk' }
   | { kind: 'create' }
   | { kind: 'edit'; account: ProviderAccount }
   | { kind: 'delete'; account: ProviderAccount }
@@ -40,6 +44,14 @@ const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
 const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: 'medium' });
 
 const hasQuota = computed(() => props.provider.quotaReader !== null);
+const supportsWarmUp = computed(() =>
+  ['openai-codex', 'minimax-m-plan', 'kimi-code'].includes(props.provider.quotaReader ?? ''),
+);
+const selected = ref<string[]>([]);
+const selectedAccounts = computed(() =>
+  props.accounts.filter((account) => selected.value.includes(account.id)),
+);
+const warmUp = ref<WarmUp | null>(null);
 const hasPlanReader = computed(() => props.provider.planReader !== null);
 const hasPlanChoice = computed(() => offersPlanChoice(props.provider));
 const hasPlanColumn = computed(() => hasPlanReader.value || hasPlanChoice.value);
@@ -138,6 +150,10 @@ const form = ref<ProviderAccountForm>({ ...EMPTY_FORM });
 
 function openDialog(next: ProviderAccountDialog): void {
   showDialog(next);
+  if (next.kind === 'edit' || next.kind === 'bulk') {
+    const saved = next.kind === 'edit' ? next.account.warmUp : null;
+    warmUp.value = saved ? structuredClone(toRaw(saved)) : null;
+  }
   if (next.kind === 'create') form.value = { ...EMPTY_FORM };
   if (next.kind === 'edit') {
     const { name, priority, concurrencyLimit, continueWhenExhausted, paysBeyondPlan, planChoice } =
@@ -183,6 +199,25 @@ function deleteDescription(account: ProviderAccount): string {
 async function saveAccount(): Promise<void> {
   const current = dialog.value;
   if (!current || current.kind === 'delete' || current.kind === 'sign-in') return;
+  if (warmUp.value && !warmUp.value.upstreamModelId && current.kind !== 'create') {
+    dialogError.value = 'Choose a chat model for warm-up.';
+    return;
+  }
+  if (current.kind === 'bulk') {
+    const accountIds = selectedAccounts.value.map((account) => account.id);
+    await submitDialog(
+      async () => {
+        await $dashboardApi('/provider-accounts/configure-warm-up', {
+          method: 'POST',
+          body: { accountIds, warmUp: warmUp.value },
+        });
+        selected.value = [];
+      },
+      'Updated warm-up for ' + accountIds.length + ' accounts',
+      "Couldn't configure warm-up.",
+    );
+    return;
+  }
   const quotaFields = hasQuota.value
     ? { continueWhenExhausted: form.value.continueWhenExhausted }
     : {};
@@ -231,7 +266,16 @@ async function saveAccount(): Promise<void> {
     async () => {
       await $dashboardApi(`/provider-accounts/${current.account.id}`, {
         method: 'PATCH',
-        body: { ...fields, ...key, ...changedPlanChoice, ...changedConcurrencyLimit },
+        body: {
+          ...fields,
+          ...key,
+          ...changedPlanChoice,
+          ...changedConcurrencyLimit,
+          ...(supportsWarmUp.value &&
+          JSON.stringify(warmUp.value) !== JSON.stringify(current.account.warmUp)
+            ? { warmUp: warmUp.value }
+            : {}),
+        },
       });
       form.value.key = '';
     },
@@ -276,6 +320,14 @@ async function handleSignedIn(account: ProviderAccount): Promise<void> {
       </div>
       <div class="panel-heading__tools">
         <button
+          v-if="supportsWarmUp && selectedAccounts.length"
+          class="button"
+          type="button"
+          @click="openDialog({ kind: 'bulk' })"
+        >
+          Configure warm-up ({{ selectedAccounts.length }})
+        </button>
+        <button
           v-if="offersSignIn(provider)"
           class="button"
           type="button"
@@ -297,7 +349,24 @@ async function handleSignedIn(account: ProviderAccount): Promise<void> {
       <table v-if="accountRows.length || isLoading" class="compact-table">
         <thead>
           <tr>
-            <th>Account</th>
+            <th>
+              <input
+                v-if="supportsWarmUp"
+                type="checkbox"
+                aria-label="Select all accounts for warm-up"
+                :checked="accounts.length > 0 && selectedAccounts.length === accounts.length"
+                :indeterminate="
+                  selectedAccounts.length > 0 && selectedAccounts.length < accounts.length
+                "
+                @change="
+                  selected =
+                    selectedAccounts.length === accounts.length
+                      ? []
+                      : accounts.map((account) => account.id)
+                "
+              />
+              Account
+            </th>
             <th>Credential</th>
             <th>Priority</th>
             <th>Status</th>
@@ -311,7 +380,13 @@ async function handleSignedIn(account: ProviderAccount): Promise<void> {
           <LoadingRow v-if="isLoading" :columns="columnCount" />
           <tr v-for="{ account, status, credential } in accountRows" :key="account.id">
             <td>
-              <strong>{{ account.name }}</strong>
+              <input
+                v-if="supportsWarmUp"
+                v-model="selected"
+                type="checkbox"
+                :aria-label="'Select ' + account.name + ' for warm-up'"
+                :value="account.id"
+              /> <strong>{{ account.name }}</strong>
             </td>
             <td>
               {{ credential.label }}
@@ -359,6 +434,12 @@ async function handleSignedIn(account: ProviderAccount): Promise<void> {
             </td>
             <td v-if="hasQuota">
               <ProviderAccountQuota :account="account" :now="now" :refresh="refresh" />
+              <QuotaWarmUpStatus
+                v-if="supportsWarmUp && account.warmUp"
+                :account="account"
+                :now="now"
+                :refresh="refresh"
+              />
             </td>
             <td class="compact-table__wrap">
               <template v-if="account.lastError">
@@ -498,6 +579,14 @@ async function handleSignedIn(account: ProviderAccount): Promise<void> {
           per token)</label
         >
       </template>
+      <QuotaWarmUpFields
+        v-if="supportsWarmUp && dialog.kind === 'edit'"
+        v-model="warmUp"
+        :provider="provider"
+        :accounts="[dialog.account]"
+        :models="models"
+        :plan-choice="form.planChoice"
+      />
       <p v-if="dialogError" class="form__error" role="alert">{{ dialogError }}</p>
       <div class="dialog__actions">
         <button class="button" type="button" @click="closeDialog">Cancel</button>
@@ -528,6 +617,36 @@ async function handleSignedIn(account: ProviderAccount): Promise<void> {
     </div>
   </AppDialog>
 
+  <AppDialog
+    v-if="dialog?.kind === 'bulk'"
+    v-model:open="isDialogOpen"
+    title="Configure warm-up"
+    :description="
+      'Replace warm-up settings for ' +
+      selectedAccounts.length +
+      ' selected accounts. Leave unchecked to disable warm-up.'
+    "
+  >
+    <form class="form" @submit.prevent="saveAccount">
+      <QuotaWarmUpFields
+        v-model="warmUp"
+        :provider="provider"
+        :accounts="selectedAccounts"
+        :models="models"
+      />
+      <p v-if="dialogError" class="form__error" role="alert">{{ dialogError }}</p>
+      <div class="dialog__actions">
+        <button type="button" class="button" @click="closeDialog">Cancel</button>
+        <button
+          class="button button--primary"
+          :disabled="isSaving || !selectedAccounts.length"
+          type="submit"
+        >
+          {{ warmUp ? 'Apply warm-up' : 'Disable warm-up' }}
+        </button>
+      </div>
+    </form>
+  </AppDialog>
   <ProviderAccountSignInDialog
     v-if="dialog?.kind === 'sign-in'"
     v-model:open="isDialogOpen"

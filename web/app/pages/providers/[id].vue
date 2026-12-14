@@ -9,6 +9,7 @@ import {
   Power,
   Trash2,
 } from '@lucide/vue';
+import { useIntervalFn } from '@vueuse/core';
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
 import { apiErrorMessage } from '~/lib/api';
 import { TERMS_RISK_BLOCKED_HINT } from '~/lib/settings';
@@ -124,6 +125,13 @@ const showsUnroutableAlert = computed(() => {
 const activeTab = useQueryParam<Tab>('tab', { default: 'accounts', isValid: oneOf(TABS) });
 
 watch(activeTab, () => void refresh(), { immediate: true });
+
+const WARM_UP_REFRESH_MS = 30_000;
+useIntervalFn(() => {
+  if (document.hidden || activeTab.value !== 'accounts' || accountsStatus.value === 'pending')
+    return;
+  if (ownAccounts.value.some((account) => account.warmUp)) void refreshAccounts();
+}, WARM_UP_REFRESH_MS);
 
 const isEditOpen = ref(false);
 const isDeleteOpen = ref(false);
@@ -354,6 +362,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
             v-else
             :provider="provider"
             :accounts="ownAccounts"
+            :models="ownModels"
             :refresh="refresh"
             :is-loading="isLoadingAccounts"
           />

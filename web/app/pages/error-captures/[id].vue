@@ -69,10 +69,11 @@ const factGroups = computed<FactGroup[]>(() => {
       isNumeric: true,
     });
   }
+  const keyLabel = summary.isPlayground ? 'Playground' : (summary.apiKeyName ?? '—');
   const client: Fact[] = [
     {
       label: 'API Key',
-      value: summary.isPlayground ? 'Playground' : (summary.apiKeyName ?? '—'),
+      value: summary.isQuotaWarmUp ? 'Quota Warm-up' : keyLabel,
     },
   ];
   if (summary.integrationId) {

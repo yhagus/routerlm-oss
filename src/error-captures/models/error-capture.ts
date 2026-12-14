@@ -27,6 +27,7 @@ export interface ErrorCaptureSummary {
   integrationId: string | null;
   integrationName: string | null;
   customerId: string | null;
+  isQuotaWarmUp: boolean;
   isPlayground: boolean;
   clientProtocol: ClientProtocol;
   upstreamProtocol: UpstreamProtocol | null;

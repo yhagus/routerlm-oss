@@ -9,7 +9,8 @@ export class GetProviderAccountCredentialHandler implements IQueryHandler<GetPro
 
   execute({
     providerAccountId,
+    disablesRefusedLogin,
   }: GetProviderAccountCredentialQuery): Promise<ProviderAccountCredential> {
-    return this.credentials.credentialOf(providerAccountId);
+    return this.credentials.credentialOf(providerAccountId, { disablesRefusedLogin });
   }
 }

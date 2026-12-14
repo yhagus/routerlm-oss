@@ -155,6 +155,6 @@ async function clearQuotaReadings(tx: Transaction, providerId: string): Promise<
   await tx.delete(quotaMeters).where(inArray(quotaMeters.providerAccountId, accountsOfProvider));
   await tx
     .update(providerAccounts)
-    .set({ quotaCheckedAt: null, quotaError: null })
+    .set({ quotaCheckedAt: null, quotaError: null, warmUp: null })
     .where(eq(providerAccounts.providerId, providerId));
 }

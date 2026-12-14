@@ -1,3 +1,4 @@
+import { warmUpSchema } from '@/quota-meters/schemas/warm-up.schema';
 import { z } from 'zod';
 import { concurrencyLimitSchema } from '@/api-keys/schemas/api-key.schema';
 import { hasAnyField, nothingToChange } from '@/libs/schemas/partial-update.schema';
@@ -112,6 +113,7 @@ export const newProviderAccountSchema = providerAccountFieldsSchema.extend({
 export type NewProviderAccount = z.infer<typeof newProviderAccountSchema>;
 
 export const providerAccountChangesSchema = providerAccountFieldsSchema
+  .extend({ warmUp: warmUpSchema.nullable() })
   .partial()
   .refine(hasAnyField, nothingToChange);
 export type ProviderAccountChanges = z.infer<typeof providerAccountChangesSchema>;

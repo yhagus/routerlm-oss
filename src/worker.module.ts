@@ -14,6 +14,7 @@ import {
   ErrorCaptureRetention,
   ErrorCaptureRetentionProcessor,
 } from '@/error-captures/jobs/error-capture-retention';
+import { InferenceModule } from '@/inference/inference.module';
 import { LibsModule } from '@/libs/libs.module';
 import { MailDispatch } from '@/mail/jobs/mail-dispatch';
 import { EmailSettingsStore } from '@/mail/providers/email-settings-store';
@@ -62,6 +63,7 @@ import { UsageProcessor } from '@/usage/jobs/usage.processor';
     CqrsModule.forRoot(),
     ChatEngineModule.inWorker(),
     LibsModule,
+    InferenceModule,
     PlansModule,
     QuotaMetersModule,
     RedisModule,

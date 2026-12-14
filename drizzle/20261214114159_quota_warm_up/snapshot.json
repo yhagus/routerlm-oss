@@ -1,0 +1,201 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "1c93dca1-efcb-40a7-b14c-e7b33f18d302",
+  "prevIds": [
+    "23816507-b0fd-489f-bc29-8fb44ba8c24d"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "provider_accounts",
+        "warm_up"
+      ],
+      "writes": [
+        "s|col|public.provider_accounts.warm_up",
+        "n|col|public.provider_accounts.warm_up",
+        "e|col|public.provider_accounts.warm_up"
+      ],
+      "reads": [
+        "n|tbl|public.provider_accounts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "provider_accounts",
+        "warm_up_state"
+      ],
+      "writes": [
+        "s|col|public.provider_accounts.warm_up_state",
+        "n|col|public.provider_accounts.warm_up_state",
+        "e|col|public.provider_accounts.warm_up_state"
+      ],
+      "reads": [
+        "n|tbl|public.provider_accounts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "provider_accounts",
+        "warm_up_reset_at"
+      ],
+      "writes": [
+        "s|col|public.provider_accounts.warm_up_reset_at",
+        "n|col|public.provider_accounts.warm_up_reset_at",
+        "e|col|public.provider_accounts.warm_up_reset_at"
+      ],
+      "reads": [
+        "n|tbl|public.provider_accounts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "usage_logs",
+        "is_quota_warm_up"
+      ],
+      "writes": [
+        "s|col|public.usage_logs.is_quota_warm_up",
+        "n|col|public.usage_logs.is_quota_warm_up",
+        "e|col|public.usage_logs.is_quota_warm_up"
+      ],
+      "reads": [
+        "n|tbl|public.usage_logs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "usage_logs",
+        "usage_logs_provider_account_id_created_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.usage_logs_provider_account_id_created_at_idx",
+        "n|idx|public.usage_logs_provider_account_id_created_at_idx",
+        "e|idx|public.usage_logs_provider_account_id_created_at_idx",
+        "n|rel|public.usage_logs_provider_account_id_created_at_idx"
+      ],
+      "reads": [
+        "n|tbl|public.usage_logs",
+        "n|sch|public",
+        "n|col|public.usage_logs.provider_account_id",
+        "n|col|public.usage_logs.created_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_accounts",
+        "name": "warm_up",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_accounts",
+        "name": "warm_up_state",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_accounts",
+        "name": "warm_up_reset_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_logs",
+        "name": "is_quota_warm_up",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_logs",
+        "name": "usage_logs_provider_account_id_created_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "provider_account_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

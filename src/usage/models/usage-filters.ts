@@ -78,15 +78,18 @@ function escapeLikeWildcards(text: string): string {
 export function callerCondition({
   apiKeyId,
   isPlayground,
-}: Pick<UsageFilter, 'apiKeyId' | 'isPlayground'>): SQL | undefined {
-  const listedKeysCondition =
-    apiKeyId === undefined ? undefined : inArray(usageLogs.apiKeyId, apiKeyId);
-  if (isPlayground === undefined) return listedKeysCondition;
-  const playgroundCondition = eq(usageLogs.isPlayground, isPlayground);
-  if (listedKeysCondition === undefined) return playgroundCondition;
-  return isPlayground
-    ? or(listedKeysCondition, playgroundCondition)
-    : and(listedKeysCondition, playgroundCondition);
+  isQuotaWarmUp,
+}: Pick<UsageFilter, 'apiKeyId' | 'isPlayground' | 'isQuotaWarmUp'>): SQL | undefined {
+  const selected = or(
+    apiKeyId === undefined ? undefined : inArray(usageLogs.apiKeyId, apiKeyId),
+    isPlayground ? eq(usageLogs.isPlayground, true) : undefined,
+    isQuotaWarmUp ? eq(usageLogs.isQuotaWarmUp, true) : undefined,
+  );
+  return and(
+    selected,
+    isPlayground === false ? eq(usageLogs.isPlayground, false) : undefined,
+    isQuotaWarmUp === false ? eq(usageLogs.isQuotaWarmUp, false) : undefined,
+  );
 }
 
 export function customerCondition({

@@ -35,6 +35,7 @@ export interface UsageLogSummary extends RecordedIntegration {
   apiKeyName: string | null;
   modelAllowanceId: string | null;
   modelAllowanceLabel: string | null;
+  isQuotaWarmUp: boolean;
   isPlayground: boolean;
   userId: string | null;
   userEmail: string | null;
@@ -162,7 +163,10 @@ export function isServedFromResponseCacheParam(
 }
 
 export function hasErrorCaptures(log: UsageLogSummary): boolean {
-  return usageStatusOf(log) === 'failed' && (log.apiKeyId !== null || log.isPlayground);
+  return (
+    usageStatusOf(log) === 'failed' &&
+    (log.apiKeyId !== null || log.isPlayground || log.isQuotaWarmUp)
+  );
 }
 
 const HOUR_MS = 60 * 60 * 1000;

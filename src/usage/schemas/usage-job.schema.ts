@@ -89,6 +89,7 @@ const callerSchema = z.discriminatedUnion('kind', [
       .nullable()
       .default(null),
   }),
+  z.object({ kind: z.literal('quota-warm-up'), userId: z.uuid() }),
   z.object({ kind: z.literal('playground'), userId: z.string(), userEmail: z.string() }),
   z.object({ kind: z.literal('unidentified') }),
 ]);

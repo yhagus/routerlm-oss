@@ -132,6 +132,10 @@ _Avoid_: Plan models, included models, allowlist
 One usage limit of a Provider Account at a Subscription Provider, such as a 5-hour or weekly window or a monthly credit allowance, with how much is used and when it resets. What a meter counts is the Provider's own: a share of the window, a number of requests, tokens, money or credits. A meter may apply to only one Model Kind, such as an image generation limit.
 _Avoid_: Quota, rate limit, usage limit
 
+**Quota Warm-up**:
+A chat request that sends “ping” to one chosen Upstream Model on one Provider Account to start its five-hour window. It can run on a schedule, on recovery or on demand while the five-hour Quota Meter is full and no request that counts toward that window has incurred a positive Cost since recovery.
+_Avoid_: Probe, health check
+
 **Exhausted**:
 The state of a Provider Account whose Quota Meter has run out. Like a Cooldown, it is skipped, but until the meter resets. An operator can let a Provider Account keep serving while Exhausted when the Provider bills the excess some other way, such as MiniMax Credits.
 _Avoid_: Over quota, capped, rate-limited

@@ -167,7 +167,8 @@ export async function loadSnapshot(
                 isEnabled: account.isEnabled,
                 plan: planOf(account),
                 paysBeyondPlan: account.paysBeyondPlan,
-                concurrencyLimit: account.concurrencyLimit,
+                concurrencyLimit:
+                  account.concurrencyLimit ?? (account.warmUp ? Number.MAX_SAFE_INTEGER : null),
               },
             ];
           },

@@ -56,6 +56,7 @@ const status = computed(() => (usageLog.value ? usageStatusOf(usageLog.value) : 
 const apiKeyLabel = computed(() => {
   const log = usageLog.value;
   if (!log) return '—';
+  if (log.isQuotaWarmUp) return 'Quota Warm-up';
   if (log.isPlayground) return 'Playground';
   return log.apiKeyName ?? (log.apiKeyId ? 'Deleted API Key' : '—');
 });

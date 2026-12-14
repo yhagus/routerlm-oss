@@ -24,6 +24,7 @@ export const errorCapturePageQuerySchema = z.object({
   integrationId: commaSeparated(z.uuid()).optional(),
   customerId: customerIdFilterSchema.optional(),
   apiKeyId: commaSeparated(z.uuid()).optional(),
+  isQuotaWarmUp: z.stringbool().optional(),
   isPlayground: z.stringbool().optional(),
   errorOrigin: commaSeparated(z.enum(ERROR_ORIGINS)).optional(),
   failedAt: commaSeparated(z.enum(FAILED_HOPS)).optional(),

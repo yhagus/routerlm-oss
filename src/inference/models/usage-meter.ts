@@ -445,6 +445,7 @@ function waitingCallerOf(caller: UsageCaller): WaitingCaller {
           ? { integrationId: caller.customer.integrationId, customerId: caller.customer.customerId }
           : null,
       };
+    case 'quota-warm-up':
     case 'playground':
       return { kind: 'playground', userId: caller.userId };
     case 'unidentified':

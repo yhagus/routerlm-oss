@@ -53,6 +53,7 @@ export class ReadProviderAccountQuotaHandler implements ICommandHandler<ReadProv
 
   async execute({
     providerAccountId,
+    source,
   }: ReadProviderAccountQuotaCommand): Promise<ProviderAccountQuota> {
     const [account] = await this.db
       .select({
@@ -79,6 +80,7 @@ export class ReadProviderAccountQuotaHandler implements ICommandHandler<ReadProv
       quirks: account.providerQuirks,
       oauthLogin: account.providerOauthLogin,
       plan: planOf({ plan: account.plan, planChoice: account.planChoice }),
+      disablesRefusedLogin: source !== 'warm-up',
     });
     if (outcome.kind === 'failed') {
       this.logger.warn(
@@ -139,12 +141,13 @@ export class ReadProviderAccountQuotaHandler implements ICommandHandler<ReadProv
       quirks: unknown;
       oauthLogin: ProviderOauthLogin | null;
       plan: string | null;
+      disablesRefusedLogin: boolean;
     },
   ): Promise<ReadingOutcome> {
     try {
       const readerProvider = quotaReaderProviderOf(provider);
       const credential = await this.queryBus.execute(
-        new GetProviderAccountCredentialQuery(providerAccountId),
+        new GetProviderAccountCredentialQuery(providerAccountId, provider.disablesRefusedLogin),
       );
       const reading = await this.readers
         .readerFor(readerName)

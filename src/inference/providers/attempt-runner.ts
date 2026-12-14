@@ -26,6 +26,7 @@ import {
   gatewayErrorFor,
 } from '@/inference/models/attempt-failure';
 import {
+  SlotWaitAbandonedError,
   type HeldSlot,
   providerAccountSlotHolder,
   type SlotHolder,
@@ -98,7 +99,13 @@ export class AttemptRunner {
     prepare: (target: AttemptTarget) => PreparedAttempt<Answer>,
   ): Promise<Answer> {
     if (destination.kind === 'probe') {
-      return this.probeAnswer(destination.target, meter, wait, prepare);
+      return this.probeAnswer(
+        destination.target,
+        meter,
+        wait,
+        prepare,
+        owner.kind === 'quota-warm-up',
+      );
     }
     return this.firstAnswer(
       destination.paths,
@@ -289,8 +296,13 @@ export class AttemptRunner {
     meter: UsageMeter,
     wait: SlotWait,
     prepare: (target: AttemptTarget) => PreparedAttempt<Answer>,
+    onlyIfIdle: boolean,
   ): Promise<Answer> {
-    const { slot } = await this.slots.takeFirstFree([this.slotHolderOf(target)], wait);
+    const holder = this.slotHolderOf(target);
+    const slot = onlyIfIdle
+      ? await this.slots.takeOnlyIfIdle(holder, wait)
+      : (await this.slots.takeFirstFree([holder], wait)).slot;
+    if (!slot) throw new SlotWaitAbandonedError();
     try {
       return await this.attemptWithCredential(
         target,
@@ -298,6 +310,7 @@ export class AttemptRunner {
         slot,
         meter,
         LEAVES_REFUSED_LOGIN_ENABLED,
+        !onlyIfIdle,
       );
     } catch (error) {
       if (!(error instanceof AttemptFailedError)) {
@@ -373,9 +386,17 @@ export class AttemptRunner {
     slot: HeldSlot,
     meter: UsageMeter,
     credentialOptions: CredentialReadOptions,
+    retryRejectedLogin = true,
   ): Promise<Answer> {
     try {
-      return await this.attemptHoldingSlot(target, prepare(target), slot, meter, credentialOptions);
+      return await this.attemptHoldingSlot(
+        target,
+        prepare(target),
+        slot,
+        meter,
+        credentialOptions,
+        retryRejectedLogin,
+      );
     } catch (error) {
       slot.release();
       throw error;
@@ -388,6 +409,7 @@ export class AttemptRunner {
     slot: HeldSlot,
     meter: UsageMeter,
     credentialOptions: CredentialReadOptions,
+    retryRejectedLogin: boolean,
   ): Promise<Answer> {
     const account = target.providerAccount;
     meter.attemptStarted(
@@ -401,7 +423,7 @@ export class AttemptRunner {
     try {
       return await attempt.send(credential, slot);
     } catch (error) {
-      if (!isRejectedOauthLogin(error, account)) {
+      if (!retryRejectedLogin || !isRejectedOauthLogin(error, account)) {
         throw error;
       }
       this.logger.warn(

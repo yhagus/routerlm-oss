@@ -3,7 +3,8 @@ import { CommandBus, CommandHandler, type ICommandHandler, QueryBus } from '@nes
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq } from 'drizzle-orm';
 import type { Database } from '@/db/schemas/relations';
-import { usageResets } from '@/db/schemas';
+import { WarmUpCommand } from '@/quota-meters/commands/impl/warm-up.command';
+import { providerAccounts, usageResets } from '@/db/schemas';
 import { GetProviderAccountCredentialQuery } from '@/upstream/queries/impl/get-provider-account-credential.query';
 import { ReadProviderAccountQuotaCommand } from '@/quota-meters/commands/impl/read-provider-account-quota.command';
 import { RefreshUsageResetsCommand } from '@/quota-meters/commands/impl/refresh-usage-resets.command';
@@ -51,9 +52,18 @@ export class UseUsageResetHandler implements ICommandHandler<UseUsageResetComman
       case 'unavailable':
         await this.commandBus.execute(new RefreshUsageResetsCommand(providerAccountId));
         throw new ConflictException(UNAVAILABLE_MESSAGE);
-      case 'reset':
+      case 'reset': {
+        await this.db
+          .update(providerAccounts)
+          .set({ warmUpResetAt: new Date() })
+          .where(eq(providerAccounts.id, providerAccountId));
         await this.commandBus.execute(new RefreshUsageResetsCommand(providerAccountId));
-        return this.commandBus.execute(new ReadProviderAccountQuotaCommand(providerAccountId));
+        const quota = await this.commandBus.execute(
+          new ReadProviderAccountQuotaCommand(providerAccountId),
+        );
+        await this.commandBus.execute(new WarmUpCommand(providerAccountId, 'recovery', quota));
+        return quota;
+      }
     }
   }
 

@@ -1,3 +1,5 @@
+import { scheduledNow } from '@/quota-meters/models/warm-up';
+import { WarmUpCommand } from '@/quota-meters/commands/impl/warm-up.command';
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import { CommandBus } from '@nestjs/cqrs';
@@ -31,6 +33,13 @@ export class QuotaReadingSchedule implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
+    const recovering = await this.db
+      .select({ id: providerAccounts.id })
+      .from(providerAccounts)
+      .where(and(isNotNull(providerAccounts.warmUp), eq(providerAccounts.isEnabled, true)));
+    await Promise.allSettled(
+      recovering.map(({ id }) => this.commandBus.execute(new WarmUpCommand(id, 'recovery'))),
+    );
     await this.queue.upsertJobScheduler(
       QUOTA_READING_SCHEDULER,
       { every: TICK_EVERY_MS },
@@ -39,9 +48,36 @@ export class QuotaReadingSchedule implements OnApplicationBootstrap {
   }
 
   async readDueProviderAccounts(): Promise<void> {
-    const dueAccountIds = await this.dueProviderAccountIds(new Date());
+    const now = Date.now();
+    const due = new Set(await this.dueProviderAccountIds(new Date(now)));
+    const configured = await this.db
+      .select({
+        id: providerAccounts.id,
+        config: providerAccounts.warmUp,
+        state: providerAccounts.warmUpState,
+      })
+      .from(providerAccounts)
+      .where(and(isNotNull(providerAccounts.warmUp), eq(providerAccounts.isEnabled, true)));
+    const triggers = new Map<string, WarmUpCommand['trigger']>();
+    for (const { id, config, state } of configured) {
+      if (!config) continue;
+      if (scheduledNow(config, state, now)) triggers.set(id, 'scheduled');
+      else if (state.retryAt && state.retryAt <= now) triggers.set(id, 'retry');
+      else if (
+        config.mode === 'recovery' &&
+        (due.has(id) || !state.checkedAt || (state.resetAt && state.resetAt <= now))
+      )
+        triggers.set(id, 'recovery');
+    }
+    const dueAccountIds = [...new Set([...due, ...triggers.keys()])];
     const readings = await Promise.allSettled(
-      dueAccountIds.map((id) => this.commandBus.execute(new ReadProviderAccountQuotaCommand(id))),
+      dueAccountIds.map(async (id) => {
+        const trigger = triggers.get(id);
+        const quota = due.has(id)
+          ? await this.commandBus.execute(new ReadProviderAccountQuotaCommand(id))
+          : undefined;
+        if (trigger) await this.commandBus.execute(new WarmUpCommand(id, trigger, quota, now));
+      }),
     );
     for (const reading of readings) {
       if (reading.status === 'rejected') {

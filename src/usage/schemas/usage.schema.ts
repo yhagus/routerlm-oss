@@ -39,6 +39,7 @@ export const usageFilterSchema = z.object({
   modelAllowanceId: commaSeparated(z.uuid()).optional(),
   serviceTier: commaSeparated(z.enum(SERVICE_TIERS)).optional(),
   servedModelName: z.string().trim().min(1).max(MAX_SERVED_MODEL_NAME_LENGTH).optional(),
+  isQuotaWarmUp: z.stringbool().optional(),
   isPlayground: z.stringbool().optional(),
   isServedFromResponseCache: z.stringbool().optional(),
   q: searchTextSchema.optional(),

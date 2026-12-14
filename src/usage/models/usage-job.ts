@@ -43,6 +43,7 @@ export type UsageCaller =
       customer: UsageCustomer | null;
       modelAllowance: { id: string; label: string | null } | null;
     }
+  | { kind: 'quota-warm-up'; userId: string }
   | { kind: 'playground'; userId: string; userEmail: string }
   | { kind: 'unidentified' };
 

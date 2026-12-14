@@ -1,3 +1,9 @@
+import { ConfigureWarmUpCommand, WarmUpCommand } from './commands/impl/warm-up.command';
+import {
+  configureWarmUpSchema,
+  type ConfigureWarmUp,
+  type WarmUpState,
+} from './schemas/warm-up.schema';
 import { Body, Delete, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { WorkspaceOwnerId } from '@/auth/decorators/current-workspace.decorator';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
@@ -16,6 +22,25 @@ export class ProviderAccountQuotaController {
     private readonly queryBus: QueryBus,
   ) {}
 
+  @Post('configure-warm-up')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  configureWarmUp(
+    @WorkspaceOwnerId() ownerId: string,
+    @Body({ schema: configureWarmUpSchema }) config: ConfigureWarmUp,
+  ): Promise<void> {
+    return this.commandBus.execute(new ConfigureWarmUpCommand(ownerId, config));
+  }
+
+  @Post(':id/warm-up')
+  @HttpCode(HttpStatus.OK)
+  async warmUp(
+    @WorkspaceOwnerId() ownerId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<WarmUpState | null> {
+    await this.queryBus.execute(new RequireOwnedProviderAccountQuery(id, ownerId));
+    return this.commandBus.execute(new WarmUpCommand(id, 'manual'));
+  }
+
   @Post(':id/quota-reading')
   @HttpCode(HttpStatus.OK)
   async readQuotaNow(
@@ -23,7 +48,11 @@ export class ProviderAccountQuotaController {
     @Param('id', ParseUUIDPipe) providerAccountId: string,
   ): Promise<ProviderAccountQuota> {
     await this.queryBus.execute(new RequireOwnedProviderAccountQuery(providerAccountId, ownerId));
-    return this.commandBus.execute(new ReadProviderAccountQuotaCommand(providerAccountId));
+    const quota = await this.commandBus.execute(
+      new ReadProviderAccountQuotaCommand(providerAccountId),
+    );
+    await this.commandBus.execute(new WarmUpCommand(providerAccountId, 'recovery', quota));
+    return quota;
   }
 
   @Delete(':id/exhausted')

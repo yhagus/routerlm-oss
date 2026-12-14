@@ -1,3 +1,4 @@
+import type { WarmUp, WarmUpState } from '@/quota-meters/schemas/warm-up.schema';
 import type { ModelReasoning } from '@/inference/models/internal-format';
 import { sql } from 'drizzle-orm';
 import {
@@ -263,6 +264,9 @@ export const providerAccounts = pgTable(
     lastError: text('last_error'),
     lastErrorAt: at('last_error_at'),
     continueWhenExhausted: boolean('continue_when_exhausted').notNull().default(false),
+    warmUp: jsonb('warm_up').$type<WarmUp>(),
+    warmUpState: jsonb('warm_up_state').$type<WarmUpState>().notNull().default({}),
+    warmUpResetAt: at('warm_up_reset_at'),
     quotaCheckedAt: at('quota_checked_at'),
     quotaError: text('quota_error'),
     createdAt: createdAt(),

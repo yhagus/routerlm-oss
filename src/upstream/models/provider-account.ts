@@ -1,3 +1,5 @@
+import { sql } from 'drizzle-orm';
+import type { WarmUpState } from '@/quota-meters/schemas/warm-up.schema';
 import { providerAccounts } from '@/db/schemas';
 import { SECOND_MS } from '@/libs/models/duration';
 import type { CodexAccount } from './openai-codex-tokens';
@@ -26,6 +28,8 @@ export const providerAccountColumns = {
   lastError: providerAccounts.lastError,
   lastErrorAt: providerAccounts.lastErrorAt,
   continueWhenExhausted: providerAccounts.continueWhenExhausted,
+  warmUp: providerAccounts.warmUp,
+  warmUpState: sql<WarmUpState>`${providerAccounts.warmUpState} - 'claim' - 'claimUntil'`,
   quotaCheckedAt: providerAccounts.quotaCheckedAt,
   quotaError: providerAccounts.quotaError,
   createdAt: providerAccounts.createdAt,
@@ -34,6 +38,7 @@ export const providerAccountColumns = {
 
 export type ProviderAccount = Omit<
   typeof providerAccounts.$inferSelect,
+  | 'warmUpResetAt'
   | 'encryptedKey'
   | 'oauthEncryptedAccessToken'
   | 'oauthEncryptedRefreshToken'

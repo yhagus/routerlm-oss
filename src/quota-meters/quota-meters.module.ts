@@ -1,3 +1,4 @@
+import { SnapshotModule } from '@/snapshot/snapshot.module';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HttpClientModule } from '@nestjs/http-client';
@@ -30,6 +31,7 @@ import { UpstreamModule } from '@/upstream/upstream.module';
       }),
     }),
     UpstreamModule,
+    SnapshotModule,
   ],
   controllers: [ProviderAccountQuotaController],
   providers: [

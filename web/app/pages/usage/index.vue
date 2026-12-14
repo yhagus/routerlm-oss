@@ -37,7 +37,14 @@ import { percent } from '~/lib/chart';
 import { actionsColumn, DATA_TABLE_PAGE_SIZE, type DataTableColumn } from '~/lib/dataTable';
 import { formatLogTime } from '~/lib/dateFormats';
 import { SERVICE_TIER_LABELS, SERVICE_TIERS } from '~/lib/parameterPolicy';
-import { isApiKeyChoice, isUuid, listParam, missingOptions, PLAYGROUND } from '~/lib/queryFilters';
+import {
+  isApiKeyChoice,
+  isUuid,
+  listParam,
+  missingOptions,
+  PLAYGROUND,
+  QUOTA_WARM_UP,
+} from '~/lib/queryFilters';
 import { type ModelLabel, modelOptionOf, recordedModelLabelOf } from '~/lib/routing';
 
 const workspacePath = useWorkspacePath();
@@ -46,7 +53,10 @@ useHead({ title: 'Usage' });
 
 const timeRange = useQueryParam<TimeRange>('range', { default: '24h', isValid: isTimeRange });
 const modelFilter = useQueryList('model', { isValid: isUuid });
-const apiKeyFilter = useQueryList('key', { isValid: isApiKeyChoice, order: [PLAYGROUND] });
+const apiKeyFilter = useQueryList('key', {
+  isValid: isApiKeyChoice,
+  order: [PLAYGROUND, QUOTA_WARM_UP],
+});
 const modelAllowanceFilter = useQueryList('modelAllowance', { isValid: isUuid });
 const serviceTierFilter = useQueryList('serviceTier', {
   isValid: oneOf(SERVICE_TIERS),
@@ -141,6 +151,7 @@ const modelOptions = computed(() => {
 const apiKeyOptions = computed(() => {
   const known = [
     { value: PLAYGROUND, label: 'Playground' },
+    { value: QUOTA_WARM_UP, label: 'Quota Warm-up' },
     ...(apiKeys.value ?? []).map((apiKey) => ({ value: apiKey.id, label: apiKey.name })),
   ];
   return [...known, ...missingOptions(apiKeyFilter.value, known)];
@@ -177,8 +188,9 @@ const activeFilters = computed<ActiveFilter[]>(() => [
 const filterQuery = computed(() => ({
   from: from.value,
   modelId: listParam(modelFilter.value),
-  apiKeyId: listParam(apiKeyFilter.value.filter((value) => value !== PLAYGROUND)),
+  apiKeyId: listParam(apiKeyFilter.value.filter(isUuid)),
   modelAllowanceId: listParam(modelAllowanceFilter.value),
+  isQuotaWarmUp: apiKeyFilter.value.includes(QUOTA_WARM_UP) ? true : undefined,
   isPlayground: apiKeyFilter.value.includes(PLAYGROUND) ? true : undefined,
   serviceTier: listParam(serviceTierFilter.value),
   isServedFromResponseCache: isServedFromResponseCacheParam(responseCacheFilter.value),
@@ -405,7 +417,8 @@ function columnClass(columnId: string): Record<string, boolean> {
         <template v-else>{{ modelCellOf(log).label }}</template>
       </template>
       <template #cell-apiKey="{ row: log }">
-        <template v-if="log.isPlayground">Playground</template>
+        <template v-if="log.isQuotaWarmUp">Quota Warm-up</template>
+        <template v-else-if="log.isPlayground">Playground</template>
         <template v-else>{{ log.apiKeyName ?? (log.apiKeyId ? 'Deleted API Key' : '—') }}</template>
       </template>
       <template #cell-upstreamModel="{ row: log }">

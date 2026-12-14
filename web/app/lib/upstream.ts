@@ -393,7 +393,21 @@ export type ProviderAccountQuota = Pick<
   'quotaCheckedAt' | 'quotaError' | 'quotaMeters' | 'usageResets'
 >;
 
+export type WarmUp =
+  | { mode: 'recovery'; upstreamModelId: string }
+  | { mode: 'scheduled'; upstreamModelId: string; times: string[]; timeZone: string };
+export interface WarmUpState {
+  checkedAt?: number;
+  status?: 'success' | 'failed' | 'skipped';
+  reason?: string;
+  lastSuccessAt?: number;
+  resetAt?: number;
+  retryAt?: number;
+}
+
 export interface ProviderAccount {
+  warmUp: WarmUp | null;
+  warmUpState: WarmUpState;
   id: string;
   userId: string;
   providerId: string;

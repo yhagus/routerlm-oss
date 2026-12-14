@@ -18,7 +18,14 @@ import {
   type ErrorCaptureSummary,
 } from '~/lib/errorCaptures';
 import { ERROR_ORIGIN_LABELS, ERROR_ORIGINS } from '~/lib/errorOrigins';
-import { isApiKeyChoice, isUuid, listParam, missingOptions, PLAYGROUND } from '~/lib/queryFilters';
+import {
+  isApiKeyChoice,
+  isUuid,
+  listParam,
+  missingOptions,
+  PLAYGROUND,
+  QUOTA_WARM_UP,
+} from '~/lib/queryFilters';
 import { modelOptionOf } from '~/lib/routing';
 import type { ProviderAccount } from '~/lib/upstream';
 import { isTimeRange, TIME_RANGES, type TimeRange, timeRangeStart } from '~/lib/usage';
@@ -47,7 +54,10 @@ const outcomeFilter = useQueryList('outcome', {
   order: CAPTURE_OUTCOMES,
 });
 const modelFilter = useQueryList('model', { isValid: isUuid });
-const apiKeyFilter = useQueryList('key', { isValid: isApiKeyChoice, order: [PLAYGROUND] });
+const apiKeyFilter = useQueryList('key', {
+  isValid: isApiKeyChoice,
+  order: [PLAYGROUND, QUOTA_WARM_UP],
+});
 const errorOriginFilter = useQueryList('errorOrigin', {
   isValid: oneOf(ERROR_ORIGINS),
   order: ERROR_ORIGINS,
@@ -121,6 +131,7 @@ const modelOptions = computed(() => {
 const apiKeyOptions = computed(() => {
   const known = [
     { value: PLAYGROUND, label: 'Playground' },
+    { value: QUOTA_WARM_UP, label: 'Quota Warm-up' },
     ...(apiKeys.value ?? []).map((apiKey) => ({ value: apiKey.id, label: apiKey.name })),
   ];
   return [...known, ...missingOptions(apiKeyFilter.value, known)];
@@ -159,7 +170,8 @@ const {
     failureReason: listParam(failureReasonFilter.value),
     outcome: listParam(outcomeFilter.value),
     modelId: listParam(modelFilter.value),
-    apiKeyId: listParam(apiKeyFilter.value.filter((value) => value !== PLAYGROUND)),
+    apiKeyId: listParam(apiKeyFilter.value.filter(isUuid)),
+    isQuotaWarmUp: apiKeyFilter.value.includes(QUOTA_WARM_UP) ? true : undefined,
     isPlayground: apiKeyFilter.value.includes(PLAYGROUND) ? true : undefined,
     errorOrigin: listParam(errorOriginFilter.value),
     integrationId: listParam(integrationFilter.value),
@@ -309,7 +321,13 @@ const columns: DataTableColumn<ErrorCaptureSummary>[] = [
       </template>
       <template #cell-model="{ row: capture }">{{ capture.modelName ?? '—' }}</template>
       <template #cell-apiKey="{ row: capture }">
-        {{ capture.isPlayground ? 'Playground' : (capture.apiKeyName ?? '—') }}
+        {{
+          capture.isQuotaWarmUp
+            ? 'Quota Warm-up'
+            : capture.isPlayground
+              ? 'Playground'
+              : (capture.apiKeyName ?? '—')
+        }}
       </template>
       <template #cell-integration="{ row: capture }">{{ capture.integrationName ?? '—' }}</template>
       <template #cell-customer="{ row: capture }">{{ capture.customerId ?? '—' }}</template>

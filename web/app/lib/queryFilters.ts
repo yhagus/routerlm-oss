@@ -1,3 +1,4 @@
+export const QUOTA_WARM_UP = 'quota-warm-up';
 export const PLAYGROUND = 'playground';
 const SHORT_ID_LENGTH = 8;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -12,7 +13,7 @@ export function isUuid(value: string): value is string {
 }
 
 export function isApiKeyChoice(value: string): value is string {
-  return value === PLAYGROUND || isUuid(value);
+  return value === QUOTA_WARM_UP || value === PLAYGROUND || isUuid(value);
 }
 
 export function missingOptions(

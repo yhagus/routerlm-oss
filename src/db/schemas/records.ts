@@ -107,6 +107,7 @@ export const usageLogs = pgTable(
       .default(sql`pg_current_xact_id()`),
     userId: uuid('user_id'),
     userEmail: text('user_email'),
+    isQuotaWarmUp: boolean('is_quota_warm_up').notNull().default(false),
     isPlayground: boolean('is_playground').notNull().default(false),
     modelId: uuid('model_id'),
     modelName: text('model_name'),
@@ -163,6 +164,10 @@ export const usageLogs = pgTable(
     isServedFromResponseCache: boolean('served_from_response_cache').notNull().default(false),
   },
   (table) => [
+    index('usage_logs_provider_account_id_created_at_idx').on(
+      table.providerAccountId,
+      table.createdAt,
+    ),
     index('usage_logs_created_at_idx').on(table.createdAt),
     index('usage_logs_user_id_created_at_idx').on(table.userId, table.createdAt),
     index('usage_logs_api_key_id_created_at_idx').on(table.apiKeyId, table.createdAt),
