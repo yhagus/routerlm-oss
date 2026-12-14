@@ -1,3 +1,27 @@
+# v9.3.0 (2026-12-14)
+
+#### Notable changes
+
+**Upgrade**
+* Apply the `company_profiles_and_email_onboarding` migration before updating the API and worker. Existing Users confirm their Brand Name on their next dashboard visit. Workspaces and API Keys stay in place. – [ce1aa6d](https://github.com/yhagus/routerlm-oss/commit/ce1aa6da2cf10f60dd20521fb76118f22a5a6dfa)
+* Enable SMTP in **Settings → Email settings** to send invitations and password resets. Set the public Dashboard URL and run the worker with the same `ENCRYPTION_KEY` as the API. Without SMTP, use **Add User** and the [operator recovery command](https://github.com/yhagus/routerlm-oss/blob/v9.3.0/docs/user-onboarding.md#operator-recovery-without-email). – [ce1aa6d](https://github.com/yhagus/routerlm-oss/commit/ce1aa6da2cf10f60dd20521fb76118f22a5a6dfa)
+* Dashboard API clients must supply `brandName` during setup and User creation. `PUT /api/users/:id/password` now requests a reset email. Maintainers can no longer set another User’s password directly. – [ce1aa6d](https://github.com/yhagus/routerlm-oss/commit/ce1aa6da2cf10f60dd20521fb76118f22a5a6dfa)
+* PostgreSQL now stores Company profiles, language preferences, invitation addresses and invitation history. Email logs retain recipient addresses and delivery status for 30 days. – [ce1aa6d](https://github.com/yhagus/routerlm-oss/commit/ce1aa6da2cf10f60dd20521fb76118f22a5a6dfa)
+
+**Company profiles**
+* Edit a Brand Name and optional logo from **Profile**. Each Company has a permanent, unique Brand Slug. Maintainers can identify and edit Companies from **Users**. – [ce1aa6d](https://github.com/yhagus/routerlm-oss/commit/ce1aa6da2cf10f60dd20521fb76118f22a5a6dfa)
+
+**Invitations and account recovery**
+* Invite a Tenant by email, then resend or revoke the invitation from **Users**. Recipients have seven days to set up their Company and password. Users created with **Add User** replace their temporary password at first sign-in. – [ce1aa6d](https://github.com/yhagus/routerlm-oss/commit/ce1aa6da2cf10f60dd20521fb76118f22a5a6dfa)
+* Request a single-use, 30-minute password reset link from **Users** or **Forgot password?**. Completing the reset ends all dashboard sessions for that User. – [ce1aa6d](https://github.com/yhagus/routerlm-oss/commit/ce1aa6da2cf10f60dd20521fb76118f22a5a6dfa)
+* Send test emails and review delivery failures in **Settings**. The worker retries failed deliveries up to three attempts. Emails and invitation setup support English and Indonesian. – [ce1aa6d](https://github.com/yhagus/routerlm-oss/commit/ce1aa6da2cf10f60dd20521fb76118f22a5a6dfa)
+
+#### Features
+* `users`
+  * [ce1aa6d](https://github.com/yhagus/routerlm-oss/commit/ce1aa6da2cf10f60dd20521fb76118f22a5a6dfa) feat(users): add Company profiles, email invitations and password recovery
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v9.2.0...v9.3.0
+
 # v9.2.0 (2026-12-14)
 
 #### Notable changes
