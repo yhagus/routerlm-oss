@@ -279,6 +279,24 @@
       }
     },
     {
+      "upstreamModelId": "global.openai.gpt-6.3-astra",
+      "name": "GPT-6.3 Astra",
+      "releaseDate": "2026-12-11",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 8,
+      "outputPrice": 40,
+      "cacheReadPrice": 0.4,
+      "cacheWritePrice": 10,
+      "protocols": ["openai-chat", "openai-responses"],
+      "source": {
+        "urls": ["https://models.dev/"],
+        "retrievedOn": "2026-12-15"
+      },
+      "notes": "Long-context rates apply to the whole request once input exceeds 272K tokens: input 16, output 60, cache read 0.8, cache write 20."
+    },
+    {
       "upstreamModelId": "global.openai.gpt-6.2-astra",
       "name": "GPT-6.2 Astra",
       "releaseDate": "2026-11-17",

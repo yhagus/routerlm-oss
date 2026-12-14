@@ -125,8 +125,8 @@
     },
     {
       "upstreamModelId": "deepseek-v4.1-flash",
-      "name": "DeepSeek V4.1 Flash 1017",
-      "releaseDate": "2026-10-17",
+      "name": "DeepSeek V4.1 Flash 1214",
+      "releaseDate": "2026-12-14",
       "capabilities": ["vision", "tools", "reasoning"],
       "contextSize": 1000000,
       "maxOutputTokens": 384000,
@@ -137,9 +137,10 @@
       "source": {
         "urls": [
           "https://opencode.ai/docs/console/models",
-          "https://opencode.ai/inference/go/v1/models"
+          "https://opencode.ai/inference/go/v1/models",
+          "https://models.dev/"
         ],
-        "retrievedOn": "2026-11-17"
+        "retrievedOn": "2026-12-15"
       },
       "notes": "Context size, max output, vision and release date are what the live /models JSON reports; prices are the pay-as-you-go table on opencode.ai/docs/console/models, the equivalent Cost of a request. Cache write is not published and is set to the input price. The price is the peak price (01:00-04:00 and 06:00-10:00 UTC, Monday to Friday), double the off-peak price in the live JSON (0.15/0.60/0.003), so Cost is never understated."
     },

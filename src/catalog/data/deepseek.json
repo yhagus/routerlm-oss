@@ -39,8 +39,8 @@
   "upstreamModels": [
     {
       "upstreamModelId": "deepseek-flash",
-      "name": "DeepSeek V4.1 Flash 1017",
-      "releaseDate": "2026-10-17",
+      "name": "DeepSeek V4.1 Flash 1214",
+      "releaseDate": "2026-12-14",
       "capabilities": ["vision", "tools", "reasoning", "structured-output"],
       "contextSize": 1048576,
       "maxOutputTokens": 393216,
@@ -50,7 +50,7 @@
       "cacheWritePrice": 0.3,
       "source": {
         "urls": ["https://api-docs.deepseek.com/quick_start/pricing", "https://models.dev/"],
-        "retrievedOn": "2026-11-17"
+        "retrievedOn": "2026-12-15"
       },
       "notes": "Off-peak prices are in the DeepSeek Off-Peak window, with cache write at the off-peak input price. maxOutputTokens is the published maximum. Cache write is not published; caching is automatic and a first pass is billed as input, so it is set to the input price.",
       "windowPrices": [

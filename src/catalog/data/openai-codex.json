@@ -80,6 +80,35 @@
       }
     },
     {
+      "upstreamModelId": "gpt-6.3-astra",
+      "name": "GPT-6.3 Astra",
+      "releaseDate": "2026-12-11",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 872000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 8,
+      "outputPrice": 40,
+      "cacheReadPrice": 0.4,
+      "cacheWritePrice": 10,
+      "serviceTiers": ["fast"],
+      "tierPrices": {
+        "fast": {
+          "inputPrice": 16,
+          "outputPrice": 80,
+          "cacheReadPrice": 0.8,
+          "cacheWritePrice": 20
+        }
+      },
+      "source": {
+        "urls": [
+          "https://github.com/openai/codex/blob/main/codex-rs/models-manager/models.json",
+          "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+          "https://developers.openai.com/api/docs/pricing"
+        ],
+        "retrievedOn": "2026-12-15"
+      }
+    },
+    {
       "upstreamModelId": "gpt-6.2-astra",
       "name": "GPT-6.2 Astra",
       "releaseDate": "2026-11-17",

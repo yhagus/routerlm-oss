@@ -323,6 +323,27 @@
       "notes": "Over 272K prompt tokens OpenRouter charges input 16, output 60, cache read 0.8, cache write 20; Cost carries the base rate."
     },
     {
+      "upstreamModelId": "openai/gpt-6.3-astra",
+      "name": "GPT-6.3 Astra",
+      "releaseDate": "2026-12-11",
+      "protocols": ["openai-responses", "openai-chat"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 8,
+      "outputPrice": 40,
+      "cacheReadPrice": 0.4,
+      "cacheWritePrice": 10,
+      "source": {
+        "urls": [
+          "https://openrouter.ai/openai/gpt-6.3-astra",
+          "https://openrouter.ai/api/v1/models"
+        ],
+        "retrievedOn": "2026-12-15"
+      },
+      "notes": "Over 272K prompt tokens OpenRouter charges input 16, output 60, cache read 0.8, cache write 20; Cost carries the base rate."
+    },
+    {
       "upstreamModelId": "openai/gpt-6.2-astra",
       "name": "GPT-6.2 Astra",
       "releaseDate": "2026-11-17",
@@ -801,6 +822,26 @@
         "retrievedOn": "2026-11-28"
       },
       "notes": "Over NaNK prompt tokens OpenRouter charges input 0.075, output 0.3, cache read 0.0075; Cost carries the base rate. Over NaNK prompt tokens OpenRouter charges input 0.15, output 0.6, cache read 0.015; Cost carries the base rate."
+    },
+    {
+      "upstreamModelId": "deepseek/deepseek-v4.1-flash-1214",
+      "name": "DeepSeek V4.1 Flash 1214",
+      "releaseDate": "2026-12-14",
+      "protocols": [],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 393216,
+      "inputPrice": 0.15,
+      "outputPrice": 0.6,
+      "cacheReadPrice": 0.003,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1214",
+          "https://openrouter.ai/api/v1/models"
+        ],
+        "retrievedOn": "2026-12-15"
+      }
     },
     {
       "upstreamModelId": "deepseek/deepseek-v4.1-flash-1017",

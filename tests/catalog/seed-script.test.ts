@@ -183,6 +183,7 @@ describe('db:seed script (e2e)', () => {
     });
     expect(Object.fromEntries(codexModels.map((model) => [model.id, model.contextSize]))).toEqual({
       'gpt-6.2-sol': 872000,
+      'gpt-6.3-astra': 872000,
       'gpt-6.2-astra': 872000,
       'gpt-6-astra': 872000,
       'gpt-6.1-sol': 872000,
