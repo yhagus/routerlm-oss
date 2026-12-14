@@ -61,7 +61,7 @@ async function save() {
       <div class="field">
         <span class="field__label">Preferred language</span>
         <AppSelect v-model="language" label="Preferred language" :options="languages" />
-        <small class="user-hint">Used for emails and onboarding.</small>
+        <small class="user-hint">Used for emails, onboarding and release notes.</small>
       </div>
     </section>
     <section class="setup-panel account-panel">

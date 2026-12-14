@@ -1,3 +1,4 @@
+import { GATEWAY_VERSION } from '@/libs/models/gateway-version';
 import { randomUUID } from 'node:crypto';
 import { NotFoundException } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
@@ -34,7 +35,9 @@ export async function createProfile(
   const { brandName, brandLogo, language } = input;
   const brandSlug = await reserveSlug(tx, brandName);
   await tx.insert(companies).values({ userId, brandName, brandSlug, brandLogo });
-  await tx.insert(userPreferences).values({ userId, language, mustChangePassword });
+  await tx
+    .insert(userPreferences)
+    .values({ userId, language, mustChangePassword, lastSeenVersion: GATEWAY_VERSION });
 }
 
 export async function readProfile(db: Database | Transaction, userId: string) {
@@ -43,6 +46,7 @@ export async function readProfile(db: Database | Transaction, userId: string) {
       brandName: companies.brandName,
       brandLogo: companies.brandLogo,
       brandSlug: companies.brandSlug,
+      lastSeenVersion: userPreferences.lastSeenVersion,
       language: userPreferences.language,
       mustChangePassword: userPreferences.mustChangePassword,
     })

@@ -37,6 +37,7 @@ export interface DirectoryUser extends User, Company {}
 export type Language = 'en' | 'id';
 export interface UserProfile extends Company {
   language: Language;
+  lastSeenVersion: string | null;
   mustChangePassword: boolean;
 }
 export interface Invitation {

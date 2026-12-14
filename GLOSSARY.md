@@ -83,6 +83,16 @@ _Avoid_: Credit, package, bucket, sub-limit, model quota
 A request that has been admitted but is waiting for a slot under a Concurrency Limit, either its API Key's or that of the Provider Accounts that could serve it. It stops being one the moment it takes a slot, is refused for waiting too long, or its client goes; what became of it is then found in its Usage Log or Error Capture.
 _Avoid_: Queued request, pending request, postponed request, backlog
 
+### Dashboard updates
+
+**Dashboard Release Notes**:
+A plain-language account of what changed in one RouterLM version, how it affects Users and any action they need to take. Maintainers and Tenants see the same notes under **What's New**.
+_Avoid_: Developer changelog, commit list
+
+**Last Seen Version**:
+The most recent RouterLM version a User is considered caught up through. It belongs to the User across all Workspaces and devices.
+_Avoid_: Workspace version, installed version
+
 ### Upstream
 
 **Provider**:

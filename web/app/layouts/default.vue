@@ -41,7 +41,9 @@ watch([() => route.path, isMobile], () => (isMobileNavOpen.value = false));
 
 const activeItem = computed(() => navigationItemOf(route));
 const pageError = useError();
+const { t: updatesLabels } = useUpdatesLanguage();
 const pageTitle = computed(() => {
+  if (route.path === '/updates') return updatesLabels.value.name;
   if (route.path === '/profile') return 'Profile';
   if (activeItem.value) return activeItem.value.label;
   if (!pageError.value) return '';
@@ -197,6 +199,7 @@ async function signOut(): Promise<void> {
           </div>
           <div class="topbar__actions">
             <div v-show="workspaceId" id="workspace-actions"></div>
+            <WhatsNew v-if="profile" />
             <TimeZoneMenu />
             <AppSelect
               class="topbar__theme-select"

@@ -1,3 +1,5 @@
+import { MarkUpdatesSeenCommand } from './commands/impl/mark-updates-seen.command';
+import { seenVersionSchema, type SeenVersion } from './schemas/seen-version.schema';
 import { BrandLogoUpload } from '@/users/decorators/brand-logo.decorator';
 import { CurrentSession, CurrentUser, type SessionRecord } from '@nestjs/authentication';
 import { Body, Get, HttpCode, Post, Put } from '@nestjs/common';
@@ -26,6 +28,10 @@ export class ProfileController {
   @BrandLogoUpload()
   save(@CurrentUser() user: User, @Body({ schema: profileSchema }) input: ProfileInput) {
     return this.commands.execute(new UpdateProfileCommand(user.id, input));
+  }
+  @Put('last-seen-version')
+  markSeen(@CurrentUser() user: User, @Body({ schema: seenVersionSchema }) input: SeenVersion) {
+    return this.commands.execute(new MarkUpdatesSeenCommand(user.id, input.version));
   }
   @Post('password')
   @HttpCode(204)

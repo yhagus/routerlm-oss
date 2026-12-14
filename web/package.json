@@ -5,7 +5,8 @@
   "private": true,
   "scripts": {
     "build": "nuxt build",
-    "check": "bun run lint && bun run format:check && bun run typecheck && bun run check:mirrors",
+    "check:updates": "bun scripts/check-updates.ts",
+    "check": "bun run check:updates && bun run lint && bun run format:check && bun run typecheck && bun run check:mirrors",
     "check:mirrors": "cd .. && bun scripts/check-web-mirrors.ts",
     "dev": "nuxt dev",
     "format": "oxfmt app server nuxt.config.ts content.config.ts",
@@ -30,6 +31,7 @@
     "ai": "^7.0.184",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "compare-versions": "^6.1.1",
     "katex": "^0.19.1",
     "motion-v": "^2.13.0",
     "nanoid": "^6.0.2",

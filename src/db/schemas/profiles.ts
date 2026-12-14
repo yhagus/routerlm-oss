@@ -24,6 +24,7 @@ export const userPreferences = pgTable('user_preferences', {
   language: text('language', { enum: ['en', 'id'] })
     .notNull()
     .default('en'),
+  lastSeenVersion: text('last_seen_version'),
   mustChangePassword: boolean('must_change_password').notNull().default(false),
 });
 

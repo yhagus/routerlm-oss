@@ -269,6 +269,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0114 An experimental Rust chat engine serves the chat endpoints behind a setting](0114-an-experimental-rust-chat-engine-serves-the-chat-endpoints-behind-a-setting.md)
 - [0115 How the Rust chat engine departs from Nest where Rust forces it](0115-how-the-rust-chat-engine-departs-from-nest-where-rust-forces-it.md)
 - [0124 A migration is named for what it changes](0124-a-migration-is-named-for-what-it-changes.md)
+- [0135 Write Dashboard Release Notes for every RouterLM release](0135-dashboard-release-notes-are-written-for-users.md)
 
 ## upstream
 
@@ -350,6 +351,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0128 Model Discovery preserves Provider configuration](0128-model-discovery-preserves-provider-configuration.md)
 - [0133 A Company is one User's business profile](0133-a-company-is-one-users-business-profile.md)
 - [0134 Users choose their own reset password](0134-users-choose-their-own-reset-password.md)
+- [0135 Write Dashboard Release Notes for every RouterLM release](0135-dashboard-release-notes-are-written-for-users.md)
 - [0136 Quota Warm-up tracks use per Provider Account across restarts](0136-quota-warm-up-tracks-use-per-provider-account.md)
 
 ## Superseded and deprecated
