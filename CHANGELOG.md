@@ -1,3 +1,24 @@
+# v9.4.1 (2026-12-15)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do. This patch requires no database migration.
+
+**Catalog and Providers**
+* DeepSeek and OpenCode Go now list DeepSeek V4.1 Flash 1214 under their existing IDs. OpenRouter lists 1214 separately and keeps 1017 available. – [d674db9](https://github.com/yhagus/routerlm-oss/commit/d674db9633279a8be6fc5111998f6c43bc2e5dc0)
+* GPT-6.3 Astra joins the OpenAI, OpenAI Codex, Amazon Bedrock, OpenRouter and OrcaRouter catalogs. – [d674db9](https://github.com/yhagus/routerlm-oss/commit/d674db9633279a8be6fc5111998f6c43bc2e5dc0)
+
+#### Bug fixes
+* `catalog`
+  * [d674db9](https://github.com/yhagus/routerlm-oss/commit/d674db9633279a8be6fc5111998f6c43bc2e5dc0) fix(catalog): update DeepSeek V4.1 Flash to 1214 and list GPT-6.3 Astra
+
+#### Docs
+* `dashboard`
+  * [cad12ab](https://github.com/yhagus/routerlm-oss/commit/cad12ab24f3256b9668b276e99fc67002f47083f) docs(dashboard): record Settings and dashboard usability audits
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v9.4.0...v9.4.1
+
 # v9.4.0 (2026-12-14)
 
 #### Notable changes
