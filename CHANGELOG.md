@@ -1,3 +1,37 @@
+# v9.4.0 (2026-12-14)
+
+#### Notable changes
+
+**Upgrade**
+* Apply two additive migrations before updating the API and worker: `last_seen_version` adds a nullable column to `user_preferences`; `quota_warm_up` adds warm-up columns to `provider_accounts` and a `usage_logs.is_quota_warm_up` flag, and an index on `usage_logs (provider_account_id, created_at)`. Nothing is dropped or renamed, so the previous release keeps running while tasks roll. Quota Warm-up is off by default. – [1b451f0](https://github.com/yhagus/routerlm-oss/commit/1b451f0cf62b5283460f86f1a4b3e5ff03bae26d), [c6d805c](https://github.com/yhagus/routerlm-oss/commit/c6d805cdd60f731faf19bac55637c536cfcb117d)
+* PostgreSQL now stores each User's Last Seen Version, shared across their Workspaces and devices. – [1b451f0](https://github.com/yhagus/routerlm-oss/commit/1b451f0cf62b5283460f86f1a4b3e5ff03bae26d)
+* Update the API, worker and Rust chat engine together: the Snapshot gains the `identifyGatewayUpstream` Setting and the engine gains the `perch` Protocol. – [46ff10b](https://github.com/yhagus/routerlm-oss/commit/46ff10bf3b111cf5479cebd03e73013dae5e0a13)
+* New Setting **Identify gateway upstream** (`/api/settings/gateway-user-agent`, Maintainer-only) is on by default, so upstream requests keep sending `User-Agent: routerlm/<version>`. Turn it off to send an empty `user-agent`; a Provider's `fixedHeaders` still override it. – [46ff10b](https://github.com/yhagus/routerlm-oss/commit/46ff10bf3b111cf5479cebd03e73013dae5e0a13)
+* Perch AI is an optional Catalog Provider with Terms Risk and is not seeded until a Maintainer adds it. Existing Providers are unchanged. – [46ff10b](https://github.com/yhagus/routerlm-oss/commit/46ff10bf3b111cf5479cebd03e73013dae5e0a13)
+
+**Dashboard Release Notes**
+* **What's New** shows each version's notes in English or Bahasa Indonesia and an **Updates** archive page. RouterLM remembers the User's Last Seen Version (`PUT /api/profile/last-seen-version`) so each User sees new notes once. – [1b451f0](https://github.com/yhagus/routerlm-oss/commit/1b451f0cf62b5283460f86f1a4b3e5ff03bae26d)
+
+**Quota Warm-up**
+* Send a small "ping" to start an idle Provider Account's five-hour window, on a daily schedule in a chosen time zone or when the Quota Meter recovers. It supports OpenAI Codex, MiniMax M Plan and Kimi Code accounts and never spends a Usage Reset. – [c6d805c](https://github.com/yhagus/routerlm-oss/commit/c6d805cdd60f731faf19bac55637c536cfcb117d)
+* Configure it per Provider Account or for several accounts of one Provider (`POST /api/provider-accounts/configure-warm-up`), or use **Warm up now** (`POST /api/provider-accounts/:id/warm-up`). Warm-ups skip busy, Cooldown and Exhausted accounts, retry up to three sends per cycle and bypass the Response Cache. – [c6d805c](https://github.com/yhagus/routerlm-oss/commit/c6d805cdd60f731faf19bac55637c536cfcb117d)
+* Warm-up requests appear in Usage Logs under their own filterable source, use no API Key and count against no Spend Limit. – [c6d805c](https://github.com/yhagus/routerlm-oss/commit/c6d805cdd60f731faf19bac55637c536cfcb117d)
+
+**Catalog and Providers**
+* A Maintainer can add optional Catalog Providers from the **Providers** page (`GET/POST /api/providers/catalog`). Later seeds update them and keep their enabled status. – [46ff10b](https://github.com/yhagus/routerlm-oss/commit/46ff10bf3b111cf5479cebd03e73013dae5e0a13)
+* Perch AI is available through a new `perch` Protocol that talks to Perch directly, with a sign-in flow for its Provider Account. A Model's Parameter Policy supplies Perch's required operator prompt. Perch's Roost tiers have no Release Date. – [46ff10b](https://github.com/yhagus/routerlm-oss/commit/46ff10bf3b111cf5479cebd03e73013dae5e0a13)
+* `droppedParameters` now also applies to `openai-chat` Providers, which no longer receive parameters they discard. – [46ff10b](https://github.com/yhagus/routerlm-oss/commit/46ff10bf3b111cf5479cebd03e73013dae5e0a13)
+
+#### Features
+* `dashboard`
+  * [1b451f0](https://github.com/yhagus/routerlm-oss/commit/1b451f0cf62b5283460f86f1a4b3e5ff03bae26d) feat(dashboard): show release notes and track each user's last seen version
+* `providers`
+  * [46ff10b](https://github.com/yhagus/routerlm-oss/commit/46ff10bf3b111cf5479cebd03e73013dae5e0a13) feat(providers): add Perch AI and maintainer-selected catalog providers
+* `quota-meters`
+  * [c6d805c](https://github.com/yhagus/routerlm-oss/commit/c6d805cdd60f731faf19bac55637c536cfcb117d) feat(quota-meters): warm up idle provider accounts on schedule or recovery
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v9.3.0...v9.4.0
+
 # v9.3.0 (2026-12-14)
 
 #### Notable changes
