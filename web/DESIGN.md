@@ -321,6 +321,13 @@ Depth comes from tonal layering and soft ambient shadows rather than hard outlin
 
 **The Layered-Surface Rule.** Keep resting content surfaces flat and let tonal contrast, one-pixel separators, and soft ambient shadows establish hierarchy.
 
+### Route Field
+- **Style:** The dashboard canvas carries one fixed SVG behind every panel (`RouteField`, dashboard layout only, never the docs or auth screens): hairline request paths enter from the left edge, meet at one gateway node in the lower right (a `6px` ring with a slowly turning dashed halo), and fan out to provider nodes in the right gutter. Paths use the hairline colour; nodes are paper-filled with a hairline ring; no state colour, no fill, no gradient.
+- **Motion:** Four short packets (muted ink at 45%, `1.5px`) travel client → gateway → provider at `17–31s` linear loops; the halo turns once every `90s`. Both pause while the tab is hidden; under reduced motion the packets are removed and the halo stops.
+- **Why it exists:** The glass sidebar and top bar have something to blur, and the gutters show the product's own shape. It is ambient: it never reflects live traffic or health.
+
+**The One-Field Rule.** The route field is the only decorative layer. Panels stay opaque and nothing else animates at rest.
+
 ## Shapes
 
 The form language is gently rounded but controlled. Panels and section shells use `18px` corners, the floating sidebar uses `22px`, and compact controls use `8–10px`. Pills are reserved for status tags and never used as the default shape for large controls. Borders are one-pixel neutral hairlines.
@@ -396,7 +403,7 @@ The family also holds three in-between steps, each with a fixed job: `6px` for s
 - **Do** restyle vendored shadcn-vue and AI Elements components with Tailwind classes on their `class` prop.
 
 ### Don't:
-- **Don't** introduce gradients, decorative patterns, or arbitrary bright accents.
+- **Don't** introduce gradients, decorative patterns (beyond the Route Field), or arbitrary bright accents.
 - **Don't** use pills for large buttons, cards, or navigation containers.
 - **Don't** turn every metric into a separate floating card; preserve the band and panel compositions.
 - **Don't** use monospace as a generic technical costume; reserve tabular numerals for measured data.

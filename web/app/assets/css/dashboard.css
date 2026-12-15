@@ -237,6 +237,7 @@ select:focus-visible {
   min-height: 100vh;
   display: flex;
   background: var(--paper);
+  isolation: isolate;
 }
 .sidebar {
   width: 240px;

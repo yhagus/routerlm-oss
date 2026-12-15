@@ -106,6 +106,7 @@ async function signOut(): Promise<void> {
 
 <template>
   <div class="app-shell">
+    <RouteField />
     <DialogRoot v-model:open="isMobileNavOpen">
       <DialogOverlay v-if="isMobile" class="nav-scrim" />
       <component
