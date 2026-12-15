@@ -255,7 +255,9 @@ The visual language uses light and dark tonal layers, floating glass navigation,
 
 ## Colors
 
-The palette is predominantly Apple-style neutral gray, with one semantic accent family for operational state. Dark mode maps the same roles to near-black and graphite surfaces.
+The palette is predominantly Apple-style neutral gray, with one semantic accent family for operational state. Dark mode maps the same roles to graphite surfaces: canvas `#1a1a1d`, panels `#242428`, secondary panel `#2a2a2e`, chips `#34343a`, hairlines `#3d3d42` / `#333338`.
+
+**The No-Black Rule.** The dark canvas never drops toward `#000`; it stays a graphite around 10% lightness, and every surface above it steps up from there, so panels read by tone, not by heavy shadow.
 
 ### Primary
 - **Graphite Ink** (`#1d1d1f`): Primary text, active navigation, and the readable foreground of light surfaces.
@@ -348,7 +350,7 @@ The family also holds three in-between steps, each with a fixed job: `6px` for s
 
 ### Cards / Containers
 - **Corner Style:** `18px` panel radius, `1px` soft border.
-- **Background:** White panel over paper-gray canvas; dark mode swaps to graphite surfaces.
+- **Background:** White panel over paper-gray canvas; dark mode swaps to graphite surfaces (never near-black).
 - **Shadow Strategy:** Panel ambient shadow at rest, with stronger floating shadow only for chrome.
 - **Internal Padding:** Common panel heading and content inset is `18–21px`.
 
