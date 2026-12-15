@@ -1,3 +1,26 @@
+# v9.5.0 (2026-12-15)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do. This release adds no database migration and no new environment variable or config key. Tenants and API clients that do not send the new `x-workspace-users` header see the same results as before. – [1ff3b4b](https://github.com/yhagus/routerlm-oss/commit/1ff3b4b719596eeb92f814f5d9d4ef08da322052)
+
+**Users and Workspaces**
+* Maintainers get a **User Filter** (Maintainer-only) on the main dashboard's Usage, Waiting Requests, Affinities, Error Captures, Models and Groups pages: Self, All Users, or one or more chosen Users searchable by Brand Name or email. Usage opens on All Users and the other five on Self; the choice is kept in the URL, and Reset restores the default. Combined views add a User column, limit dependent filters to the selected Workspaces and label records of Deleted Users and Unknown Users. All Users keeps retained records of Deleted Users in historical totals. – [1ff3b4b](https://github.com/yhagus/routerlm-oss/commit/1ff3b4b719596eeb92f814f5d9d4ef08da322052)
+* API: the dashboard endpoints behind these pages accept an `x-workspace-users` header (`all`, or a comma-separated list of User IDs plus `deleted` and `unknown`). Only a Maintainer on their own main dashboard may send it; anyone else gets 403 and a malformed value gets 400. New endpoint `GET /api/usage/filter-choices` lists the filter options for the selection. Usage Log and Error Capture details of a Deleted User stay readable without opening a Workspace. Writes still target exactly one Workspace. – [1ff3b4b](https://github.com/yhagus/routerlm-oss/commit/1ff3b4b719596eeb92f814f5d9d4ef08da322052)
+* The Users page links to a User's Workspace from the Company name and the email, and the row menu gains **View details** (Maintainer-only, as is the page). – [c1526ac](https://github.com/yhagus/routerlm-oss/commit/c1526ac9066848e2f7ccf400a132c1cf8597437b)
+
+**Other improvements**
+* The Users page no longer shows the email-setup hint under its heading or on the Invite and Resend buttons; **Reset password** keeps its hint inside a User's Workspace. – [c1526ac](https://github.com/yhagus/routerlm-oss/commit/c1526ac9066848e2f7ccf400a132c1cf8597437b)
+
+
+#### Features
+* `dashboard`
+  * [c1526ac](https://github.com/yhagus/routerlm-oss/commit/c1526ac9066848e2f7ccf400a132c1cf8597437b) feat(dashboard): link users to their workspace from the users list
+  * [1ff3b4b](https://github.com/yhagus/routerlm-oss/commit/1ff3b4b719596eeb92f814f5d9d4ef08da322052) feat(dashboard): let maintainers filter usage and workspace data by user
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v9.4.1...v9.5.0
+
 # v9.4.1 (2026-12-15)
 
 #### Notable changes
