@@ -6,17 +6,18 @@ import { modelGroups, models, routes } from '@/db/schemas';
 import type { ModelSummary } from '@/routing/models/model';
 import { findGroupsByModelId } from '@/routing/models/model-group-memberships';
 import { ListModelsQuery } from '@/routing/queries/impl/list-models.query';
-import { inWorkspaceOf } from '@/libs/models/workspace-ownership';
+import { selectedOwner } from '@/libs/models/workspace-selection';
 
 @QueryHandler(ListModelsQuery)
 export class ListModelsHandler implements IQueryHandler<ListModelsQuery> {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async execute({ userId }: ListModelsQuery): Promise<ModelSummary[]> {
+  async execute({ scope }: ListModelsQuery): Promise<ModelSummary[]> {
     const [rows, groupsByModelId] = await Promise.all([
       this.db
         .select({
           id: models.id,
+          userId: models.userId,
           name: models.name,
           displayName: models.displayName,
           kind: models.kind,
@@ -26,10 +27,10 @@ export class ListModelsHandler implements IQueryHandler<ListModelsQuery> {
         })
         .from(models)
         .leftJoin(routes, eq(routes.modelId, models.id))
-        .where(inWorkspaceOf(models, userId))
+        .where(selectedOwner(models.userId, scope))
         .groupBy(models.id)
         .orderBy(asc(models.name)),
-      findGroupsByModelId(this.db, inWorkspaceOf(modelGroups, userId)),
+      findGroupsByModelId(this.db, selectedOwner(modelGroups.userId, scope)),
     ]);
     return rows.map((row) => ({ ...row, groups: groupsByModelId.get(row.id) ?? [] }));
   }

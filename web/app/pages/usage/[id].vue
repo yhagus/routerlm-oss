@@ -20,13 +20,13 @@ import {
 } from '~/lib/usage';
 import { isPageAt } from '~/lib/navigation';
 
-const workspacePath = useWorkspacePath();
+const { link: workspacePath, headers } = useHistoricalRecord();
 
 const {
   data: usageLog,
   error: loadError,
   refresh,
-} = useDashboardApi<UsageLogDetail>(`/usage/${String(useRoute().params.id)}`);
+} = useDashboardApi<UsageLogDetail>(`/usage/${String(useRoute().params.id)}`, { headers });
 useMissingResource(() => isNotFound(loadError.value), 'Usage Log');
 const { data: modelChoices } = useDashboardApi<ModelChoice[]>('/api-keys/model-choices');
 const modelHeading = computed(() => {
@@ -40,7 +40,10 @@ useHead({ title: 'Usage Log' });
 const backTo = computed(() => {
   const listPath = workspacePath('/usage');
   const previous: unknown = window.history.state?.back;
-  return typeof previous === 'string' && isPageAt(previous, listPath) ? previous : listPath;
+  return typeof previous === 'string' &&
+    (isPageAt(previous, listPath) || isPageAt(previous, '/usage'))
+    ? previous
+    : listPath;
 });
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' });

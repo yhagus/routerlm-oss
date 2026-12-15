@@ -19,8 +19,20 @@ A User whose access is restricted to their own isolated workspace, with read-onl
 _Avoid_: Member, sub-account, workspace user
 
 **Workspace**:
-The resources and records one User owns: their Provider Accounts, custom Providers and Upstream Models, Models, Model Groups, Routes, API Keys, Integrations and the Usage Logs and Error Captures of their traffic. Every request runs in exactly one Workspace, the one of the API Key's User or, in the dashboard, of the signed-in User; a Maintainer may open another User's Workspace without signing in as them. "The Workspace's owner" means that User, not a Maintainer.
+The resources and records one User owns: their Provider Accounts, custom Providers and Upstream Models, Models, Model Groups, Routes, API Keys, Integrations and the Usage Logs and Error Captures of their traffic. Every admitted inference request runs in exactly one Workspace, the one of the API Key's User or, in the dashboard, of the signed-in User; a Maintainer may open another User's Workspace without signing in as them. "The Workspace's owner" means that User, not a Maintainer.
 _Avoid_: tenant (for the resources), account, organization, team
+
+**User Filter**:
+The Maintainer's choice of whose Workspace data to view together. Self means the Maintainer's own Workspace and All Users includes every Workspace, retained records of Deleted Users and records with an Unknown User.
+_Avoid_: Customer filter, Workspace switcher
+
+**Deleted User**:
+A former User whose Workspace has been removed but whose Usage Logs and Error Captures may remain in the gateway's history.
+_Avoid_: Disabled User, inactive User
+
+**Unknown User**:
+A label for a record whose owning User could not be identified. A Deleted User still has a known identity in the record.
+_Avoid_: Anonymous User
 
 **Company**:
 The business profile of exactly one User. Each Company has a Brand Name, an optional Brand Logo and, once its name is confirmed, a Brand Slug.

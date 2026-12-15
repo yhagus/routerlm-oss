@@ -152,6 +152,10 @@ describe('Waiting Requests API (e2e)', () => {
     const waitingResponse = chat();
     await untilWaiting(1);
     const { available, lines, requests } = await waitingRequests();
+    const { body: owner } = await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Cookie', adaCookie)
+      .expect(200);
     const apiKeyHolder = { kind: 'api-key', id: apiKey.id, apiKeyName: 'client' };
 
     expect(available).toBe(true);
@@ -159,6 +163,7 @@ describe('Waiting Requests API (e2e)', () => {
     expect(requests).toEqual([
       {
         id: expect.any(String),
+        userId: owner.id,
         waitingSince: expect.any(String),
         deadline: expect.any(String),
         waitedMs: expect.any(Number),

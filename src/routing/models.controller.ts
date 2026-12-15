@@ -1,3 +1,5 @@
+import type { Workspace } from '@/auth/models/workspace';
+import { selectedWorkspaces, USER_FILTER_HEADER } from '@/auth/models/workspace-selection';
 import { DeletePersonaCommand } from './commands/impl/delete-persona.command';
 import { SavePersonaCommand } from './commands/impl/save-persona.command';
 import {
@@ -12,6 +14,7 @@ import {
   Body,
   Delete,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Param,
@@ -19,7 +22,7 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { WorkspaceOwnerId } from '@/auth/decorators/current-workspace.decorator';
+import { CurrentWorkspace, WorkspaceOwnerId } from '@/auth/decorators/current-workspace.decorator';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { DashboardController } from '@/auth/decorators/dashboard-controller.decorator';
 import { CreateModelCommand } from './commands/impl/create-model.command';
@@ -44,8 +47,11 @@ export class ModelsController {
   ) {}
 
   @Get()
-  listModels(@WorkspaceOwnerId() ownerId: string): Promise<ModelSummary[]> {
-    return this.queryBus.execute(new ListModelsQuery(ownerId));
+  listModels(
+    @CurrentWorkspace() workspace: Workspace,
+    @Headers(USER_FILTER_HEADER) filterUsers: string | undefined,
+  ): Promise<ModelSummary[]> {
+    return this.queryBus.execute(new ListModelsQuery(selectedWorkspaces(workspace, filterUsers)));
   }
 
   @Get(':id')

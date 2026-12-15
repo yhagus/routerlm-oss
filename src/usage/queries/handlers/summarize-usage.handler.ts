@@ -1,3 +1,4 @@
+import type { WorkspaceSelection } from '@/auth/models/workspace-selection';
 import { type IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { count, type SQL, sql } from 'drizzle-orm';
@@ -18,12 +19,12 @@ const P5 = 0.05;
 export class SummarizeUsageHandler implements IQueryHandler<SummarizeUsageQuery> {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async execute({ ownerId, filter }: SummarizeUsageQuery): Promise<UsageSummary> {
-    const [summary] = await this.summarize(ownerId, filter);
+  async execute({ scope, filter }: SummarizeUsageQuery): Promise<UsageSummary> {
+    const [summary] = await this.summarize(scope, filter);
     return summary;
   }
 
-  private summarize(ownerId: string, filter: UsageFilter) {
+  private summarize(scope: WorkspaceSelection, filter: UsageFilter) {
     return this.db
       .select({
         requestCount: count(),
@@ -42,7 +43,7 @@ export class SummarizeUsageHandler implements IQueryHandler<SummarizeUsageQuery>
         outputSpeedP5: outputSpeedPercentile(P5),
       })
       .from(usageLogs)
-      .where(whereFilter(ownerId, filter));
+      .where(whereFilter(scope, filter));
   }
 }
 

@@ -1,7 +1,10 @@
+import type { Workspace } from '@/auth/models/workspace';
+import { selectedWorkspaces, USER_FILTER_HEADER } from '@/auth/models/workspace-selection';
 import {
   Body,
   Delete,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Param,
@@ -9,7 +12,7 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { WorkspaceOwnerId } from '@/auth/decorators/current-workspace.decorator';
+import { CurrentWorkspace, WorkspaceOwnerId } from '@/auth/decorators/current-workspace.decorator';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { DashboardController } from '@/auth/decorators/dashboard-controller.decorator';
 import { CreateModelGroupCommand } from './commands/impl/create-model-group.command';
@@ -32,8 +35,13 @@ export class ModelGroupsController {
   ) {}
 
   @Get()
-  listModelGroups(@WorkspaceOwnerId() ownerId: string): Promise<ModelGroupSummary[]> {
-    return this.queryBus.execute(new ListModelGroupsQuery(ownerId));
+  listModelGroups(
+    @CurrentWorkspace() workspace: Workspace,
+    @Headers(USER_FILTER_HEADER) filterUsers: string | undefined,
+  ): Promise<ModelGroupSummary[]> {
+    return this.queryBus.execute(
+      new ListModelGroupsQuery(selectedWorkspaces(workspace, filterUsers)),
+    );
   }
 
   @Post()

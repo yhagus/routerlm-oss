@@ -3,6 +3,7 @@ import type { ParameterPolicy } from '~/lib/parameterPolicy';
 import type { Capability, ModelKind } from '~/lib/upstream';
 
 export interface ModelSummary {
+  userId: string;
   id: string;
   name: string;
   displayName: string | null;

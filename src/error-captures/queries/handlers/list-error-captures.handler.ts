@@ -12,8 +12,8 @@ import { ListErrorCapturesQuery } from '@/error-captures/queries/impl/list-error
 export class ListErrorCapturesHandler implements IQueryHandler<ListErrorCapturesQuery> {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async execute({ ownerId, pageQuery }: ListErrorCapturesQuery): Promise<ErrorCapturePage> {
-    const where = whereErrorCaptureFilter(ownerId, pageQuery);
+  async execute({ scope, pageQuery }: ListErrorCapturesQuery): Promise<ErrorCapturePage> {
+    const where = whereErrorCaptureFilter(scope, pageQuery);
     const [rows, [{ total }]] = await Promise.all([
       selectSummaryRows(this.db)
         .where(where)

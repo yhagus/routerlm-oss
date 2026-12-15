@@ -37,6 +37,7 @@ export interface PlaceInLine {
 }
 
 export interface WaitingRequest {
+  userId: string | null;
   id: string;
   waitingSince: string;
   deadline: string;

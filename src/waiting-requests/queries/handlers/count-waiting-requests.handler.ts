@@ -12,7 +12,11 @@ export class CountWaitingRequestsHandler implements IQueryHandler<CountWaitingRe
 
   async execute({ ownerId }: CountWaitingRequestsQuery): Promise<WaitingRequestCount> {
     try {
-      const waiters = await this.workspaceWaiters.of(ownerId);
+      const waiters = await this.workspaceWaiters.of({
+        ids: [ownerId],
+        deleted: false,
+        unknown: false,
+      });
       return { available: true, count: waiters.length };
     } catch (error) {
       this.logger.warn(`Waiting Requests not counted: ${String(error)}`);

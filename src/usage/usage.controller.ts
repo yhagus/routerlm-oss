@@ -1,7 +1,10 @@
-import { Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
+import { ListFilterChoicesQuery } from './queries/impl/list-filter-choices.query';
+import type { Workspace } from '@/auth/models/workspace';
+import { selectedWorkspaces, USER_FILTER_HEADER } from '@/auth/models/workspace-selection';
+import { Headers, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { QueryBus } from '@nestjs/cqrs';
 import { DashboardController } from '@/auth/decorators/dashboard-controller.decorator';
-import { WorkspaceOwnerId } from '@/auth/decorators/current-workspace.decorator';
+import { CurrentWorkspace } from '@/auth/decorators/current-workspace.decorator';
 import type { UsageLogDetail, UsageLogPage, UsageSummary } from './models/usage';
 import { ListUsageLogsQuery } from './queries/impl/list-usage-logs.query';
 import { ShowUsageLogQuery } from './queries/impl/show-usage-log.query';
@@ -19,25 +22,44 @@ export class UsageController {
 
   @Get()
   listUsageLogs(
-    @WorkspaceOwnerId() ownerId: string,
+    @CurrentWorkspace() workspace: Workspace,
+    @Headers(USER_FILTER_HEADER) filterUsers: string | undefined,
     @Query({ schema: usagePageQuerySchema }) query: UsagePageQuery,
   ): Promise<UsageLogPage> {
-    return this.queryBus.execute(new ListUsageLogsQuery(ownerId, query));
+    return this.queryBus.execute(
+      new ListUsageLogsQuery(selectedWorkspaces(workspace, filterUsers), query),
+    );
   }
 
   @Get('totals')
   summarizeUsage(
-    @WorkspaceOwnerId() ownerId: string,
+    @CurrentWorkspace() workspace: Workspace,
+    @Headers(USER_FILTER_HEADER) filterUsers: string | undefined,
     @Query({ schema: usageFilterSchema }) filter: UsageFilter,
   ): Promise<UsageSummary> {
-    return this.queryBus.execute(new SummarizeUsageQuery(ownerId, filter));
+    return this.queryBus.execute(
+      new SummarizeUsageQuery(selectedWorkspaces(workspace, filterUsers), filter),
+    );
+  }
+
+  @Get('filter-choices')
+  listFilterChoices(
+    @CurrentWorkspace() workspace: Workspace,
+    @Headers(USER_FILTER_HEADER) filterUsers: string | undefined,
+  ) {
+    return this.queryBus.execute(
+      new ListFilterChoicesQuery(selectedWorkspaces(workspace, filterUsers)),
+    );
   }
 
   @Get(':id')
   showUsageLog(
-    @WorkspaceOwnerId() ownerId: string,
+    @CurrentWorkspace() workspace: Workspace,
+    @Headers(USER_FILTER_HEADER) filterUsers: string | undefined,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<UsageLogDetail> {
-    return this.queryBus.execute(new ShowUsageLogQuery(ownerId, id));
+    return this.queryBus.execute(
+      new ShowUsageLogQuery(selectedWorkspaces(workspace, filterUsers), id),
+    );
   }
 }

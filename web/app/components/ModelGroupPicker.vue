@@ -3,6 +3,8 @@ import { Plus } from '@lucide/vue';
 import { apiErrorMessage } from '~/lib/api';
 import { GROUP_SLUG_HINT, GROUP_SLUG_PATTERN, type ModelGroup } from '~/lib/modelGroups';
 
+import { WORKSPACE_SCOPE_HEADER } from '~/lib/workspaceScope';
+const props = defineProps<{ ownerId?: string }>();
 const groupIds = defineModel<string[]>({ required: true });
 
 const { $dashboardApi } = useNuxtApp();
@@ -10,7 +12,10 @@ const {
   data: groups,
   error: loadError,
   refresh,
-} = useDashboardApi<ModelGroup[]>('/model-groups', { key: 'model-groups' });
+} = useDashboardApi<ModelGroup[]>('/model-groups', {
+  key: 'model-groups',
+  workspaceUserId: props.ownerId,
+});
 const groupOptions = computed(() =>
   (groups.value ?? []).map((group) => ({
     label: `${group.name} (${group.slug})`,
@@ -41,6 +46,7 @@ async function createGroup(): Promise<void> {
   try {
     const created = await $dashboardApi<ModelGroup>('/model-groups', {
       method: 'POST',
+      headers: props.ownerId ? { [WORKSPACE_SCOPE_HEADER]: props.ownerId } : undefined,
       body: { name: draftName.value, slug: draftSlug.value },
     });
     await refresh();

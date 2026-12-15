@@ -12,8 +12,8 @@ import { ListUsageLogsQuery } from '@/usage/queries/impl/list-usage-logs.query';
 export class ListUsageLogsHandler implements IQueryHandler<ListUsageLogsQuery> {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async execute({ ownerId, pageQuery }: ListUsageLogsQuery): Promise<UsageLogPage> {
-    const where = whereFilter(ownerId, pageQuery);
+  async execute({ scope, pageQuery }: ListUsageLogsQuery): Promise<UsageLogPage> {
+    const where = whereFilter(scope, pageQuery);
     const [items, [{ total }]] = await Promise.all([
       this.db
         .select(usageLogSummaryColumns)

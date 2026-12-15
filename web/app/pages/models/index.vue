@@ -20,7 +20,7 @@ import {
 import { isStack, stackByKey, type StackedRow } from '~/lib/stacks';
 import { MODEL_KIND_LABELS, MODEL_KIND_OPTIONS, type ModelKind } from '~/lib/upstream';
 
-const workspacePath = useWorkspacePath();
+const users = useUserFilter('models');
 
 useHead({ title: 'Models' });
 
@@ -38,14 +38,22 @@ const {
   status: modelsStatus,
   error: loadError,
   refresh,
-} = useDashboardApi<ModelSummary[]>('/models');
+} = useDashboardApi<ModelSummary[]>('/models', users.request('models'));
 const isLoading = computed(() => modelsStatus.value === 'pending' && !models.value);
-const { data: groups } = useDashboardApi<ModelGroup[]>('/model-groups', { key: 'model-groups' });
+const { data: groups } = useDashboardApi<ModelGroup[]>('/model-groups', users.request('groups'));
 
-const groupSlugs = computed(() => (groups.value ?? []).map((group) => group.slug));
+function groupValue(group: ModelGroupRef) {
+  return users.combined ? group.id : group.slug;
+}
+users.onChange((includes, combined) => {
+  groupFilter.value = (groups.value ?? [])
+    .filter((group) => groupFilter.value.includes(groupValue(group)) && includes(group.userId))
+    .map((group) => (combined ? group.id : group.slug));
+});
+const groupSlugs = computed(() => (groups.value ?? []).map(groupValue));
 const groupFilter = useQueryList('group', { isValid: anyText, order: groupSlugs });
 const groupFilterOptions = computed(() => [
-  ...(groups.value ?? []).map((group) => ({ label: group.name, value: group.slug })),
+  ...(groups.value ?? []).map((group) => ({ label: users.named(group), value: groupValue(group) })),
   ...groupFilter.value
     .filter((slug) => !groupSlugs.value.includes(slug))
     .map((slug) => ({ label: `${slug} (not found)`, value: slug })),
@@ -61,7 +69,7 @@ function publicationsOf(model: ModelSummary): Publication[] {
 
 function isShownByGroupFilter(publication: Publication): boolean {
   if (groupFilter.value.length === 0) return true;
-  return publication.group !== null && groupFilter.value.includes(publication.group.slug);
+  return publication.group !== null && groupFilter.value.includes(groupValue(publication.group));
 }
 
 function comparePublications(first: Publication, second: Publication): number {
@@ -106,7 +114,8 @@ function isLeadRow(row: ModelRow): boolean {
   return !isStackMember(row);
 }
 
-const columns: DataTableColumn<ModelRow>[] = [
+const columns = computed<DataTableColumn<ModelRow>[]>(() => [
+  ...(users.showOwner ? [{ id: 'workspaceUser', header: 'User', enableHiding: false }] : []),
   {
     id: 'model',
     header: 'Model',
@@ -120,17 +129,24 @@ const columns: DataTableColumn<ModelRow>[] = [
   { id: 'routes', header: 'Routes' },
   { id: 'status', header: 'Status' },
   actionsColumn(),
-];
+]);
 
 const isCreateDialogOpen = ref(false);
 const newModelName = ref('');
 const newModelDisplayName = ref('');
 const newModelKind = ref<ModelKind>('chat');
 const newModelGroupIds = ref<string[]>([]);
+watch(
+  () => users.owner,
+  () => {
+    newModelGroupIds.value = [];
+  },
+);
 const isSaving = ref(false);
 const dialogError = ref('');
 
 function openCreateDialog(): void {
+  users.startCreate();
   newModelName.value = '';
   newModelDisplayName.value = '';
   newModelKind.value = 'chat';
@@ -158,6 +174,7 @@ async function createModel(): Promise<void> {
   try {
     const created = await $dashboardApi<Pick<ModelDetail, 'id' | 'name'>>('/models', {
       method: 'POST',
+      headers: users.writeHeaders(users.owner),
       body: {
         name: newModelName.value,
         displayName: displayNameValue(newModelDisplayName.value),
@@ -166,7 +183,7 @@ async function createModel(): Promise<void> {
       },
     });
     showToast(`Created ${created.name}. Add its Routes next.`);
-    await navigateTo(workspacePath(`/models/${created.id}`));
+    await navigateTo(users.path(users.owner || null, `/models/${created.id}`));
   } catch (error) {
     dialogError.value = apiErrorMessage(error, "Couldn't create the Model.");
   } finally {
@@ -175,9 +192,17 @@ async function createModel(): Promise<void> {
 }
 
 async function toggleModel(model: ModelSummary): Promise<void> {
+  if (
+    users.showOwner &&
+    !window.confirm(
+      `${model.isEnabled ? 'Disable' : 'Enable'} ${model.name} for ${users.label(model.userId)}?`,
+    )
+  )
+    return;
   try {
     await $dashboardApi(`/models/${model.id}`, {
       method: 'PATCH',
+      headers: users.writeHeaders(model.userId),
       body: { isEnabled: !model.isEnabled },
     });
     showToast(`${model.isEnabled ? 'Disabled' : 'Enabled'} ${model.name}`);
@@ -190,11 +215,17 @@ async function toggleModel(model: ModelSummary): Promise<void> {
 
 <template>
   <div class="page-view">
+    <p v-if="users.warning" class="form__error" role="alert">{{ users.warning }}</p>
     <PageHeading
       title="Models"
       description="The model names clients send. Each Model tries its Routes in order until one serves the request."
     >
-      <button class="button button--primary" type="button" @click="openCreateDialog">
+      <button
+        class="button button--primary"
+        type="button"
+        :disabled="!users.canCreate"
+        @click="openCreateDialog"
+      >
         <Plus :size="14" /> Create Model
       </button>
     </PageHeading>
@@ -214,8 +245,11 @@ async function toggleModel(model: ModelSummary): Promise<void> {
       :is-loading="isLoading"
       :error="loadError"
       :refresh="refresh"
-      :filters="activeFilters"
-      @clear-filters="groupFilter = []"
+      :filters="[...users.tokens, ...activeFilters]"
+      @clear-filters="
+        users.reset();
+        groupFilter = [];
+      "
     >
       <template #filters>
         <div class="data-table-filter">
@@ -229,13 +263,17 @@ async function toggleModel(model: ModelSummary): Promise<void> {
           />
         </div>
       </template>
+      <template #controls><UserFilter :users="users" /></template>
+      <template #cell-workspaceUser="{ row }">{{ users.label(modelOf(row).userId) }}</template>
       <template #cell-model="{ row, isExpanded, toggleExpanded }">
         <div v-if="isStack(row)" class="table-entity model-table__entity">
           <span class="key-icon"><Boxes :size="15" /></span>
           <span class="model-table__name">
-            <NuxtLink class="model-table__open" :to="workspacePath(`/models/${row.key}`)">{{
-              modelLabelOf(modelOf(row)).label
-            }}</NuxtLink>
+            <NuxtLink
+              class="model-table__open"
+              :to="users.path(modelOf(row).userId, `/models/${row.key}`)"
+              >{{ modelLabelOf(modelOf(row)).label }}</NuxtLink
+            >
             <code v-if="modelOf(row).displayName" class="cell-note">{{ modelOf(row).name }}</code>
             <button
               class="cell-note model-table__open"
@@ -258,9 +296,11 @@ async function toggleModel(model: ModelSummary): Promise<void> {
           <span class="key-icon"><Boxes :size="15" /></span>
           <span class="model-table__name">
             <span class="model-table__title">
-              <NuxtLink class="model-table__open" :to="workspacePath(`/models/${row.model.id}`)">{{
-                modelLabelOf(row.model, publishedName(row)).label
-              }}</NuxtLink>
+              <NuxtLink
+                class="model-table__open"
+                :to="users.path(modelOf(row).userId, `/models/${row.model.id}`)"
+                >{{ modelLabelOf(row.model, publishedName(row)).label }}</NuxtLink
+              >
               <CopyIconButton :text="publishedName(row)" label="model name" />
               <span
                 v-if="row.group === null"
@@ -313,6 +353,7 @@ async function toggleModel(model: ModelSummary): Promise<void> {
       description='Clients send "<group slug>/<name>" as the model, once for each of its Groups.'
     >
       <form class="form" @submit.prevent="createModel">
+        <WorkspaceOwnerField :users="users" />
         <label class="field"
           ><span class="field__label">Name</span
           ><input v-model="newModelName" class="text-input" autocomplete="off" required
@@ -331,7 +372,12 @@ async function toggleModel(model: ModelSummary): Promise<void> {
         <p v-if="displayNameProblem(newModelDisplayName)" class="form__error" role="alert">
           {{ displayNameProblem(newModelDisplayName) }}
         </p>
-        <ModelGroupPicker v-model="newModelGroupIds" />
+        <ModelGroupPicker
+          v-if="!users.showOwner || users.owner"
+          :key="users.owner"
+          :owner-id="users.owner || undefined"
+          v-model="newModelGroupIds"
+        />
         <div class="field">
           <span class="field__label">Kind</span>
           <AppSelect v-model="newModelKind" :options="MODEL_KIND_OPTIONS" label="Kind" />

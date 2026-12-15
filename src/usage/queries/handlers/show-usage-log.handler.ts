@@ -7,18 +7,18 @@ import { attempts, usageLogs } from '@/db/schemas';
 import type { UsageLogDetail } from '@/usage/models/usage';
 import { usageLogSummaryColumns } from '@/usage/models/usage-log-columns';
 import { ShowUsageLogQuery } from '@/usage/queries/impl/show-usage-log.query';
-import { inWorkspaceOf } from '@/libs/models/workspace-ownership';
+import { selectedRecords } from '@/libs/models/workspace-selection';
 
 @QueryHandler(ShowUsageLogQuery)
 export class ShowUsageLogHandler implements IQueryHandler<ShowUsageLogQuery> {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async execute({ ownerId, id }: ShowUsageLogQuery): Promise<UsageLogDetail> {
+  async execute({ scope, id }: ShowUsageLogQuery): Promise<UsageLogDetail> {
     const [[usageLog], usageLogAttempts] = await Promise.all([
       this.db
         .select(usageLogSummaryColumns)
         .from(usageLogs)
-        .where(and(eq(usageLogs.id, id), inWorkspaceOf(usageLogs, ownerId))),
+        .where(and(eq(usageLogs.id, id), selectedRecords(scope))),
       this.db
         .select({
           id: attempts.id,

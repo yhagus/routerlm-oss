@@ -11,13 +11,15 @@ import {
 } from '~/lib/errorCaptures';
 import { isPageAt } from '~/lib/navigation';
 
-const workspacePath = useWorkspacePath();
+const { link: workspacePath, headers } = useHistoricalRecord();
 
 const {
   data: capture,
   error: loadError,
   refresh,
-} = useDashboardApi<ErrorCaptureDetail>(`/error-captures/${String(useRoute().params.id)}`);
+} = useDashboardApi<ErrorCaptureDetail>(`/error-captures/${String(useRoute().params.id)}`, {
+  headers,
+});
 useMissingResource(() => isNotFound(loadError.value), 'Error Capture');
 
 useHead({ title: 'Error Capture' });
@@ -25,7 +27,10 @@ useHead({ title: 'Error Capture' });
 const backTo = computed(() => {
   const listPath = workspacePath('/error-captures');
   const previous: unknown = window.history.state?.back;
-  return typeof previous === 'string' && isPageAt(previous, listPath) ? previous : listPath;
+  return typeof previous === 'string' &&
+    (isPageAt(previous, listPath) || isPageAt(previous, '/error-captures'))
+    ? previous
+    : listPath;
 });
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' });

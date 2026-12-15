@@ -5,13 +5,13 @@ import type { Database } from '@/db/schemas/relations';
 import { modelGroupMembers, modelGroups } from '@/db/schemas';
 import type { ModelGroupSummary } from '@/model-groups/models/model-group';
 import { ListModelGroupsQuery } from '@/model-groups/queries/impl/list-model-groups.query';
-import { inWorkspaceOf } from '@/libs/models/workspace-ownership';
+import { selectedOwner } from '@/libs/models/workspace-selection';
 
 @QueryHandler(ListModelGroupsQuery)
 export class ListModelGroupsHandler implements IQueryHandler<ListModelGroupsQuery> {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  execute({ userId }: ListModelGroupsQuery): Promise<ModelGroupSummary[]> {
+  execute({ scope }: ListModelGroupsQuery): Promise<ModelGroupSummary[]> {
     return this.db
       .select({
         ...getColumns(modelGroups),
@@ -21,7 +21,7 @@ export class ListModelGroupsHandler implements IQueryHandler<ListModelGroupsQuer
         ),
       })
       .from(modelGroups)
-      .where(inWorkspaceOf(modelGroups, userId))
+      .where(selectedOwner(modelGroups.userId, scope))
       .orderBy(asc(modelGroups.name));
   }
 }

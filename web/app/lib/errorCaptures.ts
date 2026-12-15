@@ -14,6 +14,7 @@ export type FailedHop =
     };
 
 export interface ErrorCaptureSummary extends RecordedIntegration {
+  userId: string | null;
   id: string;
   createdAt: string;
   usageLogId: string;

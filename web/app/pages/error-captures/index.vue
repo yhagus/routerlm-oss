@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { SearchX, ShieldCheck } from '@lucide/vue';
 import { computed, nextTick, ref, watch } from 'vue';
-import type { ApiKeySummary, ModelChoice } from '~/lib/api-keys';
 import { type ActiveFilter, listFilterTokens } from '~/lib/activeFilters';
 import { RECORDED_ATTEMPT_FAILURES } from '~/lib/attemptFailures';
 import { actionsColumn, DATA_TABLE_PAGE_SIZE, type DataTableColumn } from '~/lib/dataTable';
@@ -18,19 +17,10 @@ import {
   type ErrorCaptureSummary,
 } from '~/lib/errorCaptures';
 import { ERROR_ORIGIN_LABELS, ERROR_ORIGINS } from '~/lib/errorOrigins';
-import {
-  isApiKeyChoice,
-  isUuid,
-  listParam,
-  missingOptions,
-  PLAYGROUND,
-  QUOTA_WARM_UP,
-} from '~/lib/queryFilters';
-import { modelOptionOf } from '~/lib/routing';
-import type { ProviderAccount } from '~/lib/upstream';
+import { isUuid, listParam, missingOptions, PLAYGROUND, QUOTA_WARM_UP } from '~/lib/queryFilters';
 import { isTimeRange, TIME_RANGES, type TimeRange, timeRangeStart } from '~/lib/usage';
 
-const workspacePath = useWorkspacePath();
+const users = useUserFilter('error-captures');
 
 useHead({ title: 'Error Captures' });
 
@@ -53,22 +43,24 @@ const outcomeFilter = useQueryList('outcome', {
   isValid: oneOf(CAPTURE_OUTCOMES),
   order: CAPTURE_OUTCOMES,
 });
-const modelFilter = useQueryList('model', { isValid: isUuid });
-const apiKeyFilter = useQueryList('key', {
-  isValid: isApiKeyChoice,
-  order: [PLAYGROUND, QUOTA_WARM_UP],
-});
+
 const errorOriginFilter = useQueryList('errorOrigin', {
   isValid: oneOf(ERROR_ORIGINS),
   order: ERROR_ORIGINS,
 });
 const {
+  providerAccounts,
+  error: choicesError,
+  modelFilter,
+  apiKeyFilter,
+  modelOptions,
+  apiKeyOptions,
   integrationFilter,
   customerFilter,
   integrationOptions,
   ownerFilterTokens,
   clearOwnerFilters,
-} = useOwnerFilters(() => capturePage.value?.items ?? []);
+} = useRecordFilters(users, () => capturePage.value?.items ?? []);
 const search = useQuerySearch();
 const page = useQueryPage();
 const from = ref(timeRangeStart(timeRange.value, Date.now()));
@@ -82,6 +74,7 @@ function pickTimeRange(value: string): void {
 }
 
 function clearFilters(): void {
+  users.reset();
   failedAtFilter.value = [];
   providerAccountFilter.value = [];
   failureReasonFilter.value = [];
@@ -92,6 +85,11 @@ function clearFilters(): void {
   clearOwnerFilters();
 }
 
+users.onChange((includes) => {
+  providerAccountFilter.value = providerAccountFilter.value.filter((id) =>
+    providerAccounts.value.some((account) => account.id === id && includes(account.userId)),
+  );
+});
 watch(timeRange, () => {
   refreshTimeRange();
   page.value = 1;
@@ -99,10 +97,6 @@ watch(timeRange, () => {
 watch(usageLogId, () => {
   page.value = 1;
 });
-
-const { data: providerAccounts } = useDashboardApi<ProviderAccount[]>('/provider-accounts');
-const { data: modelChoices } = useDashboardApi<ModelChoice[]>('/api-keys/model-choices');
-const { data: apiKeys } = useDashboardApi<ApiKeySummary[]>('/api-keys');
 
 const timeRangeOptions = Object.entries(TIME_RANGES).map(([value, { label }]) => ({
   value,
@@ -112,7 +106,7 @@ const failedAtOptions = FAILED_HOPS.map((value) => ({ value, label: FAILED_HOP_L
 const providerAccountOptions = computed(() => {
   const known = (providerAccounts.value ?? []).map((account) => ({
     value: account.id,
-    label: account.name,
+    label: users.named(account),
   }));
   return [...known, ...missingOptions(providerAccountFilter.value, known)];
 });
@@ -124,18 +118,7 @@ const outcomeOptions = CAPTURE_OUTCOMES.map((value) => ({
   value,
   label: CAPTURE_OUTCOME_LABELS[value],
 }));
-const modelOptions = computed(() => {
-  const known = (modelChoices.value ?? []).map(modelOptionOf);
-  return [...known, ...missingOptions(modelFilter.value, known)];
-});
-const apiKeyOptions = computed(() => {
-  const known = [
-    { value: PLAYGROUND, label: 'Playground' },
-    { value: QUOTA_WARM_UP, label: 'Quota Warm-up' },
-    ...(apiKeys.value ?? []).map((apiKey) => ({ value: apiKey.id, label: apiKey.name })),
-  ];
-  return [...known, ...missingOptions(apiKeyFilter.value, known)];
-});
+
 const errorOriginOptions = ERROR_ORIGINS.map((value) => ({
   value,
   label: ERROR_ORIGIN_LABELS[value],
@@ -162,6 +145,7 @@ const {
   error: loadError,
   refresh: refreshCaptures,
 } = useDashboardApi<ErrorCapturePage>('/error-captures', {
+  ...users.request('rows'),
   query: computed(() => ({
     usageLogId: usageLogId.value,
     from: from.value,
@@ -190,7 +174,8 @@ async function refresh(): Promise<void> {
 
 const isLoading = computed(() => captureStatus.value === 'pending' && !capturePage.value);
 
-const columns: DataTableColumn<ErrorCaptureSummary>[] = [
+const columns = computed<DataTableColumn<ErrorCaptureSummary>[]>(() => [
+  ...(users.showOwner ? [{ id: 'workspaceUser', header: 'User', enableHiding: false }] : []),
   { id: 'time', header: 'Time', enableHiding: false },
   { id: 'failedAt', header: 'Failed at' },
   { id: 'model', header: 'Model' },
@@ -199,11 +184,14 @@ const columns: DataTableColumn<ErrorCaptureSummary>[] = [
   { id: 'customer', header: 'Customer' },
   { id: 'clientGot', header: 'Client got' },
   actionsColumn(),
-];
+]);
 </script>
 
 <template>
   <div class="page-view">
+    <p v-if="users.warning || choicesError" class="form__error" role="alert">
+      {{ users.warning || "Couldn't load filter options." }}
+    </p>
     <PageHeading
       title="Error Captures"
       description="Headers and bodies of failed requests and failed Attempts, credentials redacted. Deleted after the retention period."
@@ -211,7 +199,7 @@ const columns: DataTableColumn<ErrorCaptureSummary>[] = [
 
     <p v-if="usageLogId" class="filter-note">
       Showing the captures of one request.
-      <NuxtLink :to="workspacePath('/error-captures')">Show all</NuxtLink>
+      <NuxtLink :to="'/error-captures'">Show all</NuxtLink>
     </p>
 
     <DataTable
@@ -225,10 +213,11 @@ const columns: DataTableColumn<ErrorCaptureSummary>[] = [
       :is-loading="isLoading"
       :error="loadError"
       :refresh="refresh"
-      :filters="activeFilters"
+      :filters="[...users.tokens, ...activeFilters]"
       @clear-filters="clearFilters"
     >
-      <template #controls>
+      <template #controls
+        ><UserFilter :users="users" />
         <AppSelect
           :model-value="timeRange"
           :options="timeRangeOptions"
@@ -313,6 +302,7 @@ const columns: DataTableColumn<ErrorCaptureSummary>[] = [
           :integration-options="integrationOptions"
         />
       </template>
+      <template #cell-workspaceUser="{ row }">{{ users.label(row.userId) }}</template>
       <template #cell-time="{ row: capture }">
         <span class="tabular">{{ dateTimeFormat.format(new Date(capture.createdAt)) }}</span>
       </template>
@@ -337,7 +327,9 @@ const columns: DataTableColumn<ErrorCaptureSummary>[] = [
         }}</span>
       </template>
       <template #cell-actions="{ row: capture }">
-        <NuxtLink class="row-action" :to="workspacePath(`/error-captures/${capture.id}`)"
+        <NuxtLink
+          class="row-action"
+          :to="users.path(capture.userId, `/error-captures/${capture.id}`)"
           >View</NuxtLink
         >
       </template>

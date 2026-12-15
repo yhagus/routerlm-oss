@@ -13,7 +13,7 @@ export type Model = typeof models.$inferSelect & { groups: ModelGroupRef[] };
 
 export type ModelSummary = Pick<
   Model,
-  'id' | 'name' | 'displayName' | 'kind' | 'isEnabled' | 'createdAt' | 'groups'
+  'id' | 'userId' | 'name' | 'displayName' | 'kind' | 'isEnabled' | 'createdAt' | 'groups'
 > & {
   routeCount: number;
 };

@@ -1,3 +1,5 @@
+import { selectedOwner } from '@/libs/models/workspace-selection';
+import type { WorkspaceSelection } from '@/auth/models/workspace-selection';
 import { Logger } from '@nestjs/common';
 import { type IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
@@ -28,12 +30,12 @@ export class ListAffinitiesHandler implements IQueryHandler<ListAffinitiesQuery>
     @InjectDrizzle() private readonly db: Database,
   ) {}
 
-  async execute({ ownerId, filter }: ListAffinitiesQuery): Promise<AffinityList> {
+  async execute({ scope, filter }: ListAffinitiesQuery): Promise<AffinityList> {
     const stored = await this.readStoredAffinities();
     if (!stored) {
       return UNAVAILABLE;
     }
-    const directory = await this.directoryOf(ownerId, stored);
+    const directory = await this.directoryOf(scope, stored);
     return { available: true, affinities: affinityRowsOf(stored, directory, filter) };
   }
 
@@ -46,7 +48,10 @@ export class ListAffinitiesHandler implements IQueryHandler<ListAffinitiesQuery>
     }
   }
 
-  private async directoryOf(ownerId: string, stored: StoredAffinity[]): Promise<AffinityDirectory> {
+  private async directoryOf(
+    scope: WorkspaceSelection,
+    stored: StoredAffinity[],
+  ): Promise<AffinityDirectory> {
     const apiKeyIds = new Set<string>();
     const userIds = new Set<string>();
     const integrationIds = new Set<string>();
@@ -69,11 +74,11 @@ export class ListAffinitiesHandler implements IQueryHandler<ListAffinitiesQuery>
         this.db
           .select({ id: apiKeys.id, name: apiKeys.name })
           .from(apiKeys)
-          .where(and(eq(apiKeys.userId, ownerId), inArray(apiKeys.id, [...apiKeyIds]))),
+          .where(and(selectedOwner(apiKeys.userId, scope), inArray(apiKeys.id, [...apiKeyIds]))),
         this.db
           .select({ id: users.id, email: users.email })
           .from(users)
-          .where(and(eq(users.id, ownerId), inArray(users.id, [...userIds]))),
+          .where(and(selectedOwner(users.id, scope), inArray(users.id, [...userIds]))),
         this.db
           .select({ id: integrations.id, name: integrations.name })
           .from(integrations)
@@ -89,6 +94,7 @@ export class ListAffinitiesHandler implements IQueryHandler<ListAffinitiesQuery>
         this.db
           .select({
             id: providerAccounts.id,
+            userId: providerAccounts.userId,
             name: providerAccounts.name,
             providerId: providers.id,
             providerName: providers.name,
@@ -98,7 +104,7 @@ export class ListAffinitiesHandler implements IQueryHandler<ListAffinitiesQuery>
           .innerJoin(providers, eq(providers.id, providerAccounts.providerId))
           .where(
             and(
-              eq(providerAccounts.userId, ownerId),
+              selectedOwner(providerAccounts.userId, scope),
               inArray(providerAccounts.id, [...providerAccountIds]),
             ),
           ),
@@ -111,9 +117,9 @@ export class ListAffinitiesHandler implements IQueryHandler<ListAffinitiesQuery>
         upstreamModelRows.map(({ id, upstreamModelId, name }) => [id, name ?? upstreamModelId]),
       ),
       providerAccounts: new Map(
-        accountRows.map(({ id, name, providerId, providerName, providerSlug }) => [
+        accountRows.map(({ id, userId, name, providerId, providerName, providerSlug }) => [
           id,
-          { name, provider: { id: providerId, name: providerName, slug: providerSlug } },
+          { name, userId, provider: { id: providerId, name: providerName, slug: providerSlug } },
         ]),
       ),
     };

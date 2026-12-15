@@ -27,6 +27,7 @@ export type AffinityOwner =
   | { kind: 'playground'; userId: string; userEmail: string };
 
 export interface Affinity {
+  userId: string;
   owner: AffinityOwner;
   conversationId: string | null;
   upstreamModel: { id: string; name: string };
@@ -62,6 +63,7 @@ export function ownerLabel(owner: AffinityOwner): string {
 }
 
 export interface OwnerConversationCount {
+  userId: string;
   key: string;
   label: string;
   count: number;
@@ -72,7 +74,12 @@ export function conversationCountsByOwner(affinities: Affinity[]): OwnerConversa
   for (const affinity of affinities) {
     if (affinity.conversationId === null) continue;
     const key = ownerKey(affinity.owner);
-    const entry = counts.get(key) ?? { key, label: ownerLabel(affinity.owner), count: 0 };
+    const entry = counts.get(key) ?? {
+      key,
+      userId: affinity.userId,
+      label: ownerLabel(affinity.owner),
+      count: 0,
+    };
     entry.count += 1;
     counts.set(key, entry);
   }

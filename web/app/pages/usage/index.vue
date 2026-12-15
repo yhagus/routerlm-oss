@@ -3,7 +3,6 @@ import { Check, Eye, SearchX, X } from '@lucide/vue';
 import { useDocumentVisibility, useIntervalFn, useLocalStorage } from '@vueuse/core';
 import { computed, nextTick, ref, watch } from 'vue';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { type ApiKeySummary, type ModelChoice, modelAllowanceName } from '~/lib/api-keys';
 import {
   creditCostTextOf,
   differingServedModelName,
@@ -37,26 +36,15 @@ import { percent } from '~/lib/chart';
 import { actionsColumn, DATA_TABLE_PAGE_SIZE, type DataTableColumn } from '~/lib/dataTable';
 import { formatLogTime } from '~/lib/dateFormats';
 import { SERVICE_TIER_LABELS, SERVICE_TIERS } from '~/lib/parameterPolicy';
-import {
-  isApiKeyChoice,
-  isUuid,
-  listParam,
-  missingOptions,
-  PLAYGROUND,
-  QUOTA_WARM_UP,
-} from '~/lib/queryFilters';
-import { type ModelLabel, modelOptionOf, recordedModelLabelOf } from '~/lib/routing';
+import { isUuid, listParam, missingOptions, PLAYGROUND, QUOTA_WARM_UP } from '~/lib/queryFilters';
+import { type ModelLabel, recordedModelLabelOf } from '~/lib/routing';
 
-const workspacePath = useWorkspacePath();
+const users = useUserFilter('usage');
 
 useHead({ title: 'Usage' });
 
 const timeRange = useQueryParam<TimeRange>('range', { default: '24h', isValid: isTimeRange });
-const modelFilter = useQueryList('model', { isValid: isUuid });
-const apiKeyFilter = useQueryList('key', {
-  isValid: isApiKeyChoice,
-  order: [PLAYGROUND, QUOTA_WARM_UP],
-});
+
 const modelAllowanceFilter = useQueryList('modelAllowance', { isValid: isUuid });
 const serviceTierFilter = useQueryList('serviceTier', {
   isValid: oneOf(SERVICE_TIERS),
@@ -67,12 +55,19 @@ const responseCacheFilter = useQueryParam<ResponseCacheChoice | ''>('responseCac
   isValid: oneOf(['', ...RESPONSE_CACHE_CHOICES]),
 });
 const {
+  modelChoices,
+  allowances,
+  error: choicesError,
+  modelFilter,
+  apiKeyFilter,
+  modelOptions,
+  apiKeyOptions,
   integrationFilter,
   customerFilter,
   integrationOptions,
   ownerFilterTokens,
   clearOwnerFilters,
-} = useOwnerFilters(() => usagePage.value?.items ?? []);
+} = useRecordFilters(users, () => usagePage.value?.items ?? []);
 const servedModelFilter = useQueryParam('servedModel', { default: '', isValid: anyText });
 const search = useQuerySearch();
 const page = useQueryPage();
@@ -87,6 +82,7 @@ function pickTimeRange(value: string): void {
 }
 
 function clearFilters(): void {
+  users.reset();
   modelFilter.value = [];
   apiKeyFilter.value = [];
   modelAllowanceFilter.value = [];
@@ -96,13 +92,16 @@ function clearFilters(): void {
   clearOwnerFilters();
 }
 
+users.onChange((includes) => {
+  modelAllowanceFilter.value = modelAllowanceFilter.value.filter((id) =>
+    allowances.value.some((item) => item.value === id && item.userId && includes(item.userId)),
+  );
+});
 watch(timeRange, () => {
   refreshTimeRange();
   page.value = 1;
 });
 
-const { data: modelChoices } = useDashboardApi<ModelChoice[]>('/api-keys/model-choices');
-const { data: apiKeys } = useDashboardApi<ApiKeySummary[]>('/api-keys');
 const modelChoiceById = computed(
   () => new Map((modelChoices.value ?? []).map((model) => [model.id, model])),
 );
@@ -144,25 +143,9 @@ const timeRangeOptions = Object.entries(TIME_RANGES).map(([value, { label }]) =>
   value,
   label,
 }));
-const modelOptions = computed(() => {
-  const known = (modelChoices.value ?? []).map(modelOptionOf);
-  return [...known, ...missingOptions(modelFilter.value, known)];
-});
-const apiKeyOptions = computed(() => {
-  const known = [
-    { value: PLAYGROUND, label: 'Playground' },
-    { value: QUOTA_WARM_UP, label: 'Quota Warm-up' },
-    ...(apiKeys.value ?? []).map((apiKey) => ({ value: apiKey.id, label: apiKey.name })),
-  ];
-  return [...known, ...missingOptions(apiKeyFilter.value, known)];
-});
+
 const modelAllowanceOptions = computed(() => {
-  const known = (apiKeys.value ?? []).flatMap((apiKey) =>
-    apiKey.modelAllowances.map((allowance) => ({
-      value: allowance.id,
-      label: `${modelAllowanceName(allowance)} · ${apiKey.name}`,
-    })),
-  );
+  const known = allowances.value;
   return [...known, ...missingOptions(modelAllowanceFilter.value, known)];
 });
 const serviceTierOptions = SERVICE_TIERS.map((value) => ({
@@ -206,6 +189,7 @@ const {
   status: usagePageStatus,
   refresh: refreshLogs,
 } = useDashboardApi<UsageLogPage>('/usage', {
+  ...users.request('rows'),
   query: computed(() => ({
     ...filterQuery.value,
     page: page.value,
@@ -216,7 +200,10 @@ const {
   data: summary,
   status: summaryStatus,
   refresh: refreshSummary,
-} = useDashboardApi<UsageSummary>('/usage/totals', { query: filterQuery });
+} = useDashboardApi<UsageSummary>('/usage/totals', {
+  ...users.request('totals'),
+  query: filterQuery,
+});
 
 const DEFAULT_HIDDEN_COLUMNS = ['apiKey', 'upstreamModel', 'customer', 'serviceTier', 'attempts'];
 const DEFAULT_AUTO_REFRESH_SECONDS = 5;
@@ -264,7 +251,8 @@ watch(
 
 const isLoadingLogs = computed(() => usagePageStatus.value === 'pending' && !usagePage.value);
 
-const columns: DataTableColumn<UsageLogSummary>[] = [
+const columns = computed<DataTableColumn<UsageLogSummary>[]>(() => [
+  ...(users.showOwner ? [{ id: 'workspaceUser', header: 'User', enableHiding: false }] : []),
   { id: 'time', header: 'Time', enableHiding: false },
   { id: 'model', header: 'Model' },
   { id: 'apiKey', header: 'API Key' },
@@ -282,7 +270,7 @@ const columns: DataTableColumn<UsageLogSummary>[] = [
   { id: 'duration', header: 'Duration' },
   { id: 'attempts', header: 'Attempts' },
   actionsColumn(),
-];
+]);
 
 const CENTERED_COLUMNS = new Set([
   'status',
@@ -304,6 +292,9 @@ function columnClass(columnId: string): Record<string, boolean> {
 
 <template>
   <div class="page-view">
+    <p v-if="users.warning || choicesError" class="form__error" role="alert">
+      {{ users.warning || "Couldn't load filter options." }}
+    </p>
     <PageHeading
       title="Usage"
       description="Usage Logs for requests the gateway didn't fail: tokens, Cost, latency and outcome."
@@ -324,10 +315,11 @@ function columnClass(columnId: string): Record<string, boolean> {
       :is-loading="isLoadingLogs"
       :error="loadError"
       :refresh="refresh"
-      :filters="activeFilters"
+      :filters="[...users.tokens, ...activeFilters]"
       @clear-filters="clearFilters"
     >
-      <template #controls>
+      <template #controls
+        ><UserFilter :users="users" />
         <AppSelect
           :model-value="timeRange"
           :options="timeRangeOptions"
@@ -402,6 +394,7 @@ function columnClass(columnId: string): Record<string, boolean> {
           :integration-options="integrationOptions"
         />
       </template>
+      <template #cell-workspaceUser="{ row }">{{ users.label(row.userId) }}</template>
       <template #cell-time="{ row: log }">
         <span class="tabular">{{ formatLogTime(new Date(log.createdAt)) }}</span>
       </template>
@@ -513,7 +506,7 @@ function columnClass(columnId: string): Record<string, boolean> {
       <template #cell-actions="{ row: log }">
         <NuxtLink
           class="icon-button"
-          :to="workspacePath(`/usage/${log.id}`)"
+          :to="users.path(log.userId, `/usage/${log.id}`)"
           aria-label="View request"
           title="View"
         >

@@ -3,6 +3,7 @@ import type { AffinityListQuery } from '@/affinities/schemas/affinity-list-query
 import type { AffinityRow, AffinityRowOwner } from './affinities';
 
 export interface NamedProviderAccount {
+  userId: string;
   name: string;
   provider: { id: string; name: string; slug: string };
 }
@@ -39,6 +40,7 @@ function affinityRowOf(affinity: StoredAffinity, directory: AffinityDirectory): 
   }
   return {
     owner,
+    userId: account.userId,
     upstreamModel: { id: affinity.upstreamModelId, name: upstreamModelName },
     conversationId: affinity.conversationId,
     provider: account.provider,

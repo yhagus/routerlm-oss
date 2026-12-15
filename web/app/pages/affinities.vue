@@ -2,7 +2,6 @@
 import { CloudOff, Magnet, SearchX } from '@lucide/vue';
 import { computed } from 'vue';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import type { ApiKeySummary } from '~/lib/api-keys';
 import { type ActiveFilter, choiceFilterTokens } from '~/lib/activeFilters';
 import {
   AFFINITIES_PATH,
@@ -21,11 +20,12 @@ import { percent } from '~/lib/chart';
 import type { DataTableColumn } from '~/lib/dataTable';
 import { dateTimeFormat } from '~/lib/dateFormats';
 import { type FilterOption, isUuid, missingOptions } from '~/lib/queryFilters';
-import { mainBaseUrl, type Provider, type ProviderAccount } from '~/lib/upstream';
+import { mainBaseUrl } from '~/lib/upstream';
 import { apiKeyLink, customerLabel, playgroundCallerLabel } from '~/lib/waitingRequests';
 
-const workspacePath = useWorkspacePath();
+const users = useUserFilter('affinities');
 
+const { apiKeys, providers, providerAccounts, error: choicesError } = useFilterChoices(users);
 useHead({ title: 'Affinities' });
 
 function isUuidOrNone(value: string): value is string {
@@ -46,6 +46,7 @@ const stateFilter = useQueryParam<AffinityState | ''>('state', {
 });
 
 function clearFilters(): void {
+  users.reset();
   apiKeyFilter.value = '';
   providerFilter.value = '';
   providerAccountFilter.value = '';
@@ -53,10 +54,28 @@ function clearFilters(): void {
   stateFilter.value = '';
 }
 
-const { data: apiKeys } = useDashboardApi<ApiKeySummary[]>('/api-keys');
-const { data: providers } = useDashboardApi<Provider[]>('/providers');
-const { data: providerAccounts } = useDashboardApi<ProviderAccount[]>('/provider-accounts');
-
+users.onChange((includes) => {
+  if (!apiKeys.value.some((key) => key.id === apiKeyFilter.value && includes(key.userId)))
+    apiKeyFilter.value = '';
+  if (
+    !providerAccounts.value.some(
+      (account) => account.id === providerAccountFilter.value && includes(account.userId),
+    )
+  )
+    providerAccountFilter.value = '';
+  if (
+    !providers.value.some(
+      (provider) => provider.id === providerFilter.value && includes(provider.userId),
+    )
+  )
+    providerFilter.value = '';
+  if (
+    !loadedAffinities.value.some(
+      (row) => row.upstreamModel.id === upstreamModelFilter.value && includes(row.userId),
+    )
+  )
+    upstreamModelFilter.value = '';
+});
 const providersById = computed(
   () => new Map((providers.value ?? []).map((provider) => [provider.id, provider])),
 );
@@ -68,13 +87,16 @@ function withPicked(picked: string, known: FilterOption[]): FilterOption[] {
 const apiKeyOptions = computed(() =>
   withPicked(
     apiKeyFilter.value,
-    (apiKeys.value ?? []).map((apiKey) => ({ value: apiKey.id, label: apiKey.name })),
+    (apiKeys.value ?? []).map((apiKey) => ({ value: apiKey.id, label: users.named(apiKey) })),
   ),
 );
 const providerOptions = computed(() =>
   withPicked(
     providerFilter.value,
-    (providers.value ?? []).map((provider) => ({ value: provider.id, label: provider.name })),
+    (providers.value ?? []).map((provider) => ({
+      value: provider.id,
+      label: users.named(provider),
+    })),
   ),
 );
 const providerAccountOptions = computed(() =>
@@ -82,7 +104,7 @@ const providerAccountOptions = computed(() =>
     providerAccountFilter.value,
     (providerAccounts.value ?? []).map((account) => ({
       value: account.id,
-      label: `${providersById.value.get(account.providerId)?.name ?? 'Deleted Provider'} · ${account.name}`,
+      label: `${providersById.value.get(account.providerId)?.name ?? 'Deleted Provider'} · ${users.named(account)}`,
     })),
   ),
 );
@@ -97,6 +119,7 @@ const {
   status,
   refresh,
 } = useDashboardApi<AffinityList>(AFFINITIES_PATH, {
+  ...users.request('rows'),
   query: computed(() => ({
     apiKeyId: apiKeyFilter.value || undefined,
     providerId: providerFilter.value || undefined,
@@ -155,7 +178,8 @@ function providerLogoOf(affinity: Affinity): { logo: string | null; baseUrl: str
   return { logo: provider.logo, baseUrl: mainBaseUrl(provider.endpoints) };
 }
 
-const columns: DataTableColumn<Affinity>[] = [
+const columns = computed<DataTableColumn<Affinity>[]>(() => [
+  ...(users.showOwner ? [{ id: 'workspaceUser', header: 'User', enableHiding: false }] : []),
   {
     id: 'apiKey',
     header: 'API Key',
@@ -182,11 +206,14 @@ const columns: DataTableColumn<Affinity>[] = [
   { id: 'cacheHitRatio', header: 'Cache hit ratio' },
   { id: 'lastUsedAt', header: 'Last used' },
   { id: 'expiresAt', header: 'Expires at' },
-];
+]);
 </script>
 
 <template>
   <div class="page-view">
+    <p v-if="users.warning || choicesError" class="form__error" role="alert">
+      {{ users.warning || "Couldn't load filter options." }}
+    </p>
     <PageHeading
       title="Affinities"
       description="Bindings of one Conversation of an API Key, or of a User in the Playground, for one Upstream Model to one Provider Account in a Priority Tier, so its requests keep reaching the same prompt cache."
@@ -203,7 +230,9 @@ const columns: DataTableColumn<Affinity>[] = [
         aria-label="Conversations per API Key"
       >
         <li v-for="owner in conversationCounts" :key="owner.key">
-          <span class="affinity-counts__owner">{{ owner.label }}</span>
+          <span class="affinity-counts__owner">{{
+            users.named({ userId: owner.userId, name: owner.label })
+          }}</span>
           <span class="affinity-counts__count tabular">{{ owner.count }}</span>
         </li>
       </ul>
@@ -218,7 +247,7 @@ const columns: DataTableColumn<Affinity>[] = [
         :is-loading="isLoading"
         :error="loadError"
         :refresh="refreshAffinities"
-        :filters="activeFilters"
+        :filters="[...users.tokens, ...activeFilters]"
         @clear-filters="clearFilters"
       >
         <template #filters>
@@ -267,9 +296,11 @@ const columns: DataTableColumn<Affinity>[] = [
             />
           </div>
         </template>
-        <template #cell-apiKey="{ row: { owner } }">
+        <template #controls><UserFilter :users="users" /></template>
+        <template #cell-workspaceUser="{ row }">{{ users.label(row.userId) }}</template>
+        <template #cell-apiKey="{ row: { owner, userId } }">
           <template v-if="owner.kind === 'api-key'">
-            <NuxtLink :to="workspacePath(apiKeyLink(owner.apiKeyName))">{{
+            <NuxtLink :to="users.path(userId, apiKeyLink(owner.apiKeyName))">{{
               owner.apiKeyName
             }}</NuxtLink>
             <span v-if="owner.customer" class="cell-note">{{ customerLabel(owner.customer) }}</span>

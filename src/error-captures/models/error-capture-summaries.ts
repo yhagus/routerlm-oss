@@ -5,6 +5,7 @@ import type { ErrorCaptureSummary, FailedHop } from './error-capture';
 
 const summaryColumns = {
   id: errorCaptures.id,
+  userId: usageLogs.userId,
   createdAt: errorCaptures.createdAt,
   usageLogId: errorCaptures.usageLogId,
   modelName: usageLogs.modelName,
@@ -50,6 +51,7 @@ interface SummaryRow extends Omit<ErrorCaptureSummary, 'failedHop'> {
 export function summaryOf(row: SummaryRow): ErrorCaptureSummary {
   return {
     id: row.id,
+    userId: row.userId,
     createdAt: row.createdAt,
     usageLogId: row.usageLogId,
     modelName: row.modelName,

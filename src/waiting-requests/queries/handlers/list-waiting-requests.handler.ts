@@ -1,3 +1,4 @@
+import type { WorkspaceSelection } from '@/auth/models/workspace-selection';
 import { Logger } from '@nestjs/common';
 import { type IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
@@ -45,8 +46,8 @@ export class ListWaitingRequestsHandler implements IQueryHandler<ListWaitingRequ
     @InjectDrizzle() private readonly db: Database,
   ) {}
 
-  async execute({ ownerId }: ListWaitingRequestsQuery): Promise<WaitingRequestList> {
-    const state = await this.waitingState(ownerId);
+  async execute({ scope }: ListWaitingRequestsQuery): Promise<WaitingRequestList> {
+    const state = await this.waitingState(scope);
     if (!state) {
       return UNAVAILABLE;
     }
@@ -59,9 +60,9 @@ export class ListWaitingRequestsHandler implements IQueryHandler<ListWaitingRequ
     };
   }
 
-  private async waitingState(ownerId: string): Promise<WaitingState | null> {
+  private async waitingState(scope: WorkspaceSelection): Promise<WaitingState | null> {
     try {
-      const waiters = await this.workspaceWaiters.of(ownerId);
+      const waiters = await this.workspaceWaiters.of(scope);
       const holders = distinctHoldersOf(waiters);
       return { waiters, holders, lines: await this.waitingLines.linesOf(holders) };
     } catch (error) {
@@ -102,7 +103,12 @@ export class ListWaitingRequestsHandler implements IQueryHandler<ListWaitingRequ
     }
     const [apiKeyRows, allowanceRows, accountRows, integrationRows, userRows] = await Promise.all([
       this.db
-        .select({ id: apiKeys.id, name: apiKeys.name, concurrencyLimit: apiKeys.concurrencyLimit })
+        .select({
+          id: apiKeys.id,
+          userId: apiKeys.userId,
+          name: apiKeys.name,
+          concurrencyLimit: apiKeys.concurrencyLimit,
+        })
         .from(apiKeys)
         .where(inArray(apiKeys.id, [...apiKeyIds])),
       this.db

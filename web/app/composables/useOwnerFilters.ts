@@ -13,11 +13,12 @@ export interface OwnerFilters {
 
 export function useOwnerFilters(
   shownRecords: () => readonly RecordedIntegration[] = () => [],
+  choices?: ComputedRef<{ id: string; name: string }[]>,
 ): OwnerFilters {
   const integrationFilter = useQueryList('integration', { isValid: isUuid });
   const customerFilter = useQueryParam('customer', { default: '', isValid: anyText });
 
-  const { data: integrations } = useDashboardApi<IntegrationSummary[]>('/integrations');
+  const integrations = choices ?? useDashboardApi<IntegrationSummary[]>('/integrations').data;
   const integrationOptions = computed(() => {
     const existing = (integrations.value ?? []).map((integration) => ({
       value: integration.id,

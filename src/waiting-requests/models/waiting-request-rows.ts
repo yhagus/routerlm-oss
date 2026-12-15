@@ -10,6 +10,7 @@ import type {
 } from './waiting-requests';
 
 export interface NamedApiKey {
+  userId: string;
   name: string;
   concurrencyLimit: number | null;
 }
@@ -74,6 +75,11 @@ export function waitingLinesOf(
   return waitingLines;
 }
 
+function callerUserId(caller: WaitingCaller, directory: WaitingDirectory): string | null {
+  if (caller.kind === 'api-key') return directory.apiKeys.get(caller.apiKeyId)?.userId ?? null;
+  return caller.kind === 'playground' ? caller.userId : null;
+}
+
 export function waitingRequestsOf(
   waiters: DescribedWaiter[],
   lines: Map<string, HolderLine>,
@@ -90,6 +96,7 @@ export function waitingRequestsOf(
     }
     requests.push({
       id: ticket,
+      userId: callerUserId(descriptor.caller, directory),
       waitingSince: descriptor.waitingSince,
       deadline: descriptor.deadline,
       waitedMs: Math.max(nowMs - Date.parse(descriptor.waitingSince), 0),

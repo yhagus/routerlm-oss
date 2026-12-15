@@ -16,7 +16,7 @@ import {
   type WaitingRequestList,
 } from '~/lib/waitingRequests';
 
-const workspacePath = useWorkspacePath();
+const users = useUserFilter('waiting-requests');
 
 useHead({ title: 'Waiting Requests' });
 
@@ -27,7 +27,7 @@ const {
   error: loadError,
   status,
   refresh,
-} = useDashboardApi<WaitingRequestList>('/waiting-requests');
+} = useDashboardApi<WaitingRequestList>('/waiting-requests', users.request('rows'));
 
 function refreshWaitingRequests(): Promise<void> {
   return refresh({ dedupe: 'defer' });
@@ -37,9 +37,20 @@ usePollWhileVisible(refreshWaitingRequests, REFRESH_INTERVAL_MS);
 
 const isLoading = computed(() => status.value === 'pending' && !waitingList.value);
 const isUnavailable = computed(() => waitingList.value?.available === false);
-const lines = computed(() => waitingList.value?.lines ?? []);
-
-const columns: DataTableColumn<WaitingRequest>[] = [
+const lines = computed(() => {
+  const owners = new Map<string, string | null>();
+  for (const row of waitingList.value?.requests ?? []) {
+    for (const holder of [row.bestPlace.holder, ...row.otherHolders]) {
+      owners.set(holder.id, row.userId);
+    }
+  }
+  return (waitingList.value?.lines ?? []).map((line) => ({
+    ...line,
+    userId: owners.get(line.holder.id) ?? null,
+  }));
+});
+const columns = computed<DataTableColumn<WaitingRequest>[]>(() => [
+  ...(users.showOwner ? [{ id: 'workspaceUser', header: 'User', enableHiding: false }] : []),
   { id: 'waitingSince', header: 'Waiting since', enableHiding: false },
   { id: 'caller', header: 'Caller', accessorFn: (request) => callerSearchText(request.caller) },
   {
@@ -52,11 +63,12 @@ const columns: DataTableColumn<WaitingRequest>[] = [
   { id: 'stream', header: 'Stream' },
   { id: 'clientIp', header: 'Client IP', accessorFn: (request) => request.clientIp ?? '' },
   { id: 'userAgent', header: 'User-Agent', accessorFn: (request) => request.userAgent ?? '' },
-];
+]);
 </script>
 
 <template>
   <div class="page-view">
+    <p v-if="users.warning" class="form__error" role="alert">{{ users.warning }}</p>
     <PageHeading
       title="Waiting Requests"
       description="Requests admitted but waiting for a slot under a Concurrency Limit."
@@ -74,7 +86,8 @@ const columns: DataTableColumn<WaitingRequest>[] = [
             :key="`${line.holder.kind}:${line.holder.id}`"
             class="waiting-lines__item"
           >
-            <WaitingHolderLink :holder="line.holder" />
+            <span v-if="users.showOwner">{{ users.label(line.userId) }}</span
+            ><WaitingHolderLink :user-id="line.userId" :holder="line.holder" />
             <span class="tabular">{{ lineOccupancyLabel(line) }}</span>
           </li>
         </ul>
@@ -85,12 +98,16 @@ const columns: DataTableColumn<WaitingRequest>[] = [
         label="Waiting Requests"
         search-placeholder="Search caller, model, IP or user-agent"
         :columns="columns"
+        :filters="users.tokens"
+        @clear-filters="users.reset"
         :rows="waitingList?.requests ?? []"
         :get-row-id="(request) => request.id"
         :is-loading="isLoading"
         :error="loadError"
         :refresh="refreshWaitingRequests"
       >
+        <template #controls><UserFilter :users="users" /></template>
+        <template #cell-workspaceUser="{ row }">{{ users.label(row.userId) }}</template>
         <template #cell-waitingSince="{ row: request }">
           <span class="tabular">{{ dateTimeFormat.format(new Date(request.waitingSince)) }}</span>
           <span class="cell-note tabular">waited {{ formatWaitDuration(request.waitedMs) }}</span>
@@ -99,7 +116,7 @@ const columns: DataTableColumn<WaitingRequest>[] = [
           <template v-if="request.caller.kind === 'api-key'">
             <NuxtLink
               v-if="request.caller.apiKeyName !== null"
-              :to="workspacePath(apiKeyLink(request.caller.apiKeyName))"
+              :to="users.path(request.userId, apiKeyLink(request.caller.apiKeyName))"
               >{{ request.caller.apiKeyName }}</NuxtLink
             >
             <template v-else>{{ apiKeyNameOf(null) }}</template>
@@ -115,13 +132,14 @@ const columns: DataTableColumn<WaitingRequest>[] = [
         <template #cell-model="{ row: request }">{{ request.requestedModelName ?? '—' }}</template>
         <template #cell-waitsFor="{ row: request }">
           {{ ordinal(request.bestPlace.place) }} for
-          <WaitingHolderLink :holder="request.bestPlace.holder" />
+          <WaitingHolderLink :user-id="request.userId" :holder="request.bestPlace.holder" />
           <span v-if="request.otherHolders.length" class="cell-note">
             Also:
             <template
               v-for="(holder, index) in request.otherHolders"
               :key="`${holder.kind}:${holder.id}`"
-              ><template v-if="index > 0">, </template><WaitingHolderLink :holder="holder"
+              ><template v-if="index > 0">, </template
+              ><WaitingHolderLink :user-id="request.userId" :holder="holder"
             /></template>
           </span>
         </template>

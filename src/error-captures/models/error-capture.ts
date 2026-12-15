@@ -19,6 +19,7 @@ export type FailedHop =
     };
 
 export interface ErrorCaptureSummary {
+  userId: string | null;
   id: string;
   createdAt: Date;
   usageLogId: string;

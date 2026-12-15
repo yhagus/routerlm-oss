@@ -4,7 +4,7 @@ import { apiErrorMessage } from '~/lib/api';
 import type { DataTableColumn } from '~/lib/dataTable';
 import { GROUP_SLUG_PATTERN, type ModelGroup } from '~/lib/modelGroups';
 
-const workspacePath = useWorkspacePath();
+const users = useUserFilter('groups');
 
 useHead({ title: 'Groups' });
 
@@ -17,14 +17,15 @@ const {
   status: groupsStatus,
   error: loadError,
   refresh,
-} = useDashboardApi<ModelGroup[]>('/model-groups', { key: 'model-groups' });
+} = useDashboardApi<ModelGroup[]>('/model-groups', users.request('groups'));
 const isLoading = computed(() => groupsStatus.value === 'pending' && !groups.value);
 
-const columns: DataTableColumn<ModelGroup>[] = [
+const columns = computed<DataTableColumn<ModelGroup>[]>(() => [
+  ...(users.showOwner ? [{ id: 'workspaceUser', header: 'User', enableHiding: false }] : []),
   { id: 'name', header: 'Name', enableHiding: false, accessorFn: (group) => group.name },
   { id: 'slug', header: 'Slug', accessorFn: (group) => group.slug },
   { id: 'models', header: 'Models' },
-];
+]);
 
 const dialog = ref<GroupDialog | null>(null);
 const isDialogOpen = computed({
@@ -45,6 +46,7 @@ const isSlugChanged = computed(
 );
 
 function openDialog(next: GroupDialog): void {
+  users.startCreate();
   draft.reset(next.mode === 'edit' ? next.group : undefined);
   dialogError.value = '';
   isConfirmingDelete.value = false;
@@ -63,13 +65,18 @@ async function writeGroup(): Promise<string | null> {
   if (!group) {
     const created = await $dashboardApi<ModelGroup>('/model-groups', {
       method: 'POST',
+      headers: users.writeHeaders(users.owner),
       body: { name: draftName.value, slug: draftSlug.value },
     });
     return `Created ${created.name}`;
   }
   const changes = changedFields(group);
   if (Object.keys(changes).length === 0) return null;
-  await $dashboardApi(`/model-groups/${group.id}`, { method: 'PATCH', body: changes });
+  await $dashboardApi(`/model-groups/${group.id}`, {
+    method: 'PATCH',
+    headers: users.writeHeaders(group.userId),
+    body: changes,
+  });
   return `Saved ${draftName.value}`;
 }
 
@@ -93,7 +100,10 @@ async function deleteGroup(group: ModelGroup): Promise<void> {
   isSaving.value = true;
   dialogError.value = '';
   try {
-    await $dashboardApi(`/model-groups/${group.id}`, { method: 'DELETE' });
+    await $dashboardApi(`/model-groups/${group.id}`, {
+      method: 'DELETE',
+      headers: users.writeHeaders(group.userId),
+    });
     dialog.value = null;
     showToast(`Deleted ${group.name}`);
     await refresh();
@@ -108,11 +118,17 @@ async function deleteGroup(group: ModelGroup): Promise<void> {
 
 <template>
   <div class="page-view">
+    <p v-if="users.warning" class="form__error" role="alert">{{ users.warning }}</p>
     <PageHeading
       title="Groups"
       description='Clients send a Model as "<group slug>/<model name>", once for each of its Groups.'
     >
-      <button class="button button--primary" type="button" @click="openDialog({ mode: 'create' })">
+      <button
+        class="button button--primary"
+        type="button"
+        :disabled="!users.canCreate"
+        @click="openDialog({ mode: 'create' })"
+      >
         <Plus :size="14" /> New group
       </button>
     </PageHeading>
@@ -122,12 +138,16 @@ async function deleteGroup(group: ModelGroup): Promise<void> {
       label="Groups"
       search-placeholder="Search name or slug"
       :columns="columns"
+      :filters="users.tokens"
+      @clear-filters="users.reset"
       :rows="groups ?? []"
       :get-row-id="(group) => group.id"
       :is-loading="isLoading"
       :error="loadError"
       :refresh="refresh"
     >
+      <template #controls><UserFilter :users="users" /></template>
+      <template #cell-workspaceUser="{ row }">{{ users.label(row.userId) }}</template>
       <template #cell-name="{ row: group }">
         <div class="table-entity model-table__entity">
           <span class="key-icon"><FolderTree :size="15" /></span>
@@ -144,7 +164,7 @@ async function deleteGroup(group: ModelGroup): Promise<void> {
       <template #cell-models="{ row: group }">
         <NuxtLink
           class="tabular"
-          :to="{ path: workspacePath('/models'), query: { group: group.slug } }"
+          :to="{ path: users.path(group.userId, '/models'), query: { group: group.slug } }"
           >{{ group.modelCount }}</NuxtLink
         >
       </template>
@@ -163,6 +183,7 @@ async function deleteGroup(group: ModelGroup): Promise<void> {
       description='Clients send each of its Models as "<slug>/<model name>".'
     >
       <form class="form" @submit.prevent="saveGroup">
+        <WorkspaceOwnerField :users="users" :editing="editedGroup?.userId" />
         <label class="field"
           ><span class="field__label">Name</span
           ><input v-model="draftName" class="text-input" autocomplete="off" required

@@ -1,7 +1,8 @@
 <script setup lang="ts" generic="Value extends string">
-import { Check, ChevronDown } from '@lucide/vue';
+import { Check, ChevronDown, Search } from '@lucide/vue';
 import {
   ListboxContent,
+  ListboxFilter,
   ListboxItem,
   ListboxRoot,
   PopoverContent,
@@ -30,6 +31,7 @@ const props = withDefaults(
     placeholder: string;
     noun: string;
     match?: 'any' | 'all';
+    searchable?: boolean;
     emptyText?: string;
     allLabel?: string;
     isAllPicked?: boolean;
@@ -42,6 +44,17 @@ const mode = defineModel<ListFilterMode>('mode');
 const open = ref(false);
 const listbox = useTemplateRef('listbox');
 
+const search = ref('');
+const listId = useId();
+const filteredOptions = computed(() => {
+  const term = search.value.trim().toLowerCase();
+  return term
+    ? props.options.filter((option) => option.label.toLowerCase().includes(term))
+    : props.options;
+});
+watch(open, () => {
+  search.value = '';
+});
 const hasPicks = computed(() => props.modelValue.length > 0);
 const pickedLabels = computed(() =>
   props.options.filter((option) => isPicked(option)).map((option) => option.label),
@@ -86,7 +99,7 @@ function clearPicks(): void {
 
 function handleOpenAutoFocus(event: Event): void {
   event.preventDefault();
-  void listbox.value?.highlightSelected();
+  if (!props.searchable) void listbox.value?.highlightSelected();
 }
 
 function handleTriggerArrowKey(event: KeyboardEvent): void {
@@ -114,6 +127,7 @@ function handleTriggerArrowKey(event: KeyboardEvent): void {
       <PopoverPortal>
         <PopoverContent
           class="app-select-content app-select-content--multi"
+          :class="{ 'app-select-content--searchable': searchable }"
           side="bottom"
           align="start"
           :side-offset="MENU_OFFSET"
@@ -138,13 +152,29 @@ function handleTriggerArrowKey(event: KeyboardEvent): void {
             </button>
           </div>
           <ListboxRoot
+            class="app-select-listbox"
             ref="listbox"
             :model-value="listboxValue"
             multiple
             highlight-on-hover
             @update:model-value="handlePicksChange"
           >
-            <ListboxContent class="app-select-options" :aria-label="label">
+            <label v-if="searchable" class="app-select-search">
+              <Search :size="13" aria-hidden="true" />
+              <ListboxFilter
+                v-model="search"
+                auto-focus
+                role="combobox"
+                aria-autocomplete="list"
+                :aria-expanded="true"
+                :aria-controls="listId"
+                :aria-label="'Search ' + noun"
+                :placeholder="'Search ' + noun"
+                spellcheck="false"
+                autocomplete="off"
+              />
+            </label>
+            <ListboxContent :id="listId" class="app-select-options" :aria-label="label">
               <ListboxItem
                 v-if="allLabel !== undefined"
                 :value="ALL_ROW_VALUE"
@@ -159,7 +189,7 @@ function handleTriggerArrowKey(event: KeyboardEvent): void {
                 <span class="app-select-item__label">{{ allLabel }}</span>
               </ListboxItem>
               <ListboxItem
-                v-for="option in options"
+                v-for="option in filteredOptions"
                 :key="option.value"
                 :value="option.value"
                 class="app-select-item app-select-item--multi"
@@ -176,7 +206,7 @@ function handleTriggerArrowKey(event: KeyboardEvent): void {
                 </span>
                 <span v-else class="app-select-item__label">{{ option.label }}</span>
               </ListboxItem>
-              <p v-if="options.length === 0" class="app-select-empty">
+              <p v-if="filteredOptions.length === 0" class="app-select-empty">
                 {{ emptyText ?? `No ${noun} yet` }}
               </p>
             </ListboxContent>

@@ -14,6 +14,7 @@ export type AffinityRowOwner =
   | { kind: 'playground'; userId: string; userEmail: string };
 
 export interface AffinityRow {
+  userId: string;
   owner: AffinityRowOwner;
   upstreamModel: { id: string; name: string };
   conversationId: string | null;

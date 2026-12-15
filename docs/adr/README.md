@@ -43,6 +43,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0042 No code comments: decisions live in ADRs, the code explains itself](0042-no-code-comments-decisions-live-in-adrs.md)
 - [0096 Imports carry no file extension or /index, and quotes are single](0096-imports-carry-no-extension-or-index-and-quotes-are-single.md)
 - [0125 User-scoped multi-tenancy with Maintainer and Tenant roles](0125-user-scoped-multi-tenancy-with-maintainer-and-tenant-roles.md)
+- [0137 Maintainers can view several Workspaces together](0137-maintainers-can-view-several-workspaces-together.md)
 
 ## backend-roles
 
@@ -353,6 +354,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0134 Users choose their own reset password](0134-users-choose-their-own-reset-password.md)
 - [0135 Write Dashboard Release Notes for every RouterLM release](0135-dashboard-release-notes-are-written-for-users.md)
 - [0136 Quota Warm-up tracks use per Provider Account across restarts](0136-quota-warm-up-tracks-use-per-provider-account.md)
+- [0137 Maintainers can view several Workspaces together](0137-maintainers-can-view-several-workspaces-together.md)
 
 ## Superseded and deprecated
 

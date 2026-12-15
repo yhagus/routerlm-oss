@@ -40,6 +40,7 @@ interface QueryParamOptions<Value extends string> {
   default: Value;
   isValid: (value: string) => value is Value;
   debounce?: number;
+  invalid?: Value;
 }
 
 export function useQueryParam<Value extends string>(
@@ -51,7 +52,10 @@ export function useQueryParam<Value extends string>(
 
   function fromUrl(): Value {
     const raw = route.query[key];
-    return typeof raw === 'string' && options.isValid(raw) ? raw : options.default;
+    if (raw === undefined) return options.default;
+    return typeof raw === 'string' && options.isValid(raw)
+      ? raw
+      : (options.invalid ?? options.default);
   }
 
   const text = shallowRef<string>(fromUrl());
@@ -65,7 +69,9 @@ export function useQueryParam<Value extends string>(
 
   const initial = route.query[key];
   if (typeof initial === 'string' && (initial !== value.value || initial === options.default)) {
-    scheduleQueryPatch(router, { [key]: undefined });
+    scheduleQueryPatch(router, {
+      [key]: value.value === options.default ? undefined : value.value,
+    });
   }
   let timer: ReturnType<typeof setTimeout> | undefined;
 

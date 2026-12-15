@@ -1,3 +1,4 @@
+import type { WorkspaceSelection } from '@/auth/models/workspace-selection';
 import { and, eq, gte, ilike, inArray, isNotNull, isNull, lt, or, type SQL } from 'drizzle-orm';
 import { attempts, errorCaptures, usageLogs } from '@/db/schemas';
 import {
@@ -11,16 +12,16 @@ import type {
   ErrorCapturePageQuery,
   FailedHopKind,
 } from '@/error-captures/schemas/error-capture-page-query.schema';
-import { inWorkspaceOf } from '@/libs/models/workspace-ownership';
+import { selectedRecords } from '@/libs/models/workspace-selection';
 
 const FIRST_ERROR_STATUS = 400;
 
 export function whereErrorCaptureFilter(
-  ownerId: string,
+  scope: WorkspaceSelection,
   query: ErrorCapturePageQuery,
 ): SQL | undefined {
   return and(
-    inWorkspaceOf(usageLogs, ownerId),
+    selectedRecords(scope),
     query.usageLogId === undefined ? undefined : eq(errorCaptures.usageLogId, query.usageLogId),
     query.from === undefined ? undefined : gte(errorCaptures.createdAt, query.from),
     query.to === undefined ? undefined : lt(errorCaptures.createdAt, query.to),

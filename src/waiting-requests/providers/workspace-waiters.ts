@@ -1,6 +1,8 @@
+import type { WorkspaceSelection } from '@/auth/models/workspace-selection';
+import { selectedOwner } from '@/libs/models/workspace-selection';
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, inArray } from 'drizzle-orm';
 import { apiKeys } from '@/db/schemas';
 import type { Database } from '@/db/schemas/relations';
 import type { WaitingCaller } from '@/inference/schemas/waiting-request.schema';
@@ -13,16 +15,14 @@ export class WorkspaceWaiters {
     @InjectDrizzle() private readonly db: Database,
   ) {}
 
-  async of(ownerId: string): Promise<DescribedWaiter[]> {
+  async of(scope: WorkspaceSelection): Promise<DescribedWaiter[]> {
     const waiters = await this.waitingLines.describedWaiters();
-    const ownApiKeyIds = await this.ownApiKeyIdsAmong(ownerId, waiters);
-    return waiters.filter(({ descriptor }) =>
-      isOwnCaller(descriptor.caller, ownerId, ownApiKeyIds),
-    );
+    const ownApiKeyIds = await this.ownApiKeyIdsAmong(scope, waiters);
+    return waiters.filter(({ descriptor }) => isOwnCaller(descriptor.caller, scope, ownApiKeyIds));
   }
 
   private async ownApiKeyIdsAmong(
-    ownerId: string,
+    scope: WorkspaceSelection,
     waiters: DescribedWaiter[],
   ): Promise<Set<string>> {
     const callerApiKeyIds = waiters.flatMap(({ descriptor: { caller } }) =>
@@ -34,17 +34,21 @@ export class WorkspaceWaiters {
     const rows = await this.db
       .select({ id: apiKeys.id })
       .from(apiKeys)
-      .where(and(eq(apiKeys.userId, ownerId), inArray(apiKeys.id, callerApiKeyIds)));
+      .where(and(selectedOwner(apiKeys.userId, scope), inArray(apiKeys.id, callerApiKeyIds)));
     return new Set(rows.map(({ id }) => id));
   }
 }
 
-function isOwnCaller(caller: WaitingCaller, ownerId: string, ownApiKeyIds: Set<string>): boolean {
+function isOwnCaller(
+  caller: WaitingCaller,
+  scope: WorkspaceSelection,
+  ownApiKeyIds: Set<string>,
+): boolean {
   switch (caller.kind) {
     case 'api-key':
       return ownApiKeyIds.has(caller.apiKeyId);
     case 'playground':
-      return caller.userId === ownerId;
+      return scope.ids === 'all' || scope.ids.includes(caller.userId);
     case 'unidentified':
       return false;
   }

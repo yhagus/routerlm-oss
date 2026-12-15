@@ -1,3 +1,4 @@
+import type { WorkspaceSelection } from '@/auth/models/workspace-selection';
 import {
   and,
   eq,
@@ -14,13 +15,13 @@ import {
 import { z } from 'zod';
 import { type ErrorOrigin, usageLogs } from '@/db/schemas';
 import type { UsageFilter, UsageStatus } from '@/usage/schemas/usage.schema';
-import { inWorkspaceOf } from '@/libs/models/workspace-ownership';
+import { selectedRecords } from '@/libs/models/workspace-selection';
 
 const FIRST_ERROR_STATUS = 400;
 
-export function whereFilter(ownerId: string, filter: UsageFilter): SQL | undefined {
+export function whereFilter(scope: WorkspaceSelection, filter: UsageFilter): SQL | undefined {
   return and(
-    inWorkspaceOf(usageLogs, ownerId),
+    selectedRecords(scope),
     filter.from === undefined ? undefined : gte(usageLogs.createdAt, filter.from),
     filter.to === undefined ? undefined : lt(usageLogs.createdAt, filter.to),
     filter.modelId === undefined ? undefined : inArray(usageLogs.modelId, filter.modelId),
