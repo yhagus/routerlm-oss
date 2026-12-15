@@ -1,3 +1,21 @@
+# v9.6.0 (2026-12-15)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do. This release adds no database migration, no API change and no new environment variable or config key. – [42a2381](https://github.com/yhagus/routerlm-oss/commit/42a238110cde64bd76629bbd1a794ba755057a8e), [bb0ae60](https://github.com/yhagus/routerlm-oss/commit/bb0ae60b7297b78b35ea438b7076d1e83e2316d9)
+
+**Dashboard appearance**
+* The dark theme canvas is lifted from near-black (`#0b0b0c`) to graphite (`#1a1a1d`), with panels, chips and lines stepped up to match. Faint text, placeholders and the error red are slightly brighter to keep contrast. The docs share these design tokens, so they change too. – [bb0ae60](https://github.com/yhagus/routerlm-oss/commit/bb0ae60b7297b78b35ea438b7076d1e83e2316d9)
+* A faint, fixed routing map now sits behind every dashboard page (not the docs or sign-in pages): hairline paths run from clients on the left to one gateway and fan out to provider nodes on the right, with a few small dashes travelling slowly along them, in neutral grey only. It pauses when the browser tab is hidden, and the moving dashes are removed when the OS reduced-motion setting is on. It is decorative: it shows no live traffic or health and is not a status signal. – [42a2381](https://github.com/yhagus/routerlm-oss/commit/42a238110cde64bd76629bbd1a794ba755057a8e)
+
+#### Features
+* `dashboard`
+  * [bb0ae60](https://github.com/yhagus/routerlm-oss/commit/bb0ae60b7297b78b35ea438b7076d1e83e2316d9) feat(dashboard): lift the dark theme from near-black to graphite
+  * [42a2381](https://github.com/yhagus/routerlm-oss/commit/42a238110cde64bd76629bbd1a794ba755057a8e) feat(dashboard): draw an animated routing map behind the dashboard
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v9.5.0...v9.6.0
+
 # v9.5.0 (2026-12-15)
 
 #### Notable changes
