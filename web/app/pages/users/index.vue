@@ -17,7 +17,6 @@ import {
   type DirectoryUser,
   type Invitation,
   type SetupStatus,
-  emailSetupHint,
 } from '~/lib/users';
 import { workspaceRootPath } from '~/lib/workspaceScope';
 
@@ -167,7 +166,6 @@ async function handleActionDone(action: UserAction): Promise<void> {
       description="Select an email to open a workspace, or invite someone to set up their own."
     >
       <button
-        :title="setup?.emailEnabled ? undefined : emailSetupHint"
         type="button"
         class="button"
         :disabled="!setup?.emailEnabled"
@@ -180,7 +178,6 @@ async function handleActionDone(action: UserAction): Promise<void> {
       </button>
     </PageHeading>
 
-    <p v-if="setup && !setup.emailEnabled" class="dialog__description">{{ emailSetupHint }}</p>
     <InviteUserDialog
       v-if="isInviting"
       @close="isInviting = false"
@@ -259,7 +256,9 @@ async function handleActionDone(action: UserAction): Promise<void> {
         <div v-if="'brandName' in row" class="company-cell">
           <BrandAvatar :brand="row" />
           <div>
-            <strong>{{ row.brandName }}</strong>
+            <NuxtLink class="user-link" :to="workspaceRootPath(row.id)">
+              <strong>{{ row.brandName }}</strong>
+            </NuxtLink>
             <div v-if="row.brandSlug" class="company-slug">
               {{ row.brandSlug }}<CopyIconButton :text="row.brandSlug" label="brand slug" />
             </div>
@@ -284,7 +283,7 @@ async function handleActionDone(action: UserAction): Promise<void> {
       </template>
       <template #cell-user="{ row: user }">
         <span v-if="'status' in user">{{ user.email }}</span>
-        <NuxtLink v-else class="table-entity" :to="workspaceRootPath(user.id)">
+        <NuxtLink v-else class="table-entity user-link" :to="workspaceRootPath(user.id)">
           <strong>{{ user.email }}</strong
           ><span v-if="user.id === currentUser?.id" class="status-badge users-table__self"
             >You</span
@@ -331,6 +330,13 @@ async function handleActionDone(action: UserAction): Promise<void> {
 :deep(.users-table__user) {
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.user-link {
+  cursor: pointer;
+}
+.user-link:hover strong {
+  text-decoration: underline;
 }
 
 .company-cell,

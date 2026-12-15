@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Send, Ban } from '@lucide/vue';
-import { emailSetupHint, type Invitation } from '~/lib/users';
+import type { Invitation } from '~/lib/users';
 import { apiErrorMessage } from '~/lib/api';
 import type { RowAction } from '~/components/RowActionsMenu.vue';
 
@@ -18,7 +18,6 @@ const actions = computed<RowAction<Action>[]>(() => [
     label: props.invitation.deliveryStatus === 'failed' ? 'Retry delivery' : 'Resend invitation',
     icon: Send,
     isDisabled: !props.emailEnabled,
-    hint: props.emailEnabled ? undefined : emailSetupHint,
   },
   { id: 'revoke', label: 'Revoke invitation', icon: Ban, isDestructive: true },
 ]);

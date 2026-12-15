@@ -1,21 +1,26 @@
 <script setup lang="ts">
-import { UserCog } from '@lucide/vue';
+import { Eye, UserCog } from '@lucide/vue';
+import type { RowAction } from '~/components/RowActionsMenu.vue';
+import { workspaceRootPath } from '~/lib/workspaceScope';
 import { USER_ACTIONS, type UserAction, type UserActionKind } from '~/lib/userActions';
 import { emailSetupHint, type DirectoryUser } from '~/lib/users';
 
 const props = defineProps<{ user: DirectoryUser; emailEnabled: boolean; workspace?: boolean }>();
-const actions = computed(() =>
-  USER_ACTIONS.map((action) =>
+type MenuAction = UserActionKind | 'details';
+const actions = computed<RowAction<MenuAction>[]>(() => {
+  const items = USER_ACTIONS.map((action) =>
     action.id === 'reset-password' && !props.emailEnabled
-      ? { ...action, isDisabled: true, hint: emailSetupHint }
+      ? { ...action, isDisabled: true, hint: props.workspace ? emailSetupHint : undefined }
       : action,
-  ),
-);
+  );
+  return props.workspace ? items : [{ id: 'details', label: 'View details', icon: Eye }, ...items];
+});
 const emit = defineEmits<{ done: [action: UserAction] }>();
 const menu = useTemplateRef<HTMLElement>('menu');
 const action = ref<UserAction | null>(null);
 
-function select(kind: UserActionKind): void {
+function select(kind: MenuAction) {
+  if (kind === 'details') return navigateTo(workspaceRootPath(props.user.id));
   action.value = { kind, user: props.user };
 }
 
