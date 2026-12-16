@@ -162,6 +162,24 @@ describe('Providers (e2e)', () => {
     expect(list.body).toEqual([]);
   });
 
+  it('refuses to delete a Catalog Provider', async () => {
+    const server = app.getHttpServer();
+    await request(server)
+      .post('/api/providers/catalog')
+      .set('Cookie', cookie)
+      .send({ slugs: ['perch'] })
+      .expect(201);
+    const provider = await db.query.providers.findFirst({ where: { slug: 'perch' } });
+
+    const refused = await request(server)
+      .delete(`/api/providers/${provider?.id}`)
+      .set('Cookie', cookie)
+      .expect(409);
+
+    expect(refused.body.message).toContain('Catalog');
+    expect(await db.query.providers.findFirst({ where: { slug: 'perch' } })).toBeDefined();
+  });
+
   it('refuses to delete a Provider whose Upstream Models have Routes, naming the Models', async () => {
     const server = app.getHttpServer();
     const id = await createAcme();

@@ -225,7 +225,7 @@ A period during which a Provider Account is skipped because it recently failed.
 _Avoid_: Ban, circuit break, backoff
 
 **Catalog**:
-The Providers and Upstream Models, with their Capabilities and prices, and the Pricing Windows they use, that ship with the gateway. A Catalog Gap is only reported, never added automatically. A Maintainer adds optional Catalog Providers from the Providers page. Subsequent seeds update them and preserve their enabled status.
+The Providers and Upstream Models, with their Capabilities and prices, and the Pricing Windows they use, that ship with the gateway. A Catalog Gap is only reported, never added automatically. A Maintainer adds optional Catalog Providers from the Providers page. Subsequent seeds update them and preserve their enabled status. A Catalog Provider can be disabled but never deleted; only a Provider an operator added can be deleted.
 _Avoid_: Master data, seed data
 
 **Protocol**:

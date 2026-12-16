@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { eq } from 'drizzle-orm';
@@ -18,13 +18,22 @@ export class DeleteProviderHandler implements ICommandHandler<DeleteProviderComm
 
   async execute({ providerId, workspace }: DeleteProviderCommand): Promise<void> {
     const [provider] = await this.db
-      .select({ name: providers.name, userId: providers.userId })
+      .select({
+        name: providers.name,
+        userId: providers.userId,
+        isFromCatalog: providers.isFromCatalog,
+      })
       .from(providers)
       .where(eq(providers.id, providerId));
     if (!provider) {
       throw new NotFoundException('Provider not found');
     }
     assertMayChange(provider.userId, workspace, 'Provider');
+    if (provider.isFromCatalog) {
+      throw new ConflictException(
+        `${provider.name} comes from the Catalog and can't be deleted. Disable it instead.`,
+      );
+    }
     await deleteUnlessRouted(
       this.db,
       `The Provider ${provider.name}`,

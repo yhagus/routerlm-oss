@@ -314,6 +314,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
               {{ provider.verified ? 'Mark unverified' : 'Mark verified' }}
             </button>
             <button
+              v-if="!provider.isFromCatalog"
               class="icon-action icon-action--danger"
               type="button"
               :aria-label="`Delete ${provider.name}`"

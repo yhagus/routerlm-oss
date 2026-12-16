@@ -490,6 +490,7 @@ async function toggleVerified(provider: Provider): Promise<void> {
             <BadgeCheck :size="14" />
           </button>
           <button
+            v-if="!provider.isFromCatalog"
             class="icon-action icon-action--danger"
             type="button"
             :aria-label="`Delete ${provider.name}`"
