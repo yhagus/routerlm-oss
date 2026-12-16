@@ -1,3 +1,19 @@
+# v9.6.1 (2026-12-16)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do. This release adds no database migration and no new environment variable or config key. Deleting a Catalog Provider now fails with 409, so an automation that deleted one must disable it instead. – [c17bb37](https://github.com/yhagus/routerlm-oss/commit/c17bb37a4921c0a4c5b297b02100249cb9727cc3)
+
+**Providers**
+* A Catalog Provider (one that ships with the gateway, `is_from_catalog = true`) can no longer be deleted by anyone, Maintainers included. The API answers 409 "<name> comes from the Catalog and can't be deleted. Disable it instead." The dashboard hides the Delete button for Catalog Providers on the Providers list and on the Provider detail page. Providers added by hand can still be deleted, and every Provider can still be disabled. – [c17bb37](https://github.com/yhagus/routerlm-oss/commit/c17bb37a4921c0a4c5b297b02100249cb9727cc3)
+
+#### Bug fixes
+* `providers`
+  * [c17bb37](https://github.com/yhagus/routerlm-oss/commit/c17bb37a4921c0a4c5b297b02100249cb9727cc3) fix(providers): refuse to delete catalog providers
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v9.6.0...v9.6.1
+
 # v9.6.0 (2026-12-15)
 
 #### Notable changes
