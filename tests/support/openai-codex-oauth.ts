@@ -10,16 +10,8 @@ import type { FakeReply } from './fake-upstream';
 import { workspaceOwnerId } from '@tests/support/workspace-owner';
 
 export const ISSUER_PATH = '/auth';
-export const USER_CODE_PATH = `${ISSUER_PATH}/api/accounts/deviceauth/usercode`;
-export const DEVICE_TOKEN_PATH = `${ISSUER_PATH}/api/accounts/deviceauth/token`;
-export const TOKEN_PATH = `${ISSUER_PATH}/oauth/token`;
-
-export const CLIENT_ID = 'app_codex-client-id';
-export const CLI_VERSION = '0.169.0';
-export const DEVICE_AUTH_ID = 'deviceauth_0123456789';
-export const USER_CODE = 'ABCD-1234';
-export const AUTHORIZATION_CODE = 'authorization-code-0123';
-export const CODE_VERIFIER = 'code-verifier-0123456789';
+export const TOKEN_PATH = `${ISSUER_PATH}/api/accounts/oauth/token`;
+export const CLIENT_ID = 'oaiapp_issued';
 export const ACCOUNT_ID = 'chatgpt-account-0123';
 export const EMAIL = 'ada@example.com';
 export const PLAN_TYPE = 'pro';
@@ -48,30 +40,6 @@ export function idToken(
   });
 }
 
-export function userCodeReply(interval = '5'): FakeReply {
-  return {
-    kind: 'json',
-    status: 200,
-    body: { device_auth_id: DEVICE_AUTH_ID, user_code: USER_CODE, interval },
-  };
-}
-
-export const PENDING_REPLY: FakeReply = {
-  kind: 'json',
-  status: 403,
-  body: { error: { message: 'Device authorization is pending' } },
-};
-
-export const APPROVED_REPLY: FakeReply = {
-  kind: 'json',
-  status: 200,
-  body: {
-    authorization_code: AUTHORIZATION_CODE,
-    code_challenge: 'code-challenge',
-    code_verifier: CODE_VERIFIER,
-  },
-};
-
 export function tokensReply(tokens: {
   accessToken: string;
   refreshToken?: string;
@@ -99,8 +67,6 @@ export async function offerCodexOauthLogin(
       oauthLogin: {
         flow: 'openai-codex',
         issuer: `${origin}${ISSUER_PATH}`,
-        clientId: CLIENT_ID,
-        cliVersion: CLI_VERSION,
       },
     })
     .where(eq(providers.id, providerId));
@@ -118,6 +84,8 @@ export async function addCodexLoginAccount(
   providerId: string,
   login: InsertedCodexLogin,
 ): Promise<string> {
+  const [provider] = await db.select().from(providers).where(eq(providers.id, providerId));
+  if (provider.oauthLogin?.flow !== 'openai-codex') throw new Error('Missing ChatGPT provider');
   const now = new Date();
   const codexAccount = codexAccountOf(idToken({ email: EMAIL }));
   const [providerAccount] = await db
@@ -130,6 +98,12 @@ export async function addCodexLoginAccount(
       ...storedOauthTokens(
         app.get(ProviderKeyCipher),
         {
+          registration: {
+            clientId: CLIENT_ID,
+            subject: 'user',
+            issuer: provider.oauthLogin.issuer,
+            scope: 'chatgpt.tokens.use.direct',
+          },
           accessToken: login.accessToken,
           refreshToken: login.refreshToken,
           expiresInSeconds: secondsUntilExpiryOf(login.accessToken, now) ?? 0,

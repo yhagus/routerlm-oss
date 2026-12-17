@@ -126,9 +126,9 @@ function kimiCodeFields(login: ProviderOauthLogin | null): FlowFields<KimiCodeOa
 
 function openAiCodexFields(login: ProviderOauthLogin | null): FlowFields<OpenAiCodexOauthLogin> {
   if (login?.flow === 'openai-codex') {
-    return { issuer: login.issuer, clientId: login.clientId, cliVersion: login.cliVersion };
+    return { issuer: login.issuer };
   }
-  return { issuer: '', clientId: '', cliVersion: '' };
+  return { issuer: 'https://auth.openai.com' };
 }
 
 function freePiFields(login: ProviderOauthLogin | null): FlowFields<FreePiOauthLogin> {

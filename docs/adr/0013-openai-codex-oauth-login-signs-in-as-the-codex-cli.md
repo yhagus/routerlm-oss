@@ -1,5 +1,6 @@
 ---
-status: accepted
+status: superseded
+superseded-by: 0138
 areas: [upstream, catalog]
 ---
 # An OpenAI Codex OAuth Login signs in as the Codex CLI

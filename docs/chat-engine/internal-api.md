@@ -104,8 +104,8 @@ Response `200`:
 | --- | --- | --- |
 | `accessToken` | string | The bearer credential for the upstream request, sent the way the Provider's auth style says (as an API key would be). |
 | `expiresAt` | ISO 8601 string | When the token expires. Cache the answer until shortly before it, never past it. |
-| `identityHeaders` | object of string to string | Headers the upstream request carries for this login: the CLI identity of a Kimi Code login (`x-msh-*`, `user-agent`), or the Codex CLI identity and `chatgpt-account-id` of an OpenAI Codex login. Empty for a Freepi login. A Codex login's `session-id` is a fresh UUID on every read, so Nest sends a new one per Attempt; an engine that reuses a cached answer should put a new UUID there per Attempt. |
-| `promptCacheKeyHeaderNames` | array of strings | Headers that carry the request's prompt cache key, overriding `identityHeaders` of the same name when the request has one (`promptCacheKeyHeadersOf` in `src/upstream/models/provider-account-credential.ts`). Empty except for OpenAI Codex. |
+| `identityHeaders` | object of string to string | Headers to send with this login. Kimi Code supplies its CLI headers. OpenAI Codex supplies `user-agent: RouterLM` and omits CLI, account and session headers. |
+| `promptCacheKeyHeaderNames` | array of strings | Names of headers that carry a request’s prompt cache key. Currently empty for all logins. |
 
 Refusals, and the Attempt failure the engine records for each (the same as `asAttemptFailure` in `src/inference/providers/attempt-runner.ts`):
 

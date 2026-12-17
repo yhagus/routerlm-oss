@@ -118,35 +118,32 @@ describe('Quota Warm-up', () => {
       body: JSON.parse(openAiChatFixture('upstream-response-tool-call.json')),
     });
   }
-  it.each(['kimi-code', 'openai-codex'] as const)(
-    'reads the main five-hour window for %s',
-    async (reader) => {
-      await db.update(providers).set({ quotaReader: reader });
-      await app.get(SnapshotService).changed();
-      await configure();
-      const reset = new Date(Date.now() + 18_000_000);
-      if (reader === 'kimi-code') upstream.reply(usagesAtRatioReply(0, reset));
-      else
-        upstream.reply({
-          kind: 'json',
-          status: 200,
-          body: {
-            rate_limit: {
-              primary_window: {
-                used_percent: 0,
-                limit_window_seconds: 18000,
-                reset_at: Math.floor(reset.getTime() / 1000),
-              },
+  it.each(['kimi-code'] as const)('reads the main five-hour window for %s', async (reader) => {
+    await db.update(providers).set({ quotaReader: reader });
+    await app.get(SnapshotService).changed();
+    await configure();
+    const reset = new Date(Date.now() + 18_000_000);
+    if (reader === 'kimi-code') upstream.reply(usagesAtRatioReply(0, reset));
+    else
+      upstream.reply({
+        kind: 'json',
+        status: 200,
+        body: {
+          rate_limit: {
+            primary_window: {
+              used_percent: 0,
+              limit_window_seconds: 18000,
+              reset_at: Math.floor(reset.getTime() / 1000),
             },
           },
-        });
-      success();
-      expect((await run()).body).toMatchObject({ status: 'success', attempts: 1 });
-      expect(upstream.lastRequest.body).toMatchObject({
-        messages: [{ role: 'user', content: 'ping' }],
+        },
       });
-    },
-  );
+    success();
+    expect((await run()).body).toMatchObject({ status: 'success', attempts: 1 });
+    expect(upstream.lastRequest.body).toMatchObject({
+      messages: [{ role: 'user', content: 'ping' }],
+    });
+  });
   it('skips an unlimited account during a live request without waiting or using a retry', async () => {
     await configure();
     let release!: () => void;

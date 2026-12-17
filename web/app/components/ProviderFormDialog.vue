@@ -323,22 +323,6 @@ async function save(): Promise<void> {
                 type="url"
                 required
             /></label>
-            <label class="field"
-              ><span class="field__label">Client ID</span
-              ><input
-                v-model="form.openAiCodexOauthLogin.clientId"
-                class="text-input"
-                required
-                spellcheck="false"
-            /></label>
-            <label class="field"
-              ><span class="field__label">Codex CLI version</span
-              ><input
-                v-model="form.openAiCodexOauthLogin.cliVersion"
-                class="text-input"
-                required
-                spellcheck="false"
-            /></label>
           </div>
           <div v-if="form.oauthLoginFlow === 'freepi'" class="form__grid">
             <label class="field"

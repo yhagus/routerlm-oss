@@ -9,14 +9,10 @@ import {
 } from '@tests/support/fake-upstream';
 import { insertApiKey, insertOpenAiResponsesModel, UPSTREAM_KEY } from '@tests/support/inference';
 import {
-  ACCOUNT_ID,
   accessToken,
   addCodexLoginAccount,
-  CLI_VERSION,
   CLIENT_ID,
   EMAIL,
-  idToken,
-  jwtWith,
   offerCodexOauthLogin,
   PLAN_TYPE,
   TOKEN_PATH,
@@ -32,7 +28,6 @@ const RESPONSES_PATH = '/v1/responses';
 const HOUR_SECONDS = 3600;
 const SHORT_LIFETIME_SECONDS = 60;
 const REFRESH_TOKEN = 'codex-refresh-token-0123';
-const PROMPT_CACHE_KEY = /^[\w-]{43}$/;
 
 const RESPONSE: FakeReply = {
   kind: 'json',
@@ -108,7 +103,7 @@ describe('Inference from an OpenAI Codex OAuth Login (e2e)', () => {
     return openAi.requests.filter((received) => received.path === TOKEN_PATH);
   }
 
-  it('serves as the Codex CLI with the account id and the session headers of the Conversation', async () => {
+  it('identifies RouterLM and omits CLI identity and account headers', async () => {
     const granted = accessToken('granted', HOUR_SECONDS);
     await addCodexLoginAccount(app, db, providerId, {
       accessToken: granted,
@@ -121,37 +116,14 @@ describe('Inference from an OpenAI Codex OAuth Login (e2e)', () => {
     const [call] = responsesCalls();
     expect(call.headers).toMatchObject({
       authorization: `Bearer ${granted}`,
-      'chatgpt-account-id': ACCOUNT_ID,
-      originator: 'codex_cli_rs',
-      'user-agent': expect.stringMatching(new RegExp(`^codex_cli_rs/${CLI_VERSION} \\(.+; .+\\)$`)),
-      version: CLI_VERSION,
-      'session-id': expect.stringMatching(PROMPT_CACHE_KEY),
+      'user-agent': 'RouterLM',
     });
-    expect(call.headers['thread-id']).toBe(call.headers['session-id']);
+    for (const name of ['chatgpt-account-id', 'originator', 'version', 'session-id', 'thread-id']) {
+      expect(call.headers[name]).toBeUndefined();
+    }
   });
 
-  it('sends the same session id on every request of one Conversation, and another for another Conversation', async () => {
-    await addCodexLoginAccount(app, db, providerId, {
-      accessToken: accessToken('granted', HOUR_SECONDS),
-      refreshToken: REFRESH_TOKEN,
-    });
-    openAi.reply(RESPONSE);
-    openAi.reply(RESPONSE);
-    openAi.reply(RESPONSE);
-
-    await chat('Hi').expect(200);
-    await chat('Hi').expect(200);
-    await chat('Hi again').expect(200);
-
-    const [first, sameConversation, otherConversation] = responsesCalls().map(
-      (call) => call.headers['session-id'],
-    );
-    expect(first).toEqual(expect.any(String));
-    expect(sameConversation).toBe(first);
-    expect(otherConversation).not.toBe(first);
-  });
-
-  it("refreshes with a JSON body when the access token's exp is near, and stores the rotated tokens", async () => {
+  it("refreshes with a form body when the access token's exp is near, and stores the rotated tokens", async () => {
     await addCodexLoginAccount(app, db, providerId, {
       accessToken: accessToken('near its end', SHORT_LIFETIME_SECONDS),
       refreshToken: REFRESH_TOKEN,
@@ -163,7 +135,6 @@ describe('Inference from an OpenAI Codex OAuth Login (e2e)', () => {
       tokensReply({
         accessToken: renewed,
         refreshToken: 'refresh-token-2',
-        idToken: idToken({ accountId: 'chatgpt-account-2' }),
       }),
     );
     openAi.replyTo(TOKEN_PATH, tokensReply({ accessToken: renewedAgain }));
@@ -176,41 +147,30 @@ describe('Inference from an OpenAI Codex OAuth Login (e2e)', () => {
     await chat().expect(200);
 
     const [first, second] = refreshes();
-    expect(first.headers['content-type']).toContain('application/json');
+    expect(first.headers['content-type']).toContain('application/x-www-form-urlencoded');
     expect(first.body).toEqual({
       grant_type: 'refresh_token',
       client_id: CLIENT_ID,
+      resource: 'https://api.openai.com/v1',
       refresh_token: REFRESH_TOKEN,
     });
     expect(second.body).toMatchObject({ refresh_token: 'refresh-token-2' });
     expect(refreshes()).toHaveLength(2);
     expect(attemptedCredentials()).toEqual([renewed, renewedAgain, renewedAgain]);
-    expect(responsesCalls().map((call) => call.headers['chatgpt-account-id'])).toEqual([
-      'chatgpt-account-2',
-      'chatgpt-account-2',
-      'chatgpt-account-2',
-    ]);
   });
 
-  it('keeps the stored account id, email and plan when a refreshed id_token names none', async () => {
+  it('keeps the stored account id, email and plan when no new ID token is supplied', async () => {
     const accountId = await addCodexLoginAccount(app, db, providerId, {
       accessToken: accessToken('near its end', SHORT_LIFETIME_SECONDS),
       refreshToken: REFRESH_TOKEN,
     });
-    openAi.replyTo(
-      TOKEN_PATH,
-      tokensReply({ accessToken: accessToken('renewed', HOUR_SECONDS), idToken: jwtWith({}) }),
-    );
+    openAi.replyTo(TOKEN_PATH, tokensReply({ accessToken: accessToken('renewed', HOUR_SECONDS) }));
     openAi.reply(RESPONSE);
 
     await chat().expect(200);
     openAi.reply(RESPONSE);
     await chat().expect(200);
 
-    expect(responsesCalls().map((call) => call.headers['chatgpt-account-id'])).toEqual([
-      ACCOUNT_ID,
-      ACCOUNT_ID,
-    ]);
     expect(await listedAccount(accountId)).toMatchObject({
       oauthEmail: EMAIL,
       plan: PLAN_TYPE,
@@ -284,13 +244,11 @@ describe('Inference from an OpenAI Codex OAuth Login (e2e)', () => {
     });
     const unavailable: FakeReply = { kind: 'json', status: 503, body: {} };
     openAi.replyTo(TOKEN_PATH, unavailable);
-    openAi.replyTo(TOKEN_PATH, { kind: 'json', status: 429, body: {} });
-    openAi.replyTo(TOKEN_PATH, unavailable);
     openAi.reply(RESPONSE);
 
     await chat().expect(200);
 
-    expect(refreshes()).toHaveLength(3);
+    expect(refreshes()).toHaveLength(1);
     expect(attemptedCredentials()).toEqual([stillGood]);
     expect(await listedAccount(accountId)).toMatchObject({ isEnabled: true, disabledReason: null });
   });

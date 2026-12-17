@@ -112,7 +112,7 @@ A company or service whose inference API the gateway calls, such as DeepSeek or 
 _Avoid_: Upstream, vendor, channel
 
 **Terms Risk**:
-A flag on a Provider that the gateway can only use by presenting the identity of the Provider's own client, such as signing in as its official CLI. A Provider that publishes its inference URL and how to call it is taken to allow use through an external tool or service such as the gateway, whatever its terms say about which tools, scenarios or backends may use it; terms against sharing or reselling access do not count either. While the "allow terms-risk providers" Setting is off (the default), such a Provider is unusable: no inference, not listed to clients, though its own enabled flag is untouched.
+A flag that blocks a Provider by default because of restrictions on gateway usage or client identity. The Provider stays hidden from clients and cannot serve inference until the operator allows terms-risk providers. The setting does not grant permission from the Provider.
 
 **Verified**:
 A flag on a Provider that someone confirmed, with a real Provider Account, that its Provider Endpoints and Upstream Models work as described, with the day it was confirmed. It records a check, not a guarantee, and never changes routing. A Catalog Provider ships Verified, dated on its Catalog file, unless that file marks it Unverified; a Provider an operator adds starts Unverified, and an operator can mark or unmark any Provider; the operator's choice always wins over the Catalog.
@@ -131,7 +131,7 @@ The Provider Accounts of one Provider that share a priority. Clients are spread 
 _Avoid_: Pool, group, priority level
 
 **OAuth Login**:
-A sign-in to a Provider that a User grants the gateway, which the gateway keeps valid on its own. It is one of the two credentials a Provider Account can hold, the other being an API key. A Provider signs one in on a verification page with a device code, or in the browser and finishes when the User pastes back the address the browser stopped on; a Provider may bind the grant to a key the gateway keeps with it, so the account does not work on another machine.
+A sign-in to a Provider that a User grants the gateway, which the gateway keeps valid on its own. It is one of the two credentials a Provider Account can hold, the other being an API key. A Provider signs one in on a verification page with a device code, or in the browser with an automatic callback or a callback address the User pastes into the dashboard; a Provider may bind the grant to a key the gateway keeps with it, so the account does not work on another machine.
 _Avoid_: Token, session, OAuth account
 
 **Subscription Provider**:
@@ -163,7 +163,7 @@ The state of a Provider Account whose Quota Meter has run out. Like a Cooldown, 
 _Avoid_: Over quota, capped, rate-limited
 
 **Usage Reset**:
-A one-time grant on a Provider Account that its Subscription Provider honours by restoring the account's Quota Meters early, such as the resets OpenAI Codex hands out through promotions and referrals. The Provider decides how many a Provider Account has, when each expires and which meters a reset restores; only an operator spends one.
+A one-time grant on a Provider Account that its Subscription Provider honours by restoring the account's Quota Meters early. The Provider decides how many a Provider Account has, when each expires and which meters a reset restores; only an operator spends one.
 _Avoid_: Reset credit, banked reset, credits
 
 **Upstream Model**:

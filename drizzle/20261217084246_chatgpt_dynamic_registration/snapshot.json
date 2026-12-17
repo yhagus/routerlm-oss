@@ -1,0 +1,121 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "3935b7a9-ff19-4a69-b0c8-d93aecf53766",
+  "prevIds": [
+    "1c93dca1-efcb-40a7-b14c-e7b33f18d302",
+    "8114ad51-20ee-475f-95ca-00ce2174b2dc"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "chatgpt_hosts"
+      ],
+      "writes": [
+        "s|tbl|public.chatgpt_hosts",
+        "n|tbl|public.chatgpt_hosts",
+        "e|tbl|public.chatgpt_hosts",
+        "n|rel|public.chatgpt_hosts",
+        "n|type|public.chatgpt_hosts",
+        "n|rel|public.chatgpt_hosts_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "provider_accounts",
+        "oauth_registration"
+      ],
+      "writes": [
+        "s|col|public.provider_accounts.oauth_registration",
+        "n|col|public.provider_accounts.oauth_registration",
+        "e|col|public.provider_accounts.oauth_registration"
+      ],
+      "reads": [
+        "n|tbl|public.provider_accounts",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "chatgpt_hosts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chatgpt_hosts",
+        "name": "runtime",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chatgpt_hosts",
+        "name": "host_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_accounts",
+        "name": "oauth_registration",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chatgpt_hosts",
+        "name": "chatgpt_hosts_pkey",
+        "columns": [
+          "runtime"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

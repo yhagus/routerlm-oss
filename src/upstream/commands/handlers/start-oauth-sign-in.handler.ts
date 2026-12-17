@@ -26,6 +26,7 @@ import {
 } from '@/upstream/models/oauth-device-grant';
 import type { OauthSignIn } from '@/upstream/models/oauth-sign-in';
 import { providerVisibleTo } from '@/upstream/models/workspace-scope';
+import { ChatGptLoopback } from '@/upstream/providers/chatgpt-loopback';
 import { OauthLoginClient } from '@/upstream/providers/oauth-login-client';
 import { OauthSignInStore } from '@/upstream/providers/oauth-sign-in-store';
 import { ProviderKeyCipher } from '@/upstream/providers/provider-key-cipher';
@@ -45,6 +46,7 @@ interface SignInTarget {
 export class StartOauthSignInHandler implements ICommandHandler<StartOauthSignInCommand> {
   constructor(
     @InjectDrizzle() private readonly db: Database,
+    private readonly loopback: ChatGptLoopback,
     private readonly oauthLoginClient: OauthLoginClient,
     private readonly signIns: OauthSignInStore,
     private readonly polling: OauthSignInPolling,
@@ -63,13 +65,19 @@ export class StartOauthSignInHandler implements ICommandHandler<StartOauthSignIn
       );
     }
     const region = signInNeedsRegion(oauthLogin) ? (newSignIn.region ?? null) : null;
-    const deviceId =
+    const existing =
       providerAccountId === undefined
-        ? randomUUID().replaceAll('-', '')
+        ? undefined
         : await this.deviceIdOf(providerAccountId, providerId, userId);
+    const deviceId = existing?.deviceId ?? randomUUID().replaceAll('-', '');
     const endpoint = oauthLoginEndpointOf(oauthLogin, region, deviceId);
     if (endpoint === null) {
       throw new BadRequestException('Name the region the account lives in');
+    }
+    if (endpoint.flow === 'openai-codex' && existing?.registration) {
+      if (existing.registration.issuer !== endpoint.issuer)
+        throw new ConflictException('ChatGPT issuer changed');
+      endpoint.registration = existing.registration;
     }
     const target = { userId, providerId, region, providerAccountId, deviceId, endpoint };
     return signInUsesCallback(endpoint)
@@ -114,8 +122,11 @@ export class StartOauthSignInHandler implements ICommandHandler<StartOauthSignIn
   }
 
   private async startBrowserSignIn(target: SignInTarget): Promise<OauthSignIn> {
-    const { authorization, pending } = await this.authorizeBrowser(target.endpoint);
     const signInId = randomUUID();
+    if (target.endpoint.flow === 'openai-codex') {
+      target.endpoint.redirectUri = await this.loopback.open(signInId, target.userId);
+    }
+    const { authorization, pending } = await this.authorizeBrowser(target.endpoint);
     const startedAt = new Date();
     const expiresAt = startedAt.getTime() + authorization.expiresInSeconds * SECOND_MS;
     await this.signIns.save(
@@ -159,13 +170,12 @@ export class StartOauthSignInHandler implements ICommandHandler<StartOauthSignIn
     return provider.oauthLogin;
   }
 
-  private async deviceIdOf(
-    providerAccountId: string,
-    providerId: string,
-    userId: string,
-  ): Promise<string> {
+  private async deviceIdOf(providerAccountId: string, providerId: string, userId: string) {
     const [account] = await this.db
-      .select({ deviceId: providerAccounts.oauthDeviceId })
+      .select({
+        deviceId: providerAccounts.oauthDeviceId,
+        registration: providerAccounts.oauthRegistration,
+      })
       .from(providerAccounts)
       .where(
         and(
@@ -181,7 +191,7 @@ export class StartOauthSignInHandler implements ICommandHandler<StartOauthSignIn
         "Provider Account holds an API key, which a sign-in can't replace",
       );
     }
-    return account.deviceId;
+    return account;
   }
 
   private async authorizeDevice(endpoint: OauthLoginEndpoint) {

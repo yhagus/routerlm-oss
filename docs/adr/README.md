@@ -52,7 +52,6 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 ## catalog
 
 - [0003 Providers are data, Protocols are code](0003-providers-are-data-protocols-are-code.md)
-- [0013 An OpenAI Codex OAuth Login signs in as the Codex CLI](0013-openai-codex-oauth-login-signs-in-as-the-codex-cli.md)
 - [0038 Pricing Windows hold schedules, Upstream Models hold the prices](0038-pricing-windows-hold-schedules-upstream-models-hold-the-prices.md)
 - [0039 The Catalog ships Pricing Windows, attached once](0039-the-catalog-ships-pricing-windows-attached-once.md)
 - [0040 Validity Periods live on Window Prices, and a model's Window Prices never overlap](0040-validity-periods-and-no-overlapping-window-prices.md)
@@ -72,6 +71,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0130 `droppedParameters` works on `openai-chat` too](0130-dropped-parameters-works-on-openai-chat-too.md)
 - [0131 A Setting decides whether the gateway names itself upstream, and a Provider may name itself instead](0131-a-setting-decides-whether-the-gateway-names-itself-upstream.md)
 - [0132 A `perch` upstream Protocol talks to Perch directly, and the operator supplies the surface gate](0132-a-perch-upstream-protocol-talks-to-perch-directly.md)
+- [0138 ChatGPT registers RouterLM for each authorized account and workspace](0138-chatgpt-registers-routerlm.md)
 
 ## chat-engine
 
@@ -210,6 +210,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0070 A Provider Account is Exhausted from its unscoped Quota Meters, set when a reading is made](0070-a-provider-account-is-exhausted-from-its-unscoped-quota-meters-set-when.md)
 - [0111 WorkBuddy's Plan Coverage ships in the Catalog, and an operator sets its Plan](0111-workbuddys-plan-coverage-ships-in-the-catalog-and-an-operator-sets-its-plan.md)
 - [0136 Quota Warm-up tracks use per Provider Account across restarts](0136-quota-warm-up-tracks-use-per-provider-account.md)
+- [0138 ChatGPT registers RouterLM for each authorized account and workspace](0138-chatgpt-registers-routerlm.md)
 
 ## redis
 
@@ -276,7 +277,6 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 
 - [0003 Providers are data, Protocols are code](0003-providers-are-data-protocols-are-code.md)
 - [0012 An OAuth Login signs in as the Provider's own CLI](0012-oauth-login-signs-in-as-the-providers-own-cli.md)
-- [0013 An OpenAI Codex OAuth Login signs in as the Codex CLI](0013-openai-codex-oauth-login-signs-in-as-the-codex-cli.md)
 - [0014 Service Tiers are gateway names mapped per Provider, and dropped where unsupported](0014-service-tiers-are-gateway-names-mapped-per-provider.md)
 - [0015 Model Kind separates image models from chat models](0015-model-kind-separates-image-models-from-chat-models.md)
 - [0019 Provider URLs are https and public unless the deployment allows otherwise](0019-provider-urls-are-https-and-public-unless-the-deployment-allows-otherwise.md)
@@ -300,6 +300,7 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0128 Model Discovery preserves Provider configuration](0128-model-discovery-preserves-provider-configuration.md)
 - [0132 A `perch` upstream Protocol talks to Perch directly, and the operator supplies the surface gate](0132-a-perch-upstream-protocol-talks-to-perch-directly.md)
 - [0136 Quota Warm-up tracks use per Provider Account across restarts](0136-quota-warm-up-tracks-use-per-provider-account.md)
+- [0138 ChatGPT registers RouterLM for each authorized account and workspace](0138-chatgpt-registers-routerlm.md)
 
 ## usage
 
@@ -355,9 +356,11 @@ Each accepted ADR is listed under every area it governs. `backend` holds the rul
 - [0135 Write Dashboard Release Notes for every RouterLM release](0135-dashboard-release-notes-are-written-for-users.md)
 - [0136 Quota Warm-up tracks use per Provider Account across restarts](0136-quota-warm-up-tracks-use-per-provider-account.md)
 - [0137 Maintainers can view several Workspaces together](0137-maintainers-can-view-several-workspaces-together.md)
+- [0138 ChatGPT registers RouterLM for each authorized account and workspace](0138-chatgpt-registers-routerlm.md)
 
 ## Superseded and deprecated
 
+- [0013 An OpenAI Codex OAuth Login signs in as the Codex CLI](0013-openai-codex-oauth-login-signs-in-as-the-codex-cli.md): superseded by 0138
 - [0016 A Provider has an optional image Protocol beside its chat Protocol](0016-a-provider-has-an-optional-image-protocol.md): superseded by 0026
 - [0026 A Provider has one endpoint per Model Kind, each with its own Protocol and base URL](0026-a-provider-has-one-endpoint-per-model-kind.md): superseded by 0095
 - [0068 Catalog Gaps are computed against the database and only the five newest models are checked](0068-catalog-gaps-are-computed-against-the-database-and-only-the-five-newest.md): superseded by 0112

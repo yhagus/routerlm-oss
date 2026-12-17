@@ -50,6 +50,7 @@ const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
 const state = shallowRef<SignInState>({ step: 'start' });
 const isStarting = ref(false);
 const isFinishing = ref(false);
+const isChatGpt = computed(() => props.provider.oauthLogin?.flow === 'openai-codex');
 const callbackUrl = ref('');
 const error = ref('');
 
@@ -87,6 +88,8 @@ const description = computed(() => {
     return "Signing in needs this Provider's OAuth Login, which is set in its settings.";
   }
   const { step } = state.value;
+  if (step === 'pending' && isChatGpt.value)
+    return 'Approve the sign-in in your browser, then return here.';
   if (step !== 'start') {
     return isCallbackSignIn.value
       ? 'Open the sign-in page, approve it, then paste the address the browser stopped on.'
@@ -121,6 +124,8 @@ const callbackNote = computed(() => {
   const current = state.value;
   if (current.step !== 'pending' || current.signIn.flow !== 'callback') return '';
   const expiresAt = timeFormat.format(new Date(current.signIn.expiresAt));
+  if (isChatGpt.value)
+    return `If the browser cannot reach RouterLM, paste the full callback address here. It expires at ${expiresAt}.`;
   return `Approve the sign-in, then paste the address the browser stopped on. It expires at ${expiresAt}.`;
 });
 
@@ -139,7 +144,7 @@ async function startSignIn(region?: OauthRegion): Promise<void> {
     if (isAbandoned) return;
     state.value = { step: 'pending', signIn };
     callbackUrl.value = '';
-    if (signIn.flow === 'device-code') poll.resume();
+    if (signIn.flow === 'device-code' || isChatGpt.value) poll.resume();
   } catch (caught) {
     error.value = apiErrorMessage(caught, "Couldn't start the sign-in.");
   } finally {
@@ -188,8 +193,9 @@ async function finishSignIn(): Promise<void> {
       `${SIGN_INS_PATH}/${pending.signIn.id}/callback`,
       { method: 'POST', body: { callbackUrl: callbackUrl.value } },
     );
-    if (isAbandoned) return;
+    if (isAbandoned || state.value !== pending) return;
     if (signIn.status === 'pending') return;
+    poll.pause();
     if (signIn.status === 'completed') {
       emit('completed', signIn.providerAccount);
       return;
@@ -281,7 +287,12 @@ function selectAll(event: FocusEvent): void {
         target="_blank"
         rel="noopener noreferrer"
       >
-        <ExternalLink :size="14" /> Open sign-in page
+        <ExternalLink :size="14" />
+        {{
+          provider.oauthLogin?.flow === 'openai-codex'
+            ? 'Continue with ChatGPT'
+            : 'Open sign-in page'
+        }}
       </a>
       <label class="field"
         ><span class="field__label">Address the browser stopped on</span
@@ -289,7 +300,7 @@ function selectAll(event: FocusEvent): void {
           v-model="callbackUrl"
           class="text-input"
           type="url"
-          placeholder="http://127.0.0.1:1456/oauth2callback?state=…&code=…"
+          placeholder="http://127.0.0.1:…"
           spellcheck="false"
           autocapitalize="off"
       /></label>

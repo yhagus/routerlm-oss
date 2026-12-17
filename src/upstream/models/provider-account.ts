@@ -47,6 +47,7 @@ export type ProviderAccount = Omit<
   | 'oauthDeviceId'
   | 'oauthEncryptedIdToken'
   | 'oauthEncryptedDpopKey'
+  | 'oauthRegistration'
   | 'oauthAccountId'
 >;
 
@@ -60,6 +61,7 @@ export interface OauthTokens {
   accessToken: string;
   refreshToken: string;
   expiresInSeconds: number;
+  registration?: NonNullable<typeof providerAccounts.$inferSelect.oauthRegistration>;
   codexAccount?: CodexAccount;
   dpop?: DpopCredential;
 }
@@ -69,6 +71,7 @@ type StoredOauthTokens = {
   oauthEncryptedRefreshToken: string;
   oauthGrantedAt: Date;
   oauthExpiresAt: Date;
+  oauthRegistration?: NonNullable<typeof providerAccounts.$inferSelect.oauthRegistration>;
   oauthEncryptedIdToken?: string;
   oauthEncryptedDpopKey?: string;
   oauthAccountId?: string;
@@ -83,6 +86,7 @@ export function storedOauthTokens(
   grantedAt: Date,
 ): StoredOauthTokens {
   const stored: StoredOauthTokens = {
+    ...(tokens.registration && { oauthRegistration: tokens.registration }),
     oauthEncryptedAccessToken: keyCipher.encrypt(tokens.accessToken),
     oauthEncryptedRefreshToken: keyCipher.encrypt(tokens.refreshToken),
     oauthGrantedAt: grantedAt,

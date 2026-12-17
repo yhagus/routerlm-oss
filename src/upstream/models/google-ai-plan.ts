@@ -37,28 +37,34 @@ export interface BrowserAuthorization {
   expiresInSeconds: number;
 }
 
-export interface PendingBrowserSignIn {
-  state: string;
-  verifier: string;
-  nonce: string;
-  dpop: DpopCredential;
-}
+export type PendingBrowserSignIn = z.infer<typeof pendingBrowserSignInSchema>;
 
-export const pendingBrowserSignInSchema = z.object({
+const browserProof = z.object({
   state: z.string().min(1),
   verifier: z.string().min(1),
   nonce: z.string().min(1),
-  dpop: z.object({
-    key: z.object({
-      kty: z.string().min(1),
-      crv: z.string().min(1),
-      x: z.string().min(1),
-      y: z.string().min(1),
-      d: z.string().min(1),
-    }),
-    nonce: z.string().min(1).optional(),
-  }),
 });
+
+export const pendingBrowserSignInSchema = z.union([
+  browserProof.extend({
+    redirectUri: z.string(),
+    issuer: z.string(),
+    clientId: z.string().optional(),
+    subject: z.string().optional(),
+  }),
+  browserProof.extend({
+    dpop: z.object({
+      key: z.object({
+        kty: z.string().min(1),
+        crv: z.string().min(1),
+        x: z.string().min(1),
+        y: z.string().min(1),
+        d: z.string().min(1),
+      }),
+      nonce: z.string().min(1).optional(),
+    }),
+  }),
+]);
 
 export function base64Url(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString('base64url');
@@ -117,7 +123,7 @@ export async function createDpopProof(
 export function authorizationUrlOf(
   clientId: string,
   redirectUri: string,
-  pending: PendingBrowserSignIn,
+  pending: Extract<PendingBrowserSignIn, { dpop: DpopCredential }>,
 ): string {
   const params = new URLSearchParams({
     client_id: clientId,

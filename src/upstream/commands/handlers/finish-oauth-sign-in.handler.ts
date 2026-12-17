@@ -11,6 +11,7 @@ import {
   oauthLoginEndpointOf,
   type TokenPoll,
 } from '@/upstream/models/oauth-device-grant';
+import { ChatGptLoopback } from '@/upstream/providers/chatgpt-loopback';
 import { OauthLoginClient } from '@/upstream/providers/oauth-login-client';
 import { OauthSignInKeeper } from '@/upstream/providers/oauth-sign-in-keeper';
 import { OauthSignInStore } from '@/upstream/providers/oauth-sign-in-store';
@@ -22,6 +23,7 @@ import { FinishOauthSignInCommand } from '@/upstream/commands/impl/finish-oauth-
 export class FinishOauthSignInHandler implements ICommandHandler<FinishOauthSignInCommand> {
   constructor(
     @InjectDrizzle() private readonly db: Database,
+    private readonly loopback: ChatGptLoopback,
     private readonly oauthLoginClient: OauthLoginClient,
     private readonly signIns: OauthSignInStore,
     private readonly keyCipher: ProviderKeyCipher,
@@ -91,6 +93,7 @@ export class FinishOauthSignInHandler implements ICommandHandler<FinishOauthSign
     signIn: StoredOauthSignIn,
     outcome: StoredOauthSignIn['outcome'],
   ): Promise<void> {
+    this.loopback.close(signInId);
     await this.signIns.save(signInId, { ...signIn, outcome }, new Date());
   }
 

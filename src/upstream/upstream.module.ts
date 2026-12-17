@@ -16,6 +16,7 @@ import { KimiCodeLoginClient } from './providers/kimi-code-login-client';
 import { PerchLoginClient } from './providers/perch-login-client';
 import { OauthLoginClient } from './providers/oauth-login-client';
 import { OAUTH_LOGIN_HTTP_CLIENT, OAUTH_LOGIN_TIMEOUT_MS } from './providers/oauth-login-http';
+import { ChatGptLoopback } from './providers/chatgpt-loopback';
 import { OpenAiCodexLoginClient } from './providers/openai-codex-login-client';
 import { OauthRefreshLock } from './providers/oauth-refresh-lock';
 import { OauthSignInKeeper } from './providers/oauth-sign-in-keeper';
@@ -65,6 +66,7 @@ import { UpstreamModelsController } from './upstream-models.controller';
   providers: [
     CooldownStore,
     KimiCodeLoginClient,
+    ChatGptLoopback,
     OpenAiCodexLoginClient,
     FreePiLoginClient,
     GoogleAiPlanLoginClient,

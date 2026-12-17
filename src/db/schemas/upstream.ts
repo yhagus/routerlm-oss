@@ -70,13 +70,7 @@ export const CAPABILITIES = [
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
-export const QUOTA_READERS = [
-  'minimax-m-plan',
-  'kimi-code',
-  'openai-codex',
-  'workbuddy',
-  'freepi',
-] as const;
+export const QUOTA_READERS = ['minimax-m-plan', 'kimi-code', 'workbuddy', 'freepi'] as const;
 export type QuotaReaderName = (typeof QUOTA_READERS)[number];
 export const PLAN_READERS = ['tokenharbor'] as const;
 export type PlanReaderName = (typeof PLAN_READERS)[number];
@@ -106,8 +100,6 @@ export interface KimiCodeOauthLogin {
 export interface OpenAiCodexOauthLogin {
   flow: 'openai-codex';
   issuer: string;
-  clientId: string;
-  cliVersion: string;
 }
 
 export interface FreePiOauthLogin {
@@ -251,6 +243,12 @@ export const providerAccounts = pgTable(
     oauthDeviceId: text('oauth_device_id'),
     oauthEncryptedIdToken: text('oauth_encrypted_id_token'),
     oauthEncryptedDpopKey: text('oauth_encrypted_dpop_key'),
+    oauthRegistration: jsonb('oauth_registration').$type<{
+      clientId: string;
+      subject: string;
+      scope: string;
+      issuer: string;
+    }>(),
     oauthAccountId: text('oauth_account_id'),
     oauthEmail: text('oauth_email'),
     plan: text('plan'),
@@ -446,3 +444,8 @@ export const upstreamModelPricingWindows = pgTable(
     ),
   ],
 );
+
+export const chatGptHosts = pgTable('chatgpt_hosts', {
+  runtime: text('runtime').primaryKey(),
+  hostId: uuid('host_id').notNull().defaultRandom(),
+});

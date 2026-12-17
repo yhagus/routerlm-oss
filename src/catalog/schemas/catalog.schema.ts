@@ -152,8 +152,6 @@ const kimiCodeOauthLoginSchema = z.strictObject({
 const openAiCodexOauthLoginSchema = z.strictObject({
   flow: z.literal('openai-codex'),
   issuer: providerUrlSchema,
-  clientId: z.string().min(1),
-  cliVersion: z.string().min(1),
 }) satisfies z.ZodType<OpenAiCodexOauthLogin>;
 
 const freePiOauthLoginSchema = z.strictObject({

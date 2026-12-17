@@ -172,7 +172,7 @@ describe('db:seed script (e2e)', () => {
         {
           kind: 'chat',
           protocol: 'openai-responses',
-          baseUrl: 'https://chatgpt.com/backend-api/codex',
+          baseUrl: 'https://api.openai.com/v1',
         },
       ],
       credentialKinds: ['oauth-login'],

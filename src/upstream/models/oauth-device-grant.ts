@@ -3,9 +3,18 @@ import { type DpopCredential, type EcPrivateJwk } from './google-ai-plan';
 import type { CliIdentity } from './cli-identity';
 import type { OauthTokens } from './provider-account';
 
+export type ChatGptRegistration = NonNullable<
+  (typeof import('@/db/schemas').providerAccounts.$inferSelect)['oauthRegistration']
+>;
+
 export type OauthLoginEndpoint =
   | { flow: 'kimi-code'; authHost: string; clientId: string; identity: CliIdentity }
-  | { flow: 'openai-codex'; issuer: string; clientId: string; cliVersion: string }
+  | {
+      flow: 'openai-codex';
+      issuer: string;
+      redirectUri?: string;
+      registration?: ChatGptRegistration;
+    }
   | { flow: 'freepi'; authHost: string; consentVersion: string }
   | { flow: 'google-ai-plan'; clientId: string; clientSecret: string }
   | { flow: 'perch'; appUrl: string };
@@ -30,8 +39,6 @@ export function oauthLoginEndpointOf(
       return {
         flow: 'openai-codex',
         issuer: oauthLogin.issuer,
-        clientId: oauthLogin.clientId,
-        cliVersion: oauthLogin.cliVersion,
       };
     case 'freepi':
       return {
@@ -59,7 +66,7 @@ export function oauthLoginRefreshes(endpoint: OauthLoginEndpoint): boolean {
 }
 
 export function signInUsesCallback(endpoint: OauthLoginEndpoint): boolean {
-  return endpoint.flow === 'google-ai-plan';
+  return endpoint.flow === 'google-ai-plan' || endpoint.flow === 'openai-codex';
 }
 
 export class OauthLoginError extends Error {}

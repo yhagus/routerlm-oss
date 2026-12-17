@@ -79,6 +79,9 @@ export class OauthLoginClient {
     if (client.kind !== 'callback') {
       return Promise.reject(new OauthLoginError('This Provider signs in with a device code'));
     }
+    if ((endpoint.flow === 'openai-codex') !== 'issuer' in pending) {
+      throw new OauthLoginError('The sign-in provider changed');
+    }
     return client.finishSignIn(endpoint, pending, callbackUrl);
   }
 

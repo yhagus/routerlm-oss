@@ -11,7 +11,6 @@ import {
   TOKEN_PATH,
 } from '@tests/support/kimi-oauth';
 import {
-  ACCOUNT_ID,
   accessToken,
   addCodexLoginAccount,
   offerCodexOauthLogin,
@@ -158,7 +157,7 @@ describe('Chat engine internal API: OAuth Login access token (e2e)', () => {
     });
   });
 
-  it("answers a Codex login's account id header and prompt-cache header names", async () => {
+  it('identifies RouterLM without Codex session headers', async () => {
     await offerCodexOauthLogin(db, providerId, kimi.origin);
     const token = accessToken('codex', HOUR_SECONDS);
     const accountId = await addCodexLoginAccount(inference, db, providerId, {
@@ -170,8 +169,8 @@ describe('Chat engine internal API: OAuth Login access token (e2e)', () => {
 
     expect(response.body).toMatchObject({
       accessToken: token,
-      identityHeaders: expect.objectContaining({ 'chatgpt-account-id': ACCOUNT_ID }),
-      promptCacheKeyHeaderNames: ['session-id', 'thread-id'],
+      identityHeaders: { 'user-agent': 'RouterLM' },
+      promptCacheKeyHeaderNames: [],
     });
   });
 

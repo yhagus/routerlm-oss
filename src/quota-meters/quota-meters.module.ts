@@ -9,8 +9,6 @@ import { ProviderAccountQuotaController } from './provider-account-quota.control
 import { FreePiQuotaReader } from './providers/freepi-quota-reader';
 import { KimiCodeQuotaReader } from './providers/kimi-code-quota-reader';
 import { MiniMaxMPlanQuotaReader } from './providers/minimax-m-plan-quota-reader';
-import { OpenAiCodexQuotaReader } from './providers/openai-codex-quota-reader';
-import { OpenAiCodexUsageResets } from './providers/openai-codex-usage-resets';
 import { QUOTA_READER_HTTP_CLIENT } from './providers/quota-reader-http-client';
 import { QuotaReaders } from './providers/quota-readers';
 import { UsageResetTargets } from './providers/usage-reset-targets';
@@ -37,8 +35,6 @@ import { UpstreamModule } from '@/upstream/upstream.module';
   providers: [
     MiniMaxMPlanQuotaReader,
     KimiCodeQuotaReader,
-    OpenAiCodexQuotaReader,
-    OpenAiCodexUsageResets,
     WorkBuddyQuotaReader,
     FreePiQuotaReader,
     QuotaReaders,

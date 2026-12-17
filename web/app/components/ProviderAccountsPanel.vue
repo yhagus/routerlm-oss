@@ -45,7 +45,7 @@ const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: 'medium' });
 
 const hasQuota = computed(() => props.provider.quotaReader !== null);
 const supportsWarmUp = computed(() =>
-  ['openai-codex', 'minimax-m-plan', 'kimi-code'].includes(props.provider.quotaReader ?? ''),
+  ['minimax-m-plan', 'kimi-code'].includes(props.provider.quotaReader ?? ''),
 );
 const selected = ref<string[]>([]);
 const selectedAccounts = computed(() =>

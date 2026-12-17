@@ -14,7 +14,7 @@ export const MAX_SENDS = 3;
 export const WEEKLY_ONLY_MODEL = 'MiniMax-M4';
 
 export function supportsWarmUp(reader: QuotaReaderName | null): boolean {
-  return reader === 'openai-codex' || reader === 'kimi-code' || reader === 'minimax-m-plan';
+  return reader === 'kimi-code' || reader === 'minimax-m-plan';
 }
 
 export function warmUpModel(
