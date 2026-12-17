@@ -1,3 +1,20 @@
+# v9.6.2 (2026-12-17)
+
+#### Notable changes
+
+**Upgrade**
+* Run the database migration and finish updating all replicas before signing in again. Existing OpenAI Codex OAuth Logins are disabled until you reconnect each Provider Account through Continue with ChatGPT. RouterLM now saves an installation ID and each registration’s client ID, verified subject, issuer and granted scopes. OpenAI API keys are unaffected. – [1abae7d](https://github.com/yhagus/routerlm-oss/commit/1abae7d1b9c3ca094e49a54dfb0285327244a3a9)
+
+**OpenAI Codex**
+* RouterLM registers under its own name and sends inference requests to the public Responses API. The Terms Risk flag remains in place. – [1abae7d](https://github.com/yhagus/routerlm-oss/commit/1abae7d1b9c3ca094e49a54dfb0285327244a3a9)
+* RouterLM no longer reads Codex quotas, redeems Usage Resets or runs Codex quota warm-ups. The migration clears the old quota readings and reset entries. – [1abae7d](https://github.com/yhagus/routerlm-oss/commit/1abae7d1b9c3ca094e49a54dfb0285327244a3a9)
+
+#### Bug fixes
+* `upstream`
+  * [1abae7d](https://github.com/yhagus/routerlm-oss/commit/1abae7d1b9c3ca094e49a54dfb0285327244a3a9) fix(upstream): register RouterLM for ChatGPT sign-in and use public Responses
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v9.6.1...v9.6.2
+
 # v9.6.1 (2026-12-16)
 
 #### Notable changes
