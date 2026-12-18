@@ -1,3 +1,19 @@
+# v9.6.3 (2026-12-18)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do. No database migration is required.
+
+**Catalog**
+* TokenHarbor now lists GPT-6.3 Astra and DeepSeek V4.1 Flash 1214 in standard and Fast variants, plus GLM-5.4, MiniMax M4, Muse Ember 1.1, Step 5 and Qwen4 35B A3B. The standard DeepSeek V4.1 Flash 1214 rate drops by half from 14:00 to midnight UTC. – [2f34eb9](https://github.com/yhagus/routerlm-oss/commit/2f34eb900bca6fd980e84736a8639836dd8a5423)
+
+#### Bug fixes
+* `catalog`
+  * [2f34eb9](https://github.com/yhagus/routerlm-oss/commit/2f34eb900bca6fd980e84736a8639836dd8a5423) fix(catalog): add nine missing TokenHarbor models
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v9.6.2...v9.6.3
+
 # v9.6.2 (2026-12-17)
 
 #### Notable changes
