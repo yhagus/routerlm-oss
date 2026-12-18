@@ -39,11 +39,12 @@
       "https://tokenharbor.ai/docs/api/models",
       "https://tokenharbor.ai/pricing",
       "https://tokenharbor.ai/terms",
-      "https://tokenharbor.ai/v1/models"
+      "https://tokenharbor.ai/v1/models",
+      "https://tokenharbor.ai/models"
     ],
-    "retrievedOn": "2026-11-26"
+    "retrievedOn": "2026-12-18"
   },
-  "notes": "Reseller with a pay-as-you-go wallet plus optional Passes (Agent, Office and Frontier, each a 7-day allowance), all behind one API key. It is modelled as pay-as-you-go: Cost is the list price from GET /v1/models (USD per million tokens, retrieved 2026-11-26), Pass discounts are not reflected, and there are no Quota Meters because TokenHarbor has no quota API. Terms: §3 \"Proxy Reselling\" forbids building \"a direct, white-labeled proxy alternative to Token Harbor\" without enterprise authorization. It is not flagged Terms Risk, because the operator uses their own key through external tools, which TokenHarbor allows (§2.1 mentions downstream end-users of your applications). A Provider Account on a Pass without wallet balance gets HTTP 402 model_not_in_plan for models outside its Pass: the 402 falls back to the next Provider Account without a Cooldown, and routing skips a Provider Account for models outside its Plan's coverage unless it is set to pay beyond its Plan. The model_not_in_plan code is observed live, not documented. A 429 (with Retry-After, or spend_limit_exceeded for a per-key cap set in the TokenHarbor dashboard) stays a Cooldown; the error for an empty wallet is undocumented, so there are no exhaustedErrorCodes. TokenHarbor serves every model on three chat endpoints, all checked live with bearer auth: chat completions, Anthropic Messages and Responses. Claude models list Anthropic Messages first and GPT models list Responses first (ADR 0095); the others use chat completions. Cached tokens are reported on chat completions (prompt_tokens_details.cached_tokens) and on Anthropic Messages (cache_read_input_tokens). Where TokenHarbor publishes no cache read or cache write price, the price is left empty, as for the other resellers in the Catalog. The DeepSeek V4 Pro, V4 Flash, V4.1 Flash and V4.1 Flash 1017 models have lower prices in the TokenHarbor Off-Peak window (14:00-00:00 UTC every day). Long-context prices of the GPT-6 family and Claude Haiku 5.5 are in each model's notes only, so Cost understates very long prompts. Release dates are the day each model was first released by any Provider, copied from the original Provider's Catalog file or from models.dev; a -fast or -ultrafast variant takes its base model's release date and capabilities. Not shipped: the four :free models (TokenHarbor rotates its free list), and image generation, since /v1/images/generations has no Protocol here.",
+  "notes": "Reseller with a pay-as-you-go wallet plus optional Passes (Agent, Office and Frontier, each a 7-day allowance), all behind one API key. It is modelled as pay-as-you-go: Cost is the list price from GET /v1/models (2026-11-26) or the public Models page (2026-12-18), in USD per million tokens, Pass discounts are not reflected, and there are no Quota Meters because TokenHarbor has no quota API. Terms: §3 \"Proxy Reselling\" forbids building \"a direct, white-labeled proxy alternative to Token Harbor\" without enterprise authorization. It is not flagged Terms Risk, because the operator uses their own key through external tools, which TokenHarbor allows (§2.1 mentions downstream end-users of your applications). A Provider Account on a Pass without wallet balance gets HTTP 402 model_not_in_plan for models outside its Pass: the 402 falls back to the next Provider Account without a Cooldown, and routing skips a Provider Account for models outside its Plan's coverage unless it is set to pay beyond its Plan. The model_not_in_plan code is observed live, not documented. A 429 (with Retry-After, or spend_limit_exceeded for a per-key cap set in the TokenHarbor dashboard) stays a Cooldown; the error for an empty wallet is undocumented, so there are no exhaustedErrorCodes. TokenHarbor serves every model on three chat endpoints, all checked live with bearer auth: chat completions, Anthropic Messages and Responses. Claude models list Anthropic Messages first and GPT models list Responses first (ADR 0095); the others use chat completions. Cached tokens are reported on chat completions (prompt_tokens_details.cached_tokens) and on Anthropic Messages (cache_read_input_tokens). Where TokenHarbor publishes no cache read or cache write price, the price is left empty, as for the other resellers in the Catalog. The DeepSeek V4 Pro, V4 Flash, V4.1 Flash V4.1 Flash 1017 and V4.1 Flash 1214 models have lower prices in the TokenHarbor Off-Peak window (14:00-00:00 UTC every day). Long-context prices of the GPT-6 family and Claude Haiku 5.5 are in each model's notes only, so Cost understates very long prompts. Release dates are the day each model was first released by any Provider, copied from the corresponding Catalog file or from models.dev; a -fast or -ultrafast variant takes its base model's release date and capabilities. Not shipped: the :free models (TokenHarbor rotates its free list), and image generation, since /v1/images/generations has no Protocol here.",
   "pricingWindows": [
     {
       "name": "TokenHarbor Off-Peak",
@@ -59,6 +60,201 @@
     }
   ],
   "upstreamModels": [
+    {
+      "upstreamModelId": "gpt-6.3-astra",
+      "name": "GPT-6.3 Astra",
+      "releaseDate": "2026-12-11",
+      "protocols": ["openai-responses", "openai-chat"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 8,
+      "outputPrice": 40,
+      "cacheReadPrice": 0.4,
+      "cacheWritePrice": 10,
+      "source": {
+        "urls": [
+          "https://tokenharbor.ai/models",
+          "https://openrouter.ai/openai/gpt-6.3-astra",
+          "https://openrouter.ai/api/v1/models"
+        ],
+        "retrievedOn": "2026-12-18"
+      },
+      "notes": "Release date and capabilities come from the openrouter Catalog file. At 272K or more input tokens, the whole request costs $16 input, $60 output, $0.8 cache read and $20 cache write per million tokens."
+    },
+    {
+      "upstreamModelId": "gpt-6.3-astra-fast",
+      "name": "GPT-6.3 Astra Fast",
+      "releaseDate": "2026-12-11",
+      "protocols": ["openai-responses", "openai-chat"],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1050000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 16,
+      "outputPrice": 80,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://tokenharbor.ai/models",
+          "https://openrouter.ai/openai/gpt-6.3-astra",
+          "https://openrouter.ai/api/v1/models"
+        ],
+        "retrievedOn": "2026-12-18"
+      },
+      "notes": "Release date and capabilities come from the openrouter Catalog file. This Fast variant uses the limits of gpt-6.3-astra. TokenHarbor lists no separate standard cache rates for this variant. At 272K or more input tokens, the whole request costs $32 input, $120 output, $1.6 cache read and $40 cache write per million tokens."
+    },
+    {
+      "upstreamModelId": "glm-5.4",
+      "name": "GLM-5.4",
+      "releaseDate": "2026-11-23",
+      "protocols": [],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1.4,
+      "outputPrice": 4.4,
+      "cacheReadPrice": 0.28,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://tokenharbor.ai/models", "https://models.dev/"],
+        "retrievedOn": "2026-12-18"
+      },
+      "notes": "Release date and capabilities come from the zai Catalog file."
+    },
+    {
+      "upstreamModelId": "minimax-m4",
+      "name": "MiniMax M4",
+      "releaseDate": "2026-12-03",
+      "protocols": [],
+      "capabilities": ["vision", "tools", "reasoning"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.8,
+      "outputPrice": 3.1,
+      "cacheReadPrice": 0.05,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://tokenharbor.ai/models", "https://models.dev/"],
+        "retrievedOn": "2026-12-18"
+      },
+      "notes": "Release date and capabilities come from the minimax-api Catalog file."
+    },
+    {
+      "upstreamModelId": "muse-ember-1.1",
+      "name": "Muse Ember 1.1",
+      "releaseDate": "2026-12-08",
+      "protocols": [],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.07,
+      "outputPrice": 0.35,
+      "cacheReadPrice": 0.002,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://tokenharbor.ai/models",
+          "https://dev.meta.ai/docs/models",
+          "https://dev.meta.ai/docs/pricing-rate-limits",
+          "https://models.dev/providers/meta"
+        ],
+        "retrievedOn": "2026-12-18"
+      },
+      "notes": "Release date and capabilities come from the meta-ai Catalog file."
+    },
+    {
+      "upstreamModelId": "deepseek-v4.1-flash-1214",
+      "name": "DeepSeek V4.1 Flash 1214",
+      "releaseDate": "2026-12-14",
+      "protocols": [],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.15,
+      "outputPrice": 0.6,
+      "cacheReadPrice": 0.003,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://tokenharbor.ai/models",
+          "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1214",
+          "https://openrouter.ai/api/v1/models"
+        ],
+        "retrievedOn": "2026-12-18"
+      },
+      "notes": "Release date and capabilities come from the openrouter Catalog file.",
+      "windowPrices": [
+        {
+          "pricingWindow": "TokenHarbor Off-Peak",
+          "inputPrice": 0.075,
+          "outputPrice": 0.3,
+          "cacheReadPrice": 0.0015
+        }
+      ]
+    },
+    {
+      "upstreamModelId": "deepseek-v4.1-flash-1214-fast",
+      "name": "DeepSeek V4.1 Flash 1214 Fast",
+      "releaseDate": "2026-12-14",
+      "protocols": [],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.5,
+      "outputPrice": 2,
+      "cacheReadPrice": null,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://tokenharbor.ai/models",
+          "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1214",
+          "https://openrouter.ai/api/v1/models"
+        ],
+        "retrievedOn": "2026-12-18"
+      },
+      "notes": "Release date and capabilities come from the openrouter Catalog file. This Fast variant uses the limits of deepseek-v4.1-flash-1214. TokenHarbor lists no separate standard cache rates for this variant."
+    },
+    {
+      "upstreamModelId": "step-5",
+      "name": "Step 5",
+      "releaseDate": "2026-12-01",
+      "protocols": [],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 1,
+      "outputPrice": 2.7,
+      "cacheReadPrice": 0.1,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": [
+          "https://tokenharbor.ai/models",
+          "https://platform.stepfun.ai/docs/en/guides/pricing/details",
+          "https://platform.stepfun.ai/docs/en/guides/models/step-5"
+        ],
+        "retrievedOn": "2026-12-18"
+      },
+      "notes": "Release date and capabilities come from the stepfun Catalog file."
+    },
+    {
+      "upstreamModelId": "qwen4-35b-a3b",
+      "name": "Qwen4 35B A3B",
+      "releaseDate": "2026-12-04",
+      "protocols": [],
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 128000,
+      "inputPrice": 0.06,
+      "outputPrice": 0.36,
+      "cacheReadPrice": 0.003,
+      "cacheWritePrice": 0.075,
+      "source": {
+        "urls": ["https://tokenharbor.ai/models", "https://models.dev/"],
+        "retrievedOn": "2026-12-18"
+      },
+      "notes": "Release date and capabilities come from the alibaba-model-studio-intl Catalog file."
+    },
     {
       "upstreamModelId": "gemini-4-neon-fast",
       "name": "Gemini 4 Neon Fast",

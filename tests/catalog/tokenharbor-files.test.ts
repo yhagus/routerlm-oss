@@ -41,7 +41,7 @@ describe('The TokenHarbor Catalog file', () => {
     ]);
   });
 
-  it('discounts exactly the four DeepSeek off-peak models from 14:00 to midnight UTC every day', async () => {
+  it('discounts exactly the five DeepSeek off-peak models from 14:00 to midnight UTC every day', async () => {
     const provider = await shippedTokenHarbor();
 
     const offPeakModels = provider.upstreamModels
@@ -63,6 +63,7 @@ describe('The TokenHarbor Catalog file', () => {
       'deepseek-v4-pro',
       'deepseek-v4.1-flash',
       'deepseek-v4.1-flash-1017',
+      'deepseek-v4.1-flash-1214',
     ]);
     expect(await shippedModel('deepseek-v4-pro')).toMatchObject({
       inputPrice: 1.32,
