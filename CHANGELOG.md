@@ -1,3 +1,20 @@
+# v9.7.0 (2026-12-19)
+
+#### Notable changes
+
+**Upgrade**
+* Run the database migration to add three nullable timeout fields to Upstream Models. Upgrade the queue worker and Rust chat engine together. Both must use snapshot format 6 for the engine to load new settings. – [bf95ff6](https://github.com/yhagus/routerlm-oss/commit/bf95ff616b69e55607d347cade1f5f862e3952dc)
+
+**Chat**
+* Streaming requests now wait up to 20 seconds by default for upstream response headers. The Rust engine allows up to 10 seconds within that window to establish a connection. Existing Route overrides still apply. – [bf95ff6](https://github.com/yhagus/routerlm-oss/commit/bf95ff616b69e55607d347cade1f5f862e3952dc)
+* Set `connectTimeoutMs`, `firstTokenTimeoutMs` and `totalTimeoutMs` through the Upstream Models API for Direct Upstream Access. Set a field to `null` to use the default. – [bf95ff6](https://github.com/yhagus/routerlm-oss/commit/bf95ff616b69e55607d347cade1f5f862e3952dc)
+
+#### Features
+* `inference`
+  * [bf95ff6](https://github.com/yhagus/routerlm-oss/commit/bf95ff616b69e55607d347cade1f5f862e3952dc) feat(inference): extend stream opening time and configure direct chat deadlines
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v9.6.3...v9.7.0
+
 # v9.6.3 (2026-12-18)
 
 #### Notable changes
