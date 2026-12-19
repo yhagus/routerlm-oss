@@ -29,7 +29,7 @@ use crate::snapshot::models::snapshot::StoredProviderQuirks;
 use crate::usage::models::usage_job::SentParameters;
 
 pub(crate) const DEFAULT_TIMEOUTS: AttemptTimeouts = AttemptTimeouts {
-    connect: Duration::from_millis(10_000),
+    connect: Duration::from_millis(20_000),
     first_token: Duration::from_millis(60_000),
     total: Duration::from_millis(600_000),
 };
@@ -42,6 +42,7 @@ pub(crate) struct AttemptTimeouts {
 }
 
 pub(crate) struct UpstreamCall<'a> {
+    pub(crate) provider_slug: &'a str,
     pub(crate) converter: &'static dyn UpstreamProtocolConverter,
     pub(crate) request: &'a InferenceRequest,
     pub(crate) target: UpstreamTarget,
@@ -213,22 +214,42 @@ impl UpstreamStream {
 }
 
 pub(crate) struct UpstreamClient {
+    streaming: Clients,
+    complete: Clients,
+}
+
+struct Clients {
     http: reqwest::Client,
     public_http: reqwest::Client,
 }
 
-impl UpstreamClient {
-    pub(crate) fn new() -> reqwest::Result<Self> {
+impl Clients {
+    fn new(streaming: bool) -> reqwest::Result<Self> {
         let builder = || {
-            reqwest::Client::builder().redirect(reqwest::redirect::Policy::custom(|attempt| {
-                attempt.error("the upstream answered with a redirect")
-            }))
+            let client =
+                reqwest::Client::builder().redirect(reqwest::redirect::Policy::custom(|attempt| {
+                    attempt.error("the upstream answered with a redirect")
+                }));
+            if streaming {
+                client.connect_timeout(Duration::from_secs(10))
+            } else {
+                client
+            }
         };
         Ok(Self {
             http: builder().build()?,
             public_http: builder()
                 .dns_resolver(Arc::new(PublicAddressResolver))
                 .build()?,
+        })
+    }
+}
+
+impl UpstreamClient {
+    pub(crate) fn new() -> reqwest::Result<Self> {
+        Ok(Self {
+            streaming: Clients::new(true)?,
+            complete: Clients::new(false)?,
         })
     }
 
@@ -322,6 +343,7 @@ impl UpstreamClient {
         let total_deadline = started + call.timeouts.total;
         let opening = async {
             let written = write_request(&call).map_err(AttemptError::Failed)?;
+            let request_bytes = written.body.len();
             on_request_written(written.sent_parameters);
             let response = within(
                 started + call.timeouts.connect,
@@ -330,6 +352,7 @@ impl UpstreamClient {
             )
             .await?
             .map_err(AttemptError::Failed)?;
+            let headers_ms = started.elapsed().as_millis();
             let upstream_status = response.status().as_u16();
             let upstream_request_id = upstream_request_id_of(&headers_of(response.headers()));
             let mut events = UpstreamEventReader::new(response, call.converter.start_stream());
@@ -340,6 +363,21 @@ impl UpstreamClient {
             )
             .await?
             .map_err(|error| AttemptError::Failed(error.failure(false)))?;
+            tracing::debug!(
+                provider = call.provider_slug,
+                request_bytes,
+                headers_ms,
+                first_batch_ms = started.elapsed().as_millis(),
+                "Upstream stream opened"
+            );
+            if headers_ms >= 10_000 {
+                tracing::info!(
+                    provider = call.provider_slug,
+                    request_bytes,
+                    headers_ms,
+                    "Upstream headers arrived beyond the previous deadline"
+                );
+            }
             Ok(UpstreamStream {
                 first_batch,
                 events,
@@ -385,13 +423,18 @@ impl UpstreamClient {
         {
             set_header(&mut headers, name, value);
         }
+        let clients = if call.request.stream.is_some() {
+            &self.streaming
+        } else {
+            &self.complete
+        };
         let http = if call.allows_private_upstreams {
-            &self.http
+            &clients.http
         } else {
             assert_public_https_url(&written.url).map_err(|refusal| {
                 AttemptFailedError::new(AttemptFailureReason::ConnectionError, refusal.to_string())
             })?;
-            &self.public_http
+            &clients.public_http
         };
         let mut sent = http.post(&written.url).body(written.body);
         for (name, value) in headers_in_bun_fetch_order(headers, &written.url) {
@@ -458,6 +501,12 @@ fn headers_of(headers: &reqwest::header::HeaderMap) -> BTreeMap<String, String> 
 }
 
 fn send_failure(error: reqwest::Error) -> AttemptFailedError {
+    if error.is_connect() && error.is_timeout() {
+        return AttemptFailedError::new(
+            AttemptFailureReason::Timeout,
+            "Upstream connection timed out".to_owned(),
+        );
+    }
     let message =
         private_upstream_refusal_of(&error).map_or_else(|| error.to_string(), ToString::to_string);
     AttemptFailedError::new(AttemptFailureReason::ConnectionError, message)

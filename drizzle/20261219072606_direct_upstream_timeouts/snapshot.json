@@ -1,0 +1,115 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "81d43c2d-067b-4151-a7fd-24094d66e2c1",
+  "prevIds": [
+    "3935b7a9-ff19-4a69-b0c8-d93aecf53766"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upstream_models",
+        "connect_timeout_ms"
+      ],
+      "writes": [
+        "s|col|public.upstream_models.connect_timeout_ms",
+        "n|col|public.upstream_models.connect_timeout_ms",
+        "e|col|public.upstream_models.connect_timeout_ms"
+      ],
+      "reads": [
+        "n|tbl|public.upstream_models",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upstream_models",
+        "first_token_timeout_ms"
+      ],
+      "writes": [
+        "s|col|public.upstream_models.first_token_timeout_ms",
+        "n|col|public.upstream_models.first_token_timeout_ms",
+        "e|col|public.upstream_models.first_token_timeout_ms"
+      ],
+      "reads": [
+        "n|tbl|public.upstream_models",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upstream_models",
+        "total_timeout_ms"
+      ],
+      "writes": [
+        "s|col|public.upstream_models.total_timeout_ms",
+        "n|col|public.upstream_models.total_timeout_ms",
+        "e|col|public.upstream_models.total_timeout_ms"
+      ],
+      "reads": [
+        "n|tbl|public.upstream_models",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upstream_models",
+        "name": "connect_timeout_ms",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upstream_models",
+        "name": "first_token_timeout_ms",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upstream_models",
+        "name": "total_timeout_ms",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

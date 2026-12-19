@@ -14,6 +14,7 @@ export type FakeReply =
     }
   | {
       kind: 'stream';
+      delayMs?: number;
       events: string;
       status?: number;
       holdOpen?: boolean;
@@ -262,6 +263,9 @@ export class FakeUpstream {
         });
         return;
       case 'stream':
+        if (reply.delayMs) {
+          await new Promise((resolve) => setTimeout(resolve, reply.delayMs));
+        }
         response.writeHead(reply.status ?? 200, {
           'content-type': 'text/event-stream',
           [UPSTREAM_ONLY_HEADER]: 'upstream-123',

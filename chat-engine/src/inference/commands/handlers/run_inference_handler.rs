@@ -541,6 +541,7 @@ impl AttemptSender for ChatAttempts<'_, '_> {
             self.command.headers,
         );
         let call = UpstreamCall {
+            provider_slug: &provider.slug,
             converter: attempt.converter,
             request: &attempt.request,
             target: UpstreamTarget {
@@ -603,21 +604,24 @@ impl AttemptSender for ChatAttempts<'_, '_> {
 }
 
 fn timeouts_of(target: &AttemptTarget<'_>) -> AttemptTimeouts {
-    let route_timeout =
-        |timeout_ms: fn(&crate::snapshot::models::snapshot::SnapshotRoute) -> Option<u64>,
-         default: Duration| {
-            target
-                .route
-                .and_then(timeout_ms)
-                .map_or(default, Duration::from_millis)
-        };
+    let (connect, first_token, total) = if let Some(route) = target.route {
+        (
+            route.connect_timeout_ms,
+            route.first_token_timeout_ms,
+            route.total_timeout_ms,
+        )
+    } else {
+        let model = &target.upstream_model;
+        (
+            model.connect_timeout_ms,
+            model.first_token_timeout_ms,
+            model.total_timeout_ms,
+        )
+    };
     AttemptTimeouts {
-        connect: route_timeout(|route| route.connect_timeout_ms, DEFAULT_TIMEOUTS.connect),
-        first_token: route_timeout(
-            |route| route.first_token_timeout_ms,
-            DEFAULT_TIMEOUTS.first_token,
-        ),
-        total: route_timeout(|route| route.total_timeout_ms, DEFAULT_TIMEOUTS.total),
+        connect: connect.map_or(DEFAULT_TIMEOUTS.connect, Duration::from_millis),
+        first_token: first_token.map_or(DEFAULT_TIMEOUTS.first_token, Duration::from_millis),
+        total: total.map_or(DEFAULT_TIMEOUTS.total, Duration::from_millis),
     }
 }
 

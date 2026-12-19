@@ -73,6 +73,29 @@ describe('Upstream Models (e2e)', () => {
     ]);
   });
 
+  it('sets, validates and clears direct chat deadlines', async () => {
+    const server = app.getHttpServer();
+    const limits = { connectTimeoutMs: 20000, firstTokenTimeoutMs: 60000, totalTimeoutMs: 600000 };
+    const created = await request(server)
+      .post('/api/upstream-models')
+      .set('Cookie', cookie)
+      .send({ providerId, ...ACME_LARGE, ...limits })
+      .expect(201);
+    expect(created.body).toMatchObject(limits);
+    const path = `/api/upstream-models/${created.body.id}`;
+    await request(server)
+      .patch(path)
+      .set('Cookie', cookie)
+      .send({ connectTimeoutMs: 0 })
+      .expect(400);
+    const cleared = await request(server)
+      .patch(path)
+      .set('Cookie', cookie)
+      .send({ connectTimeoutMs: null })
+      .expect(200);
+    expect(cleared.body).toMatchObject({ ...limits, connectTimeoutMs: null });
+  });
+
   it('keeps the unit prices and media limits it is given, and clears one', async () => {
     const server = app.getHttpServer();
     const unitPricesAndLimits = {

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { HttpClient, type HttpResponse } from '@nestjs/http-client';
 import type { AttemptFailureReason } from '@/db/schemas';
 import { AttemptFailedError, ClientCancelledError } from '@/inference/models/attempt-failure';
@@ -17,7 +17,7 @@ import {
   type UpstreamTarget,
 } from '@/inference/protocols/upstream-protocol-converter';
 import type { Destination } from '@/inference/models/destination';
-import type { SnapshotRoute } from '@/snapshot/models/snapshot';
+import type { SnapshotRoute, SnapshotUpstreamModel } from '@/snapshot/models/snapshot';
 import type { SentParameters } from '@/usage/models/usage-job';
 import { upstreamRequestIdOf } from '@/inference/models/upstream-request-id';
 import { gatherStream } from '@/inference/protocols/gather-stream';
@@ -27,12 +27,15 @@ import {
 } from '@/inference/protocols/server-sent-events';
 
 export const DEFAULT_TIMEOUTS: AttemptTimeouts = {
-  connectMs: 10_000,
+  connectMs: 20_000,
   firstTokenMs: 60_000,
   totalMs: 600_000,
 };
 
-export function totalTimeoutMsOf(destination: Destination, route: SnapshotRoute | null): number {
+export function totalTimeoutMsOf(
+  destination: Destination,
+  route: SnapshotRoute | SnapshotUpstreamModel | null,
+): number {
   if (destination.kind === 'probe') {
     return destination.totalTimeoutMs;
   }
@@ -46,6 +49,7 @@ export interface AttemptTimeouts {
 }
 
 export interface UpstreamCall {
+  providerSlug: string;
   converter: UpstreamProtocolConverter;
   request: InferenceRequest;
   target: UpstreamTarget;
@@ -242,6 +246,8 @@ export class UpstreamStream {
 
 @Injectable()
 export class UpstreamClient {
+  private readonly logger = new Logger(UpstreamClient.name);
+
   constructor(private readonly http: HttpClient) {}
 
   async complete(call: UpstreamCall): Promise<CompletedAttempt> {
@@ -284,11 +290,13 @@ export class UpstreamClient {
     const deadlines = new AttemptDeadlines(call.timeouts, call.clientSignal);
     deadlines.start('totalMs');
     try {
+      const started = performance.now();
       deadlines.start('connectMs');
       const written = call.converter.writeRequest(call.request, call.target);
       call.onRequestWritten(written.sentParameters);
       const response = await this.send(call, written, deadlines.signal);
       deadlines.stop('connectMs');
+      const headersMs = Math.round(performance.now() - started);
       const events = new UpstreamEventReader(
         streamBodyOf(response).getReader(),
         call.converter.startStream(),
@@ -296,6 +304,20 @@ export class UpstreamClient {
       deadlines.start('firstTokenMs');
       const firstBatch = await events.nextBatch();
       deadlines.stop('firstTokenMs');
+      if (headersMs >= 10_000) {
+        this.logger.log({
+          message: 'Upstream headers arrived beyond the previous deadline',
+          provider: call.providerSlug,
+          headersMs,
+        });
+      }
+      this.logger.debug({
+        message: 'Upstream stream opened',
+        provider: call.providerSlug,
+        requestBytes: Buffer.byteLength(written.body),
+        headersMs,
+        firstBatchMs: Math.round(performance.now() - started),
+      });
       return new UpstreamStream(
         firstBatch,
         events,

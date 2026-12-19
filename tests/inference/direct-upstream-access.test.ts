@@ -5,7 +5,7 @@ import type { Queue } from 'bullmq';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import type { Database } from '@/db/schemas/relations';
-import { providerAccounts } from '@/db/schemas';
+import { providerAccounts, upstreamModels } from '@/db/schemas';
 import { SnapshotService } from '@/snapshot/providers/snapshot.service';
 import { grantDirectUpstreamAccess, insertUpstreamModel } from '@tests/support/direct-upstream';
 import { FakeUpstream, openAiChatFixture } from '@tests/support/fake-upstream';
@@ -86,6 +86,42 @@ describe('Direct Upstream Access (e2e)', () => {
       body: JSON.parse(openAiChatFixture('upstream-response-tool-call.json')),
     });
   }
+
+  it('opens a direct stream when headers take longer than ten seconds', async () => {
+    await grantDirectUpstreamAccess(app, db, apiKeyId);
+    upstream.reply({
+      kind: 'stream',
+      delayMs: 10_500,
+      events: openAiChatFixture('upstream-stream-tool-call.sse'),
+    });
+    const response = await chatClient
+      .post('/v1/chat/completions')
+      .set('Authorization', `Bearer ${apiKey}`)
+      .send({ model: DIRECT_NAME, stream: true, messages: [{ role: 'user', content: 'Hello' }] })
+      .expect(200);
+    expect(response.text).toContain('[DONE]');
+    expect(upstream.requests).toHaveLength(1);
+  }, 25_000);
+
+  it.each([
+    ['connectTimeoutMs', 'hang'],
+    ['firstTokenTimeoutMs', 'headers-only'],
+    ['totalTimeoutMs', 'hang'],
+  ] as const)('honors %s on direct streams', async (field, kind) => {
+    await db
+      .update(upstreamModels)
+      .set({ [field]: 300 })
+      .where(eq(upstreamModels.providerId, providerId));
+    await grantDirectUpstreamAccess(app, db, apiKeyId);
+    upstream.reply({ kind });
+    const response = await chatClient
+      .post('/v1/chat/completions')
+      .set('Authorization', `Bearer ${apiKey}`)
+      .send({ model: DIRECT_NAME, stream: true, messages: [{ role: 'user', content: 'Hello' }] })
+      .expect(504);
+    expect(response.body.error.code).toBe('upstream_timeout');
+    expect(upstream.requests).toHaveLength(1);
+  });
 
   it('answers model_not_found for an upstream name when the key lacks Direct Upstream Access', async () => {
     const response = await chat(DIRECT_NAME).expect(404);

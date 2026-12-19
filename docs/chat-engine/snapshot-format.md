@@ -12,7 +12,7 @@ The queue worker publishes the Snapshot (`src/snapshot/models/snapshot.ts`) for 
 | --- | --- |
 | Key | `routerlm:chat-engine:snapshot`, a string holding the JSON document below, no expiry |
 | Announce channel | `routerlm:chat-engine:snapshot-published` |
-| Announce message | `{"formatVersion":5,"publishId":"<uuid v4>"}` |
+| Announce message | `{"formatVersion":6,"publishId":"<uuid v4>"}` |
 
 The worker writes the key, then announces. A reader re-reads the key on any announce message; the message body is informational.
 
@@ -22,7 +22,9 @@ Until a replica holds a snapshot, its `GET /health` answers 503 and every chat r
 
 ## Format version
 
-`formatVersion` is `5`. Bump it on any change an older reader would misread: a field removed, renamed or retyped, a value's meaning changed, or a new field the engine must honour to behave like Nest. Adding a field the engine may safely ignore does not bump it. A reader refuses a version it does not know and keeps its previous snapshot. Version `2` adds `modelAllowances` to each API Key; the engine enforces them, so it must not read version `1`. Version `3` adds `modelGroupIds` and `priority` to each Model Allowance and lets Model Allowances overlap; a Model Allowance then also holds the Models in those groups, and a request spills over between the ones holding its Model, so a version `2` reader would leave Models unlimited or charge the wrong Model Allowance. Version `4` adds the owning User (`userId`) to every API Key, Model, Provider, Provider Account and Upstream Model (ADR 0125); inference resolves only inside the API Key owner's workspace, so a version `3` reader would route one User's request through another User's Models and Provider Accounts.
+`formatVersion` is `6`. Bump it on any change an older reader would misread: a field removed, renamed or retyped, a value's meaning changed, or a new field the engine must honour to behave like Nest. Adding a field the engine may safely ignore does not bump it. A reader refuses a version it does not know and keeps its previous snapshot. Version `2` adds `modelAllowances` to each API Key; the engine enforces them, so it must not read version `1`. Version `3` adds `modelGroupIds` and `priority` to each Model Allowance and lets Model Allowances overlap; a Model Allowance then also holds the Models in those groups, and a request spills over between the ones holding its Model, so a version `2` reader would leave Models unlimited or charge the wrong Model Allowance. Version `4` adds the owning User (`userId`) to every API Key, Model, Provider, Provider Account and Upstream Model (ADR 0125); inference resolves only inside the API Key owner's workspace, so a version `3` reader would route one User's request through another User's Models and Provider Accounts.
+
+Version `6` adds per-model deadlines for direct chat attempts. Both engines must honor them.
 
 Version `5` adds the Persona prefixes that both engines must send for chat Models.
 
@@ -38,7 +40,7 @@ Version `5` adds the Persona prefixes that both engines must send for chat Model
 
 ```jsonc
 {
-  "formatVersion": 5,
+  "formatVersion": 6,
   "publishedAt": "<ISO date>",
   "snapshot": {
     "apiKeys": [ApiKey],
@@ -142,6 +144,7 @@ Accounts of kind `api-key` without a stored key are left out.
 | `protocols` | `UpstreamProtocol[]` | |
 | `capabilities` | `Capability[]` | |
 | `contextSize`, `maxOutputTokens` | integer or null | |
+| `connectTimeoutMs`, `firstTokenTimeoutMs`, `totalTimeoutMs` | positive integer or null | Direct chat only. Null uses the default. Routed attempts use the Route settings independently. |
 | `inputPrice`, `outputPrice`, `cacheReadPrice`, `cacheWritePrice` | number or null | |
 | `serviceTiers` | string[] | |
 | `tierPrices` | object | service tier to `TierPrices`, as stored |

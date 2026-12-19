@@ -441,6 +441,7 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
     { destination, cacheKey, clientSignal, clientHeaders, meter, effort }: AttemptOptions,
   ): UpstreamCall {
     const { provider } = upstreamModel;
+    const limits = route ?? upstreamModel;
     const quirks = quirksSentThrough(endpoint.protocol, validQuirksOf(provider));
     const sentServiceTier = serviceTierSentTo(
       request.serviceTier,
@@ -448,6 +449,7 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
       endpoint.protocol,
     );
     return {
+      providerSlug: provider.slug,
       converter: endpoint.adapter,
       request,
       target: {
@@ -466,9 +468,9 @@ export class RunInferenceHandler implements ICommandHandler<RunInferenceCommand>
       },
       forwardedHeaders: forwardedClientHeadersOf(quirks, clientHeaders),
       timeouts: {
-        connectMs: route?.connectTimeoutMs ?? DEFAULT_TIMEOUTS.connectMs,
-        firstTokenMs: route?.firstTokenTimeoutMs ?? DEFAULT_TIMEOUTS.firstTokenMs,
-        totalMs: totalTimeoutMsOf(destination, route),
+        connectMs: limits.connectTimeoutMs ?? DEFAULT_TIMEOUTS.connectMs,
+        firstTokenMs: limits.firstTokenTimeoutMs ?? DEFAULT_TIMEOUTS.firstTokenMs,
+        totalMs: totalTimeoutMsOf(destination, limits),
       },
       clientSignal,
       onRequestWritten: (sentParameters) =>

@@ -91,6 +91,9 @@ export interface SnapshotUpstreamModel {
   capabilities: Capability[];
   contextSize: number | null;
   maxOutputTokens: number | null;
+  connectTimeoutMs: number | null;
+  firstTokenTimeoutMs: number | null;
+  totalTimeoutMs: number | null;
   inputPrice: number | null;
   outputPrice: number | null;
   cacheReadPrice: number | null;
