@@ -96,6 +96,8 @@ describe('The Google Gemini and OpenAI Catalog files', () => {
       tokenharbor: undefined,
       'tokenrouter-com': 'tokenrouter',
       'tokenrouter-io': undefined,
+      'vercel-ai-gateway': 'vercel',
+      'vercel-token-pass': undefined,
       'vibe-ways': undefined,
       workbuddy: undefined,
       xai: 'xai',

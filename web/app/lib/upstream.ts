@@ -146,6 +146,7 @@ export interface ProviderQuirks {
   reasoningContentInHistory?: (typeof REASONING_CONTENT_IN_HISTORY)[number];
   acceptsCacheControl?: boolean;
   acceptsPromptCacheKey?: boolean;
+  vercelProvidersByModel?: Record<string, string[]>;
   usesMaxCompletionTokens?: boolean;
   cacheMarkerLimit?: number;
   reasoningAsThinking?: {

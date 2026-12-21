@@ -62,6 +62,16 @@ impl UpstreamProtocolConverter for OpenAiChatUpstreamConverter {
         let mut body = Map::new();
         body.insert("model".to_owned(), json!(target.upstream_model_id));
         body.insert("messages".to_owned(), Value::Array(messages));
+        if let Some(only) = quirks
+            .vercel_providers_by_model
+            .as_ref()
+            .and_then(|models| models.get(&target.upstream_model_id))
+        {
+            body.insert(
+                "providerOptions".to_owned(),
+                json!({"gateway": {"only": only}}),
+            );
+        }
         if !request.tools.is_empty() {
             body.insert(
                 "tools".to_owned(),

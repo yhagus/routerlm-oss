@@ -46,6 +46,10 @@ function writeRequest(request: InferenceRequest, target: UpstreamTarget): Upstre
       ...request.messages.map((message) => writeMessage(message, quirks)),
     ],
   };
+  const only = quirks.vercelProvidersByModel?.[target.upstreamModelId];
+  if (Array.isArray(only)) {
+    body.providerOptions = { gateway: { only } };
+  }
   if (request.tools.length > 0) {
     body.tools = request.tools.map(writeTool);
   }

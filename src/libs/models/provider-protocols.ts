@@ -28,6 +28,7 @@ const QUIRKS_OF_ONE_PROTOCOL = {
     'acceptsPromptCacheKey',
     'alwaysStreams',
     'alwaysSendsSystem',
+    'vercelProvidersByModel',
     'usesMaxCompletionTokens',
     'droppedParameters',
     'forwardedClientHeaders',

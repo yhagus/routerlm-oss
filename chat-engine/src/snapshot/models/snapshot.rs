@@ -165,6 +165,7 @@ pub(crate) struct StoredProviderQuirks {
     pub(crate) system_as_developer_message: Option<bool>,
     pub(crate) dropped_parameters: Option<Vec<String>>,
     pub(crate) cache_marker_limit: Option<usize>,
+    pub(crate) vercel_providers_by_model: Option<HashMap<String, Vec<String>>>,
     pub(crate) uses_max_completion_tokens: Option<bool>,
     pub(crate) forwarded_client_headers: Option<Vec<String>>,
     pub(crate) fixed_headers: Option<Map<String, Value>>,

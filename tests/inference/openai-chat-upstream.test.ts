@@ -298,6 +298,19 @@ describe('An openai-chat upstream (e2e)', () => {
     });
   });
 
+  it('restricts Vercel routing to the providers listed for the selected model', async () => {
+    await setProviderQuirks(app, db, providerId, {
+      vercelProvidersByModel: { [UPSTREAM_MODEL_ID]: ['zai', 'wafer'], other: ['token-pass'] },
+    });
+    replyWithCompletion();
+
+    await chat({ ...FIXTURE_CLIENT_REQUEST, stream: false }).expect(200);
+
+    expect(upstream.lastRequest.body).toHaveProperty('providerOptions', {
+      gateway: { only: ['zai', 'wafer'] },
+    });
+  });
+
   it('omits the output limit even when a Provider uses max_completion_tokens', async () => {
     await setProviderQuirks(app, db, providerId, {
       usesMaxCompletionTokens: true,

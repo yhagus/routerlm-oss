@@ -1,0 +1,179 @@
+{
+  "slug": "vercel-token-pass",
+  "name": "Vercel Token Pass",
+  "logo": "vercel",
+  "termsRisk": false,
+  "verified": false,
+  "endpoints": [
+    {
+      "kind": "chat",
+      "protocol": "openai-chat",
+      "baseUrl": "https://ai-gateway.vercel.sh/v1"
+    }
+  ],
+  "authStyle": "bearer",
+  "quirks": {
+    "vercelProvidersByModel": {
+      "moonshotai/kimi-k3": ["token-pass"],
+      "moonshotai/kimi-k3.1-pro": ["token-pass"],
+      "zai/glm-5.3": ["token-pass"],
+      "zai/glm-5.3-flash": ["token-pass"],
+      "deepseek/deepseek-v4.1-flash": ["token-pass"],
+      "deepseek/deepseek-v4.1-flash-1017": ["token-pass"],
+      "deepseek/deepseek-v4.1-flash-1214": ["token-pass"],
+      "amazon/ergo-1.0": ["token-pass"]
+    }
+  },
+  "credentialKinds": ["api-key"],
+  "plans": [
+    {
+      "value": "Token Pass",
+      "name": "Token Pass"
+    },
+    {
+      "value": "Token Pass Plus",
+      "name": "Token Pass Plus"
+    }
+  ],
+  "source": {
+    "urls": [
+      "https://ai-gateway.vercel.sh/v1/models",
+      "https://vercel.com/docs/ai-gateway/sdks-and-apis/openai-chat-completions",
+      "https://vercel.com/docs/ai-gateway/token-pass",
+      "https://vercel.com/docs/ai-gateway/models-and-providers/provider-filtering-and-ordering",
+      "https://vercel.com/docs/ai-gateway/token-pass/models-and-routing"
+    ],
+    "retrievedOn": "2026-12-21"
+  },
+  "notes": "Use a Token Pass-scoped key to prevent paid fallback. Token Pass ($5/month per team) and Token Pass Plus ($20) share the same model list. The base Plan has a five-hour window (429). Both have a shared monthly allowance (403 when exhausted). Cost estimates API list value, not quota consumption or subscription fees. Prices are default USD per million tokens. Actual rates may vary by provider, region, context length or service tier. No authenticated inference check. Vercel may cancel access for resale, pooling or proxying access to third parties. Use only within the terms of your subscription.",
+  "upstreamModels": [
+    {
+      "upstreamModelId": "moonshotai/kimi-k3",
+      "name": "Kimi K3",
+      "releaseDate": "2026-07-16",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131072,
+      "inputPrice": 3,
+      "outputPrice": 15,
+      "cacheReadPrice": 0.3,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://ai-gateway.vercel.sh/v1/models"],
+        "retrievedOn": "2026-12-20"
+      }
+    },
+    {
+      "upstreamModelId": "moonshotai/kimi-k3.1-pro",
+      "name": "Kimi K3.1 Pro",
+      "releaseDate": "2026-10-23",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 262144,
+      "inputPrice": 2,
+      "outputPrice": 10,
+      "cacheReadPrice": 0.2,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://ai-gateway.vercel.sh/v1/models"],
+        "retrievedOn": "2026-12-20"
+      }
+    },
+    {
+      "upstreamModelId": "zai/glm-5.3",
+      "name": "GLM 5.3",
+      "releaseDate": "2026-08-18",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 1000000,
+      "inputPrice": 1.4,
+      "outputPrice": 4.4,
+      "cacheReadPrice": 0.14,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://ai-gateway.vercel.sh/v1/models"],
+        "retrievedOn": "2026-12-20"
+      }
+    },
+    {
+      "upstreamModelId": "zai/glm-5.3-flash",
+      "name": "GLM 5.3 Flash",
+      "releaseDate": "2026-08-26",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1000000,
+      "maxOutputTokens": 131000,
+      "inputPrice": 0.15,
+      "outputPrice": 0.5,
+      "cacheReadPrice": 0.03,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://ai-gateway.vercel.sh/v1/models"],
+        "retrievedOn": "2026-12-20"
+      }
+    },
+    {
+      "upstreamModelId": "deepseek/deepseek-v4.1-flash",
+      "name": "DeepSeek V4.1 Flash",
+      "releaseDate": "2026-09-08",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 32768,
+      "inputPrice": 0.3,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.007,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://ai-gateway.vercel.sh/v1/models"],
+        "retrievedOn": "2026-12-20"
+      }
+    },
+    {
+      "upstreamModelId": "deepseek/deepseek-v4.1-flash-1017",
+      "name": "DeepSeek V4.1 Flash 1017",
+      "releaseDate": "2026-10-17",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 262144,
+      "inputPrice": 0.3,
+      "outputPrice": 1.2,
+      "cacheReadPrice": 0.007,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://ai-gateway.vercel.sh/v1/models"],
+        "retrievedOn": "2026-12-20"
+      }
+    },
+    {
+      "upstreamModelId": "deepseek/deepseek-v4.1-flash-1214",
+      "name": "DeepSeek V4.1 Flash 1214",
+      "releaseDate": "2026-12-14",
+      "capabilities": ["vision", "tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 262144,
+      "inputPrice": 0.25,
+      "outputPrice": 1,
+      "cacheReadPrice": 0.005,
+      "cacheWritePrice": null,
+      "source": {
+        "urls": ["https://ai-gateway.vercel.sh/v1/models"],
+        "retrievedOn": "2026-12-20"
+      }
+    },
+    {
+      "upstreamModelId": "amazon/ergo-1.0",
+      "name": "Ergo 1.0",
+      "releaseDate": "2026-12-01",
+      "capabilities": ["tools", "reasoning", "structured-output"],
+      "contextSize": 1048576,
+      "maxOutputTokens": 131072,
+      "inputPrice": 1,
+      "outputPrice": 3,
+      "cacheReadPrice": 0.03,
+      "cacheWritePrice": 1.25,
+      "source": {
+        "urls": ["https://ai-gateway.vercel.sh/v1/models"],
+        "retrievedOn": "2026-12-20"
+      }
+    }
+  ]
+}

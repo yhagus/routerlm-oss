@@ -76,6 +76,7 @@ export interface ProviderForm {
   reasoningContentInHistory: string;
   acceptsCacheControl: boolean;
   acceptsPromptCacheKey: boolean;
+  vercelProvidersByModel: ProviderQuirks['vercelProvidersByModel'];
   usesMaxCompletionTokens: boolean;
   cacheMarkerLimit: number | string;
   hasReasoningAsThinking: boolean;
@@ -173,6 +174,7 @@ export function providerFormFor(provider: Provider | undefined): ProviderForm {
     reasoningContentInHistory: quirks.reasoningContentInHistory ?? '',
     acceptsCacheControl: quirks.acceptsCacheControl ?? false,
     acceptsPromptCacheKey: quirks.acceptsPromptCacheKey ?? false,
+    vercelProvidersByModel: quirks.vercelProvidersByModel,
     usesMaxCompletionTokens: quirks.usesMaxCompletionTokens ?? false,
     cacheMarkerLimit: quirks.cacheMarkerLimit ?? '',
     hasReasoningAsThinking: quirks.reasoningAsThinking !== undefined,
@@ -289,6 +291,7 @@ function openaiChatQuirks(form: ProviderForm): ProviderQuirks {
   if (reasoning) quirks.reasoningContentInHistory = reasoning;
   if (form.acceptsCacheControl) quirks.acceptsCacheControl = true;
   if (form.acceptsPromptCacheKey) quirks.acceptsPromptCacheKey = true;
+  if (form.vercelProvidersByModel) quirks.vercelProvidersByModel = form.vercelProvidersByModel;
   if (form.usesMaxCompletionTokens) quirks.usesMaxCompletionTokens = true;
   if (form.forwardsClientPromptCacheKey) quirks.forwardsClientPromptCacheKey = true;
   if (form.forwardedClientHeaders.length > 0) {

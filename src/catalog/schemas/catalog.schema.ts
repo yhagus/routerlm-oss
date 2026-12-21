@@ -76,6 +76,9 @@ export const providerQuirksSchema = z.strictObject({
   systemAsDeveloperMessage: z.boolean().optional(),
   droppedParameters: z.array(z.enum(['temperature', 'top_p', 'max_output_tokens'])).optional(),
   cacheMarkerLimit: z.int().nonnegative().optional(),
+  vercelProvidersByModel: z
+    .record(z.string().min(1), z.array(z.string().trim().min(1)).min(1))
+    .optional(),
   usesMaxCompletionTokens: z.boolean().optional(),
   forwardedClientHeaders: z.array(quirkHeaderNameSchema).optional(),
   fixedHeaders: z.record(quirkHeaderNameSchema, z.string().min(1)).optional(),

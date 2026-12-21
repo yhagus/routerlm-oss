@@ -4,6 +4,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
+import { storedProviderQuirksSchema } from '@/catalog/schemas/catalog.schema';
 import { type Database, relations } from '@/db/schemas/relations';
 import { providers, upstreamModels } from '@/db/schemas';
 import { createEmptyDatabase, dropDatabase } from '@tests/support/isolated-database';
@@ -80,6 +81,8 @@ describe('db:seed script (e2e)', () => {
         'tokenharbor',
         'tokenrouter-com',
         'tokenrouter-io',
+        'vercel-ai-gateway',
+        'vercel-token-pass',
         'vibe-ways',
         'workbuddy',
         'xai',
@@ -118,6 +121,49 @@ describe('db:seed script (e2e)', () => {
       'xiaomi-mimo',
       'zai',
     ]);
+  });
+
+  it('limits both Vercel Token Pass Plans to the featured AI Gateway models', async () => {
+    const [gateway, pass] = await db
+      .select()
+      .from(providers)
+      .where(inArray(providers.slug, ['vercel-ai-gateway', 'vercel-token-pass']))
+      .orderBy(providers.slug);
+
+    expect(gateway?.plans).toEqual([]);
+    expect(pass?.plans.map((plan) => plan.name)).toEqual(['Token Pass', 'Token Pass Plus']);
+    expect(pass?.endpoints).toEqual(gateway?.endpoints);
+
+    const models = await db
+      .select({ provider: upstreamModels.providerId, model: upstreamModels.upstreamModelId })
+      .from(upstreamModels)
+      .where(inArray(upstreamModels.providerId, [gateway?.id ?? '', pass?.id ?? '']));
+    const ids = (providerId: string | undefined) =>
+      models
+        .filter((row) => row.provider === providerId)
+        .map((row) => row.model)
+        .sort();
+
+    const featured = ids(pass?.id);
+    expect(featured).toEqual([
+      'amazon/ergo-1.0',
+      'deepseek/deepseek-v4.1-flash',
+      'deepseek/deepseek-v4.1-flash-1017',
+      'deepseek/deepseek-v4.1-flash-1214',
+      'moonshotai/kimi-k3',
+      'moonshotai/kimi-k3.1-pro',
+      'zai/glm-5.3',
+      'zai/glm-5.3-flash',
+    ]);
+    expect(ids(gateway?.id)).toEqual(expect.arrayContaining(featured));
+    expect(ids(gateway?.id)).toHaveLength(324);
+    const paid = storedProviderQuirksSchema.parse(gateway?.quirks).vercelProvidersByModel ?? {};
+    const scoped = storedProviderQuirksSchema.parse(pass?.quirks).vercelProvidersByModel;
+    expect(Object.keys(paid).sort()).toEqual(featured);
+    for (const model of featured) {
+      expect(paid[model]).not.toContain('token-pass');
+      expect(scoped?.[model]).toEqual(['token-pass']);
+    }
   });
 
   it("seeds TokenRouter.com's models with the Protocols its file lists", async () => {

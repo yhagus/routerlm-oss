@@ -55,6 +55,7 @@ pub(crate) fn quirks_sent_through(
             accepts_prompt_cache_key: quirks.accepts_prompt_cache_key,
             always_streams: quirks.always_streams,
             always_sends_system: quirks.always_sends_system,
+            vercel_providers_by_model: quirks.vercel_providers_by_model.clone(),
             uses_max_completion_tokens: quirks.uses_max_completion_tokens,
             forwarded_client_headers: quirks.forwarded_client_headers.clone(),
             fixed_headers: quirks.fixed_headers.clone(),
