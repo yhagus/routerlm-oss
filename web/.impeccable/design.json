@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-16T12:00:00Z",
+  "generatedAt": "2026-12-31T08:42:09Z",
   "title": "Design System: RouterLM",
   "extensions": {
     "colorMeta": {
@@ -22,7 +22,7 @@
       "paper": {
         "role": "neutral",
         "displayName": "Paper Gray",
-        "canonical": "#f5f5f7",
+        "canonical": "#f2f2f5",
         "tonalRamp": [
           "#1d1d1f",
           "#424245",
@@ -31,7 +31,7 @@
           "#aeaeb2",
           "#d1d1d6",
           "#e3e3e8",
-          "#f5f5f7"
+          "#f2f2f5"
         ]
       },
       "panel": {
@@ -45,7 +45,7 @@
           "#8e8e93",
           "#aeaeb2",
           "#d1d1d6",
-          "#f5f5f7",
+          "#f2f2f5",
           "#ffffff"
         ]
       },
@@ -97,12 +97,12 @@
       "faint": {
         "role": "neutral",
         "displayName": "Faint Gray",
-        "canonical": "#76767b",
+        "canonical": "#6e6e73",
         "tonalRamp": [
           "#1d1d1f",
           "#424245",
           "#5c5c61",
-          "#76767b",
+          "#6e6e73",
           "#8e8e93",
           "#aeaeb2",
           "#d1d1d6",
@@ -159,7 +159,7 @@
       },
       "docs-body": {
         "displayName": "Docs Body",
-        "purpose": "Docs prose, lists and blockquotes at a 66ch measure.",
+        "purpose": "Docs prose, lists and blockquotes at a 72ch measure.",
         "scope": "docs"
       },
       "docs-table": {
@@ -190,6 +190,11 @@
         "purpose": "Floating sidebar and navigation chrome."
       },
       {
+        "name": "toast-pop",
+        "value": "0 12px 32px rgba(0, 0, 0, 0.14)",
+        "purpose": "Transient feedback only."
+      },
+      {
         "name": "segmented-thumb",
         "value": "0 1px 2px rgba(0, 0, 0, 0.08)",
         "purpose": "Lifts the selected segmented option off its track."
@@ -215,6 +220,16 @@
         "name": "sheet-out",
         "value": "0.18s ease-in",
         "purpose": "Sheet exit. Both sheet motions are removed under reduced motion."
+      },
+      {
+        "name": "route-packets",
+        "value": "17–31s linear infinite",
+        "purpose": "Four packets follow dashboard paths. Pause in hidden tabs and remove under reduced motion."
+      },
+      {
+        "name": "gateway-halo",
+        "value": "90s linear infinite",
+        "purpose": "The dashboard gateway ring turns once per cycle. Stop in hidden tabs and under reduced motion."
       }
     ],
     "breakpoints": [
@@ -236,7 +251,7 @@
       },
       {
         "name": "docs-title-cells-wrap",
-        "value": "760px (docs main column container)",
+        "value": "700px (docs main column container)",
         "scope": "docs",
         "purpose": "The title block endpoint cell takes a whole row."
       }
@@ -292,7 +307,7 @@
       "refersTo": "route-list-item",
       "description": "A Model's Routes in fallback order; a Route that cannot serve is dimmed with its reason in a warning badge.",
       "html": "<ol class=\"ds-route-list\"><li class=\"ds-route\"><span class=\"ds-route__order\">1</span><span class=\"ds-route__mark\">A</span><span class=\"ds-route__body\"><strong>claude-sonnet-4-5</strong><span>Anthropic · 2 accounts</span></span><span class=\"ds-chip\">vision</span></li><li class=\"ds-route ds-route--blocked\"><span class=\"ds-route__order\">2</span><span class=\"ds-route__mark\">M</span><span class=\"ds-route__body\"><strong>MiniMax-M2</strong><span>MiniMax</span></span><span class=\"ds-badge-warn\">No enabled accounts</span></li></ol>",
-      "css": ".ds-route-list { margin:0; padding:0; list-style:none; overflow:hidden; border:1px solid #ededf0; border-radius:12px; font-family:'Plus Jakarta Sans',ui-sans-serif,sans-serif; } .ds-route { display:grid; grid-template-columns:16px 28px minmax(0,1fr) auto; align-items:center; gap:12px; padding:11px 14px; background:#fff; } .ds-route + .ds-route { border-top:1px solid #ededf0; } .ds-route__order { color:#76767b; font-size:11px; font-weight:650; text-align:right; font-variant-numeric:tabular-nums; } .ds-route__mark { display:grid; place-items:center; width:28px; height:28px; border-radius:8px; background:#e5e5ea; color:#1d1d1f; font-size:10px; font-weight:700; } .ds-route__body { display:grid; gap:2px; min-width:0; } .ds-route__body strong { color:#1d1d1f; font-size:12px; font-weight:650; } .ds-route__body span { color:#6e6e73; font-size:11px; } .ds-chip { padding:2px 8px; border-radius:999px; background:#f2f2f7; color:#636366; font-size:11px; } .ds-badge-warn { padding:2px 8px; border-radius:999px; background:#f2f2f7; color:#b25000; font-size:11px; font-weight:600; } .ds-route--blocked { background:#fafafc; } .ds-route--blocked .ds-route__body, .ds-route--blocked .ds-route__mark { opacity:.55; }"
+      "css": ".ds-route-list { margin:0; padding:0; list-style:none; overflow:hidden; border:1px solid #ededf0; border-radius:12px; font-family:'Plus Jakarta Sans',ui-sans-serif,sans-serif; } .ds-route { display:grid; grid-template-columns:16px 28px minmax(0,1fr) auto; align-items:center; gap:12px; padding:11px 14px; background:#fff; } .ds-route + .ds-route { border-top:1px solid #ededf0; } .ds-route__order { color:#6e6e73; font-size:11px; font-weight:650; text-align:right; font-variant-numeric:tabular-nums; } .ds-route__mark { display:grid; place-items:center; width:28px; height:28px; border-radius:8px; background:#e5e5ea; color:#1d1d1f; font-size:10px; font-weight:700; } .ds-route__body { display:grid; gap:2px; min-width:0; } .ds-route__body strong { color:#1d1d1f; font-size:12px; font-weight:650; } .ds-route__body span { color:#6e6e73; font-size:11px; } .ds-chip { padding:2px 8px; border-radius:999px; background:#f2f2f7; color:#636366; font-size:11px; } .ds-badge-warn { padding:2px 8px; border-radius:999px; background:#f2f2f7; color:#b25000; font-size:11px; font-weight:600; } .ds-route--blocked { background:#fafafc; } .ds-route--blocked .ds-route__body, .ds-route--blocked .ds-route__mark { opacity:.55; }"
     },
     {
       "name": "Receipt",
@@ -308,7 +323,7 @@
       "refersTo": "docs-title-cells",
       "description": "Docs only. The 28px 700 heading and a 13px muted description, then one ruled row of data cells between soft hairlines (no panel): label over mono value, and a 32px Copy page button at the right end.",
       "html": "<header class=\"ds-dt\"><div><h1>Chat completions</h1><p>OpenAI-compatible chat requests through the gateway.</p></div><div class=\"ds-dt__cells\"><dl class=\"ds-dt__cell ds-dt__cell--wide\"><dt>Endpoint</dt><dd>POST /v1/chat/completions</dd></dl><dl class=\"ds-dt__cell\"><dt>Rev</dt><dd>2.0.0</dd></dl><div class=\"ds-dt__action\"><button class=\"ds-dt__copy\">Copy page</button></div></div></header>",
-      "css": ".ds-dt { display:grid; gap:22px; font-family:'Plus Jakarta Sans',ui-sans-serif,sans-serif; color:#1d1d1f; } .ds-dt h1 { margin:0; font-size:clamp(29px,3.3vw,41px); font-weight:730; line-height:1.05; letter-spacing:-.04em; } .ds-dt p { margin:10px 0 0; max-width:64ch; color:#6e6e73; font-size:14px; line-height:1.5; } .ds-dt__cells { display:flex; overflow:hidden; border:1px solid #ededf0; border-radius:18px; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.03),0 6px 20px rgba(0,0,0,.04); } .ds-dt__cell { display:flex; flex-direction:column; gap:8px; margin:0; padding:16px 21px 17px; } .ds-dt__cell + .ds-dt__cell { border-left:1px solid #ededf0; } .ds-dt__cell--wide { flex:1 1 auto; } .ds-dt__cell dt { color:#6e6e73; font-size:10px; font-weight:700; line-height:1.2; letter-spacing:.12em; text-transform:uppercase; } .ds-dt__cell dd { margin:0; font:600 14px/1.35 'JetBrains Mono Variable','JetBrains Mono',ui-monospace,Menlo,monospace; white-space:nowrap; } .ds-dt__action { display:flex; align-items:center; margin-left:auto; padding:0 18px; } .ds-dt__copy { height:36px; padding:0 14px; border:1px solid #e3e3e8; border-radius:8px; background:#fff; color:#424245; font:400 12px/1 'Plus Jakarta Sans',ui-sans-serif,sans-serif; transition:background .2s,color .2s,transform .12s cubic-bezier(.2,.9,.25,1); } .ds-dt__copy:hover { background:rgba(0,0,0,.045); color:#1d1d1f; } .ds-dt__copy:active { transform:scale(.97); } .ds-dt__copy:focus-visible { outline:3px solid rgba(0,0,0,.22); outline-offset:2px; }"
+      "css": ".ds-dt { display:grid; gap:16px; font-family:'Plus Jakarta Sans',ui-sans-serif,sans-serif; color:#1d1d1f; } .ds-dt h1 { margin:0; font-size:28px; font-weight:700; line-height:1.1; letter-spacing:-.035em; } .ds-dt p { margin:6px 0 0; max-width:70ch; color:#6e6e73; font-size:13px; line-height:1.5; } .ds-dt__cells { display:flex; flex-wrap:wrap; border-block:1px solid #ededf0; } .ds-dt__cell { display:flex; flex-direction:column; justify-content:center; gap:5px; margin:0; padding:10px 18px; } .ds-dt__cell + .ds-dt__cell { border-left:1px solid #ededf0; } .ds-dt__cell--wide { flex:1 1 auto; padding-left:0; } .ds-dt__cell dt { color:#6e6e73; font-size:10px; font-weight:700; line-height:1.2; letter-spacing:.12em; text-transform:uppercase; } .ds-dt__cell dd { margin:0; font:600 13px/1.35 'JetBrains Mono Variable','JetBrains Mono',ui-monospace,Menlo,monospace; white-space:nowrap; } .ds-dt__action { display:flex; align-items:center; margin-left:auto; padding-left:18px; } .ds-dt__copy { height:32px; padding:0 12px; border:1px solid #e3e3e8; border-radius:8px; background:#fff; color:#424245; font:400 12px/1 'Plus Jakarta Sans',ui-sans-serif,sans-serif; transition:background .2s,color .2s,transform .12s cubic-bezier(.2,.9,.25,1); } .ds-dt__copy:hover { background:rgba(0,0,0,.045); color:#1d1d1f; } .ds-dt__copy:active { transform:scale(.97); } .ds-dt__copy:focus-visible { outline:3px solid rgba(0,0,0,.22); outline-offset:2px; }"
     },
     {
       "name": "Docs Code Figure",
@@ -317,7 +332,7 @@
       "refersTo": "docs-figure",
       "description": "Docs only. A recessed 12px box on the sheet (secondary panel fill, no shadow): segmented curl / TypeScript tabs and a quiet Copy in a 38px header, 12.5px mono code, a FIG. PP-N caption.",
       "html": "<figure class=\"ds-fig\"><div class=\"ds-fig__head\"><div class=\"ds-seg\" role=\"group\"><button class=\"ds-seg__opt\" aria-pressed=\"true\">curl</button><button class=\"ds-seg__opt\" aria-pressed=\"false\">TypeScript</button></div><button class=\"ds-fig__copy\">Copy</button></div><pre>curl $GATEWAY/v1/chat/completions</pre><figcaption>Fig. 03-1 · Typical request</figcaption></figure>",
-      "css": ".ds-fig { margin:0; overflow:hidden; border:1px solid #ededf0; border-radius:12px; background:#fafafc; font-family:'Plus Jakarta Sans',ui-sans-serif,sans-serif; } .ds-fig__head { display:flex; align-items:center; gap:10px; min-height:38px; padding:5px 6px; border-bottom:1px solid #ededf0; } .ds-seg { display:inline-flex; gap:2px; padding:2px; border-radius:8px; background:#e8e8ed; } .ds-seg__opt { height:24px; padding:0 12px; border:0; border-radius:6px; background:transparent; color:#424245; font:400 12px/1 'Plus Jakarta Sans',ui-sans-serif,sans-serif; cursor:pointer; transition:background-color .15s,color .15s; } .ds-seg__opt:hover { color:#1d1d1f; } .ds-seg__opt[aria-pressed=\"true\"] { background:#fff; color:#1d1d1f; font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.08); } .ds-fig__copy { height:30px; margin-left:auto; padding:0 10px; border:0; border-radius:8px; background:transparent; color:#6e6e73; font:400 12px/1 'Plus Jakarta Sans',ui-sans-serif,sans-serif; transition:background .15s,color .15s; } .ds-fig__copy:hover { background:rgba(0,0,0,.045); color:#1d1d1f; } .ds-seg__opt:focus-visible, .ds-fig__copy:focus-visible { outline:3px solid rgba(0,0,0,.22); outline-offset:2px; } .ds-fig pre { margin:0; padding:16px 18px; overflow-x:auto; color:#1d1d1f; font:400 13px/1.7 'JetBrains Mono Variable','JetBrains Mono',ui-monospace,Menlo,monospace; } .ds-fig figcaption { padding:10px 14px; border-top:1px solid #ededf0; color:#6e6e73; font-size:10px; font-weight:700; line-height:1.2; letter-spacing:.12em; text-transform:uppercase; color:#76767b; font-variant-numeric:tabular-nums; }"
+      "css": ".ds-fig { margin:0; overflow:hidden; border:1px solid #ededf0; border-radius:12px; background:#fafafc; font-family:'Plus Jakarta Sans',ui-sans-serif,sans-serif; } .ds-fig__head { display:flex; align-items:center; gap:10px; min-height:38px; padding:5px 6px; border-bottom:1px solid #ededf0; } .ds-seg { display:inline-flex; gap:2px; padding:2px; border-radius:8px; background:#e8e8ed; } .ds-seg__opt { height:24px; padding:0 12px; border:0; border-radius:6px; background:transparent; color:#424245; font:400 12px/1 'Plus Jakarta Sans',ui-sans-serif,sans-serif; cursor:pointer; transition:background-color .15s,color .15s; } .ds-seg__opt:hover { color:#1d1d1f; } .ds-seg__opt[aria-pressed=\"true\"] { background:#fff; color:#1d1d1f; font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.08); } .ds-fig__copy { height:26px; margin-left:auto; padding:0 10px; border:0; border-radius:6px; background:transparent; color:#6e6e73; font:400 12px/1 'Plus Jakarta Sans',ui-sans-serif,sans-serif; transition:background .15s,color .15s; } .ds-fig__copy:hover { background:rgba(0,0,0,.045); color:#1d1d1f; } .ds-seg__opt:focus-visible, .ds-fig__copy:focus-visible { outline:3px solid rgba(0,0,0,.22); outline-offset:2px; } .ds-fig pre { margin:0; padding:12px 14px; overflow-x:auto; color:#1d1d1f; font:400 12.5px/1.6 'JetBrains Mono Variable','JetBrains Mono',ui-monospace,Menlo,monospace; } .ds-fig figcaption { padding:7px 12px; border-top:1px solid #ededf0; color:#6e6e73; font-size:10px; font-weight:700; line-height:1.2; letter-spacing:.12em; text-transform:uppercase; font-variant-numeric:tabular-nums; }"
     },
     {
       "name": "Docs Table",
@@ -326,7 +341,7 @@
       "refersTo": "docs-table",
       "description": "Docs only. A 12px box with a soft hairline on the sheet; 13px cells at 8px 12px, label-type head on the secondary panel surface.",
       "html": "<div class=\"ds-tbl\"><table><thead><tr><th>Status</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td>400</td><td>invalid_request</td><td>The body failed validation.</td></tr><tr><td>401</td><td>unauthorized</td><td>Missing or invalid key.</td></tr></tbody></table></div>",
-      "css": ".ds-tbl { overflow-x:auto; border:1px solid #ededf0; border-radius:12px; background:#fff; font-family:'Plus Jakarta Sans',ui-sans-serif,sans-serif; } .ds-tbl table { width:100%; border-collapse:collapse; font-size:14px; line-height:1.5; font-variant-numeric:tabular-nums; } .ds-tbl th { padding:11px 14px; border-bottom:1px solid #ededf0; background:#fafafc; text-align:left; white-space:nowrap; color:#6e6e73; font-size:10px; font-weight:700; line-height:1.2; letter-spacing:.12em; text-transform:uppercase; } .ds-tbl td { padding:11px 14px; border-bottom:1px solid #ededf0; color:#424245; vertical-align:top; } .ds-tbl tbody tr:last-child td { border-bottom:0; } .ds-tbl tbody tr:hover { background:#f7f7f9; } .ds-tbl td:first-child { color:#1d1d1f; white-space:nowrap; }"
+      "css": ".ds-tbl { overflow-x:auto; border:1px solid #ededf0; border-radius:12px; background:#fff; font-family:'Plus Jakarta Sans',ui-sans-serif,sans-serif; } .ds-tbl table { width:100%; border-collapse:collapse; font-size:13px; line-height:1.5; font-variant-numeric:tabular-nums; } .ds-tbl th { padding:8px 12px; border-bottom:1px solid #ededf0; background:#fafafc; text-align:left; white-space:nowrap; color:#6e6e73; font-size:10px; font-weight:700; line-height:1.2; letter-spacing:.12em; text-transform:uppercase; } .ds-tbl td { padding:8px 12px; border-bottom:1px solid #ededf0; color:#424245; vertical-align:top; } .ds-tbl tbody tr:last-child td { border-bottom:0; } .ds-tbl tbody tr:hover { background:#f7f7f9; } .ds-tbl td:first-child { color:#1d1d1f; white-space:nowrap; }"
     },
     {
       "name": "Docs Pager",
@@ -335,7 +350,7 @@
       "refersTo": "docs-pager-link",
       "description": "Docs only. Previous and next as two recessed 12px boxes at the foot of the sheet (secondary panel fill, no shadow), label direction over a 14px 650 title.",
       "html": "<nav class=\"ds-pg\"><a class=\"ds-pg__link\" href=\"#\"><span class=\"ds-pg__dir\">Previous</span><span class=\"ds-pg__title\"><span class=\"ds-pg__num\">02</span>Authentication</span></a><a class=\"ds-pg__link ds-pg__link--next\" href=\"#\"><span class=\"ds-pg__dir\">Continued on</span><span class=\"ds-pg__title\"><span class=\"ds-pg__num\">04</span>Messages</span></a></nav>",
-      "css": ".ds-pg { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; font-family:'Plus Jakarta Sans',ui-sans-serif,sans-serif; } .ds-pg__link { display:grid; gap:8px; padding:16px 20px 18px; border:1px solid #ededf0; border-radius:12px; background:#fafafc; color:#1d1d1f; text-decoration:none; transition:background .15s,border-color .15s; } .ds-pg__link:hover { border-color:#e3e3e8; background:#f7f7f9; } .ds-pg__link:focus-visible { outline:3px solid rgba(0,0,0,.22); outline-offset:2px; } .ds-pg__link--next { text-align:right; } .ds-pg__dir { color:#6e6e73; font-size:10px; font-weight:700; line-height:1.2; letter-spacing:.12em; text-transform:uppercase; } .ds-pg__title { font-size:15px; font-weight:650; line-height:1.3; letter-spacing:-.025em; } .ds-pg__num { margin-right:8px; color:#76767b; font-size:12px; font-weight:600; letter-spacing:0; font-variant-numeric:tabular-nums; }"
+      "css": ".ds-pg { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; font-family:'Plus Jakarta Sans',ui-sans-serif,sans-serif; } .ds-pg__link { display:grid; gap:4px; padding:11px 14px 12px; border:1px solid #ededf0; border-radius:12px; background:#fafafc; color:#1d1d1f; text-decoration:none; transition:background .15s,border-color .15s; } .ds-pg__link:hover { border-color:#e3e3e8; background:#f7f7f9; } .ds-pg__link:focus-visible { outline:3px solid rgba(0,0,0,.22); outline-offset:2px; } .ds-pg__link--next { text-align:right; } .ds-pg__dir { color:#6e6e73; font-size:10px; font-weight:700; line-height:1.2; letter-spacing:.12em; text-transform:uppercase; } .ds-pg__title { font-size:14px; font-weight:650; line-height:1.3; letter-spacing:-.02em; } .ds-pg__num { margin-right:6px; color:#6e6e73; font-size:12px; font-weight:600; letter-spacing:0; font-variant-numeric:tabular-nums; }"
     }
   ],
   "narrative": {
@@ -350,14 +365,14 @@
     ],
     "rules": [
       {
-        "name": "The State-Only Accent Rule",
-        "body": "Use green, amber, and red to communicate gateway state. Do not use them as decorative branding or arbitrary emphasis.",
+        "name": "The No-Black Rule",
+        "body": "The dark canvas never drops toward `#000`; it stays a graphite around 10% lightness, and every surface above it steps up from there, so panels read by tone, not by heavy shadow.",
         "section": "colors"
       },
       {
-        "name": "The Numeric-Clarity Rule",
-        "body": "Apply tabular numerals to requests, latency, usage, percentages, and other values users compare vertically.",
-        "section": "typography"
+        "name": "The State-Only Accent Rule",
+        "body": "Use green, amber, and red to communicate gateway state. Do not use them as decorative branding or arbitrary emphasis.",
+        "section": "colors"
       },
       {
         "name": "The Reading-Size Rule",
@@ -365,8 +380,18 @@
         "section": "typography"
       },
       {
+        "name": "The Numeric-Clarity Rule",
+        "body": "Apply tabular numerals to requests, latency, usage, percentages, and other values users compare vertically.",
+        "section": "typography"
+      },
+      {
         "name": "The Layered-Surface Rule",
         "body": "Keep resting content surfaces flat and let tonal contrast, one-pixel separators, and soft ambient shadows establish hierarchy.",
+        "section": "elevation"
+      },
+      {
+        "name": "The One-Field Rule",
+        "body": "The route field is the only decorative layer. Panels stay opaque and nothing else animates at rest.",
         "section": "elevation"
       },
       {
@@ -380,8 +405,14 @@
         "section": "components"
       },
       {
+        "name": "The Same-Theme, Own-Structure Rule",
+        "body": "Docs take every token and shape from this file and never the dashboard's shell. Dashboard pages never take the docs shell.",
+        "section": "layout",
+        "scope": "docs"
+      },
+      {
         "name": "The Reading-Measure Rule",
-        "body": "Prose, lede and lists read at `72ch`; only the title block, code figures and tables take the sheet's full width (the sheet is at most `980px`).",
+        "body": "Prose, lede and lists read at `72ch`; only the title block, code figures and tables take the sheet's full width.",
         "section": "layout",
         "scope": "docs"
       },
@@ -393,14 +424,8 @@
       },
       {
         "name": "The Numbered Sheet Rule",
-        "body": "Sections carry page.section numbers and subsections page.section.subsection, set before the heading in faint tabular numerals (600; `0.6em` and `0.72em` of the heading); figures are captioned FIG. with the two-digit page and the figure count (FIG. 03-1). Every number comes from CSS counters reset per page, so they always match the contents.",
+        "body": "Sections carry page.section numbers and subsections page.section.subsection, set before the heading in faint tabular numerals; figures are captioned FIG. with the two-digit page and the figure count (FIG. 03-1). Every number comes from CSS counters reset per page, so they always match the contents.",
         "section": "typography",
-        "scope": "docs"
-      },
-      {
-        "name": "The Same-Theme, Own-Structure Rule",
-        "body": "Docs take every token and shape from this file and never the dashboard's shell. Dashboard pages never take the docs shell.",
-        "section": "layout",
         "scope": "docs"
       }
     ],
@@ -414,7 +439,7 @@
       "Do restyle vendored shadcn-vue and AI Elements components with Tailwind classes on their `class` prop."
     ],
     "donts": [
-      "Don't introduce gradients, decorative patterns, or arbitrary bright accents.",
+      "Don't introduce gradients, decorative patterns (beyond the Route Field), or arbitrary bright accents.",
       "Don't use pills for large buttons, cards, or navigation containers.",
       "Don't turn every metric into a separate floating card; preserve the band and panel compositions.",
       "Don't use monospace as a generic technical costume; reserve tabular numerals for measured data.",
@@ -422,5 +447,10 @@
       "Don't target vendored components with dashboard stylesheet rules, or define shadcn's colour variables globally.",
       "Don't box a receipt or other answer footnote in a card; rule it off with a hairline."
     ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "1795d2d5fd5d2acbf702b7155af2681d0aab71a98130258ee58af4647b9cb201"
   }
 }

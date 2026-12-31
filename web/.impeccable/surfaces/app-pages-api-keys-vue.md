@@ -2,7 +2,7 @@
 version: 1
 slug: "app-pages-api-keys-vue"
 primary_target: "app/pages/api-keys.vue"
-related_targets: ["app/app.vue","app/pages/providers.vue","app/pages/routing.vue","app/pages/usage.vue"]
+related_targets: ["app/app.vue","app/pages/providers/index.vue","app/pages/index.vue","app/pages/usage/index.vue"]
 ---
 
 # API Key Management
