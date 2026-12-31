@@ -1,3 +1,31 @@
+# v9.7.1 (2026-12-31)
+
+#### Notable changes
+
+**Upgrade**
+* Nothing to do. No database migration is required.
+
+**Dashboard**
+* Sign-in, setup, invitations, profile completion and password recovery now pair the form with a 3D animation that moves above the form on phones. Pause it or use reduced motion for a still image. – [47a2f74](https://github.com/yhagus/routerlm-oss/commit/47a2f74460d9b2aaa2b1e590b3d47d4d521a9fca)
+* Show or hide your password at sign-in and find email recovery beside the password label when enabled. – [47a2f74](https://github.com/yhagus/routerlm-oss/commit/47a2f74460d9b2aaa2b1e590b3d47d4d521a9fca)
+
+**Catalog**
+* Route chat requests through Vercel AI Gateway or Vercel Token Pass as separate Providers with their own model routing rules. – [dae3894](https://github.com/yhagus/routerlm-oss/commit/dae3894aa664e5c0a488f08901ff9960897cfa2e)
+
+#### Features
+* `catalog`
+  * [dae3894](https://github.com/yhagus/routerlm-oss/commit/dae3894aa664e5c0a488f08901ff9960897cfa2e) feat(catalog): add Vercel AI Gateway and Token Pass with separate provider routing
+
+#### Bug fixes
+* `web`
+  * [47a2f74](https://github.com/yhagus/routerlm-oss/commit/47a2f74460d9b2aaa2b1e590b3d47d4d521a9fca) fix(web): improve auth layouts and keep animated paths separated
+
+#### Docs
+* `web`
+  * [4a2e947](https://github.com/yhagus/routerlm-oss/commit/4a2e947298508b909fd70ed2537952b9f2cb8c1d) docs(web): refresh design metadata and reconnect surface briefs
+
+**Full Changelog**: https://github.com/yhagus/routerlm-oss/compare/v9.7.0...v9.7.1
+
 # v9.7.0 (2026-12-19)
 
 #### Notable changes
