@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ArrowLeft } from '@lucide/vue';
+
 definePageMeta({ layout: 'auth' });
 useHead({ title: 'Forgot password' });
 const { $dashboardApi } = useNuxtApp();
@@ -22,7 +24,7 @@ async function requestReset() {
 
 <template>
   <div class="page-view">
-    <div class="auth-card__heading">
+    <div class="auth-heading">
       <h1>{{ sent ? 'Check your email' : 'Forgot password?' }}</h1>
       <p v-if="sent" role="status">
         If an account matches that email, you'll receive a link to choose a new password. The link
@@ -33,13 +35,21 @@ async function requestReset() {
     <form v-if="!sent" class="form" @submit.prevent="requestReset">
       <label class="field"
         ><span class="field__label">Email</span
-        ><input class="text-input" v-model="email" autocomplete="email" type="email" required
+        ><input
+          class="text-input"
+          v-model="email"
+          autocomplete="email"
+          placeholder="you@company.com"
+          type="email"
+          required
       /></label>
       <p v-if="error" role="alert" class="form__error">{{ error }}</p>
       <button class="button button--primary form__submit" type="submit" :disabled="sending">
-        Send reset link
+        {{ sending ? 'Sending…' : 'Send reset link' }}
       </button>
     </form>
-    <NuxtLink to="/login" class="button">Back to sign in</NuxtLink>
+    <NuxtLink to="/login" class="button" :class="{ 'button--primary': sent }"
+      ><ArrowLeft :size="16" aria-hidden="true" />Back to sign in</NuxtLink
+    >
   </div>
 </template>

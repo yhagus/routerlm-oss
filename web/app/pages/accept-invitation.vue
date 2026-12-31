@@ -18,6 +18,7 @@ const { data, error: loadError } = useDashboardApi<{ email: string; language: La
   { query: { token } },
 );
 const id = computed(() => (data.value?.language ?? route.query.lang) === 'id');
+useAuthLanguage(() => (id.value ? 'id' : 'en'));
 const title = computed(() => (id.value ? 'Lengkapi akun Anda' : 'Complete your account'));
 useHead({ title, meta: [{ name: 'referrer', content: 'no-referrer' }] });
 async function accept() {
@@ -50,7 +51,7 @@ async function accept() {
 
 <template>
   <div class="page-view" :lang="id ? 'id' : 'en'">
-    <div class="auth-card__heading">
+    <div class="auth-heading">
       <h1>{{ title }}</h1>
       <p v-if="loadError" role="alert">
         {{
@@ -83,7 +84,7 @@ async function accept() {
         {{ id ? 'Selesaikan penyiapan' : 'Complete setup' }}
       </button>
     </form>
-    <NuxtLink v-else-if="loadError" to="/login" class="button">{{
+    <NuxtLink v-else-if="loadError" to="/login" class="button button--primary">{{
       id ? 'Masuk' : 'Sign in'
     }}</NuxtLink>
     <AppSpinner v-else :label="id ? 'Memeriksa undangan…' : 'Checking invitation…'" />

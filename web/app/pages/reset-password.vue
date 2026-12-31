@@ -3,6 +3,7 @@ import { apiErrorMessage } from '~/lib/api';
 definePageMeta({ layout: 'auth' });
 const route = useRoute();
 const id = route.query.lang === 'id';
+useAuthLanguage(() => (id ? 'id' : 'en'));
 const title = id ? 'Atur kata sandi baru' : 'Set new password';
 useHead({ title, meta: [{ name: 'referrer', content: 'no-referrer' }] });
 const { $dashboardApi } = useNuxtApp();
@@ -36,7 +37,7 @@ async function reset() {
 
 <template>
   <div class="page-view" :lang="id ? 'id' : 'en'">
-    <div class="auth-card__heading">
+    <div class="auth-heading">
       <h1>{{ title }}</h1>
       <p v-if="done" role="status">
         {{
@@ -63,6 +64,8 @@ async function reset() {
     <NuxtLink v-if="error" to="/forgot-password" class="button">{{
       id ? 'Minta tautan baru' : 'Request a new link'
     }}</NuxtLink>
-    <NuxtLink to="/login" class="button">{{ id ? 'Masuk' : 'Sign in' }}</NuxtLink>
+    <NuxtLink to="/login" class="button" :class="{ 'button--primary': done }">{{
+      id ? 'Masuk' : 'Sign in'
+    }}</NuxtLink>
   </div>
 </template>

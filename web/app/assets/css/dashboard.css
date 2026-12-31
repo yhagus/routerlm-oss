@@ -2304,41 +2304,6 @@ tbody tr:hover {
   padding-top: 18px;
 }
 
-.auth-screen {
-  display: grid;
-  place-items: center;
-  min-height: 100vh;
-  padding: 24px 16px;
-}
-.auth-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-  width: 100%;
-  max-width: 380px;
-  padding: 28px;
-  border: 1px solid var(--line-soft);
-  border-radius: 18px;
-  background: var(--panel);
-  box-shadow: var(--shadow);
-}
-.auth-card__heading h1 {
-  margin: 0 0 6px;
-  font-size: 15px;
-  font-weight: 650;
-  letter-spacing: -0.025em;
-}
-.auth-card__heading p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.4;
-}
-.auth-card > .page-view {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-}
 .page-wrap > .panel + .panel,
 .page-view > .panel + .panel {
   margin-top: 18px;
@@ -6612,10 +6577,6 @@ svg.lucide {
   margin: 0 -24px;
   border-top: 1px solid var(--line-soft);
 }
-.auth-card .error-details {
-  margin: 0 -28px -28px;
-  border-radius: 0 0 18px 18px;
-}
 .error-details summary {
   display: flex;
   align-items: center;
@@ -6625,9 +6586,6 @@ svg.lucide {
   font-size: 12px;
   cursor: pointer;
   list-style: none;
-}
-.auth-card .error-details summary {
-  padding-inline: 28px;
 }
 .error-details summary::-webkit-details-marker {
   display: none;
@@ -6651,9 +6609,6 @@ svg.lucide {
   gap: 10px;
   margin: 0;
   padding: 2px 24px 14px;
-}
-.auth-card .error-details dl {
-  padding-inline: 28px;
 }
 .error-details dl > div {
   display: grid;
@@ -6679,9 +6634,6 @@ svg.lucide {
 .error-details__copy {
   height: 32px;
   margin: 0 24px 18px;
-}
-.auth-card .error-details__copy {
-  margin-inline: 28px;
 }
 @media (max-width: 760px) {
   .error-view--panel {
@@ -6807,10 +6759,6 @@ svg.lucide {
   color: var(--muted);
 }
 
-.auth-card--wide {
-  max-width: 520px;
-  padding: 26px 30px 22px;
-}
 .setup {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -7218,9 +7166,6 @@ svg.lucide {
   transform: translateX(-8px);
 }
 @media (max-width: 560px) {
-  .auth-card--wide {
-    padding: 22px 18px 18px;
-  }
   .setup-rail__step:not(.setup-rail__step--current) .setup-rail__label {
     display: none;
   }

@@ -43,17 +43,18 @@ async function signIn(credentials: Credentials): Promise<void> {
 
 <template>
   <div class="page-view">
-    <div class="auth-card__heading">
+    <div class="auth-heading">
       <h1>Sign in</h1>
-      <p>Enter your email and password to open your workspace.</p>
+      <p>Use your workspace email and password.</p>
     </div>
     <CredentialsForm
-      submit-label="Sign in"
+      :submit-label="isSubmitting ? 'Signing in…' : 'Sign in'"
       password-autocomplete="current-password"
       :is-submitting="isSubmitting"
       :error-message="errorMessage"
       @submit="signIn"
-    />
-    <NuxtLink v-if="emailEnabled" to="/forgot-password" class="button">Forgot password?</NuxtLink>
+    >
+      <NuxtLink v-if="emailEnabled" to="/forgot-password">Forgot password?</NuxtLink>
+    </CredentialsForm>
   </div>
 </template>

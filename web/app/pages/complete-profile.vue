@@ -14,11 +14,11 @@ async function signOut() {
 
 <template>
   <div v-if="profile" class="page-view">
-    <div v-if="profile.mustChangePassword" class="auth-card__heading">
+    <div v-if="profile.mustChangePassword" class="auth-heading">
       <h1>Replace your temporary password</h1>
       <p>Choose a password for {{ currentUser?.email }} to open your workspace.</p>
     </div>
-    <div v-else class="auth-card__heading">
+    <div v-else class="auth-heading">
       <h1>Complete your company profile</h1>
       <p>Check the suggested brand name before continuing to your workspace.</p>
     </div>
